@@ -9,7 +9,7 @@ import { ContainerRow } from './container-row'
  *  and opened to every container. */
 export function ContainerGroupCard({ group }: { group: ContainerGroup }) {
   const { isOpen, onToggle } = useDisclosure()
-  const bodyId = `containers-${group.key}`
+  const bodyId = `containers-${group.key.replace(':', '-')}`
   return (
     <Flex direction="column" borderRadius="lg" borderWidth="1px" borderColor="border.subtle" overflow="hidden">
       <Flex
