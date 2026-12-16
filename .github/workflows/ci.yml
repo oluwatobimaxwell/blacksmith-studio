@@ -50,7 +50,7 @@ jobs:
         run: python manage.py test --verbosity=1
 
   # No lint step: there is no eslint config or binary, whatever the per-app `lint` scripts claim.
-  frontend:
+  typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,10 +70,45 @@ jobs:
         working-directory: frontend
         run: npm run typecheck
 
-      # One workspace at a time: parallel vitest instances on two runner cores fail a kit test that passes alone.
+  # One runner per slice: the team app alone took 22 minutes on one, and vitest instances sharing a runner's two cores
+  # fail a kit test that passes alone. Slices are sized to finish in about five minutes each.
+  frontend-tests:
+    name: frontend tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'team 1/4', workspaces: '--workspace @blacksmith/team', shard: '1/4' }
+          - { name: 'team 2/4', workspaces: '--workspace @blacksmith/team', shard: '2/4' }
+          - { name: 'team 3/4', workspaces: '--workspace @blacksmith/team', shard: '3/4' }
+          - { name: 'team 4/4', workspaces: '--workspace @blacksmith/team', shard: '4/4' }
+          - { name: 'common 1/2', workspaces: '--workspace @blacksmith/common', shard: '1/2' }
+          - { name: 'common 2/2', workspaces: '--workspace @blacksmith/common', shard: '2/2' }
+          - { name: 'ui-kit', workspaces: '--workspace @blacksmith/ui-kit' }
+          - name: 'the other packages'
+            workspaces: >-
+              --workspace @blacksmith/whiteboard --workspace @blacksmith/auth
+              --workspace @blacksmith/snip-agent --workspace @blacksmith/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
       - name: Test
         working-directory: frontend
-        run: npm test -- --concurrency=1
+        env:
+          WORKSPACES: ${{ matrix.workspaces }}
+          SHARD: ${{ matrix.shard }}
+        run: npm test $WORKSPACES -- ${SHARD:+--shard=$SHARD}
 
   # Build-only: proves the self-hosted stack and the Dockerfiles its images come from.
   images:
