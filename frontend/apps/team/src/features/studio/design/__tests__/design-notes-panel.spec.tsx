@@ -77,7 +77,7 @@ describe('DesignNotesPanel', () => {
     expect(resolved).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(resolved)
     expect(resolved).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('Old one.')).toBeVisible()
+    await waitFor(() => expect(screen.getByText('Old one.')).toBeVisible())
 
     await userEvent.click(screen.getByRole('button', { name: 'Not fixed' }))
     expect(move).toHaveBeenCalledWith({ noteId: 'n2', state: 'open' })
