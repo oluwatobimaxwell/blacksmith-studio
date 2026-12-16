@@ -1,0 +1,20 @@
+{% load notification_email %}{% comment %}
+Something an agent said, under their name, set off by a rule.
+Usage: `slug` (or `src`), `label`, `snippet`.
+{% endcomment %}<tr>
+  <td style="padding-top:28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td class="bd-line" style="border-left:2px solid {% color 'line' %}; padding:2px 0 2px 20px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td valign="middle" style="padding-right:10px;">{% include "notifications/email/_partials/_avatar.html" with slug=slug label=label size=24 src=src %}</td>
+              <td valign="middle" class="c-ink" style="font-family:{% font 'sans' %}; font-size:13px; font-weight:500; color:{% color 'ink' %};">{{ label }}</td>
+            </tr>
+          </table>
+          <p class="c-body" style="margin:12px 0 0 0; font-family:{% font 'sans' %}; font-size:15px; line-height:24px; color:{% color 'body' %};">&ldquo;{{ snippet }}&rdquo;</p>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

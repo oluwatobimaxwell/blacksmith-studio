@@ -1,0 +1,82 @@
+import type { DragEventHandler, ReactNode } from 'react'
+import { ChatsBarSwitch } from '@/features/studio-panel'
+import { StudioBar } from '@/features/studio/screen/components/header/studio-bar'
+import { StudioDetails } from '@/features/studio/screen/components/layout/studio-details'
+import { WorkStudioLayout } from '@/features/studio/screen/components/layout/work-studio-layout'
+import { StudioPane } from '@/features/studio/screen/components/pane/studio-pane'
+import type { StudioSideState } from '@/features/studio/screen/hooks/use-studio-side'
+import type { StudioTabsState } from '@/features/studio/screen/hooks/use-studio-tabs'
+import type { StudioStatus } from '@/features/studio/screen/utils/studio-status'
+import type { ChatsSidebarState } from '../hooks/use-chats-sidebar'
+
+interface Props {
+  title: string
+  /** Where the chat stands, under the title. */
+  status: StudioStatus
+  onLeave: () => void
+  /** The chats down the left, shown and hidden from the bar's left end. */
+  sidebar: ChatsSidebarState
+  /** What is beside the chat, and its switches. */
+  side: StudioSideState
+  /** What the details panel holds. */
+  details: ReactNode
+  /** The conversation, in the middle. */
+  chat: ReactNode
+  tabs: StudioTabsState
+  /** The open tab's page; none with no tab open. */
+  page: ReactNode
+  /** A step picked in the chat, in a tab of its own; none when none is. */
+  step?: ReactNode
+  onDragStart?: DragEventHandler
+  /** Dialogs and the like, outside the frame. */
+  children?: ReactNode
+}
+
+/** The studio on any chat, beside the person's chats: the bar, the chat, the details on the right and the tabs. */
+export function StudioScreenShell({
+  title,
+  status,
+  onLeave,
+  sidebar,
+  side,
+  details,
+  chat,
+  tabs,
+  page,
+  step = null,
+  onDragStart,
+  children,
+}: Props) {
+  const panel = <StudioDetails>{details}</StudioDetails>
+  return (
+    <WorkStudioLayout
+      onDragStart={onDragStart}
+      side={side.side}
+      isPhone={side.isPhone}
+      header={
+        <StudioBar
+          title={title}
+          status={status}
+          backLabel="Back to the project"
+          onBack={onLeave}
+          side={side}
+          leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
+          details={panel}
+        />
+      }
+      chat={chat}
+      details={panel}
+      pane={
+        <StudioPane
+          tabs={tabs}
+          side={side}
+          leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
+          page={page}
+          step={step}
+        />
+      }
+    >
+      {children}
+    </WorkStudioLayout>
+  )
+}

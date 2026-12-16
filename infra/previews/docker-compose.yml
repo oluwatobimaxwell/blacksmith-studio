@@ -1,0 +1,139 @@
+# The preview node: a machine of its own that runs apprentices' apps.
+# Plain compose, run with `docker compose` on that node (not through
+# Dokploy, whose own Traefik would take ports 80 and 443).
+# See README.md beside this file and docs/preview-environments.md.
+#
+# Environments are not in this file. The preview host creates them on
+# this node's daemon at runtime, each on an internal network of its own.
+
+x-infra-runtime: &infra-runtime
+  # The node's default runtime is gVisor for everything the preview host
+  # starts. These three are ours, and need the real kernel: Traefik and
+  # the host watch the daemon, and the proxy is plain networking.
+  runtime: runc
+  restart: unless-stopped
+
+services:
+  preview-edge:
+    <<: *infra-runtime
+    image: traefik:v3.6.2
+    container_name: ${PREVIEW_EDGE_CONTAINER:-preview-edge}
+    command:
+      - --providers.docker=true
+      # Every container the constraint below lets through, with no
+      # `traefik.enable` label: a second Traefik on this daemon (Dokploy's)
+      # only takes containers that set it, so it never sees ours.
+      - --providers.docker.exposedbydefault=true
+      # A retired release's address stops answering. Fail fast and let
+      # the retry middleware send the request to the new one.
+      - --serverstransport.forwardingtimeouts.dialtimeout=3s
+      # Only the apps the preview host started (not their databases), and
+      # its own waker.
+      - --providers.docker.constraints=Label(`blacksmith.preview.role`,`app`) || Label(`blacksmith.preview.edge`,`true`)
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      # One wildcard certificate for every preview, by DNS-01. Per-host
+      # certificates would hit Let's Encrypt's weekly limit per domain.
+      - --certificatesresolvers.letsencrypt.acme.email=${PREVIEW_ACME_EMAIL:?set PREVIEW_ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=${PREVIEW_DNS_PROVIDER:?set PREVIEW_DNS_PROVIDER}
+      - --accesslog=${PREVIEW_ACCESS_LOG:-false}
+    env_file:
+      # The DNS provider's credentials, in the names Traefik's provider
+      # reads (for Cloudflare, CF_DNS_API_TOKEN).
+      - .env
+    # 80 and 443 on a server of its own. On one shared with Dokploy, whose
+    # Traefik keeps those, other ports that Traefik passes the preview
+    # domains through to (docs/preview-node-runbook.md).
+    ports:
+      - "${PREVIEW_EDGE_HTTP_PORT:-80}:80"
+      - "${PREVIEW_EDGE_HTTPS_PORT:-443}:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - edge
+
+  preview-host:
+    <<: *infra-runtime
+    build:
+      context: ../../backend
+      dockerfile: services/preview_host/Dockerfile
+    volumes:
+      # Root-equivalent on this node, and the reason the host is small.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      PREVIEW_HOST_TOKEN: ${PREVIEW_HOST_TOKEN:?set PREVIEW_HOST_TOKEN}
+      PREVIEW_DOMAIN: ${PREVIEW_DOMAIN:?set PREVIEW_DOMAIN}
+      PREVIEW_APP_URL: ${PREVIEW_APP_URL:-https://app.blacksmithexp.dev}
+      PREVIEW_RUNTIME: ${PREVIEW_RUNTIME:-runsc}
+      PREVIEW_EDGE_CONTAINER: ${PREVIEW_EDGE_CONTAINER:-preview-edge}
+      PREVIEW_EDGE_ENTRYPOINT: websecure
+      PREVIEW_EDGE_MIDDLEWARES: preview-retry@docker
+      PREVIEW_CERT_RESOLVER: letsencrypt
+      PREVIEW_BUILD_NETWORK: preview-build
+      PREVIEW_BUILD_PROXY: http://preview-egress:8888
+      PREVIEW_BUILD_MEMORY_MB: ${PREVIEW_BUILD_MEMORY_MB:-3072}
+      PREVIEW_BUILD_TIMEOUT_SECONDS: ${PREVIEW_BUILD_TIMEOUT_SECONDS:-1200}
+      PREVIEW_MAX_BUILDS: ${PREVIEW_MAX_BUILDS:-2}
+      PREVIEW_APP_CPUS: ${PREVIEW_APP_CPUS:-0.5}
+      PREVIEW_APP_MEMORY_MB: ${PREVIEW_APP_MEMORY_MB:-512}
+      PREVIEW_POSTGRES_MEMORY_MB: ${PREVIEW_POSTGRES_MEMORY_MB:-256}
+      PREVIEW_REDIS_MEMORY_MB: ${PREVIEW_REDIS_MEMORY_MB:-64}
+      PREVIEW_MAX_APP_CPUS: ${PREVIEW_MAX_APP_CPUS:-2}
+      PREVIEW_MAX_APP_MEMORY_MB: ${PREVIEW_MAX_APP_MEMORY_MB:-2048}
+      PREVIEW_MAX_REDIS_MEMORY_MB: ${PREVIEW_MAX_REDIS_MEMORY_MB:-256}
+      # What running previews may hold between them. 0: the node's memory
+      # less PREVIEW_MEMORY_RESERVED_MB. A deploy that does not fit waits.
+      PREVIEW_MEMORY_BUDGET_MB: ${PREVIEW_MEMORY_BUDGET_MB:-0}
+      PREVIEW_MEMORY_RESERVED_MB: ${PREVIEW_MEMORY_RESERVED_MB:-2048}
+      PREVIEW_IMAGES_KEPT: ${PREVIEW_IMAGES_KEPT:-2}
+    labels:
+      blacksmith.preview.edge: "true"
+      traefik.docker.network: preview-edge
+      # The backend's way in. On a hostname outside the preview domain,
+      # because every name under that domain is sent to the waker.
+      traefik.http.routers.preview-host-api.rule: Host(`${PREVIEW_HOST_API_DOMAIN:?set PREVIEW_HOST_API_DOMAIN}`)
+      traefik.http.routers.preview-host-api.entrypoints: websecure
+      traefik.http.routers.preview-host-api.tls.certresolver: letsencrypt
+      traefik.http.routers.preview-host-api.service: preview-host
+      # Anything under the preview domain that no live container claims:
+      # a sleeping preview, or none at all. Lowest priority, so a healthy
+      # release always wins.
+      traefik.http.routers.preview-waker.rule: HostRegexp(`^[a-z0-9-]+\.${PREVIEW_DOMAIN}$`)
+      traefik.http.routers.preview-waker.priority: "1"
+      traefik.http.routers.preview-waker.entrypoints: websecure
+      traefik.http.routers.preview-waker.tls.certresolver: letsencrypt
+      traefik.http.routers.preview-waker.tls.domains[0].main: ${PREVIEW_DOMAIN}
+      traefik.http.routers.preview-waker.tls.domains[0].sans: "*.${PREVIEW_DOMAIN}"
+      traefik.http.routers.preview-waker.service: preview-host
+      traefik.http.services.preview-host.loadbalancer.server.port: "8780"
+      traefik.http.middlewares.preview-retry.retry.attempts: "3"
+      traefik.http.middlewares.preview-retry.retry.initialinterval: 200ms
+    networks:
+      - edge
+
+  # The one way off the build network: package registries only. Build
+  # steps run `npm install` and `pip install`, which run code from the
+  # repository we are building.
+  preview-egress:
+    <<: *infra-runtime
+    build:
+      context: ../egress
+    environment:
+      EGRESS_ALLOW: ${PREVIEW_EGRESS_ALLOW:-pypi.org,files.pythonhosted.org,registry.npmjs.org,registry.yarnpkg.com,repo.yarnpkg.com,binaries.prisma.sh,repo.maven.apache.org,plugins.gradle.org,plugins-artifacts.gradle.org}
+    networks:
+      - default
+      - build
+
+networks:
+  edge:
+    name: preview-edge
+  build:
+    name: preview-build
+    internal: true
+
+volumes:
+  letsencrypt:

@@ -1,0 +1,17 @@
+# Built, installed or generated: never hand-formatted.
+node_modules
+dist
+build
+out
+coverage
+.turbo
+.next
+storybook-static
+packages/api/src/generated
+packages/experience-api/src/generated
+_schema.yml
+
+# Lockfiles.
+package-lock.json
+yarn.lock
+bun.lock

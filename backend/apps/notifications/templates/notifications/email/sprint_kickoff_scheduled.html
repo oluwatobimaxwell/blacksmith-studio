@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}Sprint kickoff is on your calendar{% endblock %}
+
+{% block preheader %}Your team booked the kickoff. Drop in when it starts.{% endblock %}
+
+{% block eyebrow %}Sprint kickoff{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Your team booked the sprint kickoff{% if when %} for <strong class="c-ink" style="color:{% color 'ink' %}; font-weight:600;">{{ when }}</strong>{% endif %}. They'll bring the agenda; you bring the goal.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% include "notifications/email/_partials/_attendee_strip.html" with attendees=attendees %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SearchInput > should match snapshot 1`] = `
+<div
+  class="chakra-input__group css-14afjob"
+  data-group="true"
+>
+  <div
+    class="chakra-input__left-element css-1o7oogw"
+  >
+    <svg
+      class="lucide lucide-search"
+      fill="none"
+      height="14"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2.2"
+      viewBox="0 0 24 24"
+      width="14"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle
+        cx="11"
+        cy="11"
+        r="8"
+      />
+      <path
+        d="m21 21-4.3-4.3"
+      />
+    </svg>
+  </div>
+  <input
+    class="chakra-input css-bl829z"
+    placeholder="snap"
+    type="search"
+  />
+</div>
+`;

@@ -1,0 +1,15 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}Welcome to {{ org_name }}. Open the workspace to spin up your first project.{% endblock %}
+
+{% block eyebrow %}Welcome{% endblock %}
+
+{% block headline %}Welcome to {{ org_name }}{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  You're in. Spin up your first project: the team drafts a plan, schedules the kickoff, and takes it from there. We'll only email when something actually happened.
+</p>
+{% endblock %}

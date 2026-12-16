@@ -1,0 +1,11 @@
+{% load notification_email %}{% comment %}
+An agent's round face, or their initial on ink when there is no image.
+Usage: `slug`, `label`, `size` (default 36), and `src` for a picture that is not a persona's, such as a studio mark.
+{% endcomment %}{% agent_avatar slug as face %}{% firstof src face as url %}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-block;">
+  <tr>
+    <td class="bg-ink c-on-ink" width="{{ size|default:36 }}" height="{{ size|default:36 }}" align="center" valign="middle" bgcolor="{% color 'ink' %}"
+        style="width:{{ size|default:36 }}px; height:{{ size|default:36 }}px; background-color:{% color 'ink' %}; border-radius:{{ size|default:36 }}px; font-family:{% font 'sans' %}; font-size:{% widthratio size|default:36 36 14 %}px; font-weight:500; color:{% color 'on-ink' %}; line-height:{{ size|default:36 }}px; text-align:center; overflow:hidden;">
+      {% if url %}<img src="{{ url }}" alt="{{ label }}" width="{{ size|default:36 }}" height="{{ size|default:36 }}" style="width:{{ size|default:36 }}px; height:{{ size|default:36 }}px; border-radius:{{ size|default:36 }}px; display:block; border:0;">{% else %}{{ label|initial }}{% endif %}
+    </td>
+  </tr>
+</table>

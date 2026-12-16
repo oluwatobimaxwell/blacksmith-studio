@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Finish setting up {{ project.name|default:"your project" }}{% endblock %}
+
+{% block preheader %}A couple of minutes to finish setup, then the team can start drafting.{% endblock %}
+
+{% block eyebrow %}Setup pending{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Your project's still in setup. Tell us a bit more about what you're building and the team will pick it up from there. Most apprentices wrap this in under five minutes.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

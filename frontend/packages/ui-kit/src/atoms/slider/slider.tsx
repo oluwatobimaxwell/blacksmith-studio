@@ -1,0 +1,16 @@
+export {
+  Slider,
+  SliderTrack,
+  SliderFilledTrack,
+  SliderThumb,
+  SliderMark,
+  RangeSlider,
+  RangeSliderTrack,
+  RangeSliderFilledTrack,
+  RangeSliderThumb,
+  type SliderProps,
+  type SliderTrackProps,
+  type SliderThumbProps,
+  type SliderMarkProps,
+  type RangeSliderProps,
+} from '@chakra-ui/react'

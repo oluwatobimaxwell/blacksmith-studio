@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Input > should match snapshot 1`] = `
+<input
+  class="chakra-input css-mq2l2l"
+  placeholder="snap"
+/>
+`;

@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Callout > should match snapshot 1`] = `
+<div
+  class="css-pd62av"
+>
+  <div
+    class="chakra-stack css-13wbo4n"
+  >
+    <span
+      class="css-8c5z7y"
+    />
+    <span
+      class="chakra-text css-14x13n2"
+    >
+      E
+    </span>
+  </div>
+  <div
+    class="css-2l2e86"
+  >
+    Snap
+  </div>
+  <div
+    class="css-1w9y171"
+  >
+    — A
+  </div>
+</div>
+`;

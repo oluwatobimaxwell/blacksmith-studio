@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`StatCard > should match snapshot 1`] = `
+<div
+  class="css-1kjao3b"
+>
+  <div
+    class="css-1p7kuj3"
+  >
+    42
+  </div>
+  <p
+    class="chakra-text css-17zdxa5"
+  >
+    Snap
+  </p>
+</div>
+`;

@@ -1,0 +1,58 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Table > should match snapshot 1`] = `
+<table
+  class="chakra-table css-edwzu8"
+>
+  <thead
+    class="css-0"
+  >
+    <tr
+      class="css-k63tme"
+    >
+      <th
+        class="css-lg27l4"
+      >
+        Title
+      </th>
+      <th
+        class="css-lg27l4"
+      >
+        Author
+      </th>
+    </tr>
+  </thead>
+  <tbody
+    class="css-8pzx8q"
+  >
+    <tr
+      class="css-k63tme"
+    >
+      <td
+        class="css-fiveww"
+      >
+        Add login
+      </td>
+      <td
+        class="css-fiveww"
+      >
+        Tobi
+      </td>
+    </tr>
+    <tr
+      class="css-k63tme"
+    >
+      <td
+        class="css-fiveww"
+      >
+        Refactor billing
+      </td>
+      <td
+        class="css-fiveww"
+      >
+        Ada
+      </td>
+    </tr>
+  </tbody>
+</table>
+`;

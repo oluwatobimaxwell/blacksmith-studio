@@ -1,0 +1,40 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Select > should match snapshot 1`] = `
+<div
+  class="chakra-select__wrapper css-42b2qy"
+>
+  <select
+    aria-label="x"
+    class="chakra-select css-cv67o9"
+  >
+    <option
+      value=""
+    >
+      snap
+    </option>
+    <option
+      value="a"
+    >
+      A
+    </option>
+  </select>
+  <div
+    class="chakra-select__icon-wrapper css-bh3qn3"
+  >
+    <svg
+      aria-hidden="true"
+      class="chakra-select__icon"
+      focusable="false"
+      role="presentation"
+      style="width: 1em; height: 1em; color: currentcolor;"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"
+        fill="currentColor"
+      />
+    </svg>
+  </div>
+</div>
+`;

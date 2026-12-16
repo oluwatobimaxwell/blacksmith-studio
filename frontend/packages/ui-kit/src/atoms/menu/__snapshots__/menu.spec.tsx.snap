@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Menu > should match snapshot 1`] = `
+<button
+  aria-controls="menu-list-_r_f_"
+  aria-expanded="false"
+  aria-haspopup="menu"
+  class="chakra-menu__menu-button css-kjvu41"
+  id="menu-button-_r_f_"
+>
+  <span
+    class="css-xl71ch"
+  >
+    User
+  </span>
+</button>
+`;

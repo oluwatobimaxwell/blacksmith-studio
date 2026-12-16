@@ -1,0 +1,73 @@
+from django.urls import path
+
+from apps.organizations.views import (
+    ManagerDetailView,
+    ManagerInviteView,
+    ManagerListView,
+    ManagerResendInviteView,
+    OrganizationArchiveView,
+    OrganizationCapabilitiesView,
+    OrganizationDetailView,
+    OrganizationListCreateView,
+    WorkOverviewView,
+    WorkProjectListView,
+    WorkspaceSummaryView,
+)
+
+urlpatterns = [
+    path(
+        '',
+        OrganizationListCreateView.as_view(),
+        name='organization-list-create',
+    ),
+    path(
+        '<uuid:org_id>/',
+        OrganizationDetailView.as_view(),
+        name='organization-detail',
+    ),
+    path(
+        '<uuid:org_id>/archive/',
+        OrganizationArchiveView.as_view(),
+        name='organization-archive',
+    ),
+    path(
+        '<uuid:org_id>/summary/',
+        WorkspaceSummaryView.as_view(),
+        name='organization-summary',
+    ),
+    path(
+        '<uuid:org_id>/work-overview/',
+        WorkOverviewView.as_view(),
+        name='organization-work-overview',
+    ),
+    path(
+        '<uuid:org_id>/work-projects/',
+        WorkProjectListView.as_view(),
+        name='organization-work-projects',
+    ),
+    path(
+        '<uuid:org_id>/capabilities/',
+        OrganizationCapabilitiesView.as_view(),
+        name='organization-capabilities',
+    ),
+    path(
+        '<uuid:org_id>/managers/',
+        ManagerListView.as_view(),
+        name='organization-managers-list',
+    ),
+    path(
+        '<uuid:org_id>/managers/invite/',
+        ManagerInviteView.as_view(),
+        name='organization-managers-invite',
+    ),
+    path(
+        '<uuid:org_id>/managers/<uuid:manager_id>/',
+        ManagerDetailView.as_view(),
+        name='organization-manager-detail',
+    ),
+    path(
+        '<uuid:org_id>/managers/<uuid:manager_id>/resend/',
+        ManagerResendInviteView.as_view(),
+        name='organization-manager-resend',
+    ),
+]

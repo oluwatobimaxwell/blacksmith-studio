@@ -1,0 +1,28 @@
+export { OriginChatCard } from './components/origin-chat-card'
+export { PlainChatPane } from './components/plain-chat-pane'
+export { StudioPanel } from './components/studio-panel'
+export { StudioPanelDocumentEditor } from './components/studio-panel-document-editor'
+export { useOpenStudioPanel } from './components/studio-panel-open-context'
+export {
+  StudioPanelTaskTargetContext,
+  useStudioPanelTaskTarget,
+  type StudioPanelTaskTarget,
+} from './components/studio-panel-task-target'
+export { isOverStudioPanel, PANEL_DROP_ATTRIBUTE } from './utils/panel-drop-point'
+export { StudioChatsSidebar } from './components/studio-chats-sidebar'
+export { ChatsBarSwitch } from './components/chats-bar-switch'
+export { useStudioPanel, type StudioPanelState } from './hooks/use-studio-panel'
+export { AGENT_CHAT, DEVOPS_CHAT, SECURITY_CHAT, STUDIO_CHAT, type ChatsArea, type StudioPanelKind } from './utils'
+export { carriesTask, readTaskRefDrag, startTaskDrag, type TaskDragRef } from './utils/task-drag'
+export { useTaskDrag } from './hooks/use-task-drag'
+export { fileStudioHref, OPEN_FILE_PARAM } from './utils/file-studio-href'
+export { START_TICKET_PARAM, ticketStudioHref } from './utils/ticket-studio-href'
+export { studioStanding } from './utils/studio-standing'
+export type { ChatSource } from './utils/chat-source'
+export { AttachedPlainChat } from './components/attached-plain-chat'
+export { PlainChatProviders } from './components/plain-chat-providers'
+export { PlainChatThread } from './components/plain-chat-thread'
+export { usePlainChatView, type PlainChatView } from './hooks/use-plain-chat-view'
+export { useGoToStudio } from './hooks/use-go-to-studio'
+export { usePlainChatAttached } from './hooks/use-plain-chat-attached'
+export { LOGS_TO } from './utils/logs-to'

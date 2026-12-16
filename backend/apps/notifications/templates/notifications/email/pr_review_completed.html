@@ -1,0 +1,28 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}{% if summary %}{{ summary }}{% elif blocking %}{{ reviewer_name }} left notes on PR #{{ pr_number }}. Open the task to read them.{% else %}{{ reviewer_name }} found nothing blocking on PR #{{ pr_number }}.{% endif %}{% endblock %}
+
+{% block eyebrow %}{% if blocking %}Changes requested{% else %}Review passed{% endif %}{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+{% if blocking %}
+{{ reviewer_name }} read through PR #{{ pr_number }} and left {{ findings_total }} note{{ findings_total|pluralize }} on {{ task_title }}. Each one says what it costs and what to look at, so you can work through the lot in a single pass and push once.
+{% else %}
+{{ reviewer_name }} read through PR #{{ pr_number }} on {{ task_title }} and found nothing worth blocking on. This one is clear to move to Done.
+{% endif %}
+{% endblock %}
+
+{% block content_panel %}
+{% if summary %}{% include "notifications/email/_partials/_quote.html" with slug=reviewer_slug label=reviewer_label snippet=summary %}{% endif %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block after_cta %}{% if pr_url %}{% include "notifications/email/_partials/_link_note.html" with text="Prefer to read it on GitHub?" href=pr_url link_label="Open the pull request" %}{% endif %}{% endblock %}
+{% block signature %}{% include "notifications/email/_partials/_agent_signature.html" with slug=reviewer_slug label=reviewer_label role="Reviewed your pull request" %}{% endblock %}

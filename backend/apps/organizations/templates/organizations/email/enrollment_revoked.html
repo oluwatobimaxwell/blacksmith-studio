@@ -1,0 +1,15 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}Your enrolment in {{ org_name }} has ended. Your projects stay yours.{% endblock %}
+
+{% block eyebrow %}Enrolment update{% endblock %}
+
+{% block headline %}Your enrolment in {{ org_name }} has ended{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  Your enrolment in <strong>{{ org_name }}</strong> on {{ product.name }} has been removed. Your projects and conversations remain yours. Sign in on a personal account to keep working.
+</p>
+{% endblock %}

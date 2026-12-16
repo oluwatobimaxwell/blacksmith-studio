@@ -1,0 +1,5 @@
+export { setupRoutes, isScaffold } from './setup-routes'
+export { readShape } from './parse-config'
+export { projectStack } from './stack'
+export { PLATFORM_LABELS, platformFor, runtimeRequirements } from './requirements'
+export type { Platform, ProjectShape, Requirement, SetupRoute, SetupStep, StackHalf } from './types'

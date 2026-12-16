@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+apps/*/public
+!apps/team/public

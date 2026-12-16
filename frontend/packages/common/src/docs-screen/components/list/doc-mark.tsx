@@ -1,0 +1,22 @@
+import { BookOpen, NotebookPen, Target, type LucideIcon } from 'lucide-react'
+import { FileTypeIcon, IconTile, type IconTileSize } from '@blacksmith/ui-kit'
+import type { ProjectDocument } from '@blacksmith/api'
+import { artifactMark } from '../../utils/artifact-mark'
+import { isUploadedFile } from '../../utils/is-uploaded-file'
+
+const ICON_BY_KIND: Record<string, LucideIcon> = {
+  design_note: NotebookPen,
+  reference: BookOpen,
+  executive_summary: BookOpen,
+  journey: BookOpen,
+  goals: Target,
+}
+
+/** What an artifact is at a glance: an uploaded file's type, tinted as files are, or its own type's glyph in its colour,
+ *  a written doc showing its kind. */
+export function DocMark({ doc, size = 'sm' }: { doc: ProjectDocument; size?: IconTileSize }) {
+  if (isUploadedFile(doc)) return <FileTypeIcon name={doc.original_name} contentType={doc.content_type} size={size} />
+  const mark = artifactMark(doc.format)
+  const icon = doc.format === 'doc' ? (ICON_BY_KIND[doc.kind] ?? mark.icon) : mark.icon
+  return <IconTile icon={icon} color={mark.color} size={size} />
+}

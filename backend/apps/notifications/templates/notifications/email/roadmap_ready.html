@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}Your build is planned: {{ blueprint_title|default:"your road map" }}{% endblock %}
+
+{% block preheader %}Every sprint is on your board, with its tickets already written.{% endblock %}
+
+{% block eyebrow %}Guided build{% endblock %}
+
+{% block headline %}{{ blueprint_title|default:"Your build" }} is ready to start{% endblock %}
+
+{% block body %}
+Your road map is on the board. Every sprint is planned, every ticket is written, and the kickoffs are on your calendar, so there is nothing left to set up. Open sprint one and start building.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

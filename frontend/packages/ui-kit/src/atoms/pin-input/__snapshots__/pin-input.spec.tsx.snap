@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PinInput > should match snapshot 1`] = `
+<input
+  aria-label="Please enter your pin code"
+  autocomplete="off"
+  class="chakra-pin-input css-1gn84d0"
+  data-index="0"
+  id="pin-input-_r_4_-0"
+  inputmode="numeric"
+  placeholder="○"
+  type="tel"
+  value=""
+/>
+`;

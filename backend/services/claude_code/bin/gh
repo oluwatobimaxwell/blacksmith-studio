@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""`gh` signed in as the developer, with a token asked for afresh on every run.
+
+Ahead of /usr/bin/gh on the PATH. It asks the backend, through the session's tools address, for the developer's
+GitHub token; when GitHub refuses it, asks for it renewed and runs the command again, three times in all. After that,
+or as soon as the backend says the developer's access is gone, it stops and says to ask the developer to reconnect,
+which only they can do. No token is kept in the sandbox.
+"""
+
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REAL_GH = '/usr/bin/gh'
+ADDRESS = Path(os.environ.get('HOME') or '/tmp') / '.blacksmith' / 'tools-address'
+ATTEMPTS = 3
+#: The backend is on the sandbox's own network: an answer this slow is not coming.
+FETCH_TIMEOUT = 8
+#: What `gh` says when GitHub turned its token away.
+REFUSED = ('HTTP 401', 'Bad credentials', 'authentication required', 'gh auth login', 'not logged in',
+           'Requires authentication', 'To get started with GitHub CLI')
+SESSION_ENDED = (
+    "gh: this session's access to GitHub has ended. Ask the developer to send a new message, which starts it "
+    'again.\n'
+)
+INTERVENTION = (
+    "gh: GitHub refused the developer's access {tries} times. Ask the developer to reconnect GitHub in Blacksmith "
+    '(Settings, then Integrations), then run this again.\n'
+)
+
+
+class NoToken(Exception):
+    """The backend gave no token. `final` when asking again cannot change that."""
+
+    def __init__(self, reason, *, final):
+        super().__init__(reason)
+        self.reason, self.final = reason, final
+
+
+def fresh_token(address, renew):
+    url = f"{address.rstrip('/')}/github-token" + ('?renew=1' if renew else '')
+    try:
+        with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT) as answer:
+            return answer.read().decode().strip()
+    except urllib.error.HTTPError as refused:
+        # 404: the session's grant is gone; 409: the developer's access is, in the backend's words.
+        if refused.code == 404:
+            raise NoToken(SESSION_ENDED, final=True) from None
+        raise NoToken(refused.read().decode().strip() + '\n', final=refused.code < 500) from None
+    except (urllib.error.URLError, OSError) as unreachable:
+        raise NoToken(f'gh: the GitHub token could not be fetched ({unreachable}).\n', final=False) from None
+
+
+def reads_stdin(args):
+    """Whether the command takes input from stdin (`--body-file -`, `--input -`, `-F field=@-`): only then is it
+    held, so it can be given again on a retry."""
+    return '-' in args or any(arg.endswith('@-') for arg in args)
+
+
+def main():
+    args = sys.argv[1:]
+    if not ADDRESS.exists():
+        os.execv(REAL_GH, [REAL_GH, *args])
+    address = ADDRESS.read_text().strip()
+    stdin = sys.stdin.buffer.read() if reads_stdin(args) else None
+    reason = ''
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            token = fresh_token(address, renew=attempt > 1)
+        except NoToken as missing:
+            reason = missing.reason
+            if missing.final:
+                break
+            continue
+        reason = ''
+        # Output streams through; only stderr is held, to tell GitHub's refusal from any other failure.
+        run = subprocess.run([REAL_GH, *args], input=stdin, stderr=subprocess.PIPE, env={**os.environ, 'GH_TOKEN': token})
+        said = run.stderr.decode(errors='replace')
+        if run.returncode == 0 or not any(sign in said for sign in REFUSED):
+            sys.stderr.write(said)
+            sys.exit(run.returncode)
+    sys.stderr.write(reason or INTERVENTION.format(tries=ATTEMPTS))
+    sys.exit(4)
+
+
+if __name__ == '__main__':
+    main()

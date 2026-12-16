@@ -1,0 +1,65 @@
+import { useMatches } from 'react-router-dom'
+import { BrandMark } from '@blacksmith/ui-kit'
+import { RouteOutlet } from '@blacksmith/common/route-outlet'
+import { NotificationsDrawer, useNotificationsDrawer } from '@blacksmith/common/notifications'
+import { WorkspaceBrand, WorkspaceLayout, WorkspacePrimaryNav } from '@blacksmith/common'
+import { useCurrentWorkspace } from '@blacksmith/common/hooks'
+import { BRAND_NAME } from '@/shared/brand'
+import { WorkspaceAccountSwitcher } from './account-switcher'
+import { GithubDisconnectedBanner } from './banners'
+import { useWorkspaceNav, YourProjectsNav } from './workspace-sidebar'
+
+/** Shared with the project sidebar, so collapsing it on one stays
+ *  collapsed on the other. */
+const SIDEBAR_COLLAPSED_KEY = 'project-sidebar:collapsed'
+
+/**
+ * Chrome for the workspace outside any one project: its overview,
+ * projects, people, settings and billing, and the ceremonies before a
+ * project is ready. The same sidebar a project has, so moving between
+ * the two keeps it where it was: the workspace at its head, its own
+ * pages, then the reader's projects to open straight into, and the
+ * account and workspace switcher at its foot.
+ *
+ * The GitHub banner mounts without a `projectId` here so the OAuth-
+ * missing case is discoverable on the workspace's pages,
+ * users don't have to first navigate into a project to be told their
+ * account needs reconnecting.
+ */
+export function WorkspaceOrgLayout() {
+  const matches = useMatches()
+  const sections = useWorkspaceNav()
+  const notifications = useNotificationsDrawer()
+  const { workspace } = useCurrentWorkspace()
+  const hideRail = matches.some((m) => (m.handle as { hideRail?: boolean } | undefined)?.hideRail)
+
+  if (hideRail) {
+    return <RouteOutlet />
+  }
+
+  return (
+    <WorkspaceLayout
+      collapseStorageKey={SIDEBAR_COLLAPSED_KEY}
+      topBar={
+        <>
+          <GithubDisconnectedBanner />
+        </>
+      }
+      sidebarBrand={
+        <WorkspaceBrand workspace={workspace} eyebrow={BRAND_NAME} mark={<BrandMark boxSize="32px" aria-hidden />} />
+      }
+      sidebarContent={
+        <>
+          <WorkspacePrimaryNav sections={sections} />
+          <YourProjectsNav />
+        </>
+      }
+      sidebarFooter={<WorkspaceAccountSwitcher />}
+      // Opened by a link to `?notifications=1`: the old inbox page's
+      // address lands here.
+      extras={<NotificationsDrawer isOpen={notifications.isOpen} onClose={notifications.close} />}
+    >
+      <RouteOutlet />
+    </WorkspaceLayout>
+  )
+}

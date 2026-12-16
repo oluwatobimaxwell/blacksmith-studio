@@ -1,0 +1,23 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}Sprint {{ sprint.name }} is live{% endblock %}
+
+{% block preheader %}Your team kicked off {{ sprint.name }}. The board is ready when you are.{% endblock %}
+
+{% block eyebrow %}Sprint live{% endblock %}
+
+{% block headline %}Sprint {{ sprint.name }} is live{% endblock %}
+
+{% block body %}
+The kickoff wrapped, tasks are on the board, and the team is ready for your first pull. Drop in to set the order. {% agent_name_by_role 'em' %} will run the daily from here.
+{% endblock %}
+
+{% block content_panel %}
+{% agent_name_by_role 'em' as em_name %}
+{% include "notifications/email/_partials/_agent_credit.html" with slug="adaeze" label=em_name role="Engineering Manager" %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

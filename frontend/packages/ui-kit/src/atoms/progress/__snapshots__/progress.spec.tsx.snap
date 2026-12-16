@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Progress > should match snapshot 1`] = `
+<div
+  class="css-3rggvh"
+>
+  <div
+    aria-valuemax="100"
+    aria-valuemin="0"
+    aria-valuenow="50"
+    class="css-aczr7o"
+    role="progressbar"
+    style="width: 50%;"
+  />
+</div>
+`;

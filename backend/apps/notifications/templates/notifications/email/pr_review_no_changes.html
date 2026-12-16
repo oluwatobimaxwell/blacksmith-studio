@@ -1,0 +1,25 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}{% if note %}{{ note }}{% else %}The branch is still on the commit {{ reviewer_name }} already reviewed, so there was nothing new to read.{% endif %}{% endblock %}
+
+{% block eyebrow %}Not reviewed{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+You asked for another pass on PR #{{ pr_number }}, but the branch is still on the same commit {{ reviewer_name }} read last time, so there was nothing new to review. Push the work that answers the notes and ask again, and you will get a real review.
+{% endblock %}
+
+{% block content_panel %}
+{% if note %}{% include "notifications/email/_partials/_quote.html" with slug=reviewer_slug label=reviewer_label snippet=note %}{% endif %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block after_cta %}{% if pr_url %}{% include "notifications/email/_partials/_link_note.html" with text="The notes from last round are still on the" href=pr_url link_label="pull request" %}{% endif %}{% endblock %}
+
+{% block signature %}{% include "notifications/email/_partials/_agent_signature.html" with slug=reviewer_slug label=reviewer_label role="Your reviewer" %}{% endblock %}

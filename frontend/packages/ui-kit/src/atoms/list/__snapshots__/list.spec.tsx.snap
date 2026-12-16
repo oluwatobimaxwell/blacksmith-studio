@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`List > should match snapshot 1`] = `
+<ul
+  class="css-1lyssax"
+  role="list"
+>
+  <li
+    class="css-1ep318v"
+  >
+    Snap
+  </li>
+</ul>
+`;

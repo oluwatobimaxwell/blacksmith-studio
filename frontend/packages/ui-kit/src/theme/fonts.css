@@ -1,0 +1,64 @@
+/*
+ * Vendored brand typefaces — Inter (body) + JetBrains Mono (mono).
+ *
+ * The woff2 files live next to this stylesheet under `fonts/`. Vite
+ * resolves the relative `url(...)` references when an app imports
+ * `@blacksmith/ui-kit/fonts.css`, hashes the files, and emits them
+ * into the build output. No network requests at runtime — works
+ * offline, deterministic across environments, and stays consistent
+ * with the backend PDF renderer which also self-hosts its fonts.
+ *
+ * Subset: Latin only. If we ever ship non-Latin UI, extend per
+ * @fontsource's `*-{subset}-{weight}-{style}.woff2` naming.
+ */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/jetbrains-mono-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/jetbrains-mono-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/jetbrains-mono-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}

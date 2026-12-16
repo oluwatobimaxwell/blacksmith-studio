@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@blacksmith/ui-kit/*": ["../ui-kit/src/*"]
+    }
+  },
+  "include": ["src"]
+}

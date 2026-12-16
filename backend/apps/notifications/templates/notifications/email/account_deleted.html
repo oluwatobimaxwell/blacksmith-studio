@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}We deleted your account as you asked.{% endblock %}
+
+{% block eyebrow %}Account deletion{% endblock %}
+
+{% block headline %}Your account has been deleted{% endblock %}
+
+{% block body %}
+<p style="margin:0;">{{ greeting }}</p>
+<p style="margin:16px 0 0 0;">
+  We deleted your {{ product.name }} account as you asked. Your profile, your private chats and calls,
+  your files, your personal details and everything else on your account are gone, and the workspaces you owned are closed. We keep invoices and payment records without your name, as the law asks.
+</p>
+<p style="margin:16px 0 0 0;">
+  This is the last email we send you. Thank you for building with us.
+</p>
+{% endblock %}
+
+{% block cta %}{% endblock %}

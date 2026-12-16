@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}The {{ plan }} price is changing{% endblock %}
+
+{% block preheader %}From {{ renews }}, {{ plan }} is {{ new_amount }}.{% endblock %}
+
+{% block eyebrow %}Price change{% endblock %}
+
+{% block headline %}The {{ plan }} price is changing{% endblock %}
+
+{% block body %}
+Hi {{ greeting_name }}, the {{ plan }} price changes from {{ old_amount }} to {{ new_amount }}. Your renewal on {{ renews }} is the first charge at the new price. Nothing else about your plan changes.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

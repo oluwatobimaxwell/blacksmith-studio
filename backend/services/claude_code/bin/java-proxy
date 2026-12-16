@@ -1,0 +1,22 @@
+#!/bin/sh
+# Hands the egress proxy to Java, then runs the server. The JVM reads no
+# HTTPS_PROXY, only its own properties, so Gradle in a sandbox behind the
+# proxy could fetch nothing. JAVA_TOOL_OPTIONS because every JVM reads
+# it: the Gradle wrapper, its daemon, and a project's own tests.
+set -eu
+
+if [ -n "${HTTPS_PROXY:-}" ] && [ -z "${JAVA_TOOL_OPTIONS:-}" ]; then
+    address="${HTTPS_PROXY#*://}"
+    address="${address%%/*}"
+    host="${address%:*}"
+    port="${address##*:}"
+    # The gates on the sandbox network are reached directly, never through the proxy.
+    direct="$(printf '%s' "${NO_PROXY:-}" | tr ',' '|')"
+    JAVA_TOOL_OPTIONS="-Dhttps.proxyHost=$host -Dhttps.proxyPort=$port -Dhttp.proxyHost=$host -Dhttp.proxyPort=$port"
+    if [ -n "$direct" ]; then
+        JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Dhttp.nonProxyHosts=$direct"
+    fi
+    export JAVA_TOOL_OPTIONS
+fi
+
+exec "$@"

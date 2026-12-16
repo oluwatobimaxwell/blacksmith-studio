@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PageHeader > should match snapshot 1`] = `
+<header
+  class="css-hix1c1"
+>
+  <p
+    class="chakra-text css-rezjos"
+  >
+    E
+  </p>
+  <div
+    class="chakra-stack css-1dyysuz"
+  >
+    <div
+      class="chakra-stack css-1dyt915"
+    >
+      <h2
+        class="chakra-heading css-1ba4l3x"
+      >
+        Snap
+      </h2>
+      <p
+        class="chakra-text css-1oedlwi"
+      >
+        d
+      </p>
+    </div>
+  </div>
+</header>
+`;

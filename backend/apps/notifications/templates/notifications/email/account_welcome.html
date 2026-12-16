@@ -1,0 +1,35 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}Your workspace is ready. Start a project to get to work.{% endblock %}
+
+{% block eyebrow %}Welcome{% endblock %}
+
+{% block headline %}Welcome, {{ first_name }}{% endblock %}
+
+{% block body %}
+{% if has_named_agents %}Your workspace is live. Start a project and your AI engineering team drafts a plan, schedules the kickoff and starts the work.{% else %}Your workspace is live. Start a project, write down what you want built, and the agent gets to work.{% endif %} We only email you when something actually happens, like this.
+{% endblock %}
+
+{% block content_panel %}
+<tr>
+  <td style="padding-top:28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      {% include "notifications/email/_partials/_step.html" with number="1" title="Start a project" line="Connect a repository or start fresh. We pull in the context your team needs." %}
+      {% if has_named_agents %}
+      {% agent_names_by_roles 'em,senior_be,tl,pm' as team %}
+      {% include "notifications/email/_partials/_step.html" with number="2" title="Meet your team" line=team|add:" and the rest introduce themselves in your channels." %}
+      {% include "notifications/email/_partials/_step.html" with number="3" title="Kick off the first sprint" line="The plan lands, the kickoff goes on your calendar, and the team takes it from there." is_last=True %}
+      {% else %}
+      {% include "notifications/email/_partials/_step.html" with number="2" title="Write your first ticket" line="Say what you want built, or ask the agent to write the ticket for you." %}
+      {% include "notifications/email/_partials/_step.html" with number="3" title="Put the agent on it" line="It writes the code on its own branch and opens a pull request for you to review." is_last=True %}
+      {% endif %}
+    </table>
+  </td>
+</tr>
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import logging
+
+from celery import shared_task
+from django.utils import timezone
+
+from apps.ai.utils.agent_actor import planner_actor
+
+logger = logging.getLogger('apps.sprints.tasks')
+
+
+@shared_task(name='sprints.auto_start_due_sprints')
+def auto_start_due_sprints() -> int:
+    """Promote `planned` sprints whose `start_date` has arrived to
+    `active`, attributed to the EM. Every due sprint starts: a project
+    may run several at once. Returns the number of sprints started."""
+    from apps.sprints.models import Sprint, SprintStatus
+    from apps.sprints.services import SprintService
+
+    today = timezone.now().date()
+    due = (
+        Sprint.objects
+        .filter(status=SprintStatus.PLANNED, start_date__lte=today)
+        # A proposal nobody has accepted has no tickets and no agreed
+        # scope; it waits. `start_sprint` refuses it too — this just
+        # keeps it out of the morning's failures.
+        .filter(accepted_at__isnull=False)
+        .select_related('project', 'project__user')
+        .order_by('project_id', 'start_date', 'number')
+    )
+
+    service = SprintService()
+    started = 0
+    for sprint in due:
+        # The road has not reached it: it starts once it has, not by the date.
+        if sprint.is_locked:
+            continue
+        actor = planner_actor(sprint.project.user)
+        try:
+            service.start_sprint(actor=actor, sprint=sprint)
+        except Exception:
+            logger.exception(
+                'auto-start failed for sprint %s on project %s',
+                sprint.id, sprint.project_id,
+            )
+            continue
+        _stamp_kickoff_note(service, actor, sprint)
+        started += 1
+    return started
+
+
+def _stamp_kickoff_note(service, actor, sprint) -> None:
+    """Drop a starter em_note on the freshly-started sprint so the
+    apprentice sees the EM's voice on the new active state, not a
+    silent flip. Skips when she already left a planning note — that
+    one's load-bearing context we don't overwrite."""
+    if sprint.em_note:
+        return
+    note = _kickoff_note(sprint)
+    try:
+        service.set_em_note(actor=actor, sprint=sprint, note=note)
+    except Exception:
+        logger.exception(
+            'kickoff note failed for sprint %s on project %s',
+            sprint.id, sprint.project_id,
+        )
+
+
+def _kickoff_note(sprint) -> str:
+    focus_slug = sprint.focus_competency_slug
+    if focus_slug:
+        focus = focus_slug.replace('_', ' ')
+        return f'Sprint {sprint.number:02d} is live. Focus is {focus}: let’s get into it.'
+    return f'Sprint {sprint.number:02d} is live. Let’s get into it.'
+
+
+@shared_task(name='sprints.flag_overdue_sprints')
+def flag_overdue_sprints() -> int:
+    """Drop an EM nudge on `active` sprints that ran past their
+    `end_date`. The note names the open-task count so the apprentice
+    sees both that the sprint slipped and what's left to wrap up.
+
+    Re-runs are idempotent — `set_em_note` short-circuits when the
+    note hasn't changed, and the note is fully derived from sprint
+    state (number + open count) so a second sweep on the same day
+    produces the same string.
+    """
+    from apps.sprints.models import Sprint, SprintStatus
+    from apps.sprints.services import SprintService
+
+    today = timezone.now().date()
+    overdue = (
+        Sprint.objects
+        .filter(status=SprintStatus.ACTIVE, end_date__lt=today)
+        .select_related('project', 'project__user')
+    )
+
+    service = SprintService()
+    flagged = 0
+    for sprint in overdue:
+        actor = planner_actor(sprint.project.user)
+        note = _overdue_note(sprint)
+        try:
+            updated = service.set_em_note(actor=actor, sprint=sprint, note=note)
+        except Exception:
+            logger.exception(
+                'overdue nudge failed for sprint %s on project %s',
+                sprint.id, sprint.project_id,
+            )
+            continue
+        if updated.em_note == note and updated.em_note_set_by_agent == actor.agent_slug:
+            flagged += 1
+    return flagged
+
+
+def _overdue_note(sprint) -> str:
+    from apps.sprints.models import CLOSED_STATUSES
+
+    open_count = sprint.tasks.exclude(status__in=CLOSED_STATUSES).count()
+    if open_count == 0:
+        return (
+            f'Sprint {sprint.number:02d} ran past its end date — every '
+            'task shipped though. Let’s close it out.'
+        )
+    label = '1 task' if open_count == 1 else f'{open_count} tasks'
+    return (
+        f'Sprint {sprint.number:02d} ran past its end date with '
+        f'{label} still open. Let’s wrap up or carry over.'
+    )
+
+
+@shared_task(name='sprints.sweep_dead_runs')
+def sweep_dead_runs() -> int:
+    """End runs whose worker died, and send each to be carried on, or ended when it was ending. See `DeadRuns`."""
+    from apps.sprints.services.task_work.dead_runs import DeadRuns
+
+    return len(DeadRuns().sweep())
+
+
+# On the codebase queue: saving a session's work reaches into its sandbox,
+# which only that worker can.
+@shared_task(name='sprints.take_down_ended_session', queue='codebase')
+def take_down_ended_session(run_id: str) -> None:
+    """Save the work of a session stopped while ending, and take its sandbox. See `SessionEnding`."""
+    from apps.sprints.services.task_work.session_ending import SessionEnding
+
+    SessionEnding().take_down(run_id)
+
+
+# On the codebase queue: taking a dead run's work back reaches into its
+# sandbox, which only that worker can.
+@shared_task(name='sprints.carry_on_dead_run', queue='codebase')
+def carry_on_dead_run(run_id: str) -> None:
+    """Save what a dead run left in its sandbox, then carry it on. See `DeadRuns`."""
+    from apps.sprints.services.task_work.dead_runs import DeadRuns
+
+    DeadRuns().carry_on(run_id)

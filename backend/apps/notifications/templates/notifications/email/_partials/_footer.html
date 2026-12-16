@@ -1,0 +1,11 @@
+{% load notification_email %}{% comment %}
+The close: where to change what arrives, why this one did, and whose it is.
+{% endcomment %}<tr>
+  <td style="padding:28px 4px 0 4px; font-family:{% font 'sans' %}; font-size:12px; line-height:19px;">
+    <div style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase;">
+      <a href="{{ product.preferences_url }}" class="c-muted" style="color:{% color 'muted' %};">Email preferences</a><span class="c-faint" style="color:{% color 'faint' %};">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="{{ product.help_url }}" class="c-muted" style="color:{% color 'muted' %};">Help</a>
+    </div>
+    <div class="c-faint" style="padding-top:14px; color:{% color 'faint' %};">You're getting this because you have an account on {{ product.name }}.</div>
+    <div class="c-faint" style="color:{% color 'faint' %};">&copy; {% current_year %} {{ product.name }}</div>
+  </td>
+</tr>

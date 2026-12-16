@@ -1,0 +1,140 @@
+import type { ReactNode } from 'react'
+import { BrowserNoticesOffer } from '@blacksmith/common/notifications'
+import type { ChatTarget } from '@/api/hooks/chat'
+import type { RunControls } from '../../run/hooks/use-run-controls'
+import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
+import type { StudioComposer as ComposerState } from '../../composer/hooks/use-studio-composer'
+import { useStudioQuestions } from '../../conversation/hooks/use-studio-questions'
+import { useStudioSuggestion } from '../../conversation/hooks/use-studio-suggestion'
+import { useStudioServerCommands } from '../../conversation/hooks/use-studio-server-commands'
+import { useStudioAgentProposals } from '../../conversation/hooks/use-studio-agent-proposals'
+import { AgentProposalsContext } from '../../conversation/components/agent-proposal/agent-proposals-context'
+import { useStudioPreviewSteps } from '../../conversation/hooks/use-studio-preview-steps'
+import { PreviewStepsContext } from '../../conversation/components/preview-step/preview-steps-context'
+import { type ChatIntro } from '../../conversation/utils/chat-intro'
+import { type ChatSkills } from '../../composer/utils/skill-commands'
+import { type QuickAction } from '../../composer/utils/quick-action'
+import { type RunWaiting } from '../../conversation/utils/run-waiting'
+import { type StudioCast } from '../../run/utils/run-clock/studio-cast'
+import { type TimelineItem } from '../../conversation/utils/timeline-types'
+import type { StudioBranch } from '../../utils/studio-branch'
+import { GithubReconnectBanner } from '../../composer/components/github-reconnect-banner'
+import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
+import { PlanningMarker } from '../../composer/components/planning-marker'
+import { StudioComposer } from '../../composer/components/studio-composer'
+import { ChatSurface } from '../../conversation/components/chat-surface'
+import { ReviewingLine } from '../../review/components/reviewing-line'
+import { EmptyConversation } from '../../conversation/components/empty/empty-conversation'
+import { QuestionsContext } from '../../conversation/components/question/questions-context'
+import { ServerCommandsContext } from '../../conversation/components/server-command/server-commands-context'
+
+interface Props {
+  projectId: string
+  target: ChatTarget
+  /** Its branch, for the composer's base branch picker. */
+  work: StudioBranch
+  /** What the empty chat opens with. */
+  intro: ChatIntro
+  /** The skills this chat offers. */
+  skills: ChatSkills
+  prUrl: string | null
+  items: readonly TimelineItem[]
+  /** Its messages are still on their way. */
+  isLoading?: boolean
+  cast: StudioCast
+  composer: ComposerState
+  controls: RunControls
+  currentUserId: number | null
+  waiting: RunWaiting | null
+  selectedId: string | null
+  onSelect: (selection: PanelSelection) => void
+  quickActions: readonly QuickAction[]
+  /** At the chat's head, where it came from, such as the plain chat it was started from. */
+  header?: ReactNode
+}
+
+/** A code chat: the shared chat surface with what only a code chat has around it, its questions, server commands,
+ *  proposals and previews, and over its composer the banners about its branch and its planning. */
+export function StudioChat({
+  projectId,
+  target,
+  work,
+  isLoading,
+  intro,
+  skills,
+  prUrl,
+  items,
+  cast,
+  composer,
+  controls,
+  currentUserId,
+  waiting,
+  selectedId,
+  onSelect,
+  quickActions,
+  header,
+}: Props) {
+  const questions = useStudioQuestions({ target, items, canAnswer: !composer.isDisabled })
+  const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
+  const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
+  const previewSteps = useStudioPreviewSteps({ projectId, target, work })
+  const suggestion = useStudioSuggestion(items)
+  const input = (
+    <StudioComposer
+      projectId={projectId}
+      composer={composer}
+      controls={controls}
+      teammate={cast.teammate}
+      target={target}
+      work={work}
+      quickActions={quickActions}
+      isAnswering={questions.openRefs.length > 0}
+      suggestion={suggestion}
+    />
+  )
+
+  const empty = (
+    <EmptyConversation
+      intro={intro}
+      starters={skills.starters}
+      teammate={cast.teammate}
+      header={header}
+      composer={input}
+      onStart={composer.isDisabled ? undefined : composer.fillCommand}
+    />
+  )
+  return (
+    <QuestionsContext.Provider value={questions}>
+      <ServerCommandsContext.Provider value={serverCommands}>
+        <AgentProposalsContext.Provider value={agentProposals}>
+          <PreviewStepsContext.Provider value={previewSteps}>
+            <ChatSurface
+              items={items}
+              isLoading={isLoading}
+              cast={cast}
+              currentUserId={currentUserId}
+              prUrl={prUrl}
+              waiting={waiting}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              outbox={composer}
+              onResend={composer.isDisabled ? null : composer.send}
+              header={header}
+              footer={<ReviewingLine projectId={projectId} work={work} isCard />}
+              empty={empty}
+              composer={input}
+              aboveComposer={
+                <>
+                  {!composer.isDisabled && <GithubReconnectBanner teammateName={cast.teammate.name} />}
+                  <BrowserNoticesOffer isWorking={controls.isReplying} teammateName={cast.teammate.name} />
+                  <TicketChoiceCard choice={composer.ticketChoice} />
+                  {questions.isPlanning && <PlanningMarker />}
+                </>
+              }
+            />
+          </PreviewStepsContext.Provider>
+        </AgentProposalsContext.Provider>
+      </ServerCommandsContext.Provider>
+    </QuestionsContext.Provider>
+  )
+}

@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}You signed in, so we stopped deleting your account.{% endblock %}
+
+{% block eyebrow %}Account deletion{% endblock %}
+
+{% block headline %}Your account is staying{% endblock %}
+
+{% block body %}
+<p style="margin:0;">{{ greeting }}</p>
+<p style="margin:16px 0 0 0;">
+  You signed in, so we stopped deleting your account. Everything is as you left it, and your notifications are back on.
+</p>
+<p style="margin:16px 0 0 0;">
+  If you still want to leave, you can delete your account again from Settings.
+</p>
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

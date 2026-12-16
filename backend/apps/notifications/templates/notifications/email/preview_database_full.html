@@ -1,0 +1,16 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}The {{ project }} preview database is full{% endblock %}
+
+{% block preheader %}New deploys are paused until it is under {{ limit }}.{% endblock %}
+
+{% block eyebrow %}Live preview{% endblock %}
+
+{% block headline %}The {{ project }} preview database is full{% endblock %}
+
+{% block body %}
+Hi {{ first_name }}, the {{ project }} preview database has reached its {{ limit }} limit, so new deploys are paused. The preview keeps running. Clear some data, or pick a plan with a bigger preview, then deploy again.
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

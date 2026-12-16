@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="0" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f3d10"/>
+      <stop offset="1" stop-color="#1f1805"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="12" y1="16" x2="24" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fdf0b8"/>
+      <stop offset="1" stop-color="#f2c544"/>
+    </linearGradient>
+    <style>
+      .tick { stroke-dasharray: 22; animation: draw 2.4s cubic-bezier(0.2, 0, 0, 1) infinite; }
+      .cursor { animation: blink 1.2s steps(1, end) infinite; }
+      @keyframes draw {
+        0%, 10% { stroke-dashoffset: 22; }
+        45%, 85% { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: 22; }
+      }
+      @keyframes blink {
+        0%, 55% { opacity: 1; }
+        56%, 100% { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tick, .cursor { animation: none; stroke-dashoffset: 0; }
+      }
+    </style>
+  </defs>
+  <rect width="48" height="48" fill="url(#bg)"/>
+  <path class="tick" d="M12.5 24.2 L17.2 29 L24.5 18" fill="none" stroke="url(#ink)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect class="cursor" x="26.5" y="28.6" width="9" height="3.6" rx="1.8" fill="#f2c544"/>
+</svg>

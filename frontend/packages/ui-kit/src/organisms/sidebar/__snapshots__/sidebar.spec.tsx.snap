@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Sidebar > should match snapshot 1`] = `
+<aside
+  class="css-ppc96k"
+>
+  <div
+    class="css-e243nk"
+  >
+    <div>
+      brand
+    </div>
+  </div>
+  <nav
+    class="chakra-stack css-c8gxx4"
+  >
+    <div
+      class="css-8lcn4m"
+    >
+      <div
+        class="css-1rr4qq7"
+      >
+        One
+      </div>
+    </div>
+  </nav>
+</aside>
+`;

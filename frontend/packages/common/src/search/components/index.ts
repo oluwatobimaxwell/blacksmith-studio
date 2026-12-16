@@ -1,0 +1,6 @@
+export { ContextTrail } from './context-trail'
+export { HighlightedText } from './highlighted-text'
+export { MatchNote } from './match-note'
+export { MetaTag } from './meta-tag'
+export { ResultMark } from './result-mark'
+export { SearchTrigger } from './search-trigger'

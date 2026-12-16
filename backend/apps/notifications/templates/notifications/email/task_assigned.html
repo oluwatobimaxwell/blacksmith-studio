@@ -1,0 +1,16 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ assigned_by }} assigned you {{ task_title }}{% endblock %}
+
+{% block preheader %}A task on {{ project_name|default:"your project" }} just landed on your plate. Open it to see the scope.{% endblock %}
+
+{% block eyebrow %}New task assigned to you{% endblock %}
+
+{% block headline %}{{ assigned_by }} assigned you {{ task_title }}{% endblock %}
+
+{% block body %}
+{{ assigned_by }} handed you {{ task_title }}{% if task_code %} ({{ task_code }}){% endif %}{% if project_name %} on {{ project_name }}{% endif %}. Open the task to read the description and start when you are ready.
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

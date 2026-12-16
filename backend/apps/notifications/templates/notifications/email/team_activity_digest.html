@@ -1,0 +1,32 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}{% if rows %}What every developer shipped across {{ org_name }} yesterday.{% else %}No developer activity across {{ org_name }} yesterday.{% endif %}{% endblock %}
+
+{% block eyebrow %}Team digest{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Morning{% if first_name %}, {{ first_name }}{% endif %}. {% if rows %}Here's yesterday's activity across {{ org_name }}, developer by developer.{% else %}No developer shipped, merged, or moved a task across {{ org_name }} yesterday. A quiet one.{% endif %}
+{% endblock %}
+
+{% block content_panel %}
+<tr><td style="padding-top:28px;"></td></tr>
+{% for row in rows %}
+<tr>
+  <td class="bd-line" style="padding:18px 0; border-top:1px solid {% color 'line' %};{% if forloop.last %} border-bottom:1px solid {% color 'line' %};{% endif %} font-family:{% font 'sans' %};">
+    <div class="c-ink" style="font-size:15px; line-height:22px; font-weight:500; color:{% color 'ink' %};">{{ row.developer_name }}</div>
+    <div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; padding-top:2px;">{{ row.project_name }}</div>
+    <div class="c-body" style="font-size:14px; line-height:22px; color:{% color 'body' %}; padding-top:8px;">{{ row.shipped }}</div>
+    {% if row.blocked %}<div class="c-warning" style="font-size:13.5px; line-height:20px; color:{% color 'warning' %}; padding-top:6px;">Blocked: {{ row.blocked }}</div>{% endif %}
+    {% if row.stats_line %}<div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11.5px; line-height:16px; color:{% color 'faint' %}; padding-top:8px;">{{ row.stats_line }}</div>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

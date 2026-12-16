@@ -1,0 +1,19 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}{% if project_name %}{{ org_name }} invited you to work on {{ project_name }}.{% else %}{{ org_name }} invited you to join them on {{ product.name }}.{% endif %}{% endblock %}
+
+{% block eyebrow %}Invitation{% endblock %}
+
+{% block headline %}{% if project_name %}You're invited to work on {{ project_name }}{% else %}You're invited to join {{ org_name }}{% endif %}{% endblock %}
+
+{% block body %}
+{% if project_name %}
+{{ org_name }} invited you to work on {{ project_name }}. Accept and you start on the project straight away, with an AI engineering team that plans the work and reviews your code.
+{% else %}
+{{ org_name }} invited you to join their workspace on {{ product.name }}, where you build with an AI engineering team that plans the work and reviews your code.
+{% endif %}
+{% endblock %}
+
+{% block after_cta %}{% include "notifications/email/_partials/_expires_note.html" %}{% endblock %}

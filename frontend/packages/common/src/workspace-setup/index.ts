@@ -1,0 +1,6 @@
+export { CreateWorkspaceDrawer, type CreateWorkspaceDrawerProps } from './components/create-workspace-drawer'
+export { WorkspaceSetupForm } from './components/workspace-setup-form'
+export { useWorkspaceSetupForm, type WorkspaceSetupFormModel } from './hooks'
+export { WorkspaceSetupPage } from './workspace-setup-page'
+export { WorkspaceSetupRoute } from './workspace-setup-route'
+export type { CreatedWorkspace } from './types'

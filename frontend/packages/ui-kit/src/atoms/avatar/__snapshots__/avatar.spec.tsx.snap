@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Avatar > should match snapshot 1`] = `
+<span
+  class="chakra-avatar css-1qm0d96"
+>
+  <div
+    aria-label="Snap"
+    class="chakra-avatar__initials css-2spk30"
+    role="img"
+  >
+    S
+  </div>
+</span>
+`;

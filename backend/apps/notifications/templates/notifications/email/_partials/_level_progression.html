@@ -1,0 +1,26 @@
+{% load notification_email %}{% comment %}
+Big number / level progression block — used in COMPETENCY_LEVEL_UP.
+Reads as a small certificate: old level → new level, set in
+display-weight numerals, with the competency name as the caption.
+
+Usage:
+  {% include "notifications/email/_partials/_level_progression.html" with old_level=old new_level=new competency_label=label %}
+{% endcomment %}<tr>
+  <td style="padding-top:28px;">
+    <table role="presentation" class="bg-well bd-line" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{% color 'well' %}"
+           style="background-color:{% color 'well' %}; border:1px solid {% color 'line' %}; border-radius:14px; border-collapse:separate;">
+      <tr>
+        <td align="center" style="padding:32px 24px;">
+          <div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; padding-bottom:12px;">{{ competency_label }}</div>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+            <tr>
+              <td class="c-faint" valign="middle" style="font-family:{% font 'sans' %}; font-size:40px; line-height:48px; font-weight:500; letter-spacing:-1px; color:{% color 'faint' %}; padding-right:16px;">L{{ old_level }}</td>
+              <td class="c-faint" valign="middle" style="font-family:{% font 'sans' %}; font-size:20px; color:{% color 'faint' %}; padding-right:16px;">&rarr;</td>
+              <td class="c-ink" valign="middle" style="font-family:{% font 'sans' %}; font-size:56px; line-height:60px; font-weight:500; letter-spacing:-1.6px; color:{% color 'ink' %};">L{{ new_level }}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

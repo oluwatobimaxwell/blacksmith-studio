@@ -1,0 +1,58 @@
+"""Firebase token exchange: verifies a Firebase ID token and mints
+local JWT access + refresh tokens. Creates the local user on first
+exchange. Reads no identity, as signing in in `session` doesn't.
+"""
+
+from __future__ import annotations
+
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.users.serializers import FirebaseExchangeSerializer, TokenSerializer
+from apps.users.services import (
+    AccountDeletionScheduler,
+    FirebaseAuthError,
+    FirebaseAuthService,
+    SignupAttributionService,
+)
+
+
+class FirebaseMixin:
+    @extend_schema(
+        request=FirebaseExchangeSerializer,
+        responses={200: TokenSerializer},
+        description=(
+            'Exchange a verified Firebase ID token for Django JWT access + '
+            'refresh tokens. Creates the local user record on first call, '
+            'with where they came from when `attribution` is sent.'
+        ),
+        tags=['auth'],
+    )
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny], authentication_classes=[])
+    def firebase(self, request):
+        body = FirebaseExchangeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        svc = FirebaseAuthService()
+        try:
+            claims = svc.verify_id_token(body.validated_data['firebase_token'])
+            user, created = svc.get_or_create_user_for_claims(
+                claims,
+                timezone=body.validated_data.get('timezone', ''),
+            )
+        except FirebaseAuthError as exc:
+            return Response(
+                {'detail': str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if created:
+            SignupAttributionService().record(user, body.validated_data.get('attribution'))
+        AccountDeletionScheduler().cancel_on_sign_in(user)
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        })

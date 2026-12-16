@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`useToast > should match snapshot of trigger 1`] = `
+<button
+  class="chakra-button css-jheo31"
+  type="button"
+>
+  Fire
+</button>
+`;

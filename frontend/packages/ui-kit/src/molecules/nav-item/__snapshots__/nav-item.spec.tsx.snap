@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NavItem > should match snapshot 1`] = `
+<a
+  aria-current="page"
+  class="css-1k8rt8t"
+  href="#"
+>
+  <div
+    class="css-1rr4qq7"
+  >
+    Snap
+  </div>
+</a>
+`;

@@ -1,0 +1,23 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}Your account will be deleted on {{ scheduled_for|date:"j F Y" }}. Sign in before then to keep it.{% endblock %}
+
+{% block eyebrow %}Account deletion{% endblock %}
+
+{% block headline %}Your account will be deleted on {{ scheduled_for|date:"j F Y" }}{% endblock %}
+
+{% block body %}
+<p style="margin:0;">{{ greeting }}</p>
+<p style="margin:16px 0 0 0;">
+  You asked us to delete your {{ product.name }} account. Until {{ scheduled_for|date:"j F Y" }} we hold it, and we send you nothing else.
+  On that day we delete your profile, your private chats and calls, your files, your personal details and everything else on your account, and close the workspaces you own.
+</p>
+<p style="margin:16px 0 0 0;">
+  Changed your mind? Sign in before {{ scheduled_for|date:"j F Y" }} and your account stays as it is.
+</p>
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

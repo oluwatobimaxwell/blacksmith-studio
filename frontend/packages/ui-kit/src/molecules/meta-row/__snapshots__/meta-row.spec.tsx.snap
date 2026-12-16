@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MetaRow > should match snapshot 1`] = `
+<div
+  class="chakra-stack css-17qbece"
+>
+  <span
+    class="chakra-stack css-8dxz6d"
+  >
+    <div
+      class="css-sz3opf"
+    >
+      Snap one
+    </div>
+  </span>
+  <span
+    class="chakra-stack css-8dxz6d"
+  >
+    <div
+      class="css-1g9tpb0"
+    />
+    <div
+      class="css-sz3opf"
+    >
+      Snap two
+    </div>
+  </span>
+</div>
+`;

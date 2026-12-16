@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}Its owner deleted their account, so {{ workspace_name }} is closed.{% endblock %}
+
+{% block eyebrow %}Workspace closed{% endblock %}
+
+{% block headline %}{{ workspace_name }} has closed{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  The owner of {{ workspace_name }} deleted their {{ product.name }} account, and nobody else owned the workspace,
+  so it is closed. You no longer have access to it or to its projects.
+</p>
+<p style="margin:16px 0 0 0;">
+  Your own account is not affected. Anything in your other workspaces is as it was.
+</p>
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

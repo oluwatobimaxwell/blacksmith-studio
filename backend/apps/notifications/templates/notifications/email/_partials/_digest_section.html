@@ -1,0 +1,46 @@
+{% load notification_email %}{% comment %}
+One section of the morning digest.
+
+Five of these stack in a single email, so the section carries almost no
+chrome of its own: a hairline above, a quiet mono label, then rows. An
+earlier version wrapped each one in a filled panel — five grey slabs on
+a white card read as five competing objects rather than one calm page.
+Hierarchy here comes from type weight and space, not from containers.
+
+Rows are separated by whitespace rather than rules; the only lines in
+the email are the ones between sections.
+
+Usage — always include with `only` so a previous section's note or
+count can't leak in:
+    rows = [{title, meta?, note?}, …]
+    section_title, section_count?, section_note?
+{% endcomment %}<tr>
+  <td style="padding-top:36px;">
+    <div class="rule" style="height:1px; line-height:1px; font-size:1px; background-color:{% color 'line' %};">&nbsp;</div>
+  </td>
+</tr>
+<tr>
+  <td class="c-faint" style="padding-top:24px; font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %};">
+    {{ section_title }}{% if section_count %}&nbsp;&nbsp;{{ section_count }}{% endif %}
+  </td>
+</tr>
+{% for row in rows %}
+<tr>
+  <td style="padding-top:{% if forloop.first %}16px{% else %}18px{% endif %}; font-family:{% font 'sans' %};">
+    <div class="c-ink" style="font-size:15px; font-weight:500; line-height:22px; color:{% color 'ink' %};">{{ row.title }}</div>
+    {% if row.meta %}<div class="c-muted" style="font-size:13.5px; line-height:21px; color:{% color 'muted' %}; padding-top:2px;">{{ row.meta }}</div>{% endif %}
+    {% if row.note %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
+      <tr>
+        <td class="bd-line" style="border-left:2px solid {% color 'line' %}; padding-left:12px; font-size:13.5px; line-height:20px;"><span class="c-body" style="color:{% color 'body' %};">{{ row.note }}</span></td>
+      </tr>
+    </table>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% if section_note %}
+<tr>
+  <td class="c-faint" style="padding-top:14px; font-family:{% font 'sans' %}; font-size:12.5px; line-height:18px; color:{% color 'faint' %};">{{ section_note }}</td>
+</tr>
+{% endif %}

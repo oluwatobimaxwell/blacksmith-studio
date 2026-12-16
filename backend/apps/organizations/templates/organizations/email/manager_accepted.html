@@ -1,0 +1,15 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}You're now a manager of {{ org_name }}. Open the admin to start.{% endblock %}
+
+{% block eyebrow %}Welcome{% endblock %}
+
+{% block headline %}Welcome to {{ org_name }}{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  You've accepted the manager invite. From the admin you can spin up org-projects, invite developers + co-admins, and watch your team's standups land each sprint.
+</p>
+{% endblock %}

@@ -1,0 +1,1 @@
+export { SettingsPath } from './paths'

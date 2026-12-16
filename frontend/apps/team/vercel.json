@@ -1,0 +1,23 @@
+{
+  "framework": "vite",
+  "installCommand": "cd ../.. && yarn install",
+  "buildCommand": "cd ../.. && yarn build:team",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "x-blacksmith-vercel-config",
+          "value": "active"
+        }
+      ]
+    }
+  ]
+}

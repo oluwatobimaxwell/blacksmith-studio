@@ -1,0 +1,5 @@
+export { FrictionSection } from './friction-section'
+export { ModelSection } from './model-section'
+export { WhyHero } from './why-hero'
+export { MakerSection } from './maker-section'
+export { ContextSection } from './context-section'

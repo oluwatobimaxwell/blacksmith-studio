@@ -1,0 +1,8 @@
+displayName: Blacksmith review
+type: middleware
+import: github.com/blacksmith/review
+summary: Lets the studio frame a feature environment and review it through its snip script.
+testData:
+  script: https://team.example.com/snip.js
+  origins:
+    - https://team.example.com

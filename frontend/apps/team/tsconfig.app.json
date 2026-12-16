@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@ui-kit/*": ["../../packages/ui-kit/src/*"],
+      "@blacksmith/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      "@blacksmith/ui-kit/*": ["../../packages/ui-kit/src/*"],
+      "@blacksmith/api": ["../../packages/api/src/index.ts"],
+      "@blacksmith/api/*": ["../../packages/api/src/*"],
+      "@blacksmith/auth": ["../../packages/auth/src/index.ts"],
+      "@blacksmith/common": ["../../packages/github-picker/src/index.ts"],
+      "@blacksmith/test-utils": ["../../packages/test-utils/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

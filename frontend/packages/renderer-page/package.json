@@ -1,0 +1,22 @@
+{
+  "name": "@blacksmith/renderer-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "@blacksmith/whiteboard": "*",
+    "@blacksmith/ui-kit": "*",
+    "@chakra-ui/react": "^2.8.0",
+    "lucide-react": "^0.400.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.0"
+  }
+}

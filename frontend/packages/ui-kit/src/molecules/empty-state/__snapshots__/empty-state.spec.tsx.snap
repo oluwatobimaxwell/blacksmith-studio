@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EmptyState > should match snapshot 1`] = `
+<div
+  class="chakra-stack css-13y9n9u"
+>
+  <h2
+    class="chakra-heading css-1o3npwg"
+  >
+    Snap
+  </h2>
+  <p
+    class="chakra-text css-18g9vw9"
+  >
+    Body
+  </p>
+</div>
+`;

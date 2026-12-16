@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Alert > should match snapshot 1`] = `
+<div
+  class="chakra-alert css-kf2k0b"
+  data-status="info"
+  role="alert"
+>
+  <div
+    class="css-1hotr6f"
+  >
+    <svg
+      class="lucide lucide-circle-check"
+      fill="none"
+      height="16"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2.2"
+      viewBox="0 0 24 24"
+      width="16"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+      />
+      <path
+        d="m9 12 2 2 4-4"
+      />
+    </svg>
+  </div>
+  <div
+    class="css-1b14x9g"
+  >
+    <div
+      class="chakra-alert__title css-1rxiaac"
+      data-status="info"
+    >
+      Snap
+    </div>
+    <div
+      class="chakra-alert__desc css-rh3f43"
+      data-status="info"
+    >
+      Body
+    </div>
+  </div>
+</div>
+`;

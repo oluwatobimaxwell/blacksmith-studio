@@ -1,0 +1,11 @@
+# The context is the repository's root: only the frontend and this service go in.
+*
+!frontend/
+!backend/services/renderer/
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+frontend/apps/*/public

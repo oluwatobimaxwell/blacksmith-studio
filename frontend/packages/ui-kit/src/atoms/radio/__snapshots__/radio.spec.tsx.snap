@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Radio > should match snapshot 1`] = `
+<div
+  class="chakra-radio-group css-0"
+  role="radiogroup"
+>
+  <label
+    class="chakra-radio css-1cqh9jq"
+    for="radio-_r_c_"
+  >
+    <input
+      class="chakra-radio__input"
+      id="radio-_r_c_"
+      name="radio-_r_b_"
+      style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+      type="radio"
+      value="a"
+    />
+    <span
+      aria-hidden="true"
+      class="chakra-radio__control css-x5ygfc"
+    />
+    <span
+      class="chakra-radio__label css-1g6xzng"
+    >
+      Snap
+    </span>
+  </label>
+</div>
+`;

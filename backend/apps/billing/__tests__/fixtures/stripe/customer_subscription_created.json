@@ -1,0 +1,22 @@
+{
+  "id": "evt_test_sub_created_01",
+  "object": "event",
+  "type": "customer.subscription.created",
+  "created": 1717718400,
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "sub_test_01",
+      "object": "subscription",
+      "status": "active",
+      "customer": "cus_test_01",
+      "current_period_start": 1717718400,
+      "current_period_end": 1720310400,
+      "cancel_at_period_end": false,
+      "trial_end": null,
+      "metadata": {
+        "user_id": "11111111-1111-1111-1111-111111111111"
+      }
+    }
+  }
+}

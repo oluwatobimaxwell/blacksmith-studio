@@ -1,0 +1,10 @@
+{
+  "id": "evt_test_unknown_01",
+  "object": "event",
+  "type": "tax.settings.updated",
+  "created": 1717718700,
+  "livemode": false,
+  "data": {
+    "object": {}
+  }
+}

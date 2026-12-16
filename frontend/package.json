@@ -1,0 +1,38 @@
+{
+  "name": "blacksmith-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "yarn@1.22.19",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --filter=@blacksmith/team",
+    "dev:team": "turbo run dev --filter=@blacksmith/team",
+    "dev:studio-website": "turbo run dev --filter=@blacksmith/studio-website",
+    "build": "turbo run build --filter=@blacksmith/team",
+    "build:team": "turbo run build --filter=@blacksmith/team",
+    "build:studio-website": "turbo run build --filter=@blacksmith/studio-website",
+    "build:all": "turbo run build",
+    "preview": "npm run preview --workspace @blacksmith/team",
+    "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test",
+    "test:watch": "npm run test:watch --workspace @blacksmith/team",
+    "test:coverage": "npm run test:coverage --workspace @blacksmith/team",
+    "openapi-ts": "turbo run openapi-ts --filter=@blacksmith/api",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prettier": "3.10.2",
+    "turbo": "^2.9.18",
+    "typescript": "~5.8.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

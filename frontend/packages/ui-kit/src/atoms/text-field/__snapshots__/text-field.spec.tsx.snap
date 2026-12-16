@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TextField > should match snapshot 1`] = `
+<div
+  class="chakra-form-control css-1kxonj9"
+  role="group"
+>
+  <label
+    class="chakra-form__label css-1jzz09t"
+    for="field-_r_4_"
+    id="field-_r_4_-label"
+  >
+    L
+  </label>
+  <input
+    aria-describedby="field-_r_4_-helptext"
+    class="chakra-input css-mq2l2l"
+    id="field-_r_4_"
+    placeholder="snap"
+  />
+  <div
+    class="chakra-form__helper-text css-186pyma"
+    id="field-_r_4_-helptext"
+  >
+    H
+  </div>
+</div>
+`;

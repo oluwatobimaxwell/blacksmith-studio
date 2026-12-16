@@ -1,0 +1,34 @@
+"""`TaskToChat` — a ticket dropped on a person's chats: theirs to own when nobody does, a teammate picked for it when
+none is on it, and handed to a new chat of the kind it was dropped on with the ticket as its brief, and recorded on it."""
+
+from __future__ import annotations
+
+from typing import Sequence
+
+from apps.sprints.models import ProjectSession, Task
+from apps.sprints.services.chats.project_session_service import ProjectSessionService
+from apps.sprints.services.chats.session_tickets import SessionTickets
+from apps.sprints.services.chats.ticket_brief import TicketBrief
+from apps.sprints.services.chats.ticket_claim import TicketClaim
+
+__all__ = ['TaskToChat']
+
+
+class TaskToChat:
+    def __init__(
+        self, sessions: ProjectSessionService | None = None, claim: TicketClaim | None = None, tickets: SessionTickets | None = None,
+    ) -> None:
+        self._sessions = sessions or ProjectSessionService()
+        self._claim = claim or TicketClaim()
+        self._tickets = tickets or SessionTickets(sessions=self._sessions, claim=self._claim)
+
+    def hand_over(self, *, user, task: Task, kind: str, note: str = '', upload_ids: Sequence[str] = ()) -> ProjectSession:
+        """The ticket worked in a new chat of `kind` by its teammate, or by the kind's own where none can be put on it,
+        with what the person added and the files they sent, uploaded for the ticket."""
+        task = self._claim.of(user, task)
+        session = self._sessions.hand_over(
+            task.sprint.project, user, task.assignee_agent_slug or '', TicketBrief.of(task, note), kind=kind,
+            upload_ids=upload_ids, upload_owner_id=str(task.pk),
+        )
+        self._tickets.record(session=session, task=task, user=user)
+        return session

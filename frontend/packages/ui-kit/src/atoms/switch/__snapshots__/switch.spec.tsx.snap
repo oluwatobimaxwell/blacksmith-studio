@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Switch > should match snapshot 1`] = `
+<label
+  class="chakra-switch css-ghot30"
+>
+  <input
+    aria-checked="false"
+    aria-label="snap"
+    class="chakra-switch__input"
+    style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+    type="checkbox"
+  />
+  <span
+    aria-hidden="true"
+    class="chakra-switch__track css-j1vrce"
+  >
+    <span
+      class="chakra-switch__thumb css-leenvk"
+    />
+  </span>
+</label>
+`;

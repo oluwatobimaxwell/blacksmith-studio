@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: studio
+          POSTGRES_PASSWORD: studio
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install system deps for weasyprint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu fontconfig
+
+      - name: Install Python deps
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-not-secret
+          DATABASE_URL: postgresql://studio:studio@localhost:5432/studio
+        run: python manage.py test --verbosity=1
+
+  # No lint step: there is no eslint config or binary, whatever the per-app `lint` scripts claim.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # BlockNote's dependencies install only on Node 22 or later.
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      # One workspace at a time: parallel vitest instances on two runner cores fail a kit test that passes alone.
+      - name: Test
+        working-directory: frontend
+        run: npm test -- --concurrency=1
+
+  # Build-only: proves the self-hosted stack and the Dockerfiles its images come from.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Every image the self-hosted stack names is built by release.yml
+        env:
+          COMPOSE_PROFILES: images
+        run: touch infra/self-host/.env && infra/check-stack.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+          provenance: false
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: infra/self-host/web/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+          provenance: false
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend/services/claude_code
+          file: backend/services/claude_code/Dockerfile
+          push: false
+          cache-from: type=gha,scope=claude-code
+          cache-to: type=gha,scope=claude-code,mode=max
+          provenance: false
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: infra/egress
+          file: infra/egress/Dockerfile
+          push: false
+          cache-from: type=gha,scope=egress
+          cache-to: type=gha,scope=egress,mode=max
+          provenance: false

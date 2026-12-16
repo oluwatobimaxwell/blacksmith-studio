@@ -1,0 +1,44 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NavRail > should match snapshot 1`] = `
+<aside
+  class="css-u63q9y"
+>
+  <div
+    class="css-100m57k"
+  >
+    <div>
+      brand
+    </div>
+  </div>
+  <nav
+    class="chakra-stack css-ww89ce"
+  >
+    <div
+      class="css-8lcn4m"
+    >
+      <div
+        class="css-1rr4qq7"
+      >
+        One
+      </div>
+    </div>
+    <div
+      class="css-8lcn4m"
+    >
+      <div
+        class="css-1rr4qq7"
+      >
+        Two
+      </div>
+    </div>
+  </nav>
+  <div
+    class="css-18cr2rq"
+  >
+    <div>
+      footer
+    </div>
+  </div>
+</aside>
+`;

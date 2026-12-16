@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@blacksmith/test-utils": ["../test-utils/src/index.ts"],
+      "@blacksmith/test-utils/*": ["../test-utils/src/*"]
+    }
+  },
+  "include": ["src"]
+}

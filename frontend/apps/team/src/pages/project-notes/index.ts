@@ -1,0 +1,1 @@
+export { projectNotesRoutes } from './routes'

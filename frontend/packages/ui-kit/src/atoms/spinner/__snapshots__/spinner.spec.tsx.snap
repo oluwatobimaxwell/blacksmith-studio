@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Spinner > should match snapshot 1`] = `
+<div
+  class="chakra-spinner css-68t1qr"
+>
+  <span
+    class="css-8b45rq"
+  >
+    Loading...
+  </span>
+</div>
+`;

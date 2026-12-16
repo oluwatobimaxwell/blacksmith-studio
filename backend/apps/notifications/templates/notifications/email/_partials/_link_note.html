@@ -1,0 +1,8 @@
+{% load notification_email %}{% comment %}
+A short line under the button pointing somewhere else to read it.
+Usage: `text`, `href`, `link_label`.
+{% endcomment %}<tr>
+  <td class="c-faint" style="padding-top:16px; font-family:{% font 'sans' %}; font-size:13px; line-height:20px; color:{% color 'faint' %};">
+    {{ text }} <a href="{{ href }}" class="c-muted" style="color:{% color 'muted' %}; text-decoration:underline; text-underline-offset:2px;">{{ link_label }}</a>
+  </td>
+</tr>

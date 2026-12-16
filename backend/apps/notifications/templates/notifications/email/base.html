@@ -1,0 +1,170 @@
+{% load notification_email %}{% email_product as product %}<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{% block subject %}{% endblock %}</title>
+  <link href="{% font_href %}" rel="stylesheet">
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <![endif]-->
+  <style>
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; display: block; }
+    table { border-collapse: collapse; }
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: {% color 'canvas' %}; }
+    a { color: inherit; text-decoration: none; }
+    a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font: inherit !important; }
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+
+    @media only screen and (max-width: 600px) {
+      .container { width: 100% !important; }
+      .card-pad { padding: 32px 24px !important; }
+      .band-pad { padding: 28px 24px !important; }
+      .h1 { font-size: 24px !important; line-height: 31px !important; }
+    }
+
+    /* The clients that follow the system's dark mode get the brand's
+       own dark palette; the rest invert the light one themselves. */
+    @media (prefers-color-scheme: dark) {
+      .bg-canvas { background-color: {% color 'canvas' 'dark' %} !important; }
+      .bg-paper { background-color: {% color 'paper' 'dark' %} !important; border-color: {% color 'line' 'dark' %} !important; }
+      .bg-well { background-color: {% color 'well' 'dark' %} !important; }
+      .bd-line { border-color: {% color 'line' 'dark' %} !important; }
+      .rule { background-color: {% color 'line' 'dark' %} !important; }
+      .c-ink { color: {% color 'ink' 'dark' %} !important; }
+      .c-body { color: {% color 'body' 'dark' %} !important; }
+      .c-muted { color: {% color 'muted' 'dark' %} !important; }
+      .c-faint { color: {% color 'faint' 'dark' %} !important; }
+      .c-warning { color: {% color 'warning' 'dark' %} !important; }
+      .bg-ink { background-color: {% color 'ink' 'dark' %} !important; }
+      .c-on-ink { color: {% color 'on-ink' 'dark' %} !important; }
+      .logo { filter: invert(1) hue-rotate(180deg); }
+    }
+    [data-ogsc] .logo { filter: invert(1) hue-rotate(180deg) !important; }
+  </style>
+</head>
+
+<body class="bg-canvas" bgcolor="{% color 'canvas' %}" style="margin:0; padding:0; background-color:{% color 'canvas' %};">
+
+  {# What the inbox shows beside the subject, padded so no client tacks the body on after it. #}
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:{% color 'canvas' %}; opacity:0;">
+    {% block preheader %}{% endblock %}
+    &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" class="bg-canvas" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{% color 'canvas' %}" style="background-color:{% color 'canvas' %};">
+    <tr>
+      <td align="center" style="padding:40px 16px 48px 16px;">
+        <table role="presentation" class="container" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px; max-width:560px;">
+
+          <tr>
+            <td style="padding:0 0 20px 0;">
+              <a href="{{ product.app_url }}" style="display:inline-block;">
+                <img src="{{ product.wordmark_url }}" alt="{{ product.name }}" class="logo" width="152" height="44"
+                     style="display:block; width:152px; height:44px; border:0;">
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td>
+              <table role="presentation" class="bg-paper" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{% color 'paper' %}"
+                     style="width:100%; background-color:{% color 'paper' %}; border:1px solid {% color 'line' %}; border-radius:16px; border-collapse:separate;">
+                <tr>
+                  <td class="band-pad" bgcolor="{% color 'band' %}" style="padding:36px 44px 32px 44px; background-color:{% color 'band' %}; border-radius:15px 15px 0 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase;">
+                          <span style="display:inline-block; padding:5px 12px; border-radius:999px; background-color:{% color 'band-pip' %}; color:{% color 'band-accent' %};"><span style="display:inline-block; width:6px; height:6px; border-radius:6px; background-color:{% color 'bright' %}; vertical-align:middle; margin:0 8px 2px 0;"></span><span style="vertical-align:middle;">{% block eyebrow %}{% endblock %}</span></span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-top:18px;">
+                          <h1 class="h1" style="margin:0; font-family:{% font 'sans' %}; font-size:28px; line-height:36px; font-weight:500; letter-spacing:-0.4px; color:{% color 'band-ink' %};">{% block headline %}{% endblock %}</h1>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="card-pad" style="padding:32px 44px 40px 44px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+                      <tr>
+                        <td class="c-body" style="padding-top:0; font-family:{% font 'sans' %}; font-size:16px; line-height:26px; color:{% color 'body' %};">
+                          {% block body %}{% endblock %}
+                        </td>
+                      </tr>
+
+                      {% block content_panel %}{% endblock %}
+
+                      {% block secondary %}{% endblock %}
+
+                      {% block cta %}
+                      <tr>
+                        <td style="padding-top:32px;">
+                          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                              <td align="center" bgcolor="{% color 'bright' %}" style="border-radius:999px; background-color:{% color 'bright' %};">
+                                <!--[if mso]>
+                                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{% block cta_url %}{% endblock %}" style="height:48px;v-text-anchor:middle;width:220px;" arcsize="50%" stroke="f" fillcolor="{% color 'bright' %}">
+                                  <w:anchorlock/>
+                                  <center style="color:{% color 'on-bright' %};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">{% block cta_label %}{% endblock %}</center>
+                                </v:roundrect>
+                                <![endif]-->
+                                <!--[if !mso]><!-->
+                                <a href="{% block cta_url_link %}{{ cta_url }}{% endblock %}"
+                                   style="display:inline-block; padding:14px 28px; font-family:{% font 'sans' %}; font-size:15px; line-height:20px; font-weight:600; color:{% color 'on-bright' %}; border-radius:999px;">{% block cta_label_link %}{{ cta_label }}{% endblock %}</a>
+                                <!--<![endif]-->
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      {% block plain_link %}
+                      <tr>
+                        <td class="c-faint" style="padding-top:16px; font-family:{% font 'sans' %}; font-size:13px; line-height:20px; color:{% color 'faint' %};">
+                          Button not working? <a href="{{ cta_url }}" class="c-muted" style="color:{% color 'muted' %}; text-decoration:underline; text-underline-offset:2px;">Open it in your browser</a>.
+                        </td>
+                      </tr>
+                      {% endblock %}
+                      {% endblock %}
+
+                      {% block after_cta %}{% endblock %}
+
+                      {% block signature %}
+                      <tr>
+                        <td style="padding-top:40px;">
+                          <div class="rule" style="height:1px; line-height:1px; font-size:1px; background-color:{% color 'line' %};">&nbsp;</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-top:20px;">
+                          <div class="c-ink" style="font-family:{% font 'sans' %}; font-size:14px; line-height:20px; font-weight:500; color:{% color 'ink' %};">{% block signature_name %}The Blacksmith team{% endblock %}</div>
+                          <div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; padding-top:2px;">{% block signature_role %}{{ product.name }}{% endblock %}</div>
+                        </td>
+                      </tr>
+                      {% endblock %}
+
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {% include "notifications/email/_partials/_footer.html" %}
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

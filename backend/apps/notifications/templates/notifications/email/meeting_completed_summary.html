@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ meeting_title }}: summary is ready{% endblock %}
+
+{% block preheader %}Recap, outcomes, and drafted artifacts from {{ meeting_title }}.{% endblock %}
+
+{% block eyebrow %}Meeting wrapped{% endblock %}
+
+{% block headline %}{{ meeting_title }} summary is ready{% endblock %}
+
+{% block body %}
+Good session. The team's recap, the agreed outcomes, and any artifacts they drafted off the conversation are all live on the meeting page.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% include "notifications/email/_partials/_attendee_strip.html" with attendees=attendees %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

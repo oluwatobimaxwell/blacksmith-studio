@@ -1,0 +1,250 @@
+name: blacksmith-studio
+
+# A self-hosted Blacksmith Studio on one server. `install.sh` writes `.env`
+# beside this file; the setup wizard in the browser does the rest. The
+# storage bucket and the mail server are the owner's own services, set in
+# the wizard, so neither runs here. The database is Studio's own (the
+# `database` profile, which `.env` turns on) or the owner's, by DATABASE_URL.
+#
+# Upgrade: `./upgrade.sh` (pulls the images named by BLACKSMITH_VERSION and
+# restarts; migrations run when the backend starts). The web app, the API and
+# its websockets share the one address, through Caddy.
+
+x-backend-image: &backend-image ${BLACKSMITH_IMAGES}/blacksmith-backend:${BLACKSMITH_VERSION}
+x-sandbox-image: &sandbox-image ${BLACKSMITH_IMAGES}/blacksmith-claude-code:${BLACKSMITH_VERSION}
+x-scanner-image: &scanner-image ${BLACKSMITH_IMAGES}/blacksmith-security-scanner:${BLACKSMITH_VERSION}
+
+# The search model, shared by every Django container: downloaded once when
+# the image came without it, and kept across restarts and upgrades.
+x-search-model: &search-model search_model:/tmp/fastembed_cache
+
+# What every Django container shares: the whole `.env`, then where things
+# are on this network and what a self-hosted instance is. Those are facts
+# about this file, so they are stated here and win over `.env`.
+x-django: &django
+  image: *backend-image
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - *search-model
+  depends_on:
+    pgbouncer:
+      condition: service_healthy
+      required: false
+    redis:
+      condition: service_healthy
+
+x-django-env: &django-env
+  DJANGO_ENV: production
+  TEAM_APP_URL: ${SITE_URL:?run install.sh first}
+  CSRF_TRUSTED_ORIGINS: ${SITE_URL}
+  CORS_ALLOWED_ORIGINS: ${SITE_URL}
+  BILLING_MODE: usage
+  INSTANCE_APPS: team
+  DATABASE_URL: ${DATABASE_URL:?run install.sh first}
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  REDIS_URL: redis://redis:6379/0
+  CODEBASE_WORKSPACE: /workspace
+  AGENT_SANDBOXES_ENABLED: "true"
+  # Paused agent boxes kept on this server before the oldest go to the
+  # bucket: half the default, so the install fits in 25 GB.
+  SANDBOX_SUSPENDED_GB: "10"
+  AGENT_LAUNCHER_URL: http://launcher:8770
+  # Where the agent's whiteboards are built and drawn; RENDERER_TOKEN comes from `.env`.
+  RENDERER_URL: http://renderer:8090
+  STANDUPS_ENABLED: "false"
+  APPLY_PLAN_CATALOG_ON_START: "false"
+
+services:
+  web:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-web:${BLACKSMITH_VERSION}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Who holds the connections, when Postgres says "too many clients":
+  #   docker compose exec postgres psql -U blacksmith -c \
+  #     "select application_name, state, count(*) from pg_stat_activity group by 1, 2 order by 3 desc"
+  postgres:
+    image: pgvector/pgvector:pg16
+    profiles: [database]
+    environment:
+      POSTGRES_USER: blacksmith
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: blacksmith
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blacksmith -d blacksmith"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Studio's own database is reached through this pooler, so Postgres holds
+  # at most its default pool of 20 connections however many requests come in.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.1-p0
+    profiles: [database]
+    environment:
+      DB_HOST: postgres
+      DB_USER: blacksmith
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-}
+      DB_NAME: blacksmith
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 500
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: web
+    # Also on the sandbox network: the git gate and the model gate are served here.
+    networks: [default, sandbox]
+    volumes:
+      - codebase_workspace:/workspace:ro
+      - worktree_workspace:/workspace/.worktrees:ro
+      - *search-model
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "Host: backend", "http://localhost:8000/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  worker:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: worker
+    volumes:
+      - codebase_workspace:/workspace:ro
+      - worktree_workspace:/workspace/.worktrees:ro
+      - *search-model
+
+  codebase:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: codebase
+    networks: [default, sandbox]
+    volumes:
+      - codebase_workspace:/workspace
+      - scaffold_workspace:/workspace/scaffold
+      - worktree_workspace:/workspace/.worktrees
+      - *search-model
+
+  # Sandboxes to the bucket and back, and project bases, one at a time,
+  # off the slots the codebase worker's runs need.
+  transfer:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: transfer
+    networks: [default, sandbox]
+
+  replies:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: reply
+    volumes:
+      - codebase_workspace:/workspace
+      - worktree_workspace:/workspace/.worktrees
+      - *search-model
+
+  beat:
+    <<: *django
+    environment:
+      <<: *django-env
+      ROLE: beat
+
+  # Starts AI agents' sandboxes and security scans as containers on this
+  # server, through its Docker socket.
+  launcher:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-launcher:${BLACKSMITH_VERSION}
+    environment:
+      LAUNCHER_TOKEN: ${LAUNCHER_TOKEN:?run install.sh first}
+      AGENT_SANDBOX_IMAGE: *sandbox-image
+      SECURITY_SCANNER_IMAGE: *scanner-image
+      AGENT_SANDBOX_NETWORK: blacksmith-studio-sandbox
+      SANDBOX_EGRESS_PROXY: http://egress:8888
+      SANDBOX_NO_PROXY: backend,codebase
+      SANDBOX_CPUS: ${SANDBOX_CPUS:-2}
+      SANDBOX_MEMORY_MB: ${SANDBOX_MEMORY_MB:-4096}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  # The one way out of the sandbox network: a proxy for the open internet.
+  # Builds and draws whiteboards for the agent, in a headless Chromium.
+  renderer:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-renderer:${BLACKSMITH_VERSION}
+    environment:
+      RENDERER_TOKEN: ${RENDERER_TOKEN:?run install.sh again to add RENDERER_TOKEN}
+    restart: unless-stopped
+
+  egress:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-egress:${BLACKSMITH_VERSION}
+    environment:
+      EGRESS_ALLOW: ${EGRESS_ALLOW:-*}
+    networks: [default, sandbox]
+    restart: unless-stopped
+
+  # Images the launcher starts containers from, never run here: listed so
+  # `docker compose --profile images pull` fetches them.
+  sandbox-image:
+    image: *sandbox-image
+    profiles: [images]
+  scanner-image:
+    image: *scanner-image
+    profiles: [images]
+
+networks:
+  default:
+  sandbox:
+    name: blacksmith-studio-sandbox
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  codebase_workspace:
+  scaffold_workspace:
+  worktree_workspace:
+  search_model:

@@ -1,0 +1,7 @@
+# What every run reads, as /etc/mise/config.toml.
+
+[settings]
+# A JDK is about 200 MB: the default 30 s gives up on a slow link.
+http_timeout = "30m"
+# The version files a repository already has, read as its pins.
+idiomatic_version_file_enable_tools = ["java", "node", "python", "go"]

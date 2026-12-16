@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ColorModeToggle > should match snapshot 1`] = `
+<button
+  aria-label="Switch to dark mode"
+  class="chakra-button css-1aoau8j"
+  type="button"
+>
+  <svg
+    aria-hidden="true"
+    class="lucide lucide-moon"
+    fill="none"
+    focusable="false"
+    height="14"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2"
+    viewBox="0 0 24 24"
+    width="14"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"
+    />
+  </svg>
+</button>
+`;

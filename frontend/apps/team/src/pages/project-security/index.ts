@@ -1,0 +1,1 @@
+export { projectSecurityRoutes } from './routes'

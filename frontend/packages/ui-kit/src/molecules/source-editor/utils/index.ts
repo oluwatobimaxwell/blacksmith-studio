@@ -1,0 +1,8 @@
+export { editorChrome } from './editor-chrome'
+export { monacoLanguage } from './monaco-language'
+export { KIT_THEME, kitMonacoTheme } from './monaco-theme'
+export { EDITOR_OPTIONS, MARK_CLASS, MARK_STYLES, PLACEHOLDER_LINES, SOURCE_METRICS } from './editor-options'
+export { colourAs, whenColoured } from './prism-colouring'
+export { firstLines } from './first-lines'
+export { nextFrame } from './next-frame'
+export { plainBrackets } from './plain-brackets'

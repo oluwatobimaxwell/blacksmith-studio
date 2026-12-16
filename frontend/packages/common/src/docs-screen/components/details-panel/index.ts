@@ -1,0 +1,5 @@
+export { DetailsHero } from './details-hero'
+export { DetailsRows } from './details-rows'
+export { DetailsSection } from './details-section'
+export { DocDetailsPanel } from './doc-details-panel'
+export { DocDetailsToggle } from './doc-details-toggle'

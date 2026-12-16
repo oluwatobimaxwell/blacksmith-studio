@@ -1,0 +1,1 @@
+export { projectJoinRoutes } from './routes'

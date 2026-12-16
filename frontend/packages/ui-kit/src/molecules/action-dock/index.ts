@@ -1,0 +1,5 @@
+export * from './action-dock'
+export { ActionDockTrigger } from './action-dock-trigger'
+export { dockIcon } from './dock-icon'
+export { ActionDockToggle } from './action-dock-toggle'
+export { ActionDockChoice, type ActionDockChoiceOption } from './action-dock-choice'

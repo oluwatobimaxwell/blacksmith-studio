@@ -1,0 +1,18 @@
+import type { Sprint, TaskActivityEvent, TeamMemberPulse } from '@blacksmith/api'
+
+/** The newest page of a feed, and how many there are, as the feed endpoints answer. */
+export interface LiveFeed {
+  count: number
+  results: TaskActivityEvent[]
+}
+
+/** The `data` of an `EventType.Sprint` message on a project's channel. */
+export type SprintLiveEvent =
+  /** Every sprint on the project, after any of them or their tickets changed. */
+  | { action: 'sprints'; project_id: string; at: string; sprints: Sprint[] }
+  /** The sprint's team pulse. */
+  | { action: 'pulse'; sprint_id: string; members: TeamMemberPulse[] }
+  /** The newest page of the sprint's feed, and of the ticket's when the change had one. */
+  | { action: 'activity'; sprint_id: string; task_id: string | null; sprint_feed: LiveFeed; task_feed: LiveFeed | null }
+  /** A meeting on the project changed state: held, skipped, missed, booked again or cancelled. */
+  | { action: 'meeting'; call_id: string; status: string }

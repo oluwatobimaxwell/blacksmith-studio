@@ -1,0 +1,1 @@
+export { enrollmentInviteRoutes } from './routes'

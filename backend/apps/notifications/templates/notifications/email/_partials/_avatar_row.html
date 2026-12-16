@@ -1,0 +1,12 @@
+{% load notification_email %}{% comment %}
+An agent beside a line about them, with an optional status pill.
+Usage: `slug`, `label`, `meta`, `pill`, `avatar_size` (default 44).
+{% endcomment %}<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+  <tr>
+    <td valign="top" width="{{ avatar_size|default:44 }}" style="padding-right:14px;">{% include "notifications/email/_partials/_avatar.html" with slug=slug label=label size=avatar_size|default:44 %}</td>
+    <td valign="middle" style="font-family:{% font 'sans' %};">
+      <div class="c-ink" style="font-size:14px; font-weight:500; line-height:20px; color:{% color 'ink' %};">{{ label }}{% if pill %}<span class="bg-well bd-line c-muted" style="display:inline-block; margin-left:8px; padding:2px 8px; font-family:{% font 'mono' %}; font-size:10px; line-height:14px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'muted' %}; background-color:{% color 'well' %}; border:1px solid {% color 'line' %}; border-radius:999px; vertical-align:1px;">{{ pill }}</span>{% endif %}</div>
+      {% if meta %}<div class="c-muted" style="margin-top:2px; font-size:13px; line-height:20px; color:{% color 'muted' %};">{{ meta }}</div>{% endif %}
+    </td>
+  </tr>
+</table>

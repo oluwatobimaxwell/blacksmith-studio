@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Sprint {{ sprint.name }} wrapped{% endblock %}
+
+{% block preheader %}The sprint is closed. Time for the retro.{% endblock %}
+
+{% block eyebrow %}Sprint wrapped{% endblock %}
+
+{% block headline %}Sprint {{ sprint.name }} is closed{% endblock %}
+
+{% block body %}
+Tasks tallied, the board is clear. Run the retro to shape the next sprint. The team's recap will key the planning for what comes after.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

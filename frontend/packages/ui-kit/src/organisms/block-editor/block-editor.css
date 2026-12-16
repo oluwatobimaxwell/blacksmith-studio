@@ -1,0 +1,491 @@
+/* BlockEditor in the kit's look. Every rule is scoped to `.bs-block-editor`, which BlockNote puts on the editor and
+   on the root its floating parts (toolbars, menus, panels) are portalled into, so both are drawn here. BlockNote's
+   theme variables take the kit's tokens, which follow the colour mode; the Ariakit parts (`bn-ak-*`) are styled from
+   scratch, since their own stylesheet is not loaded. The variables sit on `.bs-block-editor[data-color-scheme]` to
+   outrank BlockNote's own dark-mode ones on `.bn-root[data-color-scheme=dark]`. */
+
+.bs-block-editor[data-color-scheme] {
+  --bn-font-family: var(--chakra-fonts-body);
+  --bn-border-radius-small: var(--chakra-radii-sm);
+  --bn-border-radius-medium: var(--chakra-radii-md);
+  --bn-border-radius-large: var(--chakra-radii-lg);
+  --bn-border-radius: var(--chakra-radii-md);
+  --bn-shadow-light: var(--chakra-shadows-sm);
+  --bn-shadow-medium: var(--chakra-shadows-md);
+  --bn-colors-editor-background: transparent;
+  --bn-colors-editor-text: var(--chakra-colors-ink);
+  --bn-colors-menu-background: var(--chakra-colors-surface-paper);
+  --bn-colors-menu-text: var(--chakra-colors-ink);
+  --bn-colors-tooltip-background: var(--chakra-colors-surface-spotlight);
+  --bn-colors-tooltip-text: white;
+  --bn-colors-hovered-background: var(--chakra-colors-surface-subtle);
+  --bn-colors-hovered-text: var(--chakra-colors-ink);
+  --bn-colors-selected-background: var(--chakra-colors-accent-soft);
+  --bn-colors-selected-text: var(--chakra-colors-accent-text);
+  --bn-colors-disabled-background: var(--chakra-colors-surface-subtle);
+  --bn-colors-disabled-text: var(--chakra-colors-ink-faint);
+  --bn-colors-border: var(--chakra-colors-border);
+  --bn-colors-shadow: var(--chakra-colors-border);
+  --bn-colors-side-menu: var(--chakra-colors-ink-faint);
+  font-family: var(--chakra-fonts-body);
+}
+
+/* The text lines up with the column it sits in; the room BlockNote keeps for the drag handles hangs outside it. Its
+   typeface is the doc's own, set on the view; menus and bars keep the kit's. */
+.bs-block-editor .bn-editor {
+  font-family: var(--bs-block-editor-font, var(--chakra-fonts-body));
+  padding-inline: 54px;
+  margin-inline: -54px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--chakra-colors-ink);
+}
+/* The page is where the text goes: no focus ring around all of it while writing. */
+.bs-block-editor .bn-editor:focus,
+.bs-block-editor .bn-editor:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.bs-block-editor [data-content-type='heading'] {
+  --level: 1.6em;
+  padding-top: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.bs-block-editor [data-content-type='heading'][data-level='2'] {
+  --level: 1.3em;
+}
+.bs-block-editor [data-content-type='heading'][data-level='3'] {
+  --level: 1.1em;
+}
+
+.bs-block-editor [data-content-type='table'] th,
+.bs-block-editor [data-content-type='table'] td {
+  border-color: var(--chakra-colors-border);
+}
+.bs-block-editor [data-content-type='table'] th {
+  background: var(--chakra-colors-surface-subtle);
+  font-weight: 600;
+}
+
+.bs-block-editor .bn-inline-content code {
+  font-family: var(--chakra-fonts-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: var(--chakra-radii-sm);
+  background: var(--chakra-colors-surface-subtle);
+}
+
+.bs-block-editor a {
+  color: var(--chakra-colors-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bs-block-editor .bn-inline-content::before {
+  color: var(--chakra-colors-ink-faint);
+}
+
+/* Buttons: toolbars, the side menu, panels, table handles. */
+.bs-block-editor .bn-ak-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--chakra-radii-sm);
+  background: transparent;
+  color: var(--chakra-colors-ink-subtle);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+.bs-block-editor .bn-ak-button:hover:not([aria-disabled='true']):not(:disabled) {
+  background: var(--chakra-colors-surface-subtle);
+  color: var(--chakra-colors-ink);
+}
+.bs-block-editor .bn-ak-button[data-selected],
+.bs-block-editor .bn-ak-button[aria-pressed='true'],
+.bs-block-editor .bn-ak-button[aria-expanded='true'] {
+  background: var(--chakra-colors-accent-soft);
+  color: var(--chakra-colors-accent-text);
+}
+.bs-block-editor .bn-ak-button[aria-disabled='true'],
+.bs-block-editor .bn-ak-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bs-block-editor .bn-ak-button[data-focus-visible],
+.bs-block-editor .bn-ak-button:focus-visible {
+  outline: 2px solid var(--chakra-colors-accent);
+  outline-offset: 1px;
+}
+.bs-block-editor .bn-ak-button svg {
+  width: 16px;
+  height: 16px;
+}
+.bs-block-editor .bn-ak-primary {
+  background: var(--chakra-colors-accent);
+  color: var(--chakra-colors-brand-contrast);
+}
+.bs-block-editor .bn-ak-primary:hover:not([aria-disabled='true']):not(:disabled) {
+  background: var(--chakra-colors-accent-hover);
+  color: var(--chakra-colors-brand-contrast);
+}
+
+/* The bars that float over the text: formatting and links. */
+.bs-block-editor .bn-ak-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: fit-content;
+  max-width: 100vw;
+  padding: 3px;
+  overflow-x: auto;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-lg);
+  background: var(--chakra-colors-surface-paper);
+  box-shadow: var(--chakra-shadows-lg);
+  scrollbar-width: none;
+}
+/* The selection bar is short, as the floating bar is: small square buttons, small icons. */
+.bs-block-editor .bn-toolbar .bn-ak-button {
+  width: unset;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  font-size: 13px;
+}
+.bs-block-editor .bn-toolbar .bn-ak-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bs-block-editor .bn-ak-tooltip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--chakra-radii-sm);
+  background: var(--chakra-colors-surface-spotlight);
+  color: white;
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 10;
+}
+.bs-block-editor .bn-ak-tooltip span + span {
+  opacity: 0.65;
+}
+
+/* Menus, selects and popovers: the block menu, the slash menu, the colour picker, the link and file panels. */
+.bs-block-editor .bn-ak-menu,
+.bs-block-editor .bn-ak-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 200px;
+  max-height: min(var(--popover-available-height, 360px), 360px);
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-md);
+  background: var(--chakra-colors-surface-paper);
+  color: var(--chakra-colors-ink);
+  box-shadow: var(--chakra-shadows-lg);
+  z-index: 20;
+}
+.bs-block-editor .bn-dropdown {
+  overflow: visible;
+}
+.bs-block-editor .bn-color-picker-dropdown {
+  overflow: auto;
+}
+.bs-block-editor .bn-ak-panel-popover,
+.bs-block-editor .bn-panel-popover {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.bs-block-editor .bn-form-popover {
+  gap: 8px;
+  padding: 8px;
+}
+
+.bs-block-editor .bn-ak-menu-item,
+.bs-block-editor .bn-ak-select-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--chakra-radii-sm);
+  color: var(--chakra-colors-ink);
+  font-size: 13.5px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.bs-block-editor .bn-ak-menu-item:hover,
+.bs-block-editor .bn-ak-menu-item[data-active-item],
+.bs-block-editor .bn-ak-menu-item[aria-selected='true'],
+.bs-block-editor .bn-ak-select-item:hover,
+.bs-block-editor .bn-ak-select-item[data-active-item] {
+  background: var(--chakra-colors-surface-subtle);
+}
+.bs-block-editor .bn-ak-menu-item[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.bs-block-editor .bn-ak-menu-item svg,
+.bs-block-editor .bn-ak-select-item svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--chakra-colors-ink-muted);
+}
+.bs-block-editor .bn-ak-separator {
+  height: 0;
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid var(--chakra-colors-border);
+}
+.bs-block-editor .bn-ak-group-label,
+.bs-block-editor .bn-ak-suggestion-menu-item-label {
+  padding: 8px 8px 4px;
+  color: var(--chakra-colors-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The slash menu's items: an icon tile, a title and a line under it, and a shortcut. */
+.bs-block-editor .bn-suggestion-menu {
+  width: 300px;
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-section[data-position='left'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-sm);
+  background: var(--chakra-colors-surface-paper);
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-section[data-position='left'] svg {
+  color: var(--chakra-colors-ink-subtle);
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-section[data-position='right'] {
+  margin-left: auto;
+  color: var(--chakra-colors-ink-faint);
+  font-family: var(--chakra-fonts-mono);
+  font-size: 11px;
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-title {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.bs-block-editor .bn-ak-suggestion-menu-item-subtitle {
+  color: var(--chakra-colors-ink-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.bs-block-editor .bn-suggestion-menu-item-small .bn-ak-suggestion-menu-item-subtitle {
+  display: none;
+}
+.bs-block-editor .bn-suggestion-menu-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 8px auto;
+  animation: bs-block-editor-spin 1s linear infinite;
+}
+@keyframes bs-block-editor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Fields: link and embed URLs, captions. */
+.bs-block-editor .bn-ak-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-sm);
+  background: var(--chakra-colors-surface-paper);
+}
+.bs-block-editor .bn-ak-input-wrapper:focus-within {
+  border-color: var(--chakra-colors-accent);
+}
+.bs-block-editor .bn-ak-input-wrapper svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--chakra-colors-ink-muted);
+}
+.bs-block-editor .bn-ak-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--chakra-colors-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+.bs-block-editor .bn-ak-input::placeholder {
+  color: var(--chakra-colors-ink-faint);
+}
+.bs-block-editor .bn-ak-input-large {
+  font-size: 15px;
+}
+
+/* The file panel: its tabs (upload, embed) and what each holds. */
+.bs-block-editor .bn-ak-wrapper,
+.bs-block-editor .bn-panel {
+  width: 420px;
+  max-width: 100vw;
+  overflow: hidden;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-md);
+  background: var(--chakra-colors-surface-paper);
+  box-shadow: var(--chakra-shadows-lg);
+}
+.bs-block-editor .bn-ak-tab-list {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px 0;
+  border-bottom: 1px solid var(--chakra-colors-border);
+}
+.bs-block-editor .bn-ak-tab {
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--chakra-colors-ink-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bs-block-editor .bn-ak-tab[aria-selected='true'] {
+  border-bottom-color: var(--chakra-colors-accent);
+  color: var(--chakra-colors-ink);
+}
+.bs-block-editor .bn-ak-panels {
+  padding: 12px;
+}
+.bs-block-editor .bn-tab-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.bs-block-editor .bn-file-input {
+  max-width: 100%;
+  color: var(--chakra-colors-ink-subtle);
+  font-size: 13px;
+}
+
+/* The drag handle and the plus beside each block. */
+.bs-block-editor .bn-side-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bs-block-editor .bn-side-menu .bn-ak-button {
+  width: fit-content;
+  height: fit-content;
+  padding: 2px;
+  color: var(--bn-colors-side-menu);
+}
+
+/* Tables: the handles on rows and columns, and the bars that add them. */
+.bs-block-editor .bn-table-handle,
+.bs-block-editor .bn-table-cell-handle {
+  width: fit-content;
+  height: fit-content;
+  padding: 0;
+  border: 1px solid var(--chakra-colors-border);
+  background: var(--chakra-colors-surface-paper);
+}
+.bs-block-editor .bn-extend-button-add-remove-columns {
+  width: 18px;
+  height: 100%;
+  margin-left: 4px;
+  padding: 0;
+  cursor: col-resize;
+}
+.bs-block-editor .bn-extend-button-add-remove-rows {
+  width: 100%;
+  height: 18px;
+  margin-top: 4px;
+  padding: 0;
+  cursor: row-resize;
+}
+.bs-block-editor .bn-extend-button-editing {
+  background: var(--chakra-colors-surface-subtle);
+}
+
+.bs-block-editor .bn-ak-badge {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--chakra-colors-border);
+  border-radius: var(--chakra-radii-full);
+  font-size: 12px;
+}
+.bs-block-editor .bn-ak-badge-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* The text a comment is being written about, while its card is open. */
+::highlight(bs-block-comment),
+::highlight(bs-block-thread-active) {
+  background-color: color-mix(in srgb, var(--chakra-colors-yellow-400, #facc15) 45%, transparent);
+}
+
+::highlight(bs-block-thread) {
+  background-color: color-mix(in srgb, var(--chakra-colors-yellow-400, #facc15) 20%, transparent);
+}
+
+.bs-suggested-removal {
+  text-decoration: line-through;
+  text-decoration-color: var(--chakra-colors-danger);
+  color: var(--chakra-colors-danger);
+  background-color: var(--chakra-colors-danger-soft);
+}
+
+.bs-suggested-insertion {
+  color: var(--chakra-colors-success);
+  background-color: var(--chakra-colors-success-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--chakra-colors-success);
+  text-underline-offset: 2px;
+  margin-left: 0.25em;
+}

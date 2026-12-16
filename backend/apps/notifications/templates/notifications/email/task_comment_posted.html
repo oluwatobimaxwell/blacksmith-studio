@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ author }} commented on {{ task_title }}{% endblock %}
+
+{% block preheader %}{{ author }} left a note on your task. Open it to read the rest.{% endblock %}
+
+{% block eyebrow %}New comment on your task{% endblock %}
+
+{% block headline %}{{ author }} commented on {{ task_title }}{% endblock %}
+
+{% block body %}
+{{ author }} left a note on {{ task_title }}. Open the task to read the rest and reply.
+{% endblock %}
+
+{% block content_panel %}
+{% if snippet %}{% include "notifications/email/_partials/_quote.html" with label=author snippet=snippet %}{% endif %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}What shipped overnight, what's waiting, and what nobody has picked up yet.{% endblock %}
+
+{% block eyebrow %}{{ digest_date }}{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+{{ lede }}
+{% endblock %}
+
+{% comment %}
+Sections run team, late, available, then waiting on you. That order is a
+narrative rather than a priority queue: what the team did, what slipped,
+what you could take, what wants a reply. The subject line already
+carries the urgent thing, so the body doesn't need to open with alarm.
+
+Each include passes `only` — without it a section inherits the previous
+one's `section_note` / `section_count` and silently mislabels itself.
+{% endcomment %}
+{% block content_panel %}
+{% if team_section %}
+  {% include "notifications/email/_partials/_digest_section.html" with section_title="What the team shipped" rows=team_section only %}
+{% endif %}
+
+{% if overdue_section %}
+  {% include "notifications/email/_partials/_digest_section.html" with section_title="Running late" rows=overdue_section only %}
+{% endif %}
+
+{% if unclaimed_section %}
+  {% include "notifications/email/_partials/_digest_section.html" with section_title="Up for grabs" section_count=unclaimed_count rows=unclaimed_section section_note=unclaimed_note only %}
+{% endif %}
+
+{% if dm_section %}
+  {% include "notifications/email/_partials/_digest_section.html" with section_title="Waiting in your DMs" rows=dm_section only %}
+{% endif %}
+
+{% if doc_section %}
+  {% include "notifications/email/_partials/_digest_section.html" with section_title="Docs to read" rows=doc_section only %}
+{% endif %}
+
+{% if ai_prompt %}
+{% comment %}
+The one action worth pushing, in a quiet well with a small button: a
+full-width slab under five calm sections would undo them.
+{% endcomment %}
+<tr>
+  <td style="padding-top:36px;">
+    <table role="presentation" class="bg-well bd-line" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{% color 'well' %}"
+           style="width:100%; background-color:{% color 'well' %}; border:1px solid {% color 'line' %}; border-radius:14px; border-collapse:separate;">
+      <tr>
+        <td style="padding:22px 24px;">
+          <div class="c-ink" style="font-family:{% font 'sans' %}; font-size:15px; line-height:24px; color:{% color 'ink' %};">{{ ai_prompt.text }}</div>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+            <tr>
+              <td class="bg-ink" bgcolor="{% color 'ink' %}" style="background-color:{% color 'ink' %}; border-radius:999px;">
+                <a href="{{ ai_prompt.cta_url }}" class="c-on-ink" style="display:inline-block; padding:10px 20px; font-family:{% font 'sans' %}; font-size:14px; font-weight:500; line-height:18px; color:{% color 'on-ink' %}; border-radius:999px;">{{ ai_prompt.cta_label }}</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+{% endif %}
+{% endblock %}
+
+{% comment %}
+No global CTA. Every section already says where to go, and the AI
+prompt carries the one action worth pushing. A generic "open your
+workspace" slab underneath is a second control for a destination the
+reader can already reach. Overriding `cta` also drops the base
+template's nested plain-link fallback, which exists only for the button.
+{% endcomment %}
+{% block cta %}{% endblock %}

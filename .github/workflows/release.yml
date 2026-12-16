@@ -1,0 +1,108 @@
+name: Release
+
+# A version tag (v1.4.0) publishes the self-hosted Blacksmith Studio's images,
+# for x86-64 and ARM64, tagged with the version and `stable`. A tag with a
+# suffix (v1.4.0-rc.1) is a pre-release: it gets its version tag only. Each
+# platform builds on its own kind of runner, without emulation, and the two
+# are joined under one tag.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every image the self-hosted stack names is built here
+        env:
+          COMPOSE_PROFILES: images
+        run: touch infra/self-host/.env && infra/check-stack.sh
+
+  build:
+    needs: check
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { name: linux/amd64, arch: amd64, runner: ubuntu-latest }
+          - { name: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
+        image:
+          - { name: blacksmith-backend, context: backend, file: backend/Dockerfile }
+          - { name: blacksmith-launcher, context: backend/services/launcher, file: backend/services/launcher/Dockerfile }
+          - { name: blacksmith-egress, context: infra/egress, file: infra/egress/Dockerfile }
+          - { name: blacksmith-claude-code, context: backend/services/claude_code, file: backend/services/claude_code/Dockerfile }
+          - { name: blacksmith-security-scanner, context: backend/services/security_scanner, file: backend/services/security_scanner/Dockerfile }
+          - { name: blacksmith-renderer, context: ., file: backend/services/renderer/Dockerfile }
+          - { name: blacksmith-web, context: frontend, file: infra/self-host/web/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
+          platforms: ${{ matrix.platform.name }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=release-${{ matrix.image.name }}-${{ matrix.platform.arch }}
+          cache-to: type=gha,scope=release-${{ matrix.image.name }}-${{ matrix.platform.arch }},mode=max
+          provenance: false
+
+      - run: mkdir -p digests && touch "digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.image.name }}-${{ matrix.platform.arch }}
+          path: digests/*
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - blacksmith-backend
+          - blacksmith-launcher
+          - blacksmith-egress
+          - blacksmith-claude-code
+          - blacksmith-security-scanner
+          - blacksmith-renderer
+          - blacksmith-web
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digests-${{ matrix.image }}-*
+          path: digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag both platforms as one image
+        working-directory: digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+        run: |
+          tags=(-t "${IMAGE}:${GITHUB_REF_NAME}")
+          case "$GITHUB_REF_NAME" in *-*) ;; *) tags+=(-t "${IMAGE}:stable") ;; esac
+          digests=()
+          for digest in *; do digests+=("${IMAGE}@sha256:${digest}"); done
+          docker buildx imagetools create "${tags[@]}" "${digests[@]}"

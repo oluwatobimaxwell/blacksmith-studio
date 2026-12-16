@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AppShell > should match snapshot 1`] = `
+<div
+  class="css-jrvfud"
+>
+  <aside>
+    R
+  </aside>
+  <main
+    class="css-1yavk2"
+  >
+    <div
+      class="css-1ap8dmg"
+    >
+      Snap
+    </div>
+  </main>
+</div>
+`;

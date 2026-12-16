@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Stat > should match snapshot 1`] = `
+<div
+  class="chakra-stat css-1b4rtc6"
+>
+  <dl>
+    <dt
+      class="chakra-stat__label css-1c0e9ub"
+    >
+      Snap
+    </dt>
+    <dd
+      class="chakra-stat__number css-16moe53"
+    >
+      1
+    </dd>
+  </dl>
+</div>
+`;

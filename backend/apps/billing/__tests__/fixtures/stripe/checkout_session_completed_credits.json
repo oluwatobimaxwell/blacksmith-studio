@@ -1,0 +1,23 @@
+{
+  "id": "evt_test_checkout_credits_01",
+  "object": "event",
+  "type": "checkout.session.completed",
+  "created": 1717718600,
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "cs_test_credits_01",
+      "object": "checkout.session",
+      "mode": "payment",
+      "customer": "cus_test_01",
+      "amount_total": 2500,
+      "payment_intent": "pi_test_01",
+      "client_reference_id": "11111111-1111-1111-1111-111111111111",
+      "metadata": {
+        "user_id": "11111111-1111-1111-1111-111111111111",
+        "kind": "credits",
+        "credits": "500"
+      }
+    }
+  }
+}

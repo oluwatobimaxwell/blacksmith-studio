@@ -1,0 +1,22 @@
+{% load notification_email %}{% comment %}
+Signed by the agent the email is from, with the face the reader knows
+from the board and chat, in place of the team's sign-off.
+Usage: `slug` (or `src`), `label`, `role`.
+{% endcomment %}<tr>
+  <td style="padding-top:40px;">
+    <div class="rule" style="height:1px; line-height:1px; font-size:1px; background-color:{% color 'line' %};">&nbsp;</div>
+  </td>
+</tr>
+<tr>
+  <td style="padding-top:20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td valign="middle" style="padding-right:12px;">{% include "notifications/email/_partials/_avatar.html" with slug=slug label=label size=36 src=src %}</td>
+        <td valign="middle">
+          <div class="c-ink" style="font-family:{% font 'sans' %}; font-size:14px; line-height:20px; font-weight:500; color:{% color 'ink' %};">{{ label }}</div>
+          <div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; padding-top:2px;">{{ role }}</div>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

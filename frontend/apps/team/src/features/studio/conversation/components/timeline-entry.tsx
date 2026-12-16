@@ -1,0 +1,62 @@
+import { memo } from 'react'
+import type { RunWaiting } from '../utils/run-waiting'
+import type { StudioCast } from '../../run/utils/run-clock/studio-cast'
+import type { TimelineItem } from '../utils/timeline-types'
+import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
+import { AgentTurn } from './agent-turn'
+import { OwnerMessage } from './owner-message'
+import { PendingMessage } from './pending-message'
+import { ReadingRow } from './reading-row'
+
+/** Sending a message that did not go again, or letting it go. */
+export interface Outbox {
+  retry: (key: string) => void
+  /** Left out where the chat cannot drop a message that did not go. */
+  discard?: (key: string) => void
+}
+
+interface Props {
+  item: TimelineItem
+  cast: StudioCast
+  currentUserId: number | null
+  prUrl: string | null
+  waiting: RunWaiting | null
+  selectedId: string | null
+  onSelect: (selection: PanelSelection) => void
+  outbox: Outbox
+}
+
+/** One entry of the chat, drawn as what it is. */
+export const TimelineEntry = memo(function TimelineEntry({
+  item,
+  cast,
+  currentUserId,
+  prUrl,
+  waiting,
+  selectedId,
+  onSelect,
+  outbox,
+}: Props) {
+  if (item.type === 'pending') {
+    return <PendingMessage pending={item.pending} onRetry={outbox.retry} onDiscard={outbox.discard} />
+  }
+  if (item.type === 'turn') {
+    const person = item.speaker === 'qa' ? cast.qa : cast.teammate
+    return (
+      <AgentTurn
+        turn={item}
+        person={person}
+        prUrl={prUrl}
+        waiting={waiting}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
+    )
+  }
+  return (
+    <>
+      <OwnerMessage message={item.message} isMine={currentUserId !== null && item.message.authorId === currentUserId} />
+      {item.isWaiting && <ReadingRow person={cast.teammate} />}
+    </>
+  )
+})

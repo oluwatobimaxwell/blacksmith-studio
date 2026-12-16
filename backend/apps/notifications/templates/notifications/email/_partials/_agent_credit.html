@@ -1,0 +1,15 @@
+{% load notification_email %}{% comment %}
+Who this is from: an agent's face, name and role, on one line.
+Usage: `slug`, `label`, `role` (optional).
+{% endcomment %}<tr>
+  <td style="padding-top:24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td valign="middle" style="padding-right:10px;">{% include "notifications/email/_partials/_avatar.html" with slug=slug label=label size=28 %}</td>
+        <td valign="middle" style="font-family:{% font 'sans' %}; font-size:13px; line-height:18px;">
+          <span class="c-ink" style="font-weight:500; color:{% color 'ink' %};">{{ label }}</span>{% if role %}<span class="c-faint" style="color:{% color 'faint' %};">&nbsp;&middot;&nbsp;{{ role }}</span>{% endif %}
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

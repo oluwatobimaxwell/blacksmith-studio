@@ -1,0 +1,129 @@
+import {
+  AlertTriangle,
+  LayoutDashboard,
+  Briefcase,
+  Gauge,
+  KeyRound,
+  Plug,
+  SlidersHorizontal,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import type { OrgCapabilitySlug } from '@/api/hooks/organizations'
+import { Path } from '@/router/paths'
+
+export interface OrgSection {
+  slug: string
+  label: string
+  icon: LucideIcon
+  path: Path
+  /** Where it is listed: the sidebar's Workspace group, or the settings modal's Settings (its people among them) or
+   *  Billing. */
+  group: string
+  /** The capability the caller needs to see and reach this section.
+   *  Undefined: open to everyone in the workspace. */
+  capability?: OrgCapabilitySlug
+}
+
+/** The workspace's own pages, in the sidebar. */
+export const WORKSPACE_GROUP = 'Workspace'
+/** Its settings and its people, one row in the account menu and tabs on each other in the settings modal. */
+export const SETTINGS_GROUP = 'Settings'
+/** What it costs, in the account menu. */
+export const BILLING_GROUP = 'Billing'
+
+// The billing landing entry. Its label follows the deployment's billing
+// mode, "Subscription" for plan billing and "Credits" for credit billing,
+// resolved in `visibleOrgSections`. One route, two pages.
+export const BILLING_OVERVIEW_SLUG = 'settings-billing-subscription'
+
+/**
+ * Every page of a workspace outside its projects, in order, and who may
+ * see it: the sidebar lists the Workspace group, the account menu the
+ * Settings and Billing groups, and each route is gated on the same
+ * capability. A section with no `capability` (Overview, Projects,
+ * Permissions) is open to everyone in the workspace.
+ */
+export const ORG_SECTIONS: OrgSection[] = [
+  // ── Workspace ────────────────────────────────────────────────────
+  {
+    // Everyone's home here; its blocks gate themselves.
+    slug: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    path: Path.Overview,
+    group: WORKSPACE_GROUP,
+  },
+  {
+    // Your projects; every project, for those who can run them.
+    slug: 'projects',
+    label: 'Projects',
+    icon: Briefcase,
+    path: Path.Projects,
+    group: WORKSPACE_GROUP,
+  },
+
+  // ── Settings ─────────────────────────────────────────────────────
+  {
+    slug: 'settings-general',
+    label: 'General',
+    icon: SlidersHorizontal,
+    path: Path.OrgSettingsGeneral,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_org_settings',
+  },
+  {
+    slug: 'members',
+    label: 'Members',
+    icon: Users,
+    path: Path.OrgMembers,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_members',
+  },
+  {
+    slug: 'settings-connectors',
+    label: 'Connectors',
+    icon: Plug,
+    path: Path.OrgSettingsConnectors,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_org_settings',
+  },
+  {
+    slug: 'permissions',
+    label: 'Permissions',
+    icon: KeyRound,
+    path: Path.OrgPermissions,
+    group: SETTINGS_GROUP,
+    // No `capability` — the summary tells the caller what they can
+    // and can't do here, so anyone can view.
+  },
+
+  // ── Billing ──────────────────────────────────────────────────────
+  {
+    slug: BILLING_OVERVIEW_SLUG,
+    label: 'Subscription',
+    icon: Wallet,
+    path: Path.OrgSettingsBilling,
+    group: BILLING_GROUP,
+    capability: 'can_manage_billing',
+  },
+  {
+    slug: 'settings-billing-budgets',
+    label: 'Budgets',
+    icon: Gauge,
+    path: Path.OrgSettingsBudgets,
+    group: BILLING_GROUP,
+    capability: 'can_manage_billing',
+  },
+
+  // ── Danger zone, the last settings tab ──────────────────────────
+  {
+    slug: 'settings-danger',
+    label: 'Danger zone',
+    icon: AlertTriangle,
+    path: Path.OrgSettingsDanger,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_org_danger',
+  },
+]

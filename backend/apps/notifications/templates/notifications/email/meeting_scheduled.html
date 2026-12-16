@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}{{ meeting_title }} is on your calendar{% endblock %}
+
+{% block preheader %}{{ meeting_title }} is booked. Your team will be there.{% endblock %}
+
+{% block eyebrow %}Meeting booked{% endblock %}
+
+{% block headline %}{{ meeting_title }} is on your calendar{% endblock %}
+
+{% block body %}
+We've put <strong class="c-ink" style="color:{% color 'ink' %}; font-weight:600;">{{ meeting_title }}</strong> on the calendar. The team will be there. Drop in when it's time and they'll take it from the agenda.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% include "notifications/email/_partials/_attendee_strip.html" with attendees=attendees %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

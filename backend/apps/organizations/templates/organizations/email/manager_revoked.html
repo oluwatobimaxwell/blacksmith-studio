@@ -1,0 +1,18 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}Your manager access to {{ org_name }} has ended.{% endblock %}
+
+{% block eyebrow %}Access update{% endblock %}
+
+{% block headline %}Your manager role on {{ org_name }} has ended{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  Your access to administer <strong>{{ org_name }}</strong> on {{ product.name }} has been removed. Your own account is not affected.
+</p>
+<p style="margin:16px 0 0 0;">
+  If you think this is a mistake, reach out to the organization's owner.
+</p>
+{% endblock %}

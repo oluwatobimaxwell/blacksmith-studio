@@ -1,0 +1,18 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Verify your email{% endblock %}
+
+{% block preheader %}Confirm your address to keep your account secure.{% endblock %}
+
+{% block eyebrow %}Verify{% endblock %}
+
+{% block headline %}Verify your email address{% endblock %}
+
+{% block body %}
+Click the button below to confirm your email address. This keeps your account safe and unlocks sign-in across devices.
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block plain_link %}{% include "notifications/email/_partials/_full_link.html" %}{% endblock %}

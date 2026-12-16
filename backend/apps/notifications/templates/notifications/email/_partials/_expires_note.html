@@ -1,0 +1,8 @@
+{% load notification_email %}{% comment %}
+When an invite's link stops working, under the button.
+Usage: `invite_expires_at`.
+{% endcomment %}{% if invite_expires_at %}<tr>
+  <td class="c-faint" style="padding-top:16px; font-family:{% font 'sans' %}; font-size:13px; line-height:20px; color:{% color 'faint' %};">
+    The link expires on {{ invite_expires_at|date:"F j, Y \\a\\t H:i T" }}.
+  </td>
+</tr>{% endif %}

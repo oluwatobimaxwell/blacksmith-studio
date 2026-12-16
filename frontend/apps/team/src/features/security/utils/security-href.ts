@@ -1,0 +1,25 @@
+import type { FixTab } from './fix-tabs'
+import { THREAT_PARAM } from './threat-ref'
+
+/** The search param the tab of the threats list is kept in. */
+export const TAB_PARAM = 'tab'
+/** The search param the place picked on the map is kept in. */
+export const PLACE_PARAM = 'place'
+
+interface SecurityPlace {
+  tab: FixTab
+  place: string | null
+  /** The fix open in the drawer, by its key. */
+  threat?: string
+}
+
+/** The security center's address showing a tab of threats, at a place on the map, with a fix open: the defaults, the
+ *  To fix tab across the project with nothing open, are left out of it. */
+export function securityHref(base: string, { tab, place, threat }: SecurityPlace): string {
+  const params = new URLSearchParams()
+  if (tab !== 'open') params.set(TAB_PARAM, tab)
+  if (place) params.set(PLACE_PARAM, place)
+  if (threat) params.set(THREAT_PARAM, threat)
+  const query = params.toString()
+  return query ? `${base}?${query}` : base
+}

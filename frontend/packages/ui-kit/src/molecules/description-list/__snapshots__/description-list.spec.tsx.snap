@@ -1,0 +1,62 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DescriptionList > should match snapshot 1`] = `
+<dl
+  class="css-0"
+>
+  <div
+    class="chakra-stack css-aaolol"
+  >
+    <dt
+      class="css-1mhm02p"
+    >
+      <p
+        class="chakra-text css-rkeajo"
+      >
+        Owner
+      </p>
+    </dt>
+    <dd
+      class="css-u5nkho"
+    >
+      Tobi
+    </dd>
+  </div>
+  <div
+    class="chakra-stack css-aaolol"
+  >
+    <dt
+      class="css-1mhm02p"
+    >
+      <p
+        class="chakra-text css-rkeajo"
+      >
+        Sprint
+      </p>
+    </dt>
+    <dd
+      class="css-u5nkho"
+    >
+      03
+    </dd>
+  </div>
+  <div
+    class="chakra-stack css-aaolol"
+  >
+    <dt
+      class="css-1mhm02p"
+    >
+      <p
+        class="chakra-text css-rkeajo"
+      >
+        Status
+      </p>
+    </dt>
+    <dd
+      class="css-u5nkho"
+    >
+      Active
+    </dd>
+  </div>
+</dl>
+`;

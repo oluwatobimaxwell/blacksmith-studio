@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Flex > should match snapshot 1`] = `
+<div
+  class="css-1rp1oqt"
+>
+  Snap
+</div>
+`;

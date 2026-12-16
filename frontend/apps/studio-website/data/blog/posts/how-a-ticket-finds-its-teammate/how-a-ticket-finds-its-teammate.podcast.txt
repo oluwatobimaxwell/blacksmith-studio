@@ -1,0 +1,12 @@
+A: [warmly] Welcome to the Blacksmith Studio podcast. Today, how a ticket finds the AI agent who builds it.
+B: I assumed you'd pick someone by hand every time.
+A: You can, but you don't have to. Every ticket in a sprint names the kind of work it is. Frontend, backend, database, design, and so on. That one choice decides who builds it. Frontend goes to Ravi. Backend and AI engineering go to Tunde. Database to Rosa, design to Mei, DevOps to Yusuf, QA to Farah, and security to Aleks.
+B: And everything else?
+A: Full-stack, mobile, ML and anything else goes to Maya, the Tech Lead. Full-stack lives on the seam between frontend and backend, and a Tech Lead spans both. Maya is the team's technical generalist.
+B: [curious] What about Adaeze? She's on every project.
+A: Adaeze is the Engineering Manager. She can talk about anything on the project, but she writes no code. So when a ticket needs building, it always goes to someone who can write it. Who builds is not always who answers.
+B: And Lars never gets a ticket at all, right?
+A: Right. Lars is the Staff Engineer, and he reviews pull requests. A review only means something when the reviewer isn't the author. Nobody approves their own change. So Lars is never given anything to build.
+B: That makes sense. And if the starting choice is wrong?
+A: Change it. The kind of work is a starting point, not a rule. Any ticket can be handed to another agent, and everyone on your team can work with any of them, in a chat of their own.
+B: [laughs softly] Good to know. Thanks for listening, everyone.

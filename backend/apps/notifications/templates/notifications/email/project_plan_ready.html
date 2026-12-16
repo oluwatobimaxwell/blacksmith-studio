@@ -1,0 +1,23 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}Your development plan is ready{% endblock %}
+
+{% block preheader %}{% agent_name_by_role 'em' %} mapped out the project and proposed the first sprint for your review.{% endblock %}
+
+{% block eyebrow %}Plan ready{% endblock %}
+
+{% block headline %}Your development plan is ready{% endblock %}
+
+{% block body %}
+{% agent_name_by_role 'em' %} mapped out the project and proposed the first sprint. Read it through and accept it. Its tickets are written from the code once you do, and the kickoff is booked. If it isn't right, request changes and we'll fix the brief first.
+{% endblock %}
+
+{% block content_panel %}
+{% agent_name_by_role 'em' as em_name %}
+{% include "notifications/email/_partials/_agent_credit.html" with slug="adaeze" label=em_name role="Engineering Manager" %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

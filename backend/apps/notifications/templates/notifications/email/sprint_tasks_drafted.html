@@ -1,0 +1,23 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}Tasks drafted for {{ sprint.name|default:"this sprint" }}{% endblock %}
+
+{% block preheader %}{% agent_name_by_role 'em' %} drafted the tasks. Review before kickoff.{% endblock %}
+
+{% block eyebrow %}Sprint draft{% endblock %}
+
+{% block headline %}Tasks drafted for {{ sprint.name|default:"this sprint" }}{% endblock %}
+
+{% block body %}
+{% agent_name_by_role 'em' %} drafted the task slate for this sprint. Take a look before the kickoff: tweak the scope, owners, or priorities so the team starts with what you actually want.
+{% endblock %}
+
+{% block content_panel %}
+{% agent_name_by_role 'em' as em_name %}
+{% include "notifications/email/_partials/_agent_credit.html" with slug="adaeze" label=em_name role="Engineering Manager" %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

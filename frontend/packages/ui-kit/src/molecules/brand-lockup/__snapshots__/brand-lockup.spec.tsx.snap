@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BrandLockup > should match snapshot 1`] = `
+<div
+  class="chakra-stack css-1ri77ke"
+>
+  <svg
+    aria-label="Blacksmith"
+    class="css-t9i1um"
+    role="img"
+    viewBox="0 0 100 100"
+  >
+    <title>
+      Blacksmith
+    </title>
+    <path
+      d="M20 14 H80 Q86 14 86 20 V80 Q86 86 80 86 H20 Q14 86 14 80 V20 Q14 14 20 14 Z M50 32 L72 54 L72 68 L58 68 L36 46 L36 32 Z"
+      fill="currentColor"
+      fill-rule="evenodd"
+    />
+  </svg>
+  <div
+    class="chakra-stack css-9ew5o3"
+  >
+    <span
+      class="chakra-text css-j81iwj"
+    >
+      Blacksmith
+    </span>
+    <span
+      class="chakra-text css-vzj5j9"
+    >
+      Snap
+    </span>
+  </div>
+</div>
+`;

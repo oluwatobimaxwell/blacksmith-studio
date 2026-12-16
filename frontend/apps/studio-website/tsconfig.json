@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": false,
+    "noEmit": true,
+    "incremental": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": false,
+    "plugins": [{ "name": "next" }],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"],
+      "@ui-kit/*": ["../../packages/ui-kit/src/*"],
+      "@blacksmith/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      "@blacksmith/ui-kit/*": ["../../packages/ui-kit/src/*"]
+    },
+    "esModuleInterop": true,
+    "jsx": "preserve"
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", ".next"]
+}

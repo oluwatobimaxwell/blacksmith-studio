@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RadioField > should match snapshot 1`] = `
+<div
+  class="chakra-form-control css-1kxonj9"
+  role="group"
+>
+  <label
+    class="chakra-form__label css-1jzz09t"
+    for="field-_r_k_"
+    id="field-_r_k_-label"
+  >
+    Snap
+  </label>
+  <div
+    class="chakra-radio-group css-0"
+    role="radiogroup"
+  >
+    <div
+      class="chakra-stack css-2xph3x"
+    >
+      <label
+        class="chakra-radio css-1cqh9jq"
+        for="radio-_r_m_"
+      >
+        <input
+          class="chakra-radio__input"
+          id="radio-_r_m_"
+          name="radio-_r_l_"
+          style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+          type="radio"
+          value="free"
+        />
+        <span
+          aria-hidden="true"
+          class="chakra-radio__control css-x5ygfc"
+        />
+        <span
+          class="chakra-radio__label css-1g6xzng"
+        >
+          Free
+        </span>
+      </label>
+      <label
+        class="chakra-radio css-1cqh9jq"
+        for="radio-_r_n_"
+      >
+        <input
+          class="chakra-radio__input"
+          id="radio-_r_n_"
+          name="radio-_r_l_"
+          style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+          type="radio"
+          value="pro"
+        />
+        <span
+          aria-hidden="true"
+          class="chakra-radio__control css-x5ygfc"
+        />
+        <span
+          class="chakra-radio__label css-1g6xzng"
+        >
+          Pro
+        </span>
+      </label>
+      <label
+        class="chakra-radio css-1cqh9jq"
+        for="radio-_r_o_"
+      >
+        <input
+          class="chakra-radio__input"
+          id="radio-_r_o_"
+          name="radio-_r_l_"
+          style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+          type="radio"
+          value="team"
+        />
+        <span
+          aria-hidden="true"
+          class="chakra-radio__control css-x5ygfc"
+        />
+        <span
+          class="chakra-radio__label css-1g6xzng"
+        >
+          Team
+        </span>
+      </label>
+    </div>
+  </div>
+</div>
+`;

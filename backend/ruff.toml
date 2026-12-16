@@ -1,0 +1,8 @@
+# Ruff formats the backend: `ruff format .` writes, `ruff format --check .` checks (CI runs the check).
+line-length = 120
+target-version = "py313"
+# Django writes migrations; they are never hand-formatted.
+extend-exclude = ["**/migrations/**"]
+
+[format]
+quote-style = "single"

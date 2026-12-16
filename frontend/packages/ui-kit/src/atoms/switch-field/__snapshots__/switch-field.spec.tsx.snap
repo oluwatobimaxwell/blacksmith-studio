@@ -1,0 +1,47 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SwitchField > should match snapshot 1`] = `
+<div
+  class="chakra-form-control css-1kxonj9"
+  role="group"
+>
+  <div
+    class="chakra-stack css-1ri77ke"
+  >
+    <label
+      class="chakra-switch css-ghot30"
+    >
+      <input
+        aria-checked="false"
+        aria-describedby="field-_r_4_-helptext"
+        aria-disabled="false"
+        aria-invalid="false"
+        class="chakra-switch__input"
+        id="snap"
+        style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+        type="checkbox"
+      />
+      <span
+        aria-hidden="true"
+        class="chakra-switch__track css-j1vrce"
+      >
+        <span
+          class="chakra-switch__thumb css-leenvk"
+        />
+      </span>
+    </label>
+    <label
+      class="css-1wr5ulp"
+      for="snap"
+    >
+      Snap
+    </label>
+  </div>
+  <div
+    class="chakra-form__helper-text css-186pyma"
+    id="field-_r_4_-helptext"
+  >
+    H
+  </div>
+</div>
+`;

@@ -1,0 +1,13 @@
+{
+  "name": "renderer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs page jobs in a headless Chromium, such as building and drawing whiteboards.",
+  "scripts": {
+    "start": "node server/server.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

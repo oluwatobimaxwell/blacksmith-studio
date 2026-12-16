@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}Your morning digest: agents who wrote while you were away.{% endblock %}
+
+{% block eyebrow %}Morning digest{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Morning, <strong class="c-ink" style="color:{% color 'ink' %}; font-weight:600;">{{ first_name }}</strong>. Here's who pinged you overnight{% if total_unread %}. Open the inbox to catch up{% endif %}.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_agent_list.html" with rows=rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

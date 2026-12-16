@@ -1,0 +1,89 @@
+# The preview node on a laptop: plain http on port 80, no gVisor, and
+# `preview.localhost` as the domain. Joins the dev stack's network so the
+# backend reaches the host at http://preview-host:8780.
+#
+#   docker compose -f infra/docker-compose.yml up -d
+#   docker compose -f infra/previews/docker-compose.dev.yml up -d --build
+#
+# and in backend/.env:
+#
+#   PREVIEWS_ENABLED=true
+#   PREVIEW_DOMAIN=preview.localhost
+#   PREVIEW_SCHEME=http
+#   PREVIEW_HOST_URL=http://preview-host:8780
+#   PREVIEW_HOST_TOKEN=dev-preview-token
+
+name: blacksmith-previews
+
+services:
+  preview-edge:
+    image: traefik:v3.6.2
+    container_name: preview-edge
+    command:
+      - --providers.docker=true
+      # Every container the constraint below lets through, with no
+      # `traefik.enable` label: a second Traefik on this daemon (Dokploy's)
+      # only takes containers that set it, so it never sees ours.
+      - --providers.docker.exposedbydefault=true
+      # A retired release's address stops answering. Fail fast and let
+      # the retry middleware send the request to the new one.
+      - --serverstransport.forwardingtimeouts.dialtimeout=3s
+      - --providers.docker.constraints=Label(`blacksmith.preview.role`,`app`) || Label(`blacksmith.preview.edge`,`true`)
+      - --entrypoints.web.address=:80
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - edge
+    restart: unless-stopped
+
+  preview-host:
+    build:
+      context: ../../backend
+      dockerfile: services/preview_host/Dockerfile
+    container_name: preview-host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      PREVIEW_HOST_TOKEN: dev-preview-token
+      PREVIEW_DOMAIN: preview.localhost
+      PREVIEW_EDGE_CONTAINER: preview-edge
+      PREVIEW_EDGE_ENTRYPOINT: web
+      PREVIEW_EDGE_MIDDLEWARES: preview-retry@docker
+      PREVIEW_BUILD_NETWORK: preview-build
+      PREVIEW_BUILD_PROXY: http://preview-egress:8888
+      PREVIEW_HOST_LOG_LEVEL: INFO
+    labels:
+      blacksmith.preview.edge: "true"
+      traefik.docker.network: preview-edge
+      traefik.http.routers.preview-waker.rule: HostRegexp(`^[a-z0-9-]+\.preview\.localhost$`)
+      traefik.http.routers.preview-waker.priority: "1"
+      traefik.http.routers.preview-waker.entrypoints: web
+      traefik.http.services.preview-host.loadbalancer.server.port: "8780"
+      traefik.http.middlewares.preview-retry.retry.attempts: "3"
+      traefik.http.middlewares.preview-retry.retry.initialinterval: 200ms
+    networks:
+      - edge
+      - stack
+    restart: unless-stopped
+
+  preview-egress:
+    build:
+      context: ../egress
+    environment:
+      EGRESS_ALLOW: pypi.org,files.pythonhosted.org,registry.npmjs.org,registry.yarnpkg.com,repo.yarnpkg.com,binaries.prisma.sh,repo.maven.apache.org,plugins.gradle.org,plugins-artifacts.gradle.org
+    networks:
+      - default
+      - build
+    restart: unless-stopped
+
+networks:
+  edge:
+    name: preview-edge
+  build:
+    name: preview-build
+    internal: true
+  stack:
+    name: blacksmith-experience_default
+    external: true

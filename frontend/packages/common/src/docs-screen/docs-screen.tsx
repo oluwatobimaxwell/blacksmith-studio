@@ -1,0 +1,118 @@
+import { PageEmpty } from '../page-empty'
+import { Link, useNavigate } from 'react-router-dom'
+import { HStack } from '@chakra-ui/react'
+import { CheckCheck } from 'lucide-react'
+import { FileDropZone, Page, PageHeader, useDisclosure } from '@blacksmith/ui-kit'
+import { useComposeIntent } from '../hooks/use-compose-intent'
+import { useCurrentProject } from '../hooks/use-current-project'
+import { useProjectLinks } from '../project-links'
+import {
+  DocEditorModal,
+  DocGrid,
+  DocList,
+  DocsActions,
+  DocsEmptyState,
+  DocsViewToggle,
+  UpcomingDocs,
+} from './components'
+import { useDocsView, useDocUploads, useProjectDocsPage } from './hooks'
+import { useDocWords } from './words'
+
+interface Props {
+  /** Shows the page's title and summary. Without them, its actions sit on the breadcrumb's row. */
+  showHeader?: boolean
+  /** Draws the empty state in a card. Off, it sits bare in the middle of the page. */
+  isEmptyFramed?: boolean
+  /** Lists a later sprint's reading, waiting for its sprint. */
+  showUpcoming?: boolean
+  /** Lets files be uploaded, or dropped on the page, as docs of their own. */
+  canUpload?: boolean
+  /** Offers New beside the list. Off where something beside the page offers it already, such as a sidebar. */
+  showNew?: boolean
+  /** Only what the reader has not read. */
+  onlyUnread?: boolean
+  /** Writes a new doc somewhere of the app's own, in place of the editor modal. */
+  onNew?: () => void
+}
+
+/** The project's documents: what is out now, and a later sprint's reading
+ *  waiting for its sprint. */
+export function DocsScreen({
+  showHeader = true,
+  isEmptyFramed = true,
+  showUpcoming = true,
+  canUpload = false,
+  showNew = true,
+  onlyUnread = false,
+  onNew,
+}: Props) {
+  const { projectId, project } = useCurrentProject()
+  const links = useProjectLinks()
+  const navigate = useNavigate()
+  const createModal = useDisclosure()
+  const words = useDocWords()
+  const startNew = onNew ?? createModal.onOpen
+  useComposeIntent('doc', startNew)
+  const { docs, upcoming, description, isLoading, isEmpty, errorMessage } = useProjectDocsPage({
+    projectId,
+    onlyUnread,
+  })
+  const uploads = useDocUploads(projectId)
+  const [view, setView] = useDocsView()
+
+  if (!projectId) return null
+
+  const onUpload = canUpload ? uploads.add : undefined
+  const actions = (
+    <HStack spacing="xs">
+      {!isEmpty && <DocsViewToggle value={view} onChange={setView} />}
+      {showNew && <DocsActions onNew={startNew} onUpload={onUpload} isUploading={uploads.isUploading} />}
+    </HStack>
+  )
+  const emptyState = onlyUnread ? (
+    <PageEmpty
+      isFramed={isEmptyFramed}
+      icon={<CheckCheck />}
+      title="All caught up"
+      description={`You have read every ${words.doc}. New and changed ones show here until you open them.`}
+    />
+  ) : (
+    <DocsEmptyState onNew={startNew} onUpload={onUpload} isUploading={uploads.isUploading} isFramed={isEmptyFramed} />
+  )
+
+  return (
+    <>
+      <Page
+        breadcrumbLinkAs={Link}
+        breadcrumbItems={[{ label: project?.name || 'Project', to: links.project }, { label: words.Docs }]}
+        // Nothing at all, not merely nothing unread, leaves the page to its empty state.
+        isEmpty={isEmpty && !onlyUnread && !isEmptyFramed}
+        breadcrumbActions={showHeader ? undefined : actions}
+        // Cards want the room a list does not.
+        size={view === 'grid' ? 'lg' : 'md'}
+        errorMessage={errorMessage ?? undefined}
+        header={
+          showHeader ? (
+            <PageHeader eyebrow={words.Docs} title={words.heading} description={description} actions={actions} />
+          ) : undefined
+        }
+      >
+        <FileDropZone onFiles={uploads.add} isDisabled={!canUpload} label={`Drop to add as ${words.docs}`}>
+          {view === 'grid' ? (
+            <DocGrid docs={docs} isLoading={isLoading} emptyState={emptyState} />
+          ) : (
+            <DocList docs={docs} isLoading={isLoading} isEmptyFramed={isEmptyFramed} emptyState={emptyState} />
+          )}
+          {showUpcoming && <UpcomingDocs docs={upcoming} />}
+        </FileDropZone>
+      </Page>
+
+      <DocEditorModal
+        isOpen={createModal.isOpen}
+        onClose={createModal.onClose}
+        projectId={projectId}
+        onSaved={(docId) => navigate(links.doc(docId))}
+      />
+    </>
+  )
+}

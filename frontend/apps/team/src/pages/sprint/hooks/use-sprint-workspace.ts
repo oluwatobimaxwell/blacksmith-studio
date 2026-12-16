@@ -1,0 +1,56 @@
+import type { Sprint, Task } from '@blacksmith/api'
+import { useDisclosure } from '@blacksmith/ui-kit'
+import { usePlace } from '@blacksmith/common/place'
+import { Path } from '@/router/paths'
+import { useBuildPath } from '@/router/use-build-path'
+import { useCurrentProject, useStableCallback } from '@/shared/hooks'
+import { useSprintArchivePrompt } from './use-sprint-archive-prompt'
+import { useSprintCompletionPrompt } from './use-sprint-completion-prompt'
+import { useSprintDeletePrompt } from './use-sprint-delete-prompt'
+import { useSprintStartPrompt } from './use-sprint-start-prompt'
+import { useSprintView } from './use-sprint-view'
+
+interface Options {
+  sprint: Sprint
+  onDeleted?: () => void
+}
+
+/** Everything one sprint's surfaces need: which one is showing, the work, the prompts that move it on, and the ways
+ *  into a task and into the sprint's plan, wherever it is open. The sprint page reads it. */
+export function useSprintWorkspace({ sprint, onDeleted }: Options) {
+  const { go } = usePlace()
+  const p = useBuildPath()
+  const { view, setView, layout, setLayout } = useSprintView()
+  const completion = useSprintCompletionPrompt({ sprint })
+  const start = useSprintStartPrompt({ sprint })
+  const remove = useSprintDeletePrompt({ sprint, onDeleted: onDeleted ?? (() => go(p.build(Path.Sprints))) })
+  const archive = useSprintArchivePrompt({ sprint })
+  const setAside = useDisclosure()
+  const brief = useDisclosure()
+  const openTask = useStableCallback((task: Task) =>
+    go(p.build(Path.TaskDetail, { sprintId: sprint.id, taskId: task.id })),
+  )
+  const openPlan = () => go(p.build(Path.SprintStudio, { sprintId: sprint.id }))
+  const { project } = useCurrentProject()
+  /** Only for someone who manages the project's sprints, and not on an archived sprint. */
+  const addTask =
+    project?.can_manage_sprints && sprint.status !== 'archived'
+      ? () => go(p.build(Path.TaskNew, { sprintId: sprint.id }))
+      : undefined
+
+  return {
+    view,
+    setView,
+    layout,
+    setLayout,
+    completion,
+    start,
+    remove,
+    archive,
+    setAside,
+    brief,
+    openTask,
+    openPlan,
+    addTask,
+  }
+}

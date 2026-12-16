@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Payment failed for {{ plan }}: action needed{% endblock %}
+
+{% block preheader %}Update your payment method to keep your {{ plan }} plan active.{% endblock %}
+
+{% block eyebrow %}Payment failed{% endblock %}
+
+{% block headline %}Your latest {{ plan }} payment didn't go through{% endblock %}
+
+{% block body %}
+Hi {{ greeting_name }}, we couldn't charge the payment method on file for your {{ plan }} plan. We'll keep trying for the next few days, but the safest fix is to update your payment method now so you don't lose access.{% if is_final_reminder %}
+
+This is the final reminder: your plan moves into read-only mode after day 3 past-due and stays there until the payment is resolved.{% endif %}
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Your AI credit balance is running low{% endblock %}
+
+{% block preheader %}{{ balance }} credit{{ balance|pluralize }} left. Top up to keep your team working.{% endblock %}
+
+{% block eyebrow %}Credit balance{% endblock %}
+
+{% block headline %}Your AI credits are running low{% endblock %}
+
+{% block body %}
+Hi {{ greeting_name }}, your workspace has {{ balance }} AI credit{{ balance|pluralize }} left, below your alert threshold of {{ threshold }}. Top up to keep the team working without interruption. Credits never expire.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

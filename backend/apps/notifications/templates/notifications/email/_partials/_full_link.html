@@ -1,0 +1,10 @@
+{% load notification_email %}{% comment %}
+The link written out in full under the button, for emails where the
+reader should be able to check where it goes: a password reset, an
+address to confirm, a sign-in to review.
+{% endcomment %}<tr>
+  <td class="c-faint" style="padding-top:16px; font-family:{% font 'sans' %}; font-size:13px; line-height:20px; color:{% color 'faint' %};">
+    Or open it directly:
+    <a href="{{ cta_url }}" class="c-muted" style="color:{% color 'muted' %}; word-break:break-all; text-decoration:underline; text-underline-offset:2px;">{{ cta_url }}</a>
+  </td>
+</tr>

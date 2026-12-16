@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CheckboxField > should match snapshot 1`] = `
+<div
+  class="chakra-form-control css-1kxonj9"
+  role="group"
+>
+  <label
+    class="chakra-checkbox css-1577qb8"
+  >
+    <input
+      aria-checked="false"
+      aria-describedby="field-_r_4_-helptext"
+      aria-disabled="false"
+      aria-invalid="false"
+      class="chakra-checkbox__input"
+      id="field-_r_4_"
+      style="border: 0px; clip: rect(0px, 0px, 0px, 0px); height: 1px; width: 1px; margin: -1px; padding: 0px; overflow: hidden; white-space: nowrap; position: absolute;"
+      type="checkbox"
+    />
+    <span
+      aria-hidden="true"
+      class="chakra-checkbox__control css-yc69ax"
+    />
+    <span
+      class="chakra-checkbox__label css-rfxrlx"
+    >
+      Snap
+    </span>
+  </label>
+  <div
+    class="chakra-form__helper-text css-186pyma"
+    id="field-_r_4_-helptext"
+  >
+    H
+  </div>
+</div>
+`;

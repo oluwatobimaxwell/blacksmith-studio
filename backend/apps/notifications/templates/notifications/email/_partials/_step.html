@@ -1,0 +1,12 @@
+{% load notification_email %}{% comment %}
+One numbered step of what happens next.
+Usage: `number`, `title`, `line`, `is_last` (no space after the last).
+{% endcomment %}<tr>
+  <td valign="top" width="36" style="padding:0 12px {% if is_last %}0{% else %}18px{% endif %} 0;">
+    <div class="bd-line c-ink" style="width:24px; height:24px; line-height:24px; text-align:center; border:1px solid {% color 'line' %}; border-radius:24px; font-family:{% font 'mono' %}; font-size:11px; color:{% color 'ink' %};">{{ number }}</div>
+  </td>
+  <td valign="top" style="padding-bottom:{% if is_last %}0{% else %}18px{% endif %}; font-family:{% font 'sans' %};">
+    <div class="c-ink" style="font-size:14px; line-height:22px; font-weight:500; color:{% color 'ink' %};">{{ title }}</div>
+    <div class="c-muted" style="font-size:13.5px; line-height:21px; color:{% color 'muted' %};">{{ line }}</div>
+  </td>
+</tr>

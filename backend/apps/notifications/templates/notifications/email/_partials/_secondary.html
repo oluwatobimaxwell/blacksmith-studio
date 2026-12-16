@@ -1,0 +1,8 @@
+{% load notification_email %}{% comment %}
+A quieter paragraph after the panel, before the button.
+Usage: `text`.
+{% endcomment %}<tr>
+  <td class="c-muted" style="padding-top:24px; font-family:{% font 'sans' %}; font-size:15px; line-height:24px; color:{% color 'muted' %};">
+    {{ text }}
+  </td>
+</tr>

@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overdue invoices · Ledger</title>
+    <!-- A stand-in for Ledger's own app on the ldg-106 feature environment, framed by the screenshot probe's Design page. -->
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      :root {
+        --ink: #17181c;
+        --ink-2: #4b4f58;
+        --ink-3: #8a8f99;
+        --line: #e9eaee;
+        --line-2: #f1f2f5;
+        --canvas: #f7f7f9;
+        --card: #ffffff;
+        --brand: #1d7a55;
+        --brand-ink: #0f4f37;
+        --brand-soft: #e7f4ee;
+        --red: #c2352b;
+        --red-soft: #fdecea;
+        --amber: #a35a00;
+        --amber-soft: #fff3dd;
+        --yellow: #8a6a00;
+        --yellow-soft: #fbf5d9;
+      }
+      body {
+        font-family:
+          Inter,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: var(--ink);
+        background: var(--canvas);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+      svg {
+        flex: none;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 232px 1fr;
+        min-height: 100vh;
+      }
+
+      nav {
+        background: var(--card);
+        border-right: 1px solid var(--line);
+        padding: 20px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        margin: 0 8px 22px;
+      }
+      .mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(140deg, #2aa173, #145c40);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 15px;
+        box-shadow:
+          0 1px 2px rgba(20, 92, 64, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .nav-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin: 18px 10px 6px;
+      }
+      nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink-2);
+        text-decoration: none;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-weight: 500;
+      }
+      nav a svg {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        color: var(--ink-3);
+      }
+      nav a.on {
+        background: var(--brand-soft);
+        color: var(--brand-ink);
+        font-weight: 600;
+      }
+      nav a.on svg {
+        color: var(--brand);
+      }
+      .count {
+        margin-left: auto;
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--red);
+        border-radius: 999px;
+        padding: 1px 7px;
+      }
+      .account {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+      }
+      .account b {
+        display: block;
+        font-size: 13px;
+      }
+      .account span {
+        color: var(--ink-3);
+        font-size: 12px;
+      }
+
+      main {
+        padding: 28px 36px 40px;
+        min-width: 0;
+      }
+      .crumbs {
+        color: var(--ink-3);
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .crumbs b {
+        color: var(--ink-2);
+        font-weight: 500;
+      }
+      header {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .lede {
+        color: var(--ink-2);
+        margin-top: 6px;
+      }
+      header > div {
+        margin-right: auto;
+      }
+      .ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 14px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      }
+      .primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--brand);
+        color: #fff;
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow:
+          0 1px 2px rgba(15, 79, 55, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      }
+      .ghost svg,
+      .primary svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+      }
+      .stat span {
+        color: var(--ink-2);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .stat b {
+        display: block;
+        font-size: 26px;
+        font-weight: 700;
+        margin-top: 8px;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat small {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink-3);
+        font-size: 12.5px;
+      }
+      .late b {
+        color: var(--red);
+      }
+      .stat .up {
+        color: var(--red);
+        font-weight: 600;
+        font-size: inherit;
+      }
+
+      .ages {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+      }
+      .ages-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--ink-2);
+        font-weight: 500;
+        margin-bottom: 12px;
+      }
+      .bar {
+        display: flex;
+        height: 10px;
+        border-radius: 999px;
+        overflow: hidden;
+        gap: 3px;
+      }
+      .bar i {
+        display: block;
+        border-radius: 3px;
+      }
+      .legend {
+        display: flex;
+        gap: 22px;
+        margin-top: 12px;
+        font-size: 12.5px;
+        color: var(--ink-2);
+        flex-wrap: wrap;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+      }
+      .legend b {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .a1 {
+        background: #e7b416;
+      }
+      .a2 {
+        background: #ec7a1c;
+      }
+      .a3 {
+        background: #d64535;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .tabs button {
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-2);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      .tabs button.on {
+        background: var(--card);
+        border-color: var(--line);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      }
+      .tabs em {
+        font-style: normal;
+        color: var(--ink-3);
+        margin-left: 4px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+      }
+      th {
+        text-align: left;
+        font-size: 11.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ink-3);
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #fbfbfc;
+      }
+      td {
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--line-2);
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover td {
+        background: #fafbfa;
+      }
+      td,
+      th {
+        white-space: nowrap;
+      }
+      th.amount,
+      td.amount {
+        text-align: right;
+      }
+      .client {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .client b {
+        display: block;
+        font-weight: 600;
+      }
+      .client small {
+        display: block;
+        color: var(--ink-3);
+        font-size: 12px;
+        margin-top: 1px;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .num {
+        color: var(--ink-3);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .amount {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .days {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px 3px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .days::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .d1 {
+        background: var(--yellow-soft);
+        color: var(--yellow);
+      }
+      .d2 {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+      .d3 {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .reminded {
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+      .never {
+        color: var(--ink-3);
+        font-style: italic;
+      }
+      td:last-child {
+        text-align: right;
+      }
+      .remind {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      }
+      .remind svg {
+        width: 14px;
+        height: 14px;
+        stroke: var(--ink-2);
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      @media (max-width: 1000px) {
+        .shell {
+          grid-template-columns: 64px 1fr;
+        }
+        nav {
+          padding: 16px 10px;
+          align-items: center;
+        }
+        .brand {
+          margin: 0 0 18px;
+        }
+        .brand span:last-child,
+        nav a span,
+        .nav-label,
+        .count,
+        .account div {
+          display: none;
+        }
+        nav a {
+          padding: 10px;
+        }
+        .account {
+          padding: 6px;
+          border: 0;
+        }
+        main {
+          padding: 22px 22px 32px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .ghost {
+          display: none;
+        }
+        .stat {
+          padding: 14px 16px;
+        }
+        .stat b {
+          font-size: 21px;
+        }
+        th,
+        td {
+          padding: 11px 10px;
+        }
+        .wide {
+          display: none;
+        }
+      }
+      @media (max-width: 600px) {
+        .shell {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+        nav {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 16px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        nav a,
+        .nav-label {
+          display: none;
+        }
+        .brand {
+          margin: 0;
+        }
+        .brand span:last-child {
+          display: inline;
+        }
+        .account {
+          margin: 0;
+        }
+        main {
+          padding: 18px 16px 24px;
+        }
+        .crumbs {
+          display: none;
+        }
+        header {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        .primary {
+          justify-content: center;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-bottom: 10px;
+        }
+        .stats .late {
+          grid-column: span 2;
+        }
+        .ages {
+          padding: 14px 16px;
+          margin-bottom: 14px;
+        }
+        .legend {
+          gap: 12px;
+        }
+        .tabs {
+          overflow-x: auto;
+        }
+        table,
+        tbody {
+          display: block;
+          background: none;
+          border: 0;
+          box-shadow: none;
+        }
+        thead {
+          display: none;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 8px 12px;
+          align-items: center;
+          background: var(--card);
+          border: 1px solid var(--line);
+          border-radius: 14px;
+          padding: 14px 16px;
+          margin-bottom: 10px;
+        }
+        td {
+          padding: 0;
+          border: 0;
+          white-space: normal;
+        }
+        td.reminded {
+          text-align: right;
+        }
+        td.reminded::before {
+          content: 'Reminded ';
+          color: var(--ink-3);
+        }
+        tr td:last-child {
+          grid-column: span 2;
+        }
+        .remind {
+          width: 100%;
+          justify-content: center;
+          padding: 9px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <div class="brand"><span class="mark">L</span><span>Ledger</span></div>
+        <a href="#"
+          ><svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" /></svg
+          ><span>Dashboard</span></a
+        >
+        <a href="#"
+          ><svg viewBox="0 0 24 24">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5M9 13h6M9 17h4" /></svg
+          ><span>Invoices</span></a
+        >
+        <a href="#" class="on"
+          ><svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" /></svg
+          ><span>Overdue</span><span class="count">7</span></a
+        >
+        <a href="#"
+          ><svg viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></svg
+          ><span>Clients</span></a
+        >
+        <a href="#"
+          ><svg viewBox="0 0 24 24">
+            <rect x="2.5" y="5" width="19" height="14" rx="2" />
+            <path d="M2.5 10h19M6.5 15h4" /></svg
+          ><span>Payments</span></a
+        >
+        <p class="nav-label">Workspace</p>
+        <a href="#"
+          ><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg><span>Reports</span></a
+        >
+        <a href="#"
+          ><svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+            /></svg
+          ><span>Settings</span></a
+        >
+        <div class="account">
+          <span class="avatar" style="background: #e8eefc; color: #2f54c8">AO</span>
+          <div><b>Amara Okafor</b><span>Okafor &amp; Co.</span></div>
+        </div>
+      </nav>
+      <main>
+        <p class="crumbs">Invoices / <b>Overdue</b></p>
+        <header>
+          <div>
+            <h1>Overdue invoices</h1>
+            <p class="lede">Everything past its due date, oldest first.</p>
+          </div>
+          <button class="ghost" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Export
+          </button>
+          <button class="primary" type="button">
+            <svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>Remind all 7
+          </button>
+        </header>
+        <section class="stats">
+          <div class="stat late">
+            <span>Overdue</span><b>£18,420.00</b><small><span class="up">+£2,600</span> since last week</small>
+          </div>
+          <div class="stat"><span>Invoices</span><b>7</b><small>across 7 clients</small></div>
+          <div class="stat"><span>Average days late</span><b>15</b><small>3 never reminded</small></div>
+        </section>
+        <section class="ages" id="by-how-late">
+          <div class="ages-head"><span>By how late</span><span>£18,420.00</span></div>
+          <div class="bar">
+            <i class="a1" style="flex: 3080"></i><i class="a2" style="flex: 5870"></i
+            ><i class="a3" style="flex: 9470"></i>
+          </div>
+          <div class="legend">
+            <span><i class="a1"></i>Under a week <b>£3,080</b></span>
+            <span><i class="a2"></i>1 to 3 weeks <b>£5,870</b></span>
+            <span><i class="a3"></i>Over 3 weeks <b>£9,470</b></span>
+          </div>
+        </section>
+        <div class="tabs">
+          <button class="on" type="button">All<em>7</em></button>
+          <button type="button">Over 3 weeks<em>2</em></button>
+          <button type="button">Never reminded<em>3</em></button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th class="wide">Invoice</th>
+              <th class="amount">Amount</th>
+              <th class="wide">Due</th>
+              <th>Late</th>
+              <th>Last reminder</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #eef0ff; color: #4048c9">NS</span>
+                  <div><b>Northwind Studio</b><small>accounts@northwind.studio</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0392</td>
+              <td class="amount">£7,070.00</td>
+              <td class="wide">3 Nov</td>
+              <td><span class="days d3">29 days</span></td>
+              <td class="reminded">25 Nov</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #e6f4f1; color: #127466">HP</span>
+                  <div><b>Harbour &amp; Pine</b><small>finance@harbourpine.co.uk</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0401</td>
+              <td class="amount">£2,400.00</td>
+              <td class="wide">10 Nov</td>
+              <td><span class="days d3">22 days</span></td>
+              <td class="reminded">1 Dec</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #fcefe3; color: #b0590e">MC</span>
+                  <div><b>Moss Café</b><small>hello@mosscafe.co.uk</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0407</td>
+              <td class="amount">£640.00</td>
+              <td class="wide">14 Nov</td>
+              <td><span class="days d2">18 days</span></td>
+              <td class="reminded never">Never</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #f2ecfd; color: #7044c4">KL</span>
+                  <div><b>Kite Logistics</b><small>ap@kitelogistics.com</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0410</td>
+              <td class="amount">£3,950.00</td>
+              <td class="wide">17 Nov</td>
+              <td><span class="days d2">15 days</span></td>
+              <td class="reminded">24 Nov</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #e5f2fb; color: #1c6ea4">OD</span>
+                  <div><b>Oakfield Dental</b><small>practice@oakfielddental.co.uk</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0415</td>
+              <td class="amount">£1,280.00</td>
+              <td class="wide">21 Nov</td>
+              <td><span class="days d2">11 days</span></td>
+              <td class="reminded">28 Nov</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #fdf1d8; color: #96680a">BT</span>
+                  <div><b>Brightside Tutors</b><small>office@brightside.org.uk</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0419</td>
+              <td class="amount">£480.00</td>
+              <td class="wide">25 Nov</td>
+              <td><span class="days d1">7 days</span></td>
+              <td class="reminded never">Never</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="client">
+                  <span class="avatar" style="background: #fbe9ee; color: #b0365a">LA</span>
+                  <div><b>Lumen Architects</b><small>studio@lumen.archi</small></div>
+                </div>
+              </td>
+              <td class="num wide">INV-0422</td>
+              <td class="amount">£2,600.00</td>
+              <td class="wide">28 Nov</td>
+              <td><span class="days d1">4 days</span></td>
+              <td class="reminded never">Never</td>
+              <td>
+                <button class="remind" type="button">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v12H4z" />
+                    <path d="m4 7 8 6 8-6" /></svg
+                  >Remind
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </main>
+    </div>
+    <script type="module" src="/src/probe/site/agent.ts"></script>
+  </body>
+</html>

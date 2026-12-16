@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Sprint {{ sprint.name }}: retro was missed{% endblock %}
+
+{% block preheader %}Reschedule the retro to unblock the next sprint.{% endblock %}
+
+{% block eyebrow %}Retro missed{% endblock %}
+
+{% block headline %}{{ sprint.name }}: retro was missed{% endblock %}
+
+{% block body %}
+No worries. Pick a new slot when you have a window. The next sprint's plan keys off the recap, so this one carries more weight than most meetings.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

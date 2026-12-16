@@ -1,0 +1,23 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+
+{% block subject %}New sign-in on your account{% endblock %}
+
+{% block preheader %}If this was you, no action needed. If it wasn't, secure your account.{% endblock %}
+
+{% block eyebrow %}Security{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Your {{ product.name }} account just signed in from a new device. If this was you, you can ignore this email. If it wasn't, <strong class="c-ink" style="color:{% color 'ink' %}; font-weight:600;">change your password immediately</strong> and review your active sessions.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block plain_link %}{% include "notifications/email/_partials/_full_link.html" %}{% endblock %}

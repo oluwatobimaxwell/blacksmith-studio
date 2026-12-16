@@ -1,0 +1,17 @@
+# The instance's one front door. SITE_ADDRESS is the domain (Caddy takes a
+# certificate from Let's Encrypt for it), or ":80" for plain HTTP at the
+# server's address.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	@backend path /api/* /ws/* /health/ /admin/* /static/* /media/* /share/* /chat-pictures/*
+	handle @backend {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv/app
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ headline }}{% endblock %}
+
+{% block preheader %}New docs your team published while you were away.{% endblock %}
+
+{% block eyebrow %}Docs digest{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+
+{% block body %}
+Morning. Your team's been writing. Here are the docs that landed in the panel and are waiting for a read.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_agent_list.html" with rows=rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

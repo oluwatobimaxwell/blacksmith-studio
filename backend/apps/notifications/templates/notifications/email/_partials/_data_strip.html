@@ -1,0 +1,15 @@
+{% load notification_email %}{% comment %}
+Label and value rows between hairlines, the way a receipt reads.
+Usage: `rows = [{label, value, mono (optional)}, …]`.
+{% endcomment %}<tr>
+  <td style="padding-top:28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      {% for row in rows %}
+      <tr>
+        <td class="bd-line c-faint" style="padding:13px 0; border-top:1px solid {% color 'line' %};{% if forloop.last %} border-bottom:1px solid {% color 'line' %};{% endif %} font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; width:42%; vertical-align:middle;">{{ row.label }}</td>
+        <td class="bd-line c-ink" align="right" style="padding:13px 0; border-top:1px solid {% color 'line' %};{% if forloop.last %} border-bottom:1px solid {% color 'line' %};{% endif %} font-family:{% if row.mono %}{% font 'mono' %}; font-size:13px{% else %}{% font 'sans' %}; font-size:14px; font-weight:500{% endif %}; line-height:20px; color:{% color 'ink' %}; vertical-align:middle;">{{ row.value }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td>
+</tr>

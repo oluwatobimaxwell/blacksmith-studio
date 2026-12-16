@@ -1,0 +1,86 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Tabs > should match snapshot 1`] = `
+<div
+  class="chakra-tabs css-1xpribl"
+>
+  <div
+    aria-orientation="horizontal"
+    class="chakra-tabs__tablist css-18mk0wb"
+    role="tablist"
+  >
+    <button
+      aria-controls="tabs-_r_4_--tabpanel-0"
+      aria-disabled="false"
+      aria-selected="true"
+      class="chakra-tabs__tab css-jk4k1z"
+      data-index="0"
+      id="tabs-_r_4_--tab-0"
+      role="tab"
+      tabindex="0"
+      type="button"
+    >
+      One
+    </button>
+    <button
+      aria-controls="tabs-_r_4_--tabpanel-1"
+      aria-disabled="false"
+      aria-selected="false"
+      class="chakra-tabs__tab css-jk4k1z"
+      data-index="1"
+      id="tabs-_r_4_--tab-1"
+      role="tab"
+      tabindex="-1"
+      type="button"
+    >
+      Two
+    </button>
+    <button
+      aria-controls="tabs-_r_4_--tabpanel-2"
+      aria-disabled="false"
+      aria-selected="false"
+      class="chakra-tabs__tab css-jk4k1z"
+      data-index="2"
+      id="tabs-_r_4_--tab-2"
+      role="tab"
+      tabindex="-1"
+      type="button"
+    >
+      Three
+    </button>
+  </div>
+  <div
+    class="chakra-tabs__tab-panels css-8atqhb"
+  >
+    <div
+      aria-labelledby="tabs-_r_4_--tab-0"
+      class="chakra-tabs__tab-panel css-1agga36"
+      id="tabs-_r_4_--tabpanel-0"
+      role="tabpanel"
+      tabindex="0"
+    >
+      Panel 1
+    </div>
+    <div
+      aria-labelledby="tabs-_r_4_--tab-1"
+      class="chakra-tabs__tab-panel css-1agga36"
+      hidden=""
+      id="tabs-_r_4_--tabpanel-1"
+      role="tabpanel"
+      tabindex="0"
+    >
+      Panel 2
+    </div>
+    <div
+      aria-labelledby="tabs-_r_4_--tab-2"
+      class="chakra-tabs__tab-panel css-1agga36"
+      hidden=""
+      id="tabs-_r_4_--tabpanel-2"
+      role="tabpanel"
+      tabindex="0"
+    >
+      Panel 3
+    </div>
+  </div>
+</div>
+`;

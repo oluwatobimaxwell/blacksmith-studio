@@ -1,0 +1,17 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}{{ org_name }} invited you to help run their workspace. Accept to get started.{% endblock %}
+
+{% block eyebrow %}Manager invite{% endblock %}
+
+{% block headline %}You're invited to manage {{ org_name }}{% endblock %}
+
+{% block body %}
+<p style="margin:0;">
+  {{ org_name }} added you as a <strong>{{ role_label }}</strong> on {{ product.name }}. Accept the invite to take your seat. You'll be able to run projects, manage who's on the team, and read the team's standups.
+</p>
+{% endblock %}
+
+{% block after_cta %}{% include "notifications/email/_partials/_expires_note.html" %}{% endblock %}

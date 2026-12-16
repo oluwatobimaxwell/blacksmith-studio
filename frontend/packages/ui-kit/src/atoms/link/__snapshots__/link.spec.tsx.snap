@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Link > should match snapshot 1`] = `
+<a
+  class="chakra-link css-12v1rid"
+  href="#"
+>
+  Snap
+</a>
+`;

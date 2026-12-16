@@ -1,0 +1,101 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SelectField > should match snapshot 1`] = `
+<div
+  class="chakra-form-control css-1kxonj9"
+  role="group"
+>
+  <label
+    class="chakra-form__label css-1jzz09t"
+    for="field-_r_c_"
+    id="field-_r_c_-label"
+  >
+    L
+  </label>
+  <div
+    class="chakra-select__wrapper css-gf4amb"
+  >
+    <select
+      aria-describedby="field-_r_c_-helptext"
+      aria-hidden="true"
+      class="chakra-select css-cv67o9"
+      id="field-_r_c_"
+      tabindex="-1"
+    >
+      <option
+        value="a"
+      >
+        A
+      </option>
+    </select>
+    <div
+      class="chakra-select__icon-wrapper css-bh3qn3"
+    >
+      <svg
+        aria-hidden="true"
+        class="chakra-select__icon"
+        focusable="false"
+        role="presentation"
+        style="width: 1em; height: 1em; color: currentcolor;"
+        viewBox="0 0 24 24"
+      >
+        <path
+          d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
+  </div>
+  <div
+    class="css-1obf64m"
+  >
+    <button
+      aria-controls="popover-content-_r_e_"
+      aria-expanded="false"
+      aria-haspopup="dialog"
+      class="css-1cxrlq3"
+      id="popover-trigger-_r_e_"
+      type="button"
+    >
+      <span
+        class="css-idkz9h"
+      >
+        L
+        , 
+      </span>
+      <span
+        class="chakra-text css-1cszuer"
+      >
+        A
+      </span>
+      <span
+        class="css-6ln70z"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-chevron-down"
+          fill="none"
+          height="14"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="14"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+          />
+        </svg>
+      </span>
+    </button>
+  </div>
+  <div
+    class="chakra-form__helper-text css-186pyma"
+    id="field-_r_c_-helptext"
+  >
+    H
+  </div>
+</div>
+`;

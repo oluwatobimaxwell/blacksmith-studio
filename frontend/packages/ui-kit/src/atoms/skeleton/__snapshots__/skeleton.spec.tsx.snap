@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Skeleton > should match snapshot 1`] = `
+<div
+  class="chakra-skeleton css-34xz5e"
+/>
+`;

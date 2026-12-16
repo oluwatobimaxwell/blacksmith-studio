@@ -1,0 +1,14 @@
+{% load notification_email %}{% comment %}
+Who is in the meeting: their faces in a row, then their names.
+Usage: `attendees = [{agent_slug, agent_label}, …]`.
+{% endcomment %}{% if attendees %}<tr>
+  <td style="padding-top:28px;">
+    <div class="c-faint" style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase; color:{% color 'faint' %}; padding-bottom:12px;">Attendees</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        {% for a in attendees %}<td valign="middle" style="padding-right:6px;">{% include "notifications/email/_partials/_avatar.html" with slug=a.agent_slug label=a.agent_label size=28 %}</td>{% endfor %}
+        <td valign="middle" class="c-muted" style="padding-left:8px; font-family:{% font 'sans' %}; font-size:13px; line-height:18px; color:{% color 'muted' %};">{% for a in attendees %}{{ a.agent_label }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      </tr>
+    </table>
+  </td>
+</tr>{% endif %}

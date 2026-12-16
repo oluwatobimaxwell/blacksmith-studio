@@ -1,0 +1,22 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ title }}{% endblock %}
+
+{% block preheader %}{% if quote %}{{ quote }}{% else %}{{ lede|capfirst }}{% endif %}{% endblock %}
+
+{% block eyebrow %}{{ eyebrow }}{% endblock %}
+
+{% block headline %}{{ title }}{% endblock %}
+
+{% block body %}
+Hi {{ first_name }}, {{ lede }}
+{% endblock %}
+
+{% block content_panel %}
+{% if quote %}{% include "notifications/email/_partials/_quote.html" with src=speaker.animated_mark_url label=speaker.label snippet=quote %}{% endif %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block signature %}{% include "notifications/email/_partials/_agent_signature.html" with src=speaker.mark_url label=speaker.label role=speaker.role %}{% endblock %}

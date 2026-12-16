@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Section > should match snapshot 1`] = `
+<section
+  class="css-0"
+>
+  <div
+    class="chakra-stack css-1n0fvnx"
+  >
+    <div
+      class="css-1b14x9g"
+    >
+      <h2
+        class="chakra-heading css-3usw41"
+      >
+        Snap
+      </h2>
+      <p
+        class="chakra-text css-8859zu"
+      >
+        d
+      </p>
+    </div>
+  </div>
+  Body
+</section>
+`;

@@ -1,0 +1,6 @@
+export { stripChips, withChips } from './chip-text'
+export { KIND_ICON } from './kind-config'
+export { relativeTime, trailSegments } from './format'
+export { flattenGroups, groupHits, type HitGroup } from './group-hits'
+export { focusSnippet, segmentMatches, type TextSegment } from './highlight'
+export { committedChips, lastChip, parseQuery, removeChip, type ParsedQuery, type QueryChip } from './parse-query'

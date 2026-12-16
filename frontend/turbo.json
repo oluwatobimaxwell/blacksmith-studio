@@ -1,0 +1,50 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "globalDependencies": ["**/.env", "**/.env.*", "tsconfig.json", "tsconfig.*.json"],
+  "globalEnv": [
+    "NODE_ENV",
+    "NEXT_PUBLIC_BACKEND_URL",
+    "NEXT_PUBLIC_LAUNCH_DATE",
+    "NEXT_PUBLIC_BREVO_FORM_URL",
+    "NEXT_PUBLIC_BREVO_CONTACT_FORM_URL"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "out/**", "dist/**", "build/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
+    },
+    "@blacksmith/ui-kit#build": {
+      "dependsOn": []
+    },
+    "@blacksmith/test-utils#build": {
+      "dependsOn": []
+    },
+    "@blacksmith/snip-agent#build": {
+      "dependsOn": [],
+      "cache": false
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["build"]
+    },
+    "lint": {
+      "outputs": []
+    },
+    "typecheck": {
+      "outputs": []
+    },
+    "test": {
+      "outputs": ["coverage/**"]
+    },
+    "openapi-ts": {
+      "cache": false
+    }
+  }
+}

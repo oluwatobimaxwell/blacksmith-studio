@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}You missed {{ meeting_title }}{% endblock %}
+
+{% block preheader %}The team waited. Reschedule when you have a window.{% endblock %}
+
+{% block eyebrow %}Meeting missed{% endblock %}
+
+{% block headline %}You missed {{ meeting_title }}{% endblock %}
+
+{% block body %}
+No worries, the team waited. Pick a new slot when you have a window and they'll pick it back up from where we left off.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% include "notifications/email/_partials/_attendee_strip.html" with attendees=attendees %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

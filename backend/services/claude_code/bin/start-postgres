@@ -1,0 +1,18 @@
+#!/bin/sh
+# A PostgreSQL of the sandbox's own, for the repository's tests. Run by
+# the agent, as the unprivileged user it is: the data lives under /tmp
+# and goes with the container. Safe to run twice.
+set -eu
+
+PGDATA="${PGDATA:-/tmp/pgdata}"
+BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+
+if [ ! -s "$PGDATA/PG_VERSION" ]; then
+    "$BIN/initdb" -D "$PGDATA" -U postgres --auth=trust >/dev/null
+fi
+if ! "$BIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
+    "$BIN/pg_ctl" -D "$PGDATA" -l "$PGDATA/server.log" -w \
+        -o "-k /tmp -c listen_addresses=localhost" start >/dev/null
+fi
+
+echo "DATABASE_URL=postgresql://postgres@localhost:5432/postgres"

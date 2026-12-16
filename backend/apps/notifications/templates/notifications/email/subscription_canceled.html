@@ -1,0 +1,20 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}Your {{ plan }} subscription was canceled{% endblock %}
+
+{% block preheader %}Your subscription is canceled. Your existing work is preserved.{% endblock %}
+
+{% block eyebrow %}Subscription canceled{% endblock %}
+
+{% block headline %}Your {{ plan }} subscription has ended{% endblock %}
+
+{% block body %}
+Hi {{ greeting_name }}, your {{ plan }} subscription is now canceled. Your existing work is preserved, and you can resubscribe at any time.
+{% endblock %}
+
+{% block content_panel %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

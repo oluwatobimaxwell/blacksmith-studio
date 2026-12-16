@@ -1,0 +1,4 @@
+docker>=7.1,<8.0
+# Sealing and packing a sandbox volume as it streams to the bucket.
+cryptography>=43,<47
+zstandard>=0.23,<1

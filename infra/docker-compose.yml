@@ -1,0 +1,496 @@
+name: blacksmith-studio
+
+# Configuration and secrets live in `infra/.env`; copy `.env.example`
+# to start one. Every container reads the whole file, so adding a
+# setting is one line there rather than a line here and a line in each
+# service that needs it.
+#
+# Optional on purpose. Every value in it has a default in
+# `config/settings/base/env.py`, which is the single place the code
+# reads the environment — so a fresh clone runs without one. What is
+# *not* optional is topology: the `environment:` block on each service
+# below names where things are on this network (`redis:6379`,
+# `/workspace`), which is a fact about this file rather than something
+# to configure, and it overrides the file by design.
+x-env: &env
+  env_file:
+    - path: .env
+      required: false
+
+# Merged into every Django service's `environment:`. Which product's settings
+# and start script run, and the local database: the `postgres` service below.
+# Where that is on this network is topology, so it is stated here, once,
+# rather than read from `.env`.
+x-django: &django
+  DJANGO_SETTINGS_MODULE: config.settings
+  DATABASE_URL: postgresql://${POSTGRES_USER:-blacksmith}:${POSTGRES_PASSWORD:-blacksmith}@postgres:5432/${POSTGRES_DB:-blacksmith}
+  RENDERER_URL: http://renderer:8090
+  RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+
+services:
+  postgres:
+    # Postgres 16 with pgvector: projects.0023 creates a vector column and
+    # fails on plain `postgres:16`. Same image as staging.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-blacksmith}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blacksmith}
+      POSTGRES_DB: ${POSTGRES_DB:-blacksmith}
+    # Localhost only, on a non-default port so it won't collide with
+    # another Postgres on the machine. Set POSTGRES_HOST_PORT to change it.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    # Host port is configurable and localhost-only so it won't collide
+    # with another Redis on a shared host (default 6380, not 6379). Set
+    # REDIS_HOST_PORT to change it. In-stack services always reach it at
+    # `redis:6379` over the compose network regardless of this mapping.
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    # Bound to localhost on a configurable, non-default port so it never
+    # fights another app for 0.0.0.0:8000 on a shared host. Public
+    # ingress goes through the reverse proxy (Traefik/HAProxy), not this.
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8011}:8000"
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+      # Read-only view of the codebase clones so chat agents can read
+      # the user's repo via the codebase_chat_tools. Writes happen on
+      # the codebase-explorer container only.
+      - codebase_workspace:/workspace:ro
+      - worktree_workspace:/workspace/.worktrees:ro
+    <<: *env
+    # On the sandbox network too, because the git gate is served here:
+    # it is the one place a sandbox reaches GitHub through.
+    networks:
+      - default
+      - sandbox
+    environment:
+      <<: *django
+      # ROLE drives `scripts/entrypoint.sh` — `web` runs migrations
+      # then daphne; `worker` runs celery worker; `beat` runs celery
+      # beat. The script is the ENTRYPOINT and ignores docker `command:`
+      # overrides, so this env var is the only way to differentiate.
+      ROLE: web
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      # Stated here, not left to the code's defaults, because
+      # `settings/__init__.py` calls `load_dotenv()` and `backend/.env`
+      # is bind-mounted into this container. That file carries whatever
+      # a developer last pointed their checkout at — production hosts,
+      # more often than not — and it fills any name the container does
+      # not already define. A gap here is not the code default; it is
+      # that file.
+      # `.trycloudflare.com` is the `tunnel` service's address, for test webhooks.
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,.trycloudflare.com}
+      # 5173 the dashboard, 5176 the team app, 3000 the admin console, 5175 the marketing
+      # site — which reads public portfolios, pricing and challenges from
+      # this API like any other browser client, and is blocked by CORS
+      # without being named here.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5176,http://localhost:3000,http://localhost:5175}
+      # Where things are on this network. Not configuration: the code's
+      # own defaults point at localhost, which is right outside a
+      # container and wrong inside one.
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+      CODEBASE_WORKSPACE: /workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery-worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+      - codebase_workspace:/workspace:ro
+      - worktree_workspace:/workspace/.worktrees:ro
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: worker
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+      CODEBASE_WORKSPACE: /workspace
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  # Dedicated worker for the overnight standups fan-out. Capped
+  # concurrency (set in entrypoint.sh) keeps the thousands of nightly
+  # LLM summary calls from starving the default queue or the provider.
+  celery-standups:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: standups
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  codebase-explorer:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+      - codebase_workspace:/workspace
+      # Shared with the sidecar: it writes the scaffold, this commits
+      # and pushes it, because this is the container with the token.
+      - scaffold_workspace:/workspace/scaffold
+      # The same arrangement for a teammate's work: this cuts the
+      # worktree, the sidecar writes in it, and this commits and
+      # pushes. Its own volume so the sidecar can be given that path
+      # alone, so it must be mounted here at the same path or the two
+      # would be looking at different trees.
+      - worktree_workspace:/workspace/.worktrees
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: codebase
+      # Sandboxes are asked for, not started here. This container
+      # holds a URL and a token; the launcher holds the socket.
+      AGENT_LAUNCHER_URL: http://launcher:8770
+      LAUNCHER_TOKEN: ${LAUNCHER_TOKEN:-dev-launcher-token}
+      # A teammate's run gets a container of its own. Dev only while
+      # the Docker socket above is mounted here rather than held by a
+      # launcher.
+      AGENT_SANDBOXES_ENABLED: "true"
+      # Safe to raise only because sandboxes are on above: each run
+      # has its own container, its own clone and its own caps, so
+      # nothing is shared for them to contend over. Four is 8 CPU and
+      # 16GB reserved if all four are busy.
+      CODEBASE_CONCURRENCY: "4"
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+      CODEBASE_WORKSPACE: /workspace
+    # On the sandbox network to reach each sandbox's sidecar.
+    networks:
+      - default
+      - sandbox
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  # Sandboxes to the bucket and back, and project bases: long waits on the
+  # launcher, kept off the explorer's slots. No workspace: the launcher
+  # moves the bytes. On the sandbox network to reach a base build's box.
+  celery-transfer:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: transfer
+      AGENT_LAUNCHER_URL: http://launcher:8770
+      LAUNCHER_TOKEN: ${LAUNCHER_TOKEN:-dev-launcher-token}
+      AGENT_SANDBOXES_ENABLED: "true"
+      DJANGO_ENV: development
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+    networks:
+      - default
+      - sandbox
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  # PR-thread replies. Same image and same workspace as the explorer,
+  # because a reply reads the repository before it answers — its own
+  # worker so a reply never waits behind a multi-minute review.
+  pr-replies:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+      - codebase_workspace:/workspace
+      - worktree_workspace:/workspace/.worktrees
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: reply
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+      CODEBASE_WORKSPACE: /workspace
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  # The Claude Code sidecar — the agent, over a checkout. Holds the
+  # API credential and the Node CLI; mounts the workspace read-only,
+  # so a repository we do not control is read by a process that
+  # cannot write to it, reach GitHub, or see our database.
+  # The one container allowed to talk to the Docker API, so that
+  # nothing else has to. It decides what a sandbox is — image,
+  # resources, network — and a caller only names a role
+  # and a row, which is what makes this least privilege rather than a
+  # socket proxy with extra steps.
+  launcher:
+    build:
+      context: ../backend/services/launcher
+      dockerfile: Dockerfile
+    volumes:
+      # Root-equivalent on the host, and the whole reason this service
+      # is small and has one shape of request.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      LAUNCHER_TOKEN: ${LAUNCHER_TOKEN:-dev-launcher-token}
+      # Sandboxes join the internal network: no route out but the
+      # egress proxy, and nothing of the host's mounted in. They clone
+      # and push through the git gate on the backend.
+      AGENT_SANDBOX_NETWORK: blacksmith-experience-sandbox
+      AGENT_SANDBOX_IMAGE: blacksmith-experience-claude-code
+      SECURITY_SCANNER_IMAGE: blacksmith-experience-security-scanner
+      SANDBOX_EGRESS_PROXY: http://egress:8888
+      # The git gate; and the explorer, which serves the container
+      # end-to-end tests their repository.
+      SANDBOX_NO_PROXY: backend,codebase-explorer
+    networks:
+      - default
+    restart: unless-stopped
+
+  # The one way off the sandbox network: any public host over HTTPS,
+  # never this network's own services. The model is reached through the
+  # model gate on the backend.
+  # See infra/egress.
+  egress:
+    build:
+      context: ./egress
+    environment:
+      # `*`: any public host, so a sandboxed agent can search and read the
+      # web. Empty means the registry list in infra/egress/entrypoint.sh.
+      EGRESS_ALLOW: ${EGRESS_ALLOW:-*}
+      # Only with a list: the storage host when it is not the default's,
+      # where sessions write their transcripts straight from the sandbox.
+      EGRESS_ALLOW_EXTRA: ${EGRESS_ALLOW_EXTRA:-}
+    networks:
+      - default
+      - sandbox
+    restart: unless-stopped
+
+  # The security scanner's image (backend/services/security_scanner). Built here so a scan's sandbox can start it; the
+  # service itself does nothing and exits, since the launcher starts one per scan.
+  # Runs page jobs in a headless Chromium, such as building the agent's whiteboard edits and drawing boards for the
+  # agent to see. Reached on this network only, with the token the Django services send.
+  renderer:
+    build:
+      context: ..
+      dockerfile: backend/services/renderer/Dockerfile
+    environment:
+      RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+    restart: unless-stopped
+
+  security-scanner:
+    build:
+      context: ../backend/services/security_scanner
+    entrypoint: ["true"]
+    restart: "no"
+
+  claude-code:
+    build:
+      context: ../backend/services/claude_code
+      dockerfile: Dockerfile
+    volumes:
+      # Every apprentice's checkout, read-only — this container runs an
+      # agent over repository content we do not control, and one
+      # poisoned repo must not be able to rewrite another's source.
+      - codebase_workspace:/workspace:ro
+      # Its own writable corner, nested inside that mount so the
+      # explorer can read what the CLI wrote and commit it. This is
+      # the only path `blacksmith init` needs, and giving it the whole
+      # volume read-write to reach it was far more than it asked for.
+      - scaffold_workspace:/workspace/scaffold
+      # The second writable corner, on the same reasoning. A teammate
+      # implementing a ticket has to change files, and this is the
+      # only place it may: one branch cut for one task, thrown away
+      # after, never a project's own checkout. The sidecar refuses a
+      # writing run over any other path, and this mount is what makes
+      # that refusal true rather than merely stated.
+      - worktree_workspace:/workspace/.worktrees
+      # Its own toolchains, kept across restarts: the Java a Spring
+      # scaffold has mise install, and Gradle's downloads. Sandboxes keep
+      # theirs on their own volumes; this sidecar's /workspace is read-only.
+      - sidecar_toolchains:/srv/tools
+    <<: *env
+    environment:
+      MISE_DATA_DIR: /srv/tools/mise
+      GRADLE_USER_HOME: /srv/tools/gradle
+    # Reads `.env` for the credential and nothing else.
+    restart: unless-stopped
+  celery-beat:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    volumes:
+      - ../backend:/app
+      - backend_venv:/app/venv
+    <<: *env
+    environment:
+      <<: *django
+      ROLE: beat
+      # The image defaults to `production` (see the backend
+      # Dockerfile), so a file that does not say otherwise silently
+      # runs production settings — strict hosts, no debug, and a CORS
+      # list read from an environment that has none. Which settings
+      # module runs is what this file is *for*, so it is stated here
+      # rather than left to configuration.
+      DJANGO_ENV: development
+      # Tracebacks in the browser. Local only — staging loads the same
+      # development settings and deliberately leaves this off.
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+  # A public address for the local backend, so Stripe and Paystack test
+  # webhooks reach it. Off unless asked for:
+  #   docker compose --profile tunnel up -d tunnel
+  #   docker compose logs tunnel | grep trycloudflare.com
+  # A quick tunnel has a new address on every start; see
+  # docs/local-payments.md for pointing the dashboards at it.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate --url http://backend:8000
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+networks:
+  default:
+    driver: bridge
+  # Where sandboxes run. Internal: no route to the internet or the
+  # host; the egress proxy and the git gate are all there is.
+  sandbox:
+    name: blacksmith-experience-sandbox
+    driver: bridge
+    internal: true
+volumes:
+  postgres_data:
+  backend_venv:
+  redis_data:
+  codebase_workspace:
+  scaffold_workspace:
+  worktree_workspace:
+  sidecar_toolchains:

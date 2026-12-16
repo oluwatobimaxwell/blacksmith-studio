@@ -1,0 +1,21 @@
+{% extends "notifications/email/base.html" %}
+
+{% block subject %}{{ sender }} mentioned you{% endblock %}
+
+{% block preheader %}{{ sender }} pinged you in the channel.{% endblock %}
+
+{% block eyebrow %}You were mentioned{% endblock %}
+
+{% block headline %}{{ sender }} mentioned you{% endblock %}
+
+{% block body %}
+{{ sender }} pinged you in the channel. Drop in to reply when you get a moment.
+{% endblock %}
+
+{% block content_panel %}
+{% if snippet %}{% include "notifications/email/_partials/_quote.html" with slug=sender_agent_slug label=sender snippet=snippet %}{% endif %}
+{% include "notifications/email/_partials/_data_strip.html" with rows=summary_rows %}
+{% endblock %}
+
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}

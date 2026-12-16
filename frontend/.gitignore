@@ -1,0 +1,12 @@
+node_modules
+dist/
+build/
+.env
+
+# Turborepo
+.turbo/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+# Built by @blacksmith/snip-agent
+apps/team/public/snip.js
