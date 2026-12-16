@@ -34,7 +34,8 @@ markitdown[docx,pptx,xlsx]>=0.1,<1.0
 # separate block from its rows, which invites pairing the wrong value
 # with the wrong row. pypdf keeps each row's cells together.
 pypdf>=5.0,<7.0
-fastembed>=0.4,<1.0
+# 0.10 allows huggingface-hub 2, whose httpx2 takes the place of the httpx that githubkit and openai share.
+fastembed>=0.4,<0.10
 pgvector>=0.3,<1.0
 celery>=5.4,<6.0
 # Pinned with redis: kombu 5.6's Redis transport refuses redis-py older
@@ -57,8 +58,7 @@ channels-redis>=4.2,<5.0
 whitenoise>=6.7,<7.0
 gunicorn>=23.0,<24.0
 pynacl>=1.5,<2.0
-# 0.18 runs on httpx2, which refuses the httpx.Timeout clients/github passes it.
-githubkit>=0.15,<0.18
+githubkit>=0.15,<1.0
 unidiff>=0.7,<1.0
 stripe>=9.0,<13.0
 # Error reporting. The `django` extra pulls nothing extra in practice
