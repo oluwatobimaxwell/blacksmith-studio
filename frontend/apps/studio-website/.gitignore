@@ -1,7 +1,0 @@
-.next/
-out/
-next-env.d.ts
-tsconfig.tsbuildinfo
-
-# The screenshot masters: made again by `npm run shots`
-captures/

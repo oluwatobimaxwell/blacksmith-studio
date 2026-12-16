@@ -1,5 +1,0 @@
-export { InstallSection } from './install-section'
-export { RequirementsSection } from './requirements-section'
-export { RunningItSection } from './running-it-section'
-export { SelfHostHero } from './self-host-hero'
-export { SetupSection } from './setup-section'

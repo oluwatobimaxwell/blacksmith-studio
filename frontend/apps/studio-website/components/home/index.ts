@@ -1,6 +1,0 @@
-export { ClosingSection } from './closing-section'
-export { FaqSection } from './faq-section'
-export { FeaturesList } from './features-list'
-export { Hero } from './hero'
-export { SelfHostSection } from './self-host-section'
-export { WaysSection } from './ways-section'

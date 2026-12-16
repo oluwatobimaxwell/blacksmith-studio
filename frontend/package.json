@@ -11,10 +11,8 @@
   "scripts": {
     "dev": "turbo run dev --filter=@blacksmith/team",
     "dev:team": "turbo run dev --filter=@blacksmith/team",
-    "dev:studio-website": "turbo run dev --filter=@blacksmith/studio-website",
     "build": "turbo run build --filter=@blacksmith/team",
     "build:team": "turbo run build --filter=@blacksmith/team",
-    "build:studio-website": "turbo run build --filter=@blacksmith/studio-website",
     "build:all": "turbo run build",
     "preview": "npm run preview --workspace @blacksmith/team",
     "lint": "turbo run lint",
