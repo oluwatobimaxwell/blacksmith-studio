@@ -32,6 +32,13 @@ RUN pip install --prefix=/install -r requirements.txt
 
 
 # ──────────────────────────────────────────────────────────────────────
+# overlay — code laid over Studio's: none, unless a build names an
+# `overlay` context (`--build-context overlay=<folder>`)
+# ──────────────────────────────────────────────────────────────────────
+FROM scratch AS overlay
+
+
+# ──────────────────────────────────────────────────────────────────────
 # runtime — slim image, no build toolchain
 # ──────────────────────────────────────────────────────────────────────
 FROM python:3.13-slim AS runtime
@@ -77,6 +84,7 @@ RUN useradd --create-home --shell /usr/sbin/nologin app \
 USER app
 
 COPY --chown=app:app . .
+COPY --chown=app:app --from=overlay / .
 
 # Collect static into STATIC_ROOT for WhiteNoise.
 # Override DJANGO_ENV so the collect command uses dev settings (no DB

@@ -35,3 +35,5 @@ staticfiles
 .claude/worktrees/
 .claude/scheduled_tasks.lock
 .aider*
+# Uploads the dev server and the tests write
+backend/media/
