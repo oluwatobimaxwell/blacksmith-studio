@@ -10,7 +10,6 @@ in a sandbox, previews, deploys, security scanning, artifacts and whiteboards.
 | `backend/` | The Django server, its apps in `apps/`, the agent in `studio/` and the images in `services/` |
 | `frontend/` | The team app (`apps/team`), the website (`apps/studio-website`) and the shared packages |
 | `infra/` | Local development (`docker-compose.yml`), the self-hosted install (`self-host/`), the egress proxy and preview nodes |
-| `docs/` | Design specs |
 
 ## Running it
 

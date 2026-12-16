@@ -67,10 +67,9 @@ pages/<page>/
 ```
 - See the `page-structure` skill for full conventions
 
-### 9. Follow `docs/code-structure.md`
+### 9. Code structure
 - **Backend is OOP and modular:** every service a class, one class per file, enums in `models/enums/`, full-path imports, a rule that varies by kind is a class per kind behind a registry.
 - **Frontend:** hooks think, components render, one component per file, mappings in `utils/`.
-- Read `docs/code-structure.md` before writing code, and check the change against its checklist before calling it done.
 
 ## AI Skills
 
