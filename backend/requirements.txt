@@ -57,7 +57,8 @@ channels-redis>=4.2,<5.0
 whitenoise>=6.7,<7.0
 gunicorn>=23.0,<24.0
 pynacl>=1.5,<2.0
-githubkit>=0.15,<1.0
+# 0.18 runs on httpx2, which refuses the httpx.Timeout clients/github passes it.
+githubkit>=0.15,<0.18
 unidiff>=0.7,<1.0
 stripe>=9.0,<13.0
 # Error reporting. The `django` extra pulls nothing extra in practice
