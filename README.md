@@ -5,8 +5,9 @@
 <h1 align="center">Blacksmith Studio</h1>
 
 <p align="center">
-  <strong>An AI-native software development environment for teams.</strong><br>
-  Plan the work with your team, then hand tickets to an agent that writes the code, tests it and opens the pull request.
+  <strong>The self-hosted, AI-native development environment for teams.</strong><br>
+  Plan, build, review, document, deploy and secure your software in one place, with an AI agent working beside your
+  team at every step. On your servers, with the model provider you choose.
 </p>
 
 <p align="center">
@@ -22,49 +23,139 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/46-studio-tickets.dark.webp">
-  <img alt="The studio: a chat with the agent beside the sprint's tickets" src="docs/images/46-studio-tickets.light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-tickets.dark.webp">
+  <img alt="The studio: a chat with the agent beside the sprint's tickets" src="docs/images/studio-tickets.light.webp">
 </picture>
 
-## What it does
+## What Studio is
 
-- **Plan together.** Backlog, sprints and a board, with every ticket owned by a person.
-- **Hand a ticket to the agent.** It works in its own sandbox: reads the code, makes the change, runs the tests and
-  pushes a branch. You talk to it in the ticket's chat while it works.
-- **Review before anything merges.** Read the change line by line, leave comments, and see it running in a preview
-  environment. Nothing merges without a person.
-- **Test it.** Test cases are written for each ticket and run against the change.
-- **Deploy to your own servers.** Environments, variables and deploys on every merge.
-- **Find security problems early.** Scans for vulnerable dependencies, leaked secrets and risky infrastructure, and
-  turns a finding into a ticket.
-- **Keep what the work goes by.** Docs, pages and whiteboards the agent reads as it works.
-- **Connect your tools.** GitHub, plus MCP connectors.
+Coding agents work well for one person in one repository. Software is made by teams, and most of the work is around
+the code: deciding what to build, writing it down, reviewing it, shipping it and keeping it safe.
+
+Studio puts all of that in one workspace and gives the agent a place in each part of it. The same agent that writes a
+change can plan the sprint, read the team's docs, draw the architecture on a whiteboard, check why a deploy failed and
+fix a security finding. Your team stays in charge: the agent proposes, people decide, and nothing merges or ships
+without a person.
+
+You run it on your own servers, with your own model keys.
+
+## Why teams choose it
+
+- **One agent, every level of the work.** Planning, code, review, artifacts, infrastructure and security share one
+  workspace, so the agent works with the whole picture rather than one file at a time.
+- **Any model provider.** DeepSeek, Anthropic's Claude or OpenAI. Studio defaults to DeepSeek for its low price and its
+  reliability on long agent runs, and you can switch with one setting.
+- **Your servers, your data.** Self-hosted, with no telemetry and no licence check. Code, conversations and documents
+  stay on your servers and in your own accounts, and you pay your model provider directly, with no markup.
+- **Built to extend.** Connect tools over MCP, give the agent new skills and tools, and build your own product on top
+  of Studio's apps.
+
+## What you can do
+
+### Plan the work together
+
+Backlog, sprints and a board, with every ticket owned by a person. The agent drafts a sprint from a goal, splits and
+assigns tickets, and flags what is blocked.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sprint-board.dark.webp">
+  <img alt="The sprint board" src="docs/images/sprint-board.light.webp">
+</picture>
+
+### Hand tickets to the agent
+
+Open a ticket and talk to the agent in its chat. It works in a sandbox of its own: it reads the codebase, makes the
+change, runs the tests and pushes a branch, showing every step as it goes. Ask it to plan first, explain the code or
+list what is unclear, with commands like `/plan`, `/explain` and `/questions`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/codebase-studio.dark.webp">
+  <img alt="A session with the agent, its pull request and connectors" src="docs/images/codebase-studio.light.webp">
+</picture>
+
+### Review every line before it merges
+
+Read the change file by file, comment on a line and have the agent answer it. Test cases are written for the ticket and
+run against the change, a preview environment shows it running, and the pull request merges only when a person says
+so.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/changes.dark.webp">
+  <img alt="Reviewing a change line by line" src="docs/images/changes.light.webp">
+</picture>
+
+### Keep what the work goes by, as artifacts
+
+Docs, pages and whiteboards live beside the work. The agent reads them while it works and writes them too: how a
+feature works, the decisions behind it, the architecture as a diagram. Comment on any part and the agent suggests the
+change.
 
 <table>
   <tr>
-    <td width="33%">
+    <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/04-sprint-board.dark.webp">
-        <img alt="The sprint board" src="docs/images/04-sprint-board.light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-artifacts.dark.webp">
+        <img alt="A document the agent wrote" src="docs/images/studio-artifacts.light.webp">
       </picture>
-      <p align="center">The sprint board</p>
     </td>
-    <td width="33%">
+    <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/12-changes.dark.webp">
-        <img alt="Reviewing a change" src="docs/images/12-changes.light.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/whiteboard.dark.webp">
+        <img alt="A whiteboard the agent drew" src="docs/images/whiteboard.light.webp">
       </picture>
-      <p align="center">Reviewing a change</p>
-    </td>
-    <td width="33%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/34-security-threats.dark.webp">
-        <img alt="The security center" src="docs/images/34-security-threats.light.webp">
-      </picture>
-      <p align="center">The security center</p>
     </td>
   </tr>
 </table>
+
+### Run your infrastructure
+
+Environments, services, variables and deploys on your own servers, connected through a small runner. Deploy on every
+merge. The agent reads deploy logs and service health, finds why a deploy failed and proposes the fix, which a person
+confirms before anything changes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-infrastructures.dark.webp">
+  <img alt="An environment's services and deploys" src="docs/images/studio-infrastructures.light.webp">
+</picture>
+
+### Find security problems before anyone else does
+
+Scans for vulnerable dependencies, leaked secrets and risky infrastructure, on a schedule and on demand. Each finding
+says where it is and how serious it is. The agent triages them, fixes them in a session, or turns them into tickets.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/security-threats.dark.webp">
+  <img alt="The security center" src="docs/images/security-threats.light.webp">
+</picture>
+
+## Models
+
+Studio's agents run on the provider you choose. Set it once for the instance.
+
+| Work | Providers | Default |
+|---|---|---|
+| Chat, planning and the agents' reasoning | DeepSeek, Anthropic, OpenAI | DeepSeek |
+| Writing code | DeepSeek (through its Anthropic-compatible API) or Anthropic's Claude | DeepSeek |
+| Search across the workspace | Runs locally (FastEmbed), no key needed | Local |
+
+## Your data stays yours
+
+- **Self-hosted.** Studio runs on your machine or your cloud account. Use its own PostgreSQL or yours.
+- **Nothing phones home.** No telemetry and no licence check.
+- **Your keys.** Model providers, storage, email and GitHub are your own accounts, paid directly.
+- **Sandboxed agents.** Each agent run works in its own container, and its network traffic goes through an egress proxy
+  you control.
+
+## Extend it
+
+- **Connectors.** Plug MCP servers (Sentry, Notion, Context7 and others) into a project, and choose which of their tools
+  the agent may use.
+- **Skills.** The agent's commands, such as `/code-review`, `/fix-preview` and `/triage-threats`, are skills: plain
+  instructions, one folder each, in `backend/services/claude_code/plugin/skills`.
+- **Agent tools.** The agent's tools are grouped by capability (planning, code, writing, infrastructure, security,
+  GitHub) and register themselves, in `backend/studio/agent/tools`. A new tool is one class.
+- **Your own product on top.** Studio's backend loads extra Django apps and settings, and its image takes your code as
+  an overlay at build time, so a product can build on Studio without forking it.
 
 ## Self-host it
 
@@ -81,15 +172,14 @@ rest and checks each part of the instance as you go.
 | You need | |
 |---|---|
 | A Linux machine | x86-64 or ARM64, 4 vCPU, 8 GB of memory, 25 GB of disk |
-| A DeepSeek key | Runs chat, planning and the agent's coding. Or an Anthropic key, for coding on Claude |
+| A model key | DeepSeek by default, or Anthropic or OpenAI |
 | A storage bucket | Any S3-compatible bucket: Amazon S3, Cloudflare R2, MinIO |
 | A Firebase project | For signing in |
 | Email | Any SMTP server |
 | GitHub | An account or organisation. Setup creates the GitHub App for you |
 | A domain (optional) | For HTTPS, with certificates made for you |
 
-No telemetry and no licence check: your code and data stay on your server and in your own accounts. Upgrade with
-`./upgrade.sh` and back up with `./backup.sh`, both in `/opt/blacksmith-studio`. The files are in
+Upgrade with `./upgrade.sh` and back up with `./backup.sh`, both in `/opt/blacksmith-studio`. The files are in
 [`infra/self-host`](infra/self-host).
 
 ## Develop locally
@@ -105,22 +195,21 @@ cd frontend && yarn install && yarn dev:team                  # the team app at 
 
 The backend listens on `http://localhost:8011` and migrates on start.
 
-### Run the tests
-
 ```bash
-docker compose -f infra/docker-compose.yml exec backend python manage.py test   # backend
-cd frontend && yarn test && yarn typecheck                                      # frontend
+docker compose -f infra/docker-compose.yml exec backend python manage.py test   # backend tests
+cd frontend && yarn test && yarn typecheck                                      # frontend tests and types
 ```
 
 ## How it is built
 
 | Folder | What is in it |
 |---|---|
-| [`backend/`](backend) | The Django server. Its apps are in `apps/`, the agent in `studio/`, and the images it runs in `services/`: the sandbox launcher, the coding agent, the security scanner, the renderer and the machine runner |
+| [`backend/`](backend) | The Django server: its apps in `apps/`, the agent in `studio/`, and the images it runs in `services/` (the sandbox launcher, the coding agent, the security scanner, the renderer and the server runner) |
 | [`frontend/`](frontend) | The team app (`apps/team`) and the shared packages: the UI kit, auth, the API client, the whiteboard |
 | [`infra/`](infra) | Local development (`docker-compose.yml`), the self-hosted install (`self-host/`), the sandbox egress proxy and preview nodes |
 
-Django and Django REST Framework, Channels and Celery on PostgreSQL and Redis. React, TypeScript and Vite on the front.
+Django, Django REST Framework, Channels and Celery on PostgreSQL with pgvector and Redis. React, TypeScript and Vite on
+the front.
 
 ## Contributing
 
