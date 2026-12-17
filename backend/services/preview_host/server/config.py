@@ -18,7 +18,7 @@ class Config:
 
         self.domain = text('PREVIEW_DOMAIN').lower().strip('.')
         #: Where a visitor to a paused or missing preview is sent.
-        self.app_url = text('PREVIEW_APP_URL', 'https://app.blacksmithexp.dev').rstrip('/')
+        self.app_url = text('PREVIEW_APP_URL', 'http://localhost:5176').rstrip('/')
         #: Empty runs the daemon's default runtime. `runsc` on a node
         #: with gVisor installed.
         self.runtime = text('PREVIEW_RUNTIME')

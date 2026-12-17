@@ -5,3 +5,5 @@
  */
 export const BRAND_PRODUCT = 'Studio'
 export const BRAND_NAME = `Blacksmith ${BRAND_PRODUCT}`
+
+export const SUPPORT_EMAIL = 'info@theblacksmith.studio'

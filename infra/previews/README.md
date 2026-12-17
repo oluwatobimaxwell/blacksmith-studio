@@ -28,7 +28,7 @@ changing the domain, rotating secrets and fixing problems:
    `PREVIEW_RUNTIME=runsc` also sets the runtime explicitly on everything
    the host starts, so a daemon without the default still gets it right.
 2. **DNS.** A registrable domain of its own, never under
-   `blacksmithexp.dev` (our session cookie's domain). Two records to the
+   the app's own domain (where its session cookie lives). Two records to the
    node: `*.<PREVIEW_DOMAIN>` and `<PREVIEW_HOST_API_DOMAIN>`.
 3. **Firewall.** 80 and 443 open. Nothing else.
 4. **GitHub App.** Subscribe the App to the **Push** event, so pushes to
@@ -57,7 +57,7 @@ docker compose up -d --build
 | Variable | Meaning |
 |---|---|
 | `PREVIEW_DOMAIN` | e.g. `blacksmith.run`; previews answer on `<name>-<id>.<domain>` |
-| `PREVIEW_HOST_API_DOMAIN` | where the backend reaches the host, e.g. `previews-api.blacksmithexp.dev` |
+| `PREVIEW_HOST_API_DOMAIN` | where the backend reaches the host, e.g. `previews-api.example.com` |
 | `PREVIEW_HOST_TOKEN` | shared with the backend; long and random |
 | `PREVIEW_ACME_EMAIL` | Let's Encrypt account |
 | `PREVIEW_DNS_PROVIDER` | Traefik's DNS provider name, e.g. `cloudflare` |

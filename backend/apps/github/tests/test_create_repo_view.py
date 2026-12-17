@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -67,6 +68,7 @@ class CreateRepoViewTests(APITestCase):
         self.assertEqual(response.json()['code'], 'repo_name_taken')
         self.assertIn('booking-app', response.json()['detail'])
 
+    @override_settings(GITHUB_APP_SLUG='blacksmith-studio-dev')
     def test_should_say_what_to_do_when_the_app_may_not_create_repos(
         self,
     ) -> None:

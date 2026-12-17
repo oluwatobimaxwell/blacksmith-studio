@@ -18,7 +18,7 @@ class HostnameTests(SimpleTestCase):
         self.assertTrue(config.owns_hostname('shop-1a2b.preview.test'))
         self.assertTrue(config.owns_hostname('shop-1a2b.preview.test:443'))
         self.assertFalse(config.owns_hostname('preview.test.evil.com'))
-        self.assertFalse(config.owns_hostname('api.blacksmithexp.dev'))
+        self.assertFalse(config.owns_hostname('api.example.com'))
 
     @mock.patch.object(config, 'domain', 'preview.test')
     def test_should_leave_a_deeper_name_under_its_domain_to_the_api(self) -> None:

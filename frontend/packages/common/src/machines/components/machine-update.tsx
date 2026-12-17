@@ -10,7 +10,7 @@ interface Props {
   isUpdating: boolean
 }
 
-/** For a machine on an older Blacksmith Experience: it updates itself between deploys, or now on asking; the command
+/** For a machine on an older runner: it updates itself between deploys, or now on asking; the command
  *  is for one too old to, and the fallback for any. */
 export function MachineUpdate({ machine, onUpdate, isUpdating }: Props) {
   return (

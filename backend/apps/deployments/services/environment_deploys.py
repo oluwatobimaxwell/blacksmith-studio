@@ -46,8 +46,8 @@ class EnvironmentDeploys:
             raise DeployRefused(f'Pick where {where} in Settings first.')
         if not AgentVersion.can_deploy(machine):
             raise DeployRefused(
-                f'{machine.name} runs an older version of Blacksmith Experience. Update it from your workspace '
-                "settings, under Machines, then deploy again.",
+                f'{machine.name} runs an older version of the runner. Update it from your workspace settings, '
+                'under Machines, then deploy again.',
             )
         settings = DeployTargets.settings(setup, environment.kind)
         opens_ports = 'ports' in settings.tuning or bool(settings.auto_ports)

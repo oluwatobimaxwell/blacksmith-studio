@@ -1,5 +1,5 @@
 #!/bin/sh
-# Links this server to a Blacksmith Experience workspace: starts a small container that connects out to
+# Links this server to a workspace: starts a small container that connects out to
 # {{ agent_url }} and keeps that connection open. Nothing on this server is opened to the internet.
 set -eu
 
@@ -30,11 +30,11 @@ before() {
 HTTP_PORT="${BLACKSMITH_HTTP_PORT:-$(before BLACKSMITH_HTTP_PORT)}"
 HTTPS_PORT="${BLACKSMITH_HTTPS_PORT:-$(before BLACKSMITH_HTTPS_PORT)}"
 
-echo "Connecting this server to Blacksmith Experience..."
+echo "Connecting this server to your workspace..."
 docker rm -f blacksmith-machine >/dev/null 2>&1 || true
 # The latest image; one already on this server when it cannot be pulled.
 if ! docker pull -q {{ image }} >/dev/null 2>&1 && ! docker image inspect {{ image }} >/dev/null 2>&1; then
-  echo "Could not get the Blacksmith Experience image {{ image }}." >&2
+  echo "Could not get the runner image {{ image }}." >&2
   exit 1
 fi
 docker run -d \
@@ -66,4 +66,4 @@ for _ in $(seq 1 30); do
   esac
   sleep 1
 done
-echo "Blacksmith Experience is installed but has not connected yet. Check: docker logs blacksmith-machine" >&2
+echo "The runner is installed but has not connected yet. Check: docker logs blacksmith-machine" >&2

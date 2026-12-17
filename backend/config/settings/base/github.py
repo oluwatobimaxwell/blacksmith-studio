@@ -28,7 +28,7 @@ GITHUB_CLIENT_ID = text('GITHUB_CLIENT_ID')
 GITHUB_CLIENT_SECRET = text('GITHUB_CLIENT_SECRET')
 GITHUB_REDIRECT_URI = text(
     'GITHUB_REDIRECT_URI',
-    'https://app.blacksmithexp.dev/auth/github/callback',
+    'http://localhost:5176/auth/github/callback',
 )
 #: Extra callback URLs the frontend may ask for. Lets a second surface
 #: (the org-admin app) own its own OAuth round-trip instead of bouncing

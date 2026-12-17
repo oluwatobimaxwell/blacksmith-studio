@@ -76,7 +76,7 @@ class _Repo:
     def make(self) -> str:
         self.path.mkdir(parents=True)
         self._git('init', '--initial-branch=main')
-        self._git('config', 'user.email', 'e2e@blacksmithexp.dev')
+        self._git('config', 'user.email', 'e2e@example.com')
         self._git('config', 'user.name', 'End To End')
         (self.path / 'README.md').write_text('first\n')
         self._git('add', '-A')

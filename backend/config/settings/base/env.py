@@ -20,14 +20,14 @@ SECRET_KEY = text('DJANGO_SECRET_KEY', 'django-insecure-change-me')
 # Public base URL for absolute links served from the backend (avatar
 # images, deep links in emails, etc.). Override in env per deployment
 # — defaults to the local dev backend.
-SITE_URL = text('SITE_URL', 'https://api.blacksmithexp.dev').rstrip('/')
+SITE_URL = text('SITE_URL', 'http://localhost:8011').rstrip('/')
 # Public base URL for the user-facing frontend. Used to build absolute
 # redirect URLs handed off to third-party hosted flows (Stripe Checkout
 # success/cancel, customer portal return, etc.). Override in env per
 # deployment — defaults to the local Vite dev server.
 FRONTEND_URL = text(
     'FRONTEND_URL',
-    'https://app.blacksmithexp.dev',
+    'http://localhost:5173',
 ).rstrip('/')
 # Public base URL for the team frontend (`frontend/apps/team`) — where a
 # professional-mode project lives. A link into a project is built on
@@ -35,7 +35,7 @@ FRONTEND_URL = text(
 # `apps.notifications.utils.links.app_base`.
 TEAM_APP_URL = text(
     'TEAM_APP_URL',
-    'https://team.blacksmithexp.dev',
+    'http://localhost:5176',
 ).rstrip('/')
 # The apps this deployment runs, comma-separated: `user`, `team`, `admin`.
 # A self-hosted Blacksmith Studio runs `team` alone. Read through
@@ -51,7 +51,7 @@ SERVER_SET_NAMES = (
 # where an operational alert points.
 ADMIN_APP_URL = text(
     'ADMIN_APP_URL',
-    'https://admin.blacksmithexp.dev',
+    'http://localhost:3000',
 ).rstrip('/')
 # --- Database ---
 # Prefer `DATABASE_URL` (the prod default — wires up everything in one

@@ -197,7 +197,7 @@ class DeployTests(TestCase):
         self._set_up()
         Machine.objects.filter(pk=self.machine.pk).update(facts={'agent': str(AgentVersion.DEPLOYS_FROM - 1)})
 
-        with self.assertRaisesMessage(DeployRefused, 'runs an older version of Blacksmith Experience'):
+        with self.assertRaisesMessage(DeployRefused, 'runs an older version of the runner'):
             EnvironmentDeploys().deploy(self.staging)
 
     def test_should_stop_a_running_deploy_tell_its_server_and_let_another_start(self) -> None:

@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 #: Whose name the commit is in. The teammate wrote it, and a commit
 #: signed by the platform hides which of them did.
-COMMIT_EMAIL = 'teammates@blacksmithexp.dev'
+COMMIT_EMAIL = 'teammates@theblacksmith.studio'
 
 
 class PatchLanding:

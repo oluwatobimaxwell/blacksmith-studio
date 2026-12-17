@@ -190,7 +190,7 @@ class GatePushTests(_Run):
     def test_should_commit_in_the_teammates_name_and_push_the_branch(self) -> None:
         _, handoff = self.drive()
 
-        self.assertEqual(self.box.committed, ('ATL-7: do it', 'Tunde', 'teammates@blacksmithexp.dev'))
+        self.assertEqual(self.box.committed, ('ATL-7: do it', 'Tunde', 'teammates@theblacksmith.studio'))
         self.assertEqual(self.box.pushed, 'feat/atl-7')
         self.assertEqual(handoff.pushed_sha, 'deadbee')
         self.assertFalse(handoff.wrote_nothing)
@@ -263,7 +263,7 @@ class GatePushTests(_Run):
     def test_should_sign_the_agents_own_commits_as_the_teammate(self) -> None:
         self.drive()
 
-        self.assertEqual(self.box.signed, ('Tunde', 'teammates@blacksmithexp.dev'))
+        self.assertEqual(self.box.signed, ('Tunde', 'teammates@theblacksmith.studio'))
 
     def test_should_say_what_github_refused(self) -> None:
         self.box.push = MagicMock(side_effect=ContainerError(

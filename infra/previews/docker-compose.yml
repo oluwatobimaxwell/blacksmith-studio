@@ -67,7 +67,7 @@ services:
     environment:
       PREVIEW_HOST_TOKEN: ${PREVIEW_HOST_TOKEN:?set PREVIEW_HOST_TOKEN}
       PREVIEW_DOMAIN: ${PREVIEW_DOMAIN:?set PREVIEW_DOMAIN}
-      PREVIEW_APP_URL: ${PREVIEW_APP_URL:-https://app.blacksmithexp.dev}
+      PREVIEW_APP_URL: ${PREVIEW_APP_URL:-http://localhost:5176}
       PREVIEW_RUNTIME: ${PREVIEW_RUNTIME:-runsc}
       PREVIEW_EDGE_CONTAINER: ${PREVIEW_EDGE_CONTAINER:-preview-edge}
       PREVIEW_EDGE_ENTRYPOINT: websecure

@@ -1,4 +1,4 @@
-"""`PlatformWorkspace` — Blacksmith Experience's own workspace, where the AI work we give away is held and recorded."""
+"""`PlatformWorkspace` — the platform's own workspace, where the AI work we give away is held and recorded."""
 
 from __future__ import annotations
 

@@ -1,11 +1,9 @@
 import { Mail } from 'lucide-react'
 import { Alert, Button, Flex, Page, Text } from '@blacksmith/ui-kit'
-import { BRAND_NAME } from '@/shared/brand'
+import { BRAND_NAME, SUPPORT_EMAIL } from '@/shared/brand'
 
 const TITLE = 'Danger zone'
 const DESCRIPTION = "Account-level actions that can't be undone from the app."
-
-const SUPPORT_EMAIL = 'hello@blacksmithexp.dev'
 
 export default function DangerSection() {
   return (

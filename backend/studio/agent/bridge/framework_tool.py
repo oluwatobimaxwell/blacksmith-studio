@@ -1,5 +1,5 @@
 """`FrameworkTool` — a studio tool as the app's agent framework runs it, for the chat's agents: the studio's own and
-Blacksmith Experience's. The framework's filters (channels, project modes, conversation kinds) are the offering
+those of a product built on Studio. The framework's filters (channels, project modes, conversation kinds) are the offering
 agent's to set, not the tool's."""
 
 from __future__ import annotations

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -21,7 +22,7 @@ from clients.github.dtos import GithubInstallation
 
 def _installation(login: str) -> GithubInstallation:
     return GithubInstallation(
-        id=1, app_slug='lars-blacksmith-experience',
+        id=1, app_slug='blacksmith-studio-dev',
         account_login=login, repository_selection='all',
     )
 
@@ -65,6 +66,7 @@ class InstallationViewTests(APITestCase):
 
         self.assertFalse(response.data['installed'])
 
+    @override_settings(GITHUB_APP_SLUG='blacksmith-studio-dev')
     def test_should_say_where_to_go_and_install_it(self) -> None:
         response = self._get([])
 

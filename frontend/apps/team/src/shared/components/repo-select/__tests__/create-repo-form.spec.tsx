@@ -15,7 +15,7 @@ import { server } from '@/__tests__/mocks/server'
 import { CreateRepoForm } from '@blacksmith/common/repo-select'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const INSTALL_URL = 'https://github.com/apps/lars-blacksmith-experience/installations/new'
+const INSTALL_URL = 'https://github.com/apps/blacksmith-studio-dev/installations/new'
 
 function serveConnection() {
   server.use(
