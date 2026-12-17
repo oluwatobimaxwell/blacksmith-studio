@@ -5,14 +5,14 @@
  * observable seam, so the specs listen there.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { initAnalytics } from '../wire'
 import { initMetaPixel, sendMetaEvent } from '../meta-pixel'
 import { track, tracked } from '../catalogue'
 import { trackPageViews } from '../page-views'
 import { trackSignedUp } from '../conversions'
 
-let debug: ReturnType<typeof vi.spyOn>
+let debug: MockInstance<typeof console.debug>
 
 beforeEach(() => {
   debug = vi.spyOn(console, 'debug').mockImplementation(() => {})

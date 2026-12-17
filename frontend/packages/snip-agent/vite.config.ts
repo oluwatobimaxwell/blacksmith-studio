@@ -1,5 +1,5 @@
 import { resolve } from 'path'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /**
  * One classic script with SnapDOM inside, written where the team app serves it: `/snip.js`. A test environment loads
