@@ -25,5 +25,5 @@ class TaskReopenMixin(TaskDecisionMixin):
         try:
             updated = TaskService().reopen(actor=_actor_from_request(request), task=task)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+            raise ValidationError({'detail': exc.said, 'control': str(exc)}) from exc
         return Response(TaskSerializer(updated, context=self.get_serializer_context()).data)
