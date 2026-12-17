@@ -3,6 +3,7 @@
 .mypy_cache
 .pytest_cache
 .venv
+venv
 .vscode
 node_modules
 dist
@@ -37,3 +38,7 @@ staticfiles
 .aider*
 # Uploads the dev server and the tests write
 backend/media/
+# OpenAPI exports (`manage.py spectacular --file`); the client is generated from the running server
+schema.yml
+_schema.yml
+openapi.yaml

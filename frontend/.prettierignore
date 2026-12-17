@@ -8,10 +8,6 @@ coverage
 .next
 storybook-static
 packages/api/src/generated
-packages/experience-api/src/generated
-_schema.yml
 
 # Lockfiles.
-package-lock.json
 yarn.lock
-bun.lock

@@ -59,16 +59,16 @@ jobs:
         with:
           # BlockNote's dependencies install only on Node 22 or later.
           node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
 
       - name: Install
         working-directory: frontend
-        run: npm ci
+        run: yarn install --frozen-lockfile
 
       - name: Typecheck
         working-directory: frontend
-        run: npm run typecheck
+        run: yarn typecheck
 
   # One runner per slice: the team app alone took 22 minutes on one, and vitest instances sharing a runner's two cores
   # fail a kit test that passes alone. Slices are sized to finish in about five minutes each.
@@ -79,36 +79,39 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'team 1/4', workspaces: '--workspace @blacksmith/team', shard: '1/4' }
-          - { name: 'team 2/4', workspaces: '--workspace @blacksmith/team', shard: '2/4' }
-          - { name: 'team 3/4', workspaces: '--workspace @blacksmith/team', shard: '3/4' }
-          - { name: 'team 4/4', workspaces: '--workspace @blacksmith/team', shard: '4/4' }
-          - { name: 'common 1/2', workspaces: '--workspace @blacksmith/common', shard: '1/2' }
-          - { name: 'common 2/2', workspaces: '--workspace @blacksmith/common', shard: '2/2' }
-          - { name: 'ui-kit', workspaces: '--workspace @blacksmith/ui-kit' }
+          - { name: 'team 1/4', workspaces: '@blacksmith/team', shard: '1/4' }
+          - { name: 'team 2/4', workspaces: '@blacksmith/team', shard: '2/4' }
+          - { name: 'team 3/4', workspaces: '@blacksmith/team', shard: '3/4' }
+          - { name: 'team 4/4', workspaces: '@blacksmith/team', shard: '4/4' }
+          - { name: 'common 1/2', workspaces: '@blacksmith/common', shard: '1/2' }
+          - { name: 'common 2/2', workspaces: '@blacksmith/common', shard: '2/2' }
+          - { name: 'ui-kit', workspaces: '@blacksmith/ui-kit' }
           - name: 'the other packages'
-            workspaces: >-
-              --workspace @blacksmith/whiteboard --workspace @blacksmith/auth
-              --workspace @blacksmith/snip-agent --workspace @blacksmith/api
+            workspaces: '@blacksmith/whiteboard @blacksmith/auth @blacksmith/snip-agent @blacksmith/api'
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
 
       - name: Install
         working-directory: frontend
-        run: npm ci
+        run: yarn install --frozen-lockfile
 
       - name: Test
         working-directory: frontend
         env:
           WORKSPACES: ${{ matrix.workspaces }}
           SHARD: ${{ matrix.shard }}
-        run: npm test $WORKSPACES -- ${SHARD:+--shard=$SHARD}
+        run: |
+          failed=0
+          for workspace in $WORKSPACES; do
+            yarn workspace "$workspace" test ${SHARD:+--shard=$SHARD} || failed=1
+          done
+          exit $failed
 
   # Build-only: proves the self-hosted stack and the Dockerfiles its images come from.
   images:

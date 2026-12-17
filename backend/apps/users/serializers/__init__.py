@@ -9,11 +9,7 @@ from .auth import (
     RegisterSerializer,
     TokenSerializer,
 )
-from .password import (
-    ChangePasswordSerializer,
-    ForgotPasswordSerializer,
-    ResetPasswordSerializer,
-)
+from .password import ChangePasswordSerializer
 from .tour_progress import (
     TourProgressWriteSerializer,
     UserTourProgressSerializer,
@@ -34,10 +30,8 @@ __all__ = [
     'FirebaseExchangeSerializer',
     'SignupAttributionInputSerializer',
     'SignupAttributionSerializer',
-    'ForgotPasswordSerializer',
     'LoginSerializer',
     'RegisterSerializer',
-    'ResetPasswordSerializer',
     'TokenSerializer',
     'UserBriefSerializer',
     'UserSerializer',

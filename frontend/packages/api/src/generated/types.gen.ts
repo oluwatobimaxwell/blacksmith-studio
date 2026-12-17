@@ -1512,14 +1512,6 @@ export type FirebaseExchangeRequest = {
     attribution?: SignupAttributionInputRequest;
 };
 
-/**
- * Triggers a reset-password email. Always succeeds with 200 to
- * avoid leaking which emails are registered.
- */
-export type ForgotPasswordRequest = {
-    email: string;
-};
-
 export type ForkTemplateRequest = {
     template_id: string;
 };
@@ -4343,10 +4335,6 @@ export type RepoLayer = {
     linked: boolean;
     full_name: string;
     accessible: boolean;
-};
-
-export type ResetPasswordRequest = {
-    token: string;
 };
 
 export type Resource = {
@@ -7827,12 +7815,6 @@ export type RegisterRequestWritable = {
     password_confirm: string;
 };
 
-export type ResetPasswordRequestWritable = {
-    token: string;
-    password: string;
-    password_confirm: string;
-};
-
 export type SandboxMachineWritable = {
     [key: string]: unknown;
 };
@@ -8644,20 +8626,6 @@ export type AuthFirebaseCreateResponses = {
 
 export type AuthFirebaseCreateResponse = AuthFirebaseCreateResponses[keyof AuthFirebaseCreateResponses];
 
-export type AuthForgotPasswordCreateData = {
-    body: ForgotPasswordRequest;
-    path?: never;
-    query?: never;
-    url: '/api/auth/forgot-password/';
-};
-
-export type AuthForgotPasswordCreateResponses = {
-    /**
-     * No response body
-     */
-    200: unknown;
-};
-
 export type AuthLoginCreateData = {
     body: LoginRequestWritable;
     path?: never;
@@ -8772,20 +8740,6 @@ export type AuthRegisterCreateResponses = {
 };
 
 export type AuthRegisterCreateResponse = AuthRegisterCreateResponses[keyof AuthRegisterCreateResponses];
-
-export type AuthResetPasswordCreateData = {
-    body: ResetPasswordRequestWritable;
-    path?: never;
-    query?: never;
-    url: '/api/auth/reset-password/';
-};
-
-export type AuthResetPasswordCreateResponses = {
-    /**
-     * No response body
-     */
-    200: unknown;
-};
 
 export type BillingAcademyBillingEmailPartialUpdateData = {
     body?: PatchedAcademyBillingEmailUpdateRequest;
