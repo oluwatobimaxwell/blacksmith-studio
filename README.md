@@ -218,7 +218,8 @@ follow [SECURITY.md](SECURITY.md) rather than opening an issue.
 
 ## Licence
 
-Studio is source available under the [Functional Source License, version 1.1](LICENSE.md) (FSL-1.1-ALv2).
+Studio is source available under the [Functional Source License, version 1.1, ALv2 Future License](LICENSE.md)
+(SPDX: `FSL-1.1-ALv2`). Read more about the FSL at [fsl.software](https://fsl.software).
 
 - **You may** use it, change it and self-host it, for your own team or inside your company, and for education,
   research and professional services to your clients.
