@@ -10,18 +10,28 @@
  * that change readable.
  */
 
-const FILE_BLOCK = /<file\s+name="[^"]*">[\s\S]*?<\/file>/g
+const OPENING = '<file '
+const CLOSING = '</file>'
 
 /**
  * `text` with any inlined file bodies removed. Returns an empty string
  * when the block held nothing else, so the caller can drop it.
+ *
+ * One pass with `indexOf`, not a regex: a lazy match across the body
+ * rescans the rest of the text for every opening tag, which a long
+ * message full of them turns into a stall. A block whose closing tag
+ * never made it (a write interrupted mid-body) is cut from its opening
+ * tag, so the body still can't reach the renderer.
  */
 export function stripInlinedFiles(text: string): string {
-  if (!text.includes('<file ')) return text
-  const stripped = text.replace(FILE_BLOCK, '')
-  // A block whose closing tag never made it (a write interrupted
-  // mid-body) won't match the pair. Cut from the opening tag so the
-  // body still can't reach the renderer.
-  const dangling = stripped.indexOf('<file ')
-  return (dangling === -1 ? stripped : stripped.slice(0, dangling)).trim()
+  if (!text.includes(OPENING)) return text
+  let kept = ''
+  let from = 0
+  for (let start = text.indexOf(OPENING); start !== -1; start = text.indexOf(OPENING, from)) {
+    kept += text.slice(from, start)
+    const end = text.indexOf(CLOSING, start)
+    if (end === -1) return kept.trim()
+    from = end + CLOSING.length
+  }
+  return (kept + text.slice(from)).trim()
 }

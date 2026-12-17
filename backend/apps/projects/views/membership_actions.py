@@ -47,11 +47,11 @@ class MembershipHttp:
         for exc_type, code in cls._CONFLICT_CODES.items():
             if isinstance(exc, exc_type):
                 return Response(
-                    {'detail': str(exc), 'code': code},
+                    {'detail': exc.said, 'code': code},
                     status=http_status.HTTP_409_CONFLICT,
                 )
         return Response(
-            {'detail': str(exc), 'code': 'membership_error'},
+            {'detail': exc.said, 'code': 'membership_error'},
             status=http_status.HTTP_400_BAD_REQUEST,
         )
 

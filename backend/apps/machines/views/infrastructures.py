@@ -70,7 +70,7 @@ class InfrastructureAttachView(_OrgInfrastructures):
                 self._infrastructure(org_id, infrastructure_id), self._project(org_id, body.validated_data['project']),
             )
         except DeployRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(InfrastructureSerializer(infrastructure).data)
 
 
@@ -85,7 +85,7 @@ class InfrastructureNodesView(_OrgInfrastructures):
                 self._infrastructure(org_id, infrastructure_id), user=request.user, name=body.validated_data['name'],
             )
         except MachineRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(MachineCommandSerializer({'machine': machine, 'command': command}).data, status=status.HTTP_201_CREATED)
 
 
@@ -100,5 +100,5 @@ class InfrastructureMainView(_OrgInfrastructures):
         try:
             MainHandover.start(infrastructure, infrastructure.nodes.filter(pk=body.validated_data['machine']).first())
         except MachineRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(InfrastructureSerializer(self._infrastructure(org_id, infrastructure_id)).data, status=status.HTTP_202_ACCEPTED)

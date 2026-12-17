@@ -12,24 +12,26 @@ import { sprintTicketsScene } from './sprint-tickets'
 import { ticketTurnScene } from './ticket-turn'
 
 /** Every recording's scene, by the name the address gives it. */
-const SCENES: Record<string, () => Scene> = {
-  'ticket-turn': ticketTurnScene,
-  'security-scan': securityScanScene,
-  'codebase-chat': codebaseChatScene,
-  'sentry-call': sentryCallScene,
-  deploy: deployScene,
-  'deploy-fix': deployFixScene,
-  'branch-deploy': branchDeployScene,
-  'security-fix': securityFixScene,
-  'security-scan-fix': securityScanFixScene,
-  'sprint-tickets': sprintTicketsScene,
-}
+const SCENES = new Map<string, () => Scene>(
+  Object.entries({
+    'ticket-turn': ticketTurnScene,
+    'security-scan': securityScanScene,
+    'codebase-chat': codebaseChatScene,
+    'sentry-call': sentryCallScene,
+    deploy: deployScene,
+    'deploy-fix': deployFixScene,
+    'branch-deploy': branchDeployScene,
+    'security-fix': securityFixScene,
+    'security-scan-fix': securityScanFixScene,
+    'sprint-tickets': sprintTicketsScene,
+  }),
+)
 
 let active: Scene | null | undefined
 
 /** The scene the address asks for, made once for the page; none for a still. */
 export function activeScene(): Scene | null {
-  if (active === undefined) active = SCENES[probeParams().scene]?.() ?? null
+  if (active === undefined) active = SCENES.get(probeParams().scene)?.() ?? null
   return active
 }
 

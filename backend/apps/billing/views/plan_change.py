@@ -57,7 +57,7 @@ class ProrationPreviewView(APIView):
                 extra_seats=data['extra_seats'],
             )
         except ExtraSeatsRefused as exc:
-            return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said}, status=400)
         return Response(ProrationPreviewResponseSerializer(preview).data)
 
 
@@ -88,5 +88,5 @@ class PlanChangeView(APIView):
                 cancel_url=Workspace(subject.organization).absolute(data['cancel_path']),
             )
         except ExtraSeatsRefused as exc:
-            return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said}, status=400)
         return Response(SubscriptionChangeSerializer(change).data)

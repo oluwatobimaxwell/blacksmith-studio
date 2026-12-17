@@ -2,6 +2,8 @@
 
 __all__ = ['UploadRefused']
 
+from utils.refusal import Refusal
 
-class UploadRefused(Exception):
+
+class UploadRefused(Refusal):
     """Its message is written for the person uploading."""

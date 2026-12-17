@@ -29,12 +29,13 @@ from django.utils import timezone
 from apps.organizations.enums import ManagerRole, ManagerStatus, OrganizationKind
 from apps.organizations.exceptions import TeamRoleRefused
 from apps.organizations.models import Organization, OrganizationManager
+from utils.refusal import Refusal
 
 SOFT_CAP_MANAGERS = 10
 INVITE_TOKEN_TTL = timedelta(days=7)
 
 
-class ManagerInvitationError(Exception):
+class ManagerInvitationError(Refusal):
     """Base class for service-level invitation failures. Subclasses
     map to specific 4xx responses at the view layer."""
 

@@ -24,5 +24,5 @@ class TaskSandboxRebuildMixin(TaskDecisionMixin):
         try:
             outcome = TaskRunService().rebuild(actor=_actor_from_request(request), task=task)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(SandboxRebuildSerializer({'outcome': outcome}).data)

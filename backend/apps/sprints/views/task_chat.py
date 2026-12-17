@@ -30,7 +30,7 @@ class TaskChatMixin:
         try:
             TaskChats().start_own(ActorContext(user=request.user), task)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskChatStateSerializer(self._state(task, request.user)).data, status=201)
 
     @staticmethod

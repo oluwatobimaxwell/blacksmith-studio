@@ -73,9 +73,9 @@ class OAuthClient:
             response = PinnedHttp.request('POST', url, data=data, headers=headers, timeout=(10.0, 30.0))
             answer = response.json() if response.status_code in ok else None
         except (requests.RequestException, ValueError) as exc:
-            logger.warning('connectors: %s sign-in did not answer at %s', name, url, exc_info=True)
+            logger.warning('connectors: %s sign-in did not answer', name, exc_info=True)
             raise ConnectorRefused(f'{name} could not be reached to sign in. Try again.') from exc
         if not isinstance(answer, dict):
-            logger.warning('connectors: %s sign-in turned us down at %s (%s)', name, url, response.status_code)
+            logger.warning('connectors: %s sign-in turned us down (%s)', name, response.status_code)
             raise ConnectorRefused(f'{name} turned down the sign-in. Try again.')
         return answer

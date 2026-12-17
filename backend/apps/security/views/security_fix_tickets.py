@@ -38,5 +38,5 @@ class SecurityFixTicketsView(APIView):
         try:
             task = FixTickets().create(project, given.validated_data['finding_ids'], user=request.user, sprint=sprint)
         except FixTicketRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(FixTicketSerializer(task).data, status=status.HTTP_201_CREATED)

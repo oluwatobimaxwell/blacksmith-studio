@@ -12,13 +12,14 @@ from django.utils import timezone
 from apps.github.models import PullRequest
 from apps.github.models.pull_request import PullRequestStatus
 from apps.github.services.merge_readiness import MergeReadiness
+from utils.refusal import Refusal
 
 __all__ = ['MergeRefused', 'PullRequestMerge']
 
 logger = logging.getLogger(__name__)
 
 
-class MergeRefused(Exception):
+class MergeRefused(Refusal):
     """Why it did not merge, in words for the person or the teammate."""
 
 
@@ -45,7 +46,7 @@ class PullRequestMerge:
                 MergedTicket.close(actor, subject)
                 TaskPrService().merge_pr(actor=ActorContext(user=actor), task=subject, merge_method='squash')
         except (TaskMutationError, GithubNotConfigured) as exc:
-            raise MergeRefused(str(exc)) from exc
+            raise MergeRefused(exc.said) from exc
         except GithubClientError as exc:
             raise MergeRefused(self._github_refusal(exc)) from exc
         self._mark_merged(pr)

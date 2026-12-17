@@ -17,7 +17,7 @@ def github_read(read: Callable[[], Any], answer: Callable[[Any], Any]) -> Respon
     try:
         return Response(answer(read()))
     except GithubNotConfigured as exc:
-        return Response({'detail': str(exc), 'code': 'no_github'}, status=400)
+        return Response({'detail': exc.said, 'code': 'no_github'}, status=400)
     except GithubNotFoundError as exc:
         return Response({'detail': exc.message, 'code': 'not_found'}, status=404)
     except GithubClientError as exc:

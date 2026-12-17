@@ -41,7 +41,7 @@ class EnvironmentRemoval:
                 try:
                     MachineLinks.remove(machine)
                 except MachineRefused as refused:
-                    raise DeployRefused(str(refused)) from refused
+                    raise DeployRefused(refused.said) from refused
         target.delete()
 
     @staticmethod

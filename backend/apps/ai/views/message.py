@@ -26,7 +26,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.billing.exceptions import BILLING_REFUSALS
-from utils.exceptions import upstream_failure
+from utils.exceptions import classify_upstream_error, upstream_failure
 
 from apps.ai.filters import MessageFilter
 from apps.ai.framework.models.providers.base import ProviderUnavailableError
@@ -94,22 +94,23 @@ def run_agent_turn(run, *, context: str, agent_field: str = 'detail'):
     try:
         return run()
     except (ConversationAccessDenied, MessageNotFound) as exc:
-        raise NotFound(str(exc))
+        raise NotFound(exc.said)
     except (ChannelClosed, DirectMessageNotAllowed) as exc:
-        raise ValidationError({'detail': str(exc)})
+        raise ValidationError({'detail': exc.said})
     except (MessageEditForbidden, RunNotResumable) as exc:
-        raise PermissionDenied(str(exc))
+        raise PermissionDenied(exc.said)
     except (AgentNotInConversation, NoAgentToRespond) as exc:
         raise ValidationError({agent_field: str(exc)})
     except ProviderUnavailableError as exc:
         # Upstream LLM is overloaded / down after retries. The user
         # message is already saved; retrying resumes from it.
-        raise AIProviderUnavailable(detail=str(exc))
+        logger.warning('the AI provider did not answer', exc_info=True)
+        raise AIProviderUnavailable(detail=classify_upstream_error(exc))
     except TokenBudgetExceeded as exc:
         # Conversation grew past the per-turn input cap (or the run hit
         # the runaway ceiling). Give the FE a clear 413 so it can
         # surface "start a new channel" rather than a generic 500.
-        raise ConversationTooLarge(detail=str(exc))
+        raise ConversationTooLarge(detail=exc.said)
     except BILLING_REFUSALS:
         # Out of credits / feature-not-in-plan / past-due. These render
         # as the structured 402 the FE already handles (top-up / upgrade
@@ -152,7 +153,7 @@ class MessageCollectionView(ListModelMixin, GenericAPIView):
                 conversation_id=self.kwargs['conversation_id'],
             )
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
 
     @extend_schema(responses={200: MessageSerializer(many=True)})
     def get(self, request: Request, *args, **kwargs) -> Response:
@@ -212,9 +213,9 @@ class MessageCollectionView(ListModelMixin, GenericAPIView):
                 capabilities=Capabilities(request),
             ).clear(user=request.user, conversation_id=conversation_id)
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except ConversationClearForbidden as exc:
-            raise PermissionDenied(str(exc))
+            raise PermissionDenied(exc.said)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -285,15 +286,15 @@ class MessageDetailView(GenericAPIView):
                 content=input_ser.validated_data['content'],
             )
         except (ConversationAccessDenied, MessageNotFound) as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except MessageEditForbidden as exc:
-            raise PermissionDenied(str(exc))
+            raise PermissionDenied(exc.said)
         except (
             MessageNotEditable,
             MessageEditWindowClosed,
             DirectMessageNotAllowed,
         ) as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         return Response(
             MessageSerializer(message, context={'request': request}).data,
             status=status.HTTP_200_OK,
@@ -310,15 +311,15 @@ class MessageDetailView(GenericAPIView):
                 message_id=message_id,
             )
         except (ConversationAccessDenied, MessageNotFound) as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except MessageEditForbidden as exc:
-            raise PermissionDenied(str(exc))
+            raise PermissionDenied(exc.said)
         except (
             MessageNotEditable,
             MessageEditWindowClosed,
             DirectMessageNotAllowed,
         ) as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         # Return the tombstoned row (content already blanked by the
         # serializer) so the FE can reconcile without a refetch.
         return Response(

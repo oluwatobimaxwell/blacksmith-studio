@@ -1,3 +1,5 @@
+import logging
+
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -24,6 +26,8 @@ from apps.github.services import (
     app_install_url,
 )
 from apps.github.signals import repository_created
+
+logger = logging.getLogger(__name__)
 
 __all__ = ['ReposView']
 
@@ -89,9 +93,10 @@ class ReposView(APIView):
                 {'detail': 'GitHub access expired. Reconnect to continue.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        except GithubOAuthError as exc:
+        except GithubOAuthError:
+            logger.warning('github turned down a request', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubOAuthError.DETAIL},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         shaped = [RepoShape.from_github(r) for r in raw]
@@ -196,9 +201,10 @@ class ReposView(APIView):
                 {'detail': 'GitHub access expired. Reconnect to continue.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        except GithubOAuthError as exc:
+        except GithubOAuthError:
+            logger.warning('github turned down a request', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubOAuthError.DETAIL},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 

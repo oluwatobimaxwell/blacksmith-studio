@@ -26,5 +26,5 @@ class UploadGrantView(APIView):
         try:
             granted = UploadGrants().grant(user=request.user, **data.validated_data)
         except UploadRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(UploadGrantSerializer(granted).data, status=201)

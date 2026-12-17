@@ -29,7 +29,10 @@ logger = logging.getLogger('apps.github.repo_setup')
 
 
 class RepoSetupError(Exception):
-    """Raised when a GitHub-side step in the repo setup ceremony fails."""
+    """Raised when a GitHub-side step in the repo setup ceremony fails. Its message is GitHub's, so it is for the log:
+    the person is told `DETAIL`."""
+
+    DETAIL = 'GitHub could not copy the template. Try again in a moment.'
 
 
 class RepoSetupService:

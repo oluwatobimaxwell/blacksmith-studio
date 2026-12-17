@@ -108,9 +108,9 @@ class CommentViewSet(viewsets.ModelViewSet):
             subject = subject_registry.resolve(subject_type, subject_id)
             subject_ct = subject_registry.content_type(subject_type)
         except UnknownSubjectType as exc:
-            raise NotFound(str(exc)) from exc
+            raise NotFound(exc.said) from exc
         except SubjectNotFound as exc:
-            raise NotFound(str(exc)) from exc
+            raise NotFound(exc.said) from exc
 
         project = subject.project()
         if project is None:

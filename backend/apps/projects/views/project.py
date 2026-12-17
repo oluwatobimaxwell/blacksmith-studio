@@ -392,7 +392,7 @@ class ProjectViewSet(ModelViewSet):
                 if identity.is_team(project.organization):
                     ProjectMembershipService.join_directly(project=project, user=request.user)
         except JoinRefused as exc:
-            return Response({'detail': str(exc)}, status=http_status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': exc.said}, status=http_status.HTTP_400_BAD_REQUEST)
         project = self.get_queryset().get(pk=project.pk)
         return Response(
             ProjectSerializer(project, context={'request': request}).data,
@@ -481,9 +481,10 @@ class ProjectViewSet(ModelViewSet):
         )
         try:
             forked_full_name = service.fork_template(template)
-        except RepoSetupError as exc:
+        except RepoSetupError:
+            logger.warning('template fork failed', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': RepoSetupError.DETAIL},
                 status=http_status.HTTP_400_BAD_REQUEST,
             )
 
@@ -569,7 +570,7 @@ class ProjectViewSet(ModelViewSet):
             results = ProjectBranchService().list_branches(project)
         except GithubNotConfigured as exc:
             return Response(
-                {'detail': str(exc), 'code': 'no_github'}, status=400,
+                {'detail': exc.said, 'code': 'no_github'}, status=400,
             )
         except GithubNotFoundError as exc:
             return Response(

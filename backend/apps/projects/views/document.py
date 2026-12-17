@@ -229,7 +229,7 @@ class ProjectDocumentViewSet(ModelViewSet):
                 upload_ids=data.validated_data['upload_ids'],
             )
         except UploadRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         added = self.get_queryset().filter(pk__in=[doc.pk for doc in documents])
         return Response(
             ProjectDocumentSerializer(added, many=True, context={'request': request}).data,
@@ -253,7 +253,7 @@ class ProjectDocumentViewSet(ModelViewSet):
         try:
             DocumentUploads().replace(user=request.user, document=doc, upload_id=data.validated_data['upload_id'])
         except UploadRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(
             ProjectDocumentSerializer(self.get_queryset().get(pk=doc.pk), context={'request': request}).data
         )

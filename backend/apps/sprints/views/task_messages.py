@@ -43,5 +43,5 @@ class TaskMessagesMixin:
                 actor=ActorContext(user=request.user), task=task, chat=chat, **data.validated_data,
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskMessageSerializer(message, context={'request': request}).data, status=201)

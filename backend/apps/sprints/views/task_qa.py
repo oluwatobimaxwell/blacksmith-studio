@@ -40,7 +40,7 @@ class TaskQaMixin:
         try:
             case = QaChecklistService().add(task, user=request.user, **data.validated_data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(self._case_data(task, case.pk), status=201)
 
     @extend_schema(responses={200: QaCaseRecordSerializer})
@@ -64,7 +64,7 @@ class TaskQaMixin:
         try:
             QaChecklistService().mark(case, user=request.user, **data.validated_data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(self._case_data(subject_of(case), case.pk))
 
     @extend_schema(request=None, responses={200: QaCaseSerializer})
@@ -80,7 +80,7 @@ class TaskQaMixin:
         try:
             QaChecklistService().drop_evidence(case, evidence_id)
         except TaskMutationError as exc:
-            raise NotFound(str(exc)) from exc
+            raise NotFound(exc.said) from exc
         return Response(self._case_data(subject_of(case), case.pk))
 
     def _case(self, case_id: str | None):

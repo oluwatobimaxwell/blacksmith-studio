@@ -8,6 +8,10 @@ on:
   workflow_call:
   workflow_dispatch:
 
+# Every job only reads the repository: none pushes, comments or releases.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

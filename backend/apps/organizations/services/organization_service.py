@@ -14,9 +14,10 @@ from utils.unique_slug import unique_slug
 from apps.organizations.enums import ManagerRole, ManagerStatus, OrganizationKind
 from apps.organizations.models import Organization, OrganizationManager
 from apps.organizations.services.default_organization_service import DefaultOrganizationService
+from utils.refusal import Refusal
 
 
-class CannotArchiveDefaultOrganization(Exception):
+class CannotArchiveDefaultOrganization(Refusal):
     """Refusing to archive a user's auto-created default workspace —
     every user needs a home workspace to land in."""
 

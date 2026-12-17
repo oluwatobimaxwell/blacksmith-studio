@@ -28,5 +28,5 @@ class ExtraSeatsPreviewView(APIView):
         try:
             preview = ExtraSeats().preview(subject.organization, body.validated_data['quantity'])
         except ExtraSeatsRefused as exc:
-            return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said}, status=400)
         return Response(ProrationPreviewResponseSerializer(preview).data)

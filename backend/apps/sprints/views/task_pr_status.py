@@ -66,7 +66,7 @@ class TaskPrStatusMixin(TaskDecisionMixin):
         try:
             pr = PullRequestMerge().merge(actor=request.user, subject=subject)
         except MergeRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskPrStatusSerializer({'pull_request': PullRequestChecks.snapshot(pr)}).data)
 
     @extend_schema(request=None, responses={201: TaskMessageSerializer})

@@ -2,6 +2,8 @@
 
 __all__ = ['ArtifactRefused']
 
+from utils.refusal import Refusal
 
-class ArtifactRefused(Exception):
+
+class ArtifactRefused(Refusal):
     pass

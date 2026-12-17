@@ -73,7 +73,7 @@ class MachineDetailView(OrgMachines):
         try:
             removed = MachineLinks.remove(self._machine(org_id, machine_id))
         except MachineRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_204_NO_CONTENT if removed else status.HTTP_202_ACCEPTED)
 
 
@@ -123,7 +123,7 @@ class MachineDiskSurveyView(OrgMachines):
         try:
             disk = MachineDisk.survey(self._machine(org_id, machine_id))
         except MachineRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(MachineDiskSerializer(disk).data, status=status.HTTP_202_ACCEPTED)
 
 
@@ -137,5 +137,5 @@ class MachineDiskCleanView(OrgMachines):
         try:
             disk = MachineDisk.clean(self._machine(org_id, machine_id), **body.validated_data)
         except MachineRefused as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': refused.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(MachineDiskSerializer(disk).data, status=status.HTTP_202_ACCEPTED)

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import secrets
 from datetime import timedelta
 
@@ -28,11 +29,14 @@ from apps.organizations.enums import EnrollmentStatus
 from apps.organizations.models import Enrollment, Organization
 from apps.organizations.services.invited_projects import InvitedProjects
 from apps.organizations.signals import enrollment_accepted, enrollment_ended, invite_renewed
+from utils.refusal import Refusal
+
+logger = logging.getLogger(__name__)
 
 ENROLLMENT_TOKEN_TTL = timedelta(days=14)
 
 
-class EnrollmentInvitationError(Exception):
+class EnrollmentInvitationError(Refusal):
     """Base for service-level enrollment failures. Subclasses map to
     specific 4xx responses at the view layer."""
 
@@ -340,7 +344,8 @@ class EnrollmentService:
             if isinstance(raw, bytes):
                 raw = raw.decode('utf-8')
         except Exception as exc:  # noqa: BLE001
-            raise BulkEnrollCSVError(f'Could not read CSV: {exc}') from exc
+            logger.warning('enrollment CSV could not be read', exc_info=True)
+            raise BulkEnrollCSVError('The file could not be read. Save it as a CSV in UTF-8 and upload it again.') from exc
 
         seen: set[str] = set()
         out: list[str] = []

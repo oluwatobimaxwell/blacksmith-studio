@@ -7,7 +7,7 @@ export function snapshotFilename(title: string, version: number | undefined, for
     title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+      .replace(/^-|-$/g, '')
       .slice(0, 80) || 'view'
   const suffix = version !== undefined && version > 1 ? `-v${version}` : ''
   return `${slug}${suffix}.${format}`

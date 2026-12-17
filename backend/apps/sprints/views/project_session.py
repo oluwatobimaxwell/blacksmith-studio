@@ -161,7 +161,7 @@ class ProjectSessionViewSet(
                 upload_ids=[str(each) for each in dropped.validated_data['upload_ids']],
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data, status=201)
 
     @extend_schema(request=StartSessionSerializer, responses={201: ProjectSessionSerializer})
@@ -174,7 +174,7 @@ class ProjectSessionViewSet(
         try:
             session = ProjectSessionService().start(project, request.user, kind, asked.validated_data.get('origin_conversation'))
         except TaskMutationError as exc:
-            raise ValidationError({'origin_conversation': str(exc)}) from exc
+            raise ValidationError({'origin_conversation': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data, status=201)
 
     @extend_schema(parameters=[PROJECT], responses={200: ProjectSessionSerializer(many=True)})
@@ -206,7 +206,7 @@ class ProjectSessionViewSet(
             asked = body.validated_data
             session = ProjectSessionService().start_with(project, request.user, asked['agent_slug'], asked.get('kind', ''))
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data, status=201)
 
     @extend_schema(request=SessionTeammateSerializer, responses={200: ProjectSessionSerializer})
@@ -217,7 +217,7 @@ class ProjectSessionViewSet(
         try:
             session = ProjectSessionService().change_teammate(self.get_object(), body.validated_data['agent_slug'])
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data)
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
@@ -249,7 +249,7 @@ class ProjectSessionViewSet(
         try:
             message = ProjectSessionService().send(session, author=request.user, **body.validated_data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskMessageSerializer(message, context={'request': request}).data, status=201)
 
     @extend_schema(request=None, responses={200: TaskRunSerializer})
@@ -258,7 +258,7 @@ class ProjectSessionViewSet(
         try:
             return Response(TaskRunSerializer(ProjectSessionService().interrupt(self.get_object())).data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
 
     @extend_schema(request=None, responses={200: TaskRunSerializer})
     @action(detail=True, methods=['post'], url_path='retry')
@@ -266,7 +266,7 @@ class ProjectSessionViewSet(
         try:
             return Response(TaskRunSerializer(ProjectSessionService().try_again(self.get_object())).data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
 
     @extend_schema(responses={200: TaskUsageSerializer})
     @action(detail=True, methods=['get'], url_path='usage', pagination_class=None, filter_backends=[])
@@ -286,7 +286,7 @@ class ProjectSessionViewSet(
         try:
             outcome = ProjectSessionService().rebuild(self.get_object())
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(SandboxRebuildSerializer({'outcome': outcome}).data)
 
     @extend_schema(request=None, responses={200: TaskRunSerializer})
@@ -295,4 +295,4 @@ class ProjectSessionViewSet(
         try:
             return Response(TaskRunSerializer(ProjectSessionService().stop(self.get_object())).data)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc

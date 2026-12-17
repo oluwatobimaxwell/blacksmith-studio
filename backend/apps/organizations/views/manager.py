@@ -71,7 +71,7 @@ class ManagerInviteView(APIView):
                 invited_by=request.user,
             )
         except ManagerSoftCapReached as exc:
-            return Response({'detail': str(exc), 'code': 'soft_cap_reached'}, status=400)
+            return Response({'detail': exc.said, 'code': 'soft_cap_reached'}, status=400)
         return Response(OrganizationManagerSerializer(manager).data, status=201)
 
 
@@ -99,7 +99,7 @@ class ManagerDetailView(APIView):
                 manager, body.validated_data['role'],
             )
         except LastOwnerProtected as exc:
-            return Response({'detail': str(exc), 'code': 'last_owner_protected'}, status=400)
+            return Response({'detail': exc.said, 'code': 'last_owner_protected'}, status=400)
         return Response(OrganizationManagerSerializer(manager).data)
 
     @extend_schema(responses={204: None})
@@ -110,9 +110,9 @@ class ManagerDetailView(APIView):
         try:
             ManagerInvitationService().revoke(manager)
         except OwnerProtected as exc:
-            return Response({'detail': str(exc), 'code': 'owner_protected'}, status=400)
+            return Response({'detail': exc.said, 'code': 'owner_protected'}, status=400)
         except LastOwnerProtected as exc:
-            return Response({'detail': str(exc), 'code': 'last_owner_protected'}, status=400)
+            return Response({'detail': exc.said, 'code': 'last_owner_protected'}, status=400)
         return Response(status=204)
 
 
@@ -132,7 +132,7 @@ class ManagerResendInviteView(APIView):
         try:
             manager = ManagerInvitationService().resend(manager)
         except ManagerInvitationError as exc:
-            return Response({'detail': str(exc), 'code': 'invite_not_pending'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_not_pending'}, status=400)
         return Response(OrganizationManagerSerializer(manager).data)
 
 
@@ -153,7 +153,7 @@ class AcceptManagerInviteView(APIView):
                 body.validated_data['token'], request.user,
             )
         except InviteTokenInvalid as exc:
-            return Response({'detail': str(exc), 'code': 'invite_invalid'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_invalid'}, status=400)
         except InviteTokenExpired as exc:
-            return Response({'detail': str(exc), 'code': 'invite_expired'}, status=410)
+            return Response({'detail': exc.said, 'code': 'invite_expired'}, status=410)
         return Response(OrganizationManagerSerializer(manager).data)

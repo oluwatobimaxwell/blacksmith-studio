@@ -47,7 +47,7 @@ class AgentProposals:
             try:
                 made = change.prepared(project, branch, each)
             except DeployRefused as refused:
-                raise ProposalRefused(str(refused)) from refused
+                raise ProposalRefused(refused.said) from refused
             if not change.may_make(actor, project, made):
                 raise ProposalRefused(f'{made["summary"]}: the developer may not make this change, so it cannot be proposed for them.')
             prepared.append(made)
@@ -75,7 +75,7 @@ class AgentProposals:
             try:
                 text, started = ProposalChanges.of(each['kind']).make(project, user, each)
             except DeployRefused as refused:
-                done.append(f'{each["summary"]}: not done. {refused}')
+                done.append(f'{each["summary"]}: not done. {refused.said}')
                 state = ProposalState.FAILED
                 break
             done.append(text)

@@ -17,4 +17,4 @@ class MutationAttempt:
         try:
             change()
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
