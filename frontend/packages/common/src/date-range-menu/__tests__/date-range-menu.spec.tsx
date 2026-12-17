@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@blacksmith/test-utils'
+import { render, screen, waitFor } from '@blacksmith/test-utils'
 import { useDateRange } from '../../hooks/use-date-range'
 import type { DateRangeAnchors } from '../../utils/resolve-date-range'
 import { DateRangeMenu } from '../date-range-menu'
@@ -26,7 +26,7 @@ describe('DateRangeMenu', () => {
     const { user } = render(<Harness />)
     await user.click(screen.getByRole('button', { name: /last 30 days/i }))
     await user.click(await screen.findByRole('button', { name: /last 7 days/i }))
-    expect(screen.getByRole('button', { name: /last 7 days/i })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /last 7 days/i })).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /last 30 days/i })).not.toBeInTheDocument()
   })
 

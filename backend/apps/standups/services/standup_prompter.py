@@ -21,8 +21,8 @@ class StandupPrompter:
     answered there like any message, which is where the EM records what
     they show.
 
-    TODO(product): the hour, the working days and the wording are
-    defaults; confirm them."""
+    The hour, the working days and the wording are the same for every
+    workspace; issue #14 makes them a workspace setting."""
 
     CHANNEL_TITLE = 'standups'
     LOCAL_HOUR = 9

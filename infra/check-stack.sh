@@ -2,7 +2,8 @@
 # What an install would find out about infra/self-host/docker-compose.yml, found out
 # here instead: that the file parses with every required variable set,
 # and that every image it names is one release.yml builds. STACK, DEPLOY
-# and TAG_VARIABLE point it at another pair. The second check exists
+# and TAG_VARIABLE point it at another pair. SWARM=true also reads the file
+# as `docker stack deploy` does, which refuses keys Compose accepts. The second check exists
 # because a service once named an image nothing built, and the pull was
 # retried forever while the service sat listed with no container.
 set -euo pipefail
@@ -24,6 +25,11 @@ echo "→ Parsing $STACK"
 # Optional variables default to blank and compose says so, one line
 # each; those are noise here, and real errors are not warnings.
 RENDERED=$(docker compose -f "$STACK" config --format json 2> >(grep -v 'level=warning' >&2))
+
+if [ "${SWARM:-}" = true ]; then
+  echo "→ Reading $STACK as Swarm does"
+  docker stack config -c "$STACK" >/dev/null
+fi
 
 status=0
 while read -r image; do

@@ -27,9 +27,11 @@ class HttpsCheck(InstanceCheck):
                 'The instance runs on plain HTTP, so sign-in and keys cross the network unencrypted.',
                 'Give the installer a domain that points at this server; Caddy then gets a certificate for it.',
             )
+        tls = ssl.create_default_context()
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
         try:
             with socket.create_connection((address.hostname, address.port or 443), timeout=5) as raw:
-                with ssl.create_default_context().wrap_socket(raw, server_hostname=address.hostname):
+                with tls.wrap_socket(raw, server_hostname=address.hostname):
                     pass
         except (OSError, ssl.SSLError):
             logger.warning('https check: TLS to the site failed', exc_info=True)
