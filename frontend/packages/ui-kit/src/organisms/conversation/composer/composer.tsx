@@ -47,6 +47,7 @@ export function Composer({
   attachmentOptions,
   maxAttachments = 4,
   maxFileSize,
+  maxImageSize,
   maxLength,
   onSlashCommand,
   command,
@@ -93,6 +94,7 @@ export function Composer({
     allowAttachments,
     maxAttachments,
     maxFileSize,
+    maxImageSize,
   })
 
   useAutoGrowTextarea({ ref: textareaRef, value: draft, maxHeight: composerMaxHeight(maxRows) })

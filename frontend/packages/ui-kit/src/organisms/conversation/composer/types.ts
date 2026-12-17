@@ -79,6 +79,8 @@ export interface ComposerProps {
   /** Cap on individual file size in bytes. Rejected files surface in the
    *  status line. */
   maxFileSize?: number
+  /** A smaller cap for pictures, in bytes. */
+  maxImageSize?: number
 
   /** Optional character cap. When the draft is ≥80% of `maxLength`, a
    *  counter appears in the status line. */

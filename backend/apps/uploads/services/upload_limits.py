@@ -19,11 +19,15 @@ class UploadLimit:
     per_request: int
     #: How the types are said to a person.
     types_said: str = ''
+    #: A smaller cap for pictures, when they go to the model.
+    max_picture_bytes: int | None = None
 
     def refusal(self, name: str, content_type: str, size: int) -> str:
         """Why this file may not be uploaded, or ''."""
         if self.types and not content_type.startswith(self.types):
             return f'{name} is not {self.types_said}.'
+        if self.max_picture_bytes is not None and content_type.startswith('image/') and size > self.max_picture_bytes:
+            return f'{name} is larger than {self.max_picture_bytes // MB} MB. Send a smaller picture, or a cropped one.'
         if size > self.max_bytes:
             return f'{name} is larger than {self.max_bytes // MB} MB.'
         return ''
@@ -43,8 +47,12 @@ class UploadLimits:
             per_request=5,
             types_said='an image or a video',
         ),
-        UploadPurpose.CHAT_ATTACHMENT: UploadLimit(types=(), max_bytes=20 * MB, per_request=10),
-        UploadPurpose.TASK_MESSAGE: UploadLimit(types=(), max_bytes=20 * MB, per_request=10),
+        UploadPurpose.CHAT_ATTACHMENT: UploadLimit(
+            types=(), max_bytes=20 * MB, per_request=10, max_picture_bytes=10 * MB
+        ),
+        UploadPurpose.TASK_MESSAGE: UploadLimit(
+            types=(), max_bytes=20 * MB, per_request=10, max_picture_bytes=10 * MB
+        ),
         UploadPurpose.IMPORT: UploadLimit(
             types=('text/csv',), max_bytes=5 * MB, per_request=1, types_said='a CSV file'
         ),

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } from 'react'
 import type { InternalAttachment } from '../types'
+import { sizeRefusal } from '../utils/size-refusal'
 
 interface UseComposerAttachmentsOptions {
   allowAttachments: boolean | string
   maxAttachments: number
   maxFileSize?: number
+  maxImageSize?: number
 }
 
 /**
@@ -19,6 +21,7 @@ export function useComposerAttachments({
   allowAttachments,
   maxAttachments,
   maxFileSize,
+  maxImageSize,
 }: UseComposerAttachmentsOptions) {
   const [attachments, setAttachments] = useState<InternalAttachment[]>([])
   const [errorNote, setErrorNote] = useState<string | null>(null)
@@ -43,8 +46,9 @@ export function useComposerAttachments({
       const rejected: string[] = []
 
       for (const file of incoming.slice(0, slots)) {
-        if (maxFileSize !== undefined && file.size > maxFileSize) {
-          rejected.push(`${file.name} (too large)`)
+        const refusal = sizeRefusal(file, { maxFileSize, maxImageSize })
+        if (refusal) {
+          rejected.push(refusal)
           continue
         }
         const isImage = file.type.startsWith('image/')
@@ -61,15 +65,19 @@ export function useComposerAttachments({
       }
 
       if (incoming.length > slots) {
-        rejected.push(`${incoming.length - slots} extra file(s) dropped`)
+        rejected.push(
+          slots > 0
+            ? `Only ${slots} more fit, so ${incoming.length - slots} were left out.`
+            : 'No more files fit in this message.',
+        )
       }
 
       if (accepted.length > 0) {
         setAttachments((prev) => [...prev, ...accepted])
       }
-      setErrorNote(rejected.length > 0 ? rejected.join(', ') : null)
+      setErrorNote(rejected.length > 0 ? rejected.join(' ') : null)
     },
-    [allowAttachments, attachments.length, maxAttachments, maxFileSize],
+    [allowAttachments, attachments.length, maxAttachments, maxFileSize, maxImageSize],
   )
 
   const removeAttachment = useCallback((id: string) => {

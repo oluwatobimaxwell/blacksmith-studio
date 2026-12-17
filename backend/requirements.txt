@@ -9,6 +9,7 @@ django-storages[boto3]>=1.14,<2.0
 python-dotenv>=1.0,<2.0
 PyYAML>=6.0,<7.0
 requests>=2.32,<3.0
+Pillow>=11.0,<14.0
 # Arrives with simplejwt anyway, declared because we import it
 # directly: the deployment probe's pinning tests mint a throwaway
 # certificate to prove TLS still verifies the hostname.

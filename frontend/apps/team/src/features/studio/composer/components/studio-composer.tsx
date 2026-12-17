@@ -19,7 +19,7 @@ import { BaseBranchPicker } from './base-branch-picker'
 import { codebaseSourceOf, type StudioBranch } from '../../utils/studio-branch'
 
 /** What the server takes with one message: ten files of up to 20 MB. */
-import { MAX_FILE_BYTES, MAX_FILES } from '../utils/attachment-limits'
+import { MAX_FILE_BYTES, MAX_FILES, MAX_PICTURE_BYTES } from '../utils/attachment-limits'
 
 interface Props {
   projectId: string
@@ -100,6 +100,7 @@ export function StudioComposer({
         allowAttachments={!composer.isDisabled}
         maxAttachments={MAX_FILES}
         maxFileSize={MAX_FILE_BYTES}
+        maxImageSize={MAX_PICTURE_BYTES}
         disabled={composer.isDisabled}
         disabledReason={composer.disabledReason}
         leftTray={

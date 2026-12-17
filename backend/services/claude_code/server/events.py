@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Iterator
 
 from services.claude_code.server.config import config
+from services.claude_code.server.provider_error import ProviderError
 
 #: A finished block of assistant prose.
 TEXT = 'text'
@@ -118,7 +119,7 @@ class AgentEvent:
         text = getattr(message, 'result', None)
         return cls(
             RESULT,
-            text=text if isinstance(text, str) else None,
+            text=ProviderError.for_person(text) if isinstance(text, str) else None,
             structured=getattr(message, 'structured_output', None),
             failed=bool(getattr(message, 'is_error', False)),
             turns=getattr(message, 'num_turns', None),
@@ -289,7 +290,7 @@ class AgentEvent:
             else:
                 text = getattr(block, 'text', None)
                 if isinstance(text, str) and text.strip():
-                    yield cls(TEXT, text=text)
+                    yield cls(TEXT, text=ProviderError.for_person(text))
 
     @staticmethod
     def _summarise(payload: Any) -> str:

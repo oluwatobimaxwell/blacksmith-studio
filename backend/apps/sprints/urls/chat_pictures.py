@@ -1,7 +1,7 @@
 from django.urls import path
 
-from apps.sprints.views.chat_picture import chat_picture
+from apps.sprints.views.chat_picture import ChatPictureView
 
 urlpatterns = [
-    path('<str:token>', chat_picture, name='chat-picture'),
+    path('<str:token>', ChatPictureView.as_view(), name='chat-picture'),
 ]
