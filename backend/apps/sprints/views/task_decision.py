@@ -28,5 +28,5 @@ class TaskDecisionMixin:
         try:
             message = ChatAsk.say(request.user, subject, body)
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskMessageSerializer(message).data, status=201)

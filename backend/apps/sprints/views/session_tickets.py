@@ -38,5 +38,5 @@ class SessionTicketsMixin:
                 upload_ids=[str(each) for each in body.validated_data['upload_ids']],
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskMessageSerializer(message, context={'request': request}).data, status=201)

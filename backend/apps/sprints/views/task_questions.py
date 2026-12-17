@@ -24,5 +24,5 @@ class TaskQuestionsMixin(TaskDecisionMixin):
         try:
             ChatQuestions().answer(self._subject_to_decide(request), question_id or '', data.body())
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(status=202)

@@ -4,6 +4,8 @@ Kept in their own module so importers don't have to pull the full
 service classes (and their deps) at module-load time.
 """
 
+from utils.refusal import Refusal
+
 
 class SprintAccessDenied(PermissionError):
     """Caller is not allowed to read or mutate this sprint."""
@@ -18,7 +20,7 @@ class SprintStudioError(RuntimeError):
     """A change the studio refuses, in a sentence the team can act on."""
 
 
-class TaskMutationError(RuntimeError):
+class TaskMutationError(Refusal, RuntimeError):
     """Tried to mutate a task in a way the service won't allow —
     typically a status change on a non-active sprint without
     `force=True`, or deleting a task that's already past `todo`."""

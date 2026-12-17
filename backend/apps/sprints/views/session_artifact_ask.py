@@ -30,7 +30,7 @@ class SessionArtifactAskMixin:
         try:
             message = ArtifactChats().ask(document, request.user, asked.validated_data['body'])
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskMessageSerializer(message, context={'request': request}).data, status=201)
 
     @extend_schema(request=ArtifactStopInputSerializer, responses={204: None})
