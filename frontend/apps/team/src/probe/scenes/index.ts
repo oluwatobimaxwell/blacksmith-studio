@@ -31,7 +31,10 @@ let active: Scene | null | undefined
 
 /** The scene the address asks for, made once for the page; none for a still. */
 export function activeScene(): Scene | null {
-  if (active === undefined) active = SCENES.get(probeParams().scene)?.() ?? null
+  if (active === undefined) {
+    const make = SCENES.get(probeParams().scene)
+    active = typeof make === 'function' ? make() : null
+  }
   return active
 }
 
