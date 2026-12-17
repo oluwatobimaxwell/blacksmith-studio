@@ -1,6 +1,6 @@
 import { Box } from '@chakra-ui/react'
 import { useId } from 'react'
-import { LOGO_MARK_SIZES, type LogoMarkProps } from '../logo-mark'
+import { PRODUCT_MARK_SIZES, type ProductMarkProps } from '../product-mark'
 
 // Canonical geometry: ui-kit/brand/svg/studio-mark.svg, the agent's own face.
 const PROMPT_PATH = 'M14 16.5 L21.5 24 L14 31.5'
@@ -10,7 +10,7 @@ const PROMPT_VIEW = '9.5 10 28 28'
 const CURSOR_GREEN = '#57d690'
 
 /** Blacksmith Studio's logo: the agent's prompt on its green tile. `mono` is the prompt alone, in the colour round it. */
-export function StudioMark({ size = 'md', variant = 'solid', ...rest }: LogoMarkProps) {
+export function StudioMark({ size = 'md', variant = 'solid', ...rest }: ProductMarkProps) {
   const id = useId()
   const isMono = variant === 'mono'
   const tile = `${id}tile`
@@ -20,7 +20,7 @@ export function StudioMark({ size = 'md', variant = 'solid', ...rest }: LogoMark
     <Box
       as="svg"
       viewBox={isMono ? PROMPT_VIEW : TILE_VIEW}
-      boxSize={LOGO_MARK_SIZES[size]}
+      boxSize={PRODUCT_MARK_SIZES[size]}
       flexShrink={0}
       role="img"
       aria-label="Blacksmith Studio"

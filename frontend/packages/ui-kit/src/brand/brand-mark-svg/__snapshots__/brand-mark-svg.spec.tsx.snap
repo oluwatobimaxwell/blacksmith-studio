@@ -1,9 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`BrandMarkSvg > should match snapshot 1`] = `
-<img
-  alt="Blacksmith"
-  class="css-16nt61q"
-  src="data:image/svg+xml,%3c?xml%20version='1.0'%20encoding='UTF-8'?%3e%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%20width='512'%20height='512'%3e%3ctitle%3eBlacksmith%20—%20Mark%20·%20Solid%20Black%3c/title%3e%3cpath%20d='M20%2014%20H80%20Q86%2014%2086%2020%20V80%20Q86%2086%2080%2086%20H20%20Q14%2086%2014%2080%20V20%20Q14%2014%2020%2014%20Z%20M50%2032%20L72%2054%20L72%2068%20L58%2068%20L36%2046%20L36%2032%20Z'%20fill='%23000000'%20fill-rule='evenodd'/%3e%3c/svg%3e"
-/>
-`;

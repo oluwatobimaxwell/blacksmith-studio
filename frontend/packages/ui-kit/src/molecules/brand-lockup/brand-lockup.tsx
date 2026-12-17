@@ -1,19 +1,19 @@
 import { HStack, VStack, type StackProps } from '@chakra-ui/react'
 import { type ReactNode } from 'react'
-import { type LogoMarkSize } from '../../atoms/logo-mark'
+import { type ProductMarkSize } from '../../atoms/product-mark'
 import { Text } from '../../atoms/text'
 import { useBrand } from './brand-context'
 import { BrandMark } from './brand-mark'
 
 export interface BrandLockupProps extends Omit<StackProps, 'children'> {
-  size?: LogoMarkSize
+  size?: ProductMarkSize
   /** Under the wordmark. Left out, it is the app's product name from
    *  `BrandProvider`; `null` leaves the wordmark on its own. */
   subtitle?: ReactNode
   onDark?: boolean
 }
 
-const wordmarkSizeMap: Record<LogoMarkSize, string> = {
+const wordmarkSizeMap: Record<ProductMarkSize, string> = {
   sm: '12px',
   md: '13.5px',
   lg: '15px',

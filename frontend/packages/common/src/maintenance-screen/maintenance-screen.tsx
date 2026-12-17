@@ -1,22 +1,14 @@
 import { Box, Divider, Flex, useColorMode } from '@chakra-ui/react'
 import { BrandMark, BrandName, Heading, IconButton, Text } from '@blacksmith/ui-kit'
-import { Facebook, Instagram, Linkedin, Moon, Sun, Twitter } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
+import type { MaintenanceSocial } from './maintenance-social'
 
-const SUPPORT_EMAIL = 'hello@blacksmithexp.dev'
-
-type Social = {
-  label: string
-  href: string
-  icon: LucideIcon
+interface MaintenanceScreenProps {
+  /** Where people write while the app is down. */
+  supportEmail: string
+  /** Profiles to follow along on. Left out, the row is not shown. */
+  socials?: MaintenanceSocial[]
 }
-
-const SOCIALS: Social[] = [
-  { label: 'Instagram', href: 'https://instagram.com/blacksmith_experience', icon: Instagram },
-  { label: 'LinkedIn', href: 'https://linkedin.com/company/blacksmithexperience', icon: Linkedin },
-  { label: 'X', href: 'https://x.com/blacksmith_exp', icon: Twitter },
-  { label: 'Facebook', href: 'https://www.facebook.com/blacksmithexperience', icon: Facebook },
-]
 
 function formatNoticeDate(): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -26,7 +18,7 @@ function formatNoticeDate(): string {
   }).format(new Date())
 }
 
-export default function MaintenanceScreen() {
+export default function MaintenanceScreen({ supportEmail, socials = [] }: MaintenanceScreenProps) {
   const noticeDate = formatNoticeDate()
   const { colorMode, toggleColorMode } = useColorMode()
   const isDark = colorMode === 'dark'
@@ -104,7 +96,7 @@ export default function MaintenanceScreen() {
           </Text>
           <Box
             as="a"
-            href={`mailto:${SUPPORT_EMAIL}`}
+            href={`mailto:${supportEmail}`}
             fontSize="15px"
             color="ink"
             textDecoration="underline"
@@ -113,45 +105,47 @@ export default function MaintenanceScreen() {
             w="fit-content"
             _hover={{ textDecorationColor: 'ink' }}
           >
-            {SUPPORT_EMAIL}
+            {supportEmail}
           </Box>
         </Flex>
 
         {/* Follow along — own full-width row with filled ink chips.
             Same recipe as the notification email footer socials so
             the whole surface stays in one system. */}
-        <Flex direction="column" gap="md" w="100%">
-          <Text variant="eyebrow" fontSize="10px" color="ink.muted" letterSpacing="0.16em">
-            Follow along
-          </Text>
-          <Flex gap="10px" wrap="wrap">
-            {SOCIALS.map((s) => {
-              const Icon = s.icon
-              return (
-                <Box
-                  key={s.label}
-                  as="a"
-                  href={s.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={s.label}
-                  w="44px"
-                  h="44px"
-                  borderRadius="full"
-                  bg="ink"
-                  color="surface.paper"
-                  display="inline-flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  transition="transform 120ms ease, opacity 120ms ease"
-                  _hover={{ opacity: 0.85, transform: 'translateY(-1px)' }}
-                >
-                  <Icon size={18} strokeWidth={1.75} />
-                </Box>
-              )
-            })}
+        {socials.length > 0 && (
+          <Flex direction="column" gap="md" w="100%">
+            <Text variant="eyebrow" fontSize="10px" color="ink.muted" letterSpacing="0.16em">
+              Follow along
+            </Text>
+            <Flex gap="10px" wrap="wrap">
+              {socials.map((s) => {
+                const Icon = s.icon
+                return (
+                  <Box
+                    key={s.label}
+                    as="a"
+                    href={s.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={s.label}
+                    w="44px"
+                    h="44px"
+                    borderRadius="full"
+                    bg="ink"
+                    color="surface.paper"
+                    display="inline-flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    transition="transform 120ms ease, opacity 120ms ease"
+                    _hover={{ opacity: 0.85, transform: 'translateY(-1px)' }}
+                  >
+                    <Icon size={18} strokeWidth={1.75} />
+                  </Box>
+                )
+              })}
+            </Flex>
           </Flex>
-        </Flex>
+        )}
       </Flex>
     </Flex>
   )

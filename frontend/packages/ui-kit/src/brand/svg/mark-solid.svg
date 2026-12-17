@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
-  <title>Blacksmith — Mark · Solid Black</title>
-  <path
-    d="M20 14 H80 Q86 14 86 20 V80 Q86 86 80 86 H20 Q14 86 14 80 V20 Q14 14 20 14 Z M50 32 L72 54 L72 68 L58 68 L36 46 L36 32 Z"
-    fill="#000000"
-    fill-rule="evenodd"/>
-</svg>

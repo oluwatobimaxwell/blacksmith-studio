@@ -5,18 +5,71 @@ exports[`BrandLockup > should match snapshot 1`] = `
   class="chakra-stack css-1ri77ke"
 >
   <svg
-    aria-label="Blacksmith"
+    aria-label="Blacksmith Studio"
     class="css-t9i1um"
     role="img"
-    viewBox="0 0 100 100"
+    viewBox="0 0 48 48"
   >
     <title>
-      Blacksmith
+      Blacksmith Studio
     </title>
+    <defs>
+      <lineargradient
+        gradientUnits="userSpaceOnUse"
+        id="_r_c_tile"
+        x1="6"
+        x2="42"
+        y1="0"
+        y2="48"
+      >
+        <stop
+          offset="0"
+          stop-color="#1d4d33"
+        />
+        <stop
+          offset="1"
+          stop-color="#0b1e14"
+        />
+      </lineargradient>
+      <lineargradient
+        gradientUnits="userSpaceOnUse"
+        id="_r_c_prompt"
+        x1="13"
+        x2="35"
+        y1="15"
+        y2="33"
+      >
+        <stop
+          offset="0"
+          stop-color="#c6f8dc"
+        />
+        <stop
+          offset="1"
+          stop-color="#57d690"
+        />
+      </lineargradient>
+    </defs>
+    <rect
+      fill="url(#_r_c_tile)"
+      height="48"
+      rx="11"
+      width="48"
+    />
     <path
-      d="M20 14 H80 Q86 14 86 20 V80 Q86 86 80 86 H20 Q14 86 14 80 V20 Q14 14 20 14 Z M50 32 L72 54 L72 68 L58 68 L36 46 L36 32 Z"
-      fill="currentColor"
-      fill-rule="evenodd"
+      d="M14 16.5 L21.5 24 L14 31.5"
+      fill="none"
+      stroke="url(#_r_c_prompt)"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="3.6"
+    />
+    <rect
+      fill="#57d690"
+      height="3.6"
+      rx="1.8"
+      width="10"
+      x="24.5"
+      y="28.6"
     />
   </svg>
   <div
