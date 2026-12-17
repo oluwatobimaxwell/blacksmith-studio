@@ -1,5 +1,5 @@
 import { ComposerBox } from '@/features/studio/composer/components/composer-box'
-import { MAX_FILE_BYTES, MAX_FILES } from '@/features/studio/composer/utils/attachment-limits'
+import { MAX_FILE_BYTES, MAX_FILES, MAX_PICTURE_BYTES } from '@/features/studio/composer/utils/attachment-limits'
 import type { PlainChatComposerState } from '../hooks/use-plain-chat-composer'
 import type { PlainChatAttached } from '../hooks/use-plain-chat-attached'
 import { PlainChatChips } from './plain-chat-chips'
@@ -25,6 +25,7 @@ export function PlainChatComposer({ composer, attached }: Props) {
       allowAttachments={!composer.isDisabled}
       maxAttachments={MAX_FILES}
       maxFileSize={MAX_FILE_BYTES}
+      maxImageSize={MAX_PICTURE_BYTES}
       disabled={composer.isDisabled}
       disabledReason={composer.disabledReason}
       minRows={1}

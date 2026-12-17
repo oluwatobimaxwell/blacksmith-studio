@@ -70,6 +70,18 @@ class UploadGrantTests(APITestCase):
 
         self.assertEqual(response.data['detail'], 'broken screen.png is larger than 25 MB.')
 
+    def test_should_refuse_a_picture_for_the_teammate_too_large_and_take_another_file_that_size(self) -> None:
+        chat = {'purpose': 'task_message', 'owner_id': str(self.task.pk), 'size': 11 * 1024 * 1024}
+
+        picture = self._grant(**chat)
+        log = self._grant(**chat, name='build.log', content_type='text/plain')
+
+        self.assertEqual(
+            picture.data['detail'],
+            'broken screen.png is larger than 10 MB. Send a smaller picture, or a cropped one.',
+        )
+        self.assertEqual(log.status_code, 201, log.data)
+
     def test_should_refuse_a_purpose_nothing_takes_yet(self) -> None:
         response = self._grant(purpose='import', content_type='text/csv', name='a.csv')
 
