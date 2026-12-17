@@ -14,6 +14,7 @@
   <a href="https://theblacksmith.studio">Website</a> ·
   <a href="#self-host-it">Self-host</a> ·
   <a href="#develop-locally">Develop</a> ·
+  <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -157,6 +158,8 @@ Studio's agents run on the provider you choose. Set it once for the instance.
 - **Your own product on top.** Studio's backend loads extra Django apps and settings, and its image takes your code as
   an overlay at build time, so a product can build on Studio without forking it.
 
+More in [docs/extending.md](docs/extending.md).
+
 ## Self-host it
 
 On a Linux server with Docker 24 or newer:
@@ -179,8 +182,8 @@ rest and checks each part of the instance as you go.
 | GitHub | An account or organisation. Setup creates the GitHub App for you |
 | A domain (optional) | For HTTPS, with certificates made for you |
 
-Upgrade with `./upgrade.sh` and back up with `./backup.sh`, both in `/opt/blacksmith-studio`. The files are in
-[`infra/self-host`](infra/self-host).
+Upgrade with `./upgrade.sh` and back up with `./backup.sh`, both in `/opt/blacksmith-studio`. The full guide, with every
+setting, is [docs/self-hosting.md](docs/self-hosting.md); the files are in [`infra/self-host`](infra/self-host).
 
 ## Develop locally
 
@@ -210,6 +213,8 @@ cd frontend && yarn test && yarn typecheck                                      
 
 Django, Django REST Framework, Channels and Celery on PostgreSQL with pgvector and Redis. React, TypeScript and Vite on
 the front.
+
+More in [docs/architecture.md](docs/architecture.md).
 
 ## Contributing
 

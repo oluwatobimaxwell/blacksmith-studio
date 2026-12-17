@@ -1,0 +1,7 @@
+# Blacksmith Studio docs
+
+- [Self-hosting](self-hosting.md): install, set up, upgrade, back up, and every setting in `.env`.
+- [How Studio is built](architecture.md): the containers, where the agent runs, the runner, and the code's layout.
+- [Extending Studio](extending.md): connectors, skills, agent tools, and building a product on top.
+
+For working on Studio itself, see [CONTRIBUTING.md](../CONTRIBUTING.md).
