@@ -10,7 +10,7 @@ export const deleteAccountSchema = z
   .superRefine((values, ctx) => {
     if (values.reason === 'other' && !values.details.trim()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['details'],
         message: 'Tell us a little about why you are leaving.',
       })
