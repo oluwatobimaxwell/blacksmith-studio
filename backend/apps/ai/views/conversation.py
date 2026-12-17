@@ -208,15 +208,15 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 extra_user_ids=data.get('extra_user_ids') or None,
             )
         except UnknownAgentError as exc:
-            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': exc.said}, status=status.HTTP_400_BAD_REQUEST)
         except ChannelTopicRequired as exc:
-            raise ValidationError({'topic': str(exc)})
+            raise ValidationError({'topic': exc.said})
         except MemberSetupIncomplete as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         except DirectMessageNotAllowed as exc:
-            raise ValidationError(str(exc))
+            raise ValidationError(exc.said)
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         return Response(
             ConversationSerializer(convo, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
@@ -251,15 +251,15 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 job_id=data.get('job_id') or None,
             )
         except UnknownAgentError as exc:
-            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': exc.said}, status=status.HTTP_400_BAD_REQUEST)
         except ChannelTopicRequired as exc:
-            raise ValidationError({'topic': str(exc)})
+            raise ValidationError({'topic': exc.said})
         except MemberSetupIncomplete as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         except DirectMessageNotAllowed as exc:
-            raise ValidationError(str(exc))
+            raise ValidationError(exc.said)
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         return Response(
             ConversationSerializer(convo, context={'request': request}).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
@@ -273,11 +273,11 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 user=request.user, conversation_id=pk,
             )
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except ConversationArchiveForbidden as exc:
-            raise PermissionDenied(str(exc))
+            raise PermissionDenied(exc.said)
         except ChannelOnlyOperation as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         return Response(ConversationSerializer(convo, context={'request': request}).data)
 
     @extend_schema(
@@ -323,7 +323,7 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 user=request.user, conversation_id=pk,
             )
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(
@@ -344,13 +344,13 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 agent_slug=slug,
             )
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except UnknownAgentError as exc:
-            raise ValidationError({'agent_slug': str(exc)})
+            raise ValidationError({'agent_slug': exc.said})
         except ChannelOnlyOperation as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         except ChannelClosed as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         return Response(
             ConversationSerializer(convo, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
@@ -384,9 +384,9 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 agent_slug=agent_slug or '',
             )
         except ConversationAccessDenied as exc:
-            raise NotFound(str(exc))
+            raise NotFound(exc.said)
         except ChannelOnlyOperation as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         except CannotRemoveLastMember as exc:
-            raise ValidationError({'detail': str(exc)})
+            raise ValidationError({'detail': exc.said})
         return Response(ConversationSerializer(convo, context={'request': request}).data)

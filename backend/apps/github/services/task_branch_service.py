@@ -11,6 +11,7 @@ from clients.github import (
     GithubBranchInfo,
     GithubClient,
 )
+from utils.refusal import Refusal
 
 __all__ = [
     'TaskBranchService',
@@ -20,7 +21,7 @@ __all__ = [
 ]
 
 
-class GithubNotConfigured(Exception):
+class GithubNotConfigured(Refusal):
     pass
 
 

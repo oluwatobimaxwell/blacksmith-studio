@@ -63,5 +63,5 @@ class TaskAgentProposalsMixin:
         try:
             proposal = answer()
         except ProposalRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(AgentProposalSerializer(proposal).data)

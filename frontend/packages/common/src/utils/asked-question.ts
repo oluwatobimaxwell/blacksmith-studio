@@ -23,7 +23,7 @@ export interface AskedQuestion {
   questions: AskedItem[]
 }
 
-const raw = (value: unknown): string => (typeof value === 'string' ? value.replace(/^\n+|\s+$/g, '') : '')
+const raw = (value: unknown): string => (typeof value === 'string' ? value.replace(/^\n+/, '').trimEnd() : '')
 const records = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
     ? value.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')

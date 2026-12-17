@@ -4,10 +4,12 @@ import re
 
 from rest_framework import serializers
 
+from utils.refusal import Refusal
+
 __all__ = ['RepoName', 'InvalidRepoNameError']
 
 
-class InvalidRepoNameError(ValueError):
+class InvalidRepoNameError(Refusal, ValueError):
     pass
 
 
@@ -52,4 +54,4 @@ class RepoName:
         try:
             return cls.normalize(raw)
         except InvalidRepoNameError as exc:
-            raise serializers.ValidationError(str(exc)) from exc
+            raise serializers.ValidationError(exc.said) from exc

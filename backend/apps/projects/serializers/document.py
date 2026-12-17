@@ -133,12 +133,12 @@ class ProjectDocumentSerializer(serializers.ModelSerializer):
             if self.instance is None and project is not None:
                 ArtifactTypes.check_new(format, project)
         except ArtifactRefused as exc:
-            raise serializers.ValidationError({'format': [str(exc)]}) from exc
+            raise serializers.ValidationError({'format': [exc.said]}) from exc
         writer = ArtifactWriter(user=self._request_user(), project=project)
         try:
             kept = kind.write(content=content, body=body, current=self.instance, writer=writer)
         except ArtifactRefused as exc:
-            raise serializers.ValidationError({'content': [str(exc)]}) from exc
+            raise serializers.ValidationError({'content': [exc.said]}) from exc
         return {**attrs, **kept.fields()}
 
     def update(self, instance: ProjectDocument, validated_data):

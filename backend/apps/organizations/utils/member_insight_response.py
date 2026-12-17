@@ -14,7 +14,7 @@ class MemberInsightResponse:
     def of(exc: MemberInsightError) -> Response:
         """404 for a member who is not in the workspace, 403 for a project that is not theirs."""
         if isinstance(exc, MemberNotInOrg):
-            return Response({'detail': str(exc), 'code': 'member_not_in_org'}, status=404)
+            return Response({'detail': exc.said, 'code': 'member_not_in_org'}, status=404)
         if isinstance(exc, ProjectNotOwnedByMember):
-            return Response({'detail': str(exc), 'code': 'project_not_owned_by_member'}, status=403)
-        return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said, 'code': 'project_not_owned_by_member'}, status=403)
+        return Response({'detail': exc.said}, status=400)

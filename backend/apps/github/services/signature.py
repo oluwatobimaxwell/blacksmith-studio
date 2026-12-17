@@ -7,7 +7,7 @@ __all__ = ['SignatureVerifier', 'SignatureError']
 
 
 class SignatureError(Exception):
-    pass
+    DETAIL = 'The signature does not match.'
 
 
 class SignatureVerifier:

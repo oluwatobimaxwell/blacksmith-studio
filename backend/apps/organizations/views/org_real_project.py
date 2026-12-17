@@ -180,7 +180,7 @@ class OrgRealProjectDetailView(RetrieveDestroyAPIView):
         try:
             ProjectDeletionService().delete(project)
         except ProjectDeleteBlocked as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.detail}) from exc
         return Response(status=http_status.HTTP_204_NO_CONTENT)
 
 

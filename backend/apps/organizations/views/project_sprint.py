@@ -116,7 +116,7 @@ class ProjectSprintDetailView(RetrieveDestroyAPIView):
                 actor=ActorContext(user=request.user), sprint=sprint,
             )
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(status=http_status.HTTP_204_NO_CONTENT)
 
 
@@ -182,5 +182,5 @@ class ProjectSprintReopenView(ProjectSprintStateView):
                 actor=ActorContext(user=request.user), sprint=sprint,
             )
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return self._respond(self._sprint(project_id, updated.id))

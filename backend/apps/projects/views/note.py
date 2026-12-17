@@ -164,7 +164,7 @@ class ProjectNoteViewSet(ModelViewSet):
         try:
             updated = NoteResolutionService().reopen(note=note)
         except NoteResolutionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectNoteSerializer(updated).data)
 
     @extend_schema(

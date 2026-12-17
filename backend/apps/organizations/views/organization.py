@@ -125,7 +125,7 @@ class OrganizationArchiveView(APIView):
             org = OrganizationService().archive(org)
         except CannotArchiveDefaultOrganization as exc:
             return Response(
-                {'detail': str(exc), 'code': 'default_org_protected'},
+                {'detail': exc.said, 'code': 'default_org_protected'},
                 status=400,
             )
         return Response(OrganizationSerializer(org).data)

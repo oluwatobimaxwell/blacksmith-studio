@@ -5,6 +5,8 @@ exchange. Reads no identity, as signing in in `session` doesn't.
 
 from __future__ import annotations
 
+import logging
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -19,6 +21,9 @@ from apps.users.services import (
     FirebaseAuthService,
     SignupAttributionService,
 )
+from apps.users.services.firebase_setup_error import FirebaseSetupError
+
+logger = logging.getLogger(__name__)
 
 
 class FirebaseMixin:
@@ -45,9 +50,12 @@ class FirebaseMixin:
             )
         except FirebaseAuthError as exc:
             return Response(
-                {'detail': str(exc)},
+                {'detail': exc.said},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        except FirebaseSetupError:
+            logger.exception('firebase sign-in is not set up')
+            return Response({'detail': FirebaseSetupError.DETAIL}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         if created:
             SignupAttributionService().record(user, body.validated_data.get('attribution'))
         AccountDeletionScheduler().cancel_on_sign_in(user)

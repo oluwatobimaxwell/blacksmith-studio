@@ -62,12 +62,12 @@ class CreditCheckoutSessionView(APIView):
         except CreditAmountOutOfRange as exc:
             # Serializer also bounds-checks, but the service guards
             # again so non-HTTP callers stay safe.
-            return Response({'credits': str(exc)}, status=400)
+            return Response({'credits': exc.said}, status=400)
         except ProviderUnavailable as exc:
             # Only reachable when nobody chose and the *default* is
             # the unconfigured one — a chosen slug was checked against
             # the offered list before it got here.
-            return Response({'provider': str(exc)}, status=400)
+            return Response({'provider': exc.said}, status=400)
 
         return Response({
             'url': url,

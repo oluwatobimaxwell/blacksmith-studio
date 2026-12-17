@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 from uuid import UUID
 
+from utils.refusal import Refusal
+
 if TYPE_CHECKING:
     from django.contrib.contenttypes.models import ContentType
     from django.db.models import Model
@@ -14,11 +16,11 @@ if TYPE_CHECKING:
 SubjectResolver = Callable[[UUID], 'CommentSubject | None']
 
 
-class UnknownSubjectType(Exception):
+class UnknownSubjectType(Refusal):
     pass
 
 
-class SubjectNotFound(Exception):
+class SubjectNotFound(Refusal):
     pass
 
 

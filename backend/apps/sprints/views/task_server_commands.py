@@ -69,5 +69,5 @@ class TaskServerCommandsMixin:
         try:
             command = decide()
         except ServerCommandRefused as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ServerCommandSerializer(command).data)

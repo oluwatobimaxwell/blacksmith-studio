@@ -35,5 +35,5 @@ class TaskMoveMixin:
         try:
             TaskMove().move(actor=_actor_from_request(request), tasks=[task], target=target)
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskSerializer(task, context=self.get_serializer_context()).data)

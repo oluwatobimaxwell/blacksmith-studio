@@ -32,7 +32,7 @@ class AccountDeletionMixin:
             try:
                 scheduler.schedule(request.user, **body.validated_data)
             except AccountDeletionError as exc:
-                return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'detail': exc.said}, status=status.HTTP_400_BAD_REQUEST)
         return Response(
             AccountDeletionStatusSerializer(scheduler.status(request.user)).data,
             status=status.HTTP_201_CREATED if request.method == 'POST' else status.HTTP_200_OK,

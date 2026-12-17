@@ -21,4 +21,4 @@ class TicketUploads:
                 user=user, purpose=purpose, owner_id=str(owner_id), upload_ids=[str(each) for each in upload_ids],
             )
         except UploadRefused as exc:
-            raise TaskMutationError(str(exc)) from exc
+            raise TaskMutationError(exc.said) from exc

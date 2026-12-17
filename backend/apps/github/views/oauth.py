@@ -1,3 +1,5 @@
+import logging
+
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -22,6 +24,8 @@ from apps.github.services import (
     GithubOAuthService,
     ProjectGithubStatusService,
 )
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     'ConnectionView',
@@ -143,14 +147,16 @@ class OauthUrlView(APIView):
                 GithubOAuthService.issue_state(),
                 redirect_uri=redirect_uri,
             )
-        except GithubNotConfiguredError as exc:
+        except GithubNotConfiguredError:
+            logger.warning('github sign-in is not set up', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubNotConfiguredError.DETAIL},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except GithubOAuthError as exc:
+        except GithubOAuthError:
+            logger.warning('github sign-in was turned down', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubOAuthError.DETAIL},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(OauthUrlSerializer({'authorize_url': url}).data)
@@ -176,14 +182,16 @@ class ConnectView(APIView):
                 code, redirect_uri=redirect_uri,
             )
             github_user = GithubOAuthService.fetch_user(token.access_token)
-        except GithubNotConfiguredError as exc:
+        except GithubNotConfiguredError:
+            logger.warning('github sign-in is not set up', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubNotConfiguredError.DETAIL},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except GithubOAuthError as exc:
+        except GithubOAuthError:
+            logger.warning('github sign-in was turned down', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubOAuthError.DETAIL},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

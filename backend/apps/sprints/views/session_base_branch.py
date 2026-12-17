@@ -25,5 +25,5 @@ class SessionBaseBranchMixin:
         try:
             session = ProjectSessionService.set_base(self.get_object(), body.validated_data['base_branch'])
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data)

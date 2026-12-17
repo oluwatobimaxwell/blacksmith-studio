@@ -119,15 +119,15 @@ class EnrollmentInviteView(APIView):
             )
         except AlreadyEnrolled as exc:
             return Response(
-                {'detail': str(exc), 'code': 'already_enrolled'}, status=409,
+                {'detail': exc.said, 'code': 'already_enrolled'}, status=409,
             )
         except AlreadyMember as exc:
             return Response(
-                {'detail': str(exc), 'code': 'already_member'}, status=409,
+                {'detail': exc.said, 'code': 'already_member'}, status=409,
             )
         except MembershipError as exc:
             return Response(
-                {'detail': str(exc), 'code': 'membership_error'}, status=400,
+                {'detail': exc.said, 'code': 'membership_error'}, status=400,
             )
         return Response(EnrollmentSerializer(enrollment).data, status=201)
 
@@ -153,7 +153,7 @@ class EnrollmentBulkInviteView(APIView):
                 invited_by=request.user,
             )
         except BulkEnrollCSVError as exc:
-            return Response({'detail': str(exc), 'code': 'bulk_csv_error'}, status=400)
+            return Response({'detail': exc.said, 'code': 'bulk_csv_error'}, status=400)
         return Response(EnrollmentSerializer(enrollments, many=True).data, status=201)
 
 
@@ -188,7 +188,7 @@ class EnrollmentResendInviteView(APIView):
         try:
             enrollment = EnrollmentService().resend(enrollment)
         except EnrollmentInvitationError as exc:
-            return Response({'detail': str(exc), 'code': 'invite_not_pending'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_not_pending'}, status=400)
         return Response(EnrollmentSerializer(enrollment).data)
 
 
@@ -237,7 +237,7 @@ class AcceptEnrollmentInviteView(APIView):
                 body.validated_data['token'], request.user,
             )
         except EnrollmentTokenInvalid as exc:
-            return Response({'detail': str(exc), 'code': 'invite_invalid'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_invalid'}, status=400)
         except EnrollmentTokenExpired as exc:
-            return Response({'detail': str(exc), 'code': 'invite_expired'}, status=410)
+            return Response({'detail': exc.said, 'code': 'invite_expired'}, status=410)
         return Response(EnrollmentSerializer(enrollment).data)

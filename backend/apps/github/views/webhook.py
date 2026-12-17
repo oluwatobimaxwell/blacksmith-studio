@@ -39,7 +39,7 @@ class GithubWebhookView(APIView):
             except SignatureError as exc:
                 logger.warning('webhook signature rejected: %s', exc)
                 return Response(
-                    {'detail': str(exc)},
+                    {'detail': SignatureError.DETAIL},
                     status=status.HTTP_401_UNAUTHORIZED,
                 )
         elif not settings.DEBUG:

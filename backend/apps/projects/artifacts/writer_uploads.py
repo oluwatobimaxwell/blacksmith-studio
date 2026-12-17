@@ -26,5 +26,5 @@ class WriterUploads:
                 user=writer.user, purpose=purpose, owner_id=str(writer.project.pk), upload_ids=[str(upload_id)]
             )
         except UploadRefused as exc:
-            raise ArtifactRefused(str(exc)) from exc
+            raise ArtifactRefused(exc.said) from exc
         return upload

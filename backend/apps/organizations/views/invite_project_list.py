@@ -37,5 +37,5 @@ class InviteProjectListView(APIView):
         try:
             seat = InvitedProjects().add(enrollment, project)
         except InviteNotPending as exc:
-            return Response({'detail': str(exc), 'code': 'invite_not_pending'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_not_pending'}, status=400)
         return Response(MemberProjectSerializer(MemberProjectRow.of_invite(seat)).data, status=201)

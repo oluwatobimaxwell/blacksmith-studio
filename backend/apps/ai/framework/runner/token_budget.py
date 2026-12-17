@@ -30,6 +30,7 @@ from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.ai.framework.runner.recorded_usage import RecordedUsage
+from utils.refusal import Refusal
 
 if TYPE_CHECKING:
     from apps.ai.models import AgentRun, Conversation
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     from apps.ai.framework.models.providers.base import LLMProvider
 
 
-class TokenBudgetExceeded(Exception):
+class TokenBudgetExceeded(Refusal):
     """Raised when a turn would push the agent past its per-turn or
     lifetime token ceiling. Mapped to a 413 by the message view."""
 

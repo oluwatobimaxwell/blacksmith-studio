@@ -28,9 +28,11 @@ from firebase_admin import auth as firebase_auth
 from firebase_admin import credentials
 
 from utils.instance import InstanceValues
+from utils.refusal import Refusal
 
 from apps.users.models import CustomUser
 from apps.users.services.display_name import DisplayName
+from apps.users.services.firebase_setup_error import FirebaseSetupError
 from apps.users.services.sign_up_policy import INVITE_ONLY_MESSAGE, SignUpPolicy
 
 logger = logging.getLogger(__name__)
@@ -40,9 +42,9 @@ logger = logging.getLogger(__name__)
 NO_EMAIL_MESSAGE = 'We couldn’t get an email address from that account. Make your email visible on it, or sign in another way.'
 
 
-class FirebaseAuthError(Exception):
-    """Raised when the Firebase Admin SDK rejects the token or isn't
-    configured. Mapped to 400 by the exchange view."""
+class FirebaseAuthError(Refusal):
+    """Raised when the Firebase Admin SDK rejects the token, in a sentence for the person. Mapped to 400 by the exchange
+    view. A server that is not set up raises `FirebaseSetupError` instead."""
 
 
 # Process-wide lazy-init state. Lives at module level (not on the
@@ -215,19 +217,19 @@ def _load_credentials(saved_account: str) -> credentials.Base:
         try:
             return credentials.Certificate(path)
         except Exception as exc:  # noqa: BLE001
-            raise FirebaseAuthError(
+            raise FirebaseSetupError(
                 f'Failed to load Firebase service-account JSON at {path}: {exc}',
             ) from exc
     if saved_account:
         try:
             return credentials.Certificate(json.loads(saved_account))
         except Exception as exc:  # noqa: BLE001
-            raise FirebaseAuthError(f'The saved Firebase service account could not be loaded: {exc}') from exc
+            raise FirebaseSetupError(f'The saved Firebase service account could not be loaded: {exc}') from exc
 
     try:
         return credentials.ApplicationDefault()
     except Exception as exc:  # noqa: BLE001
-        raise FirebaseAuthError(
+        raise FirebaseSetupError(
             'Firebase credentials are not configured. Set '
             'GOOGLE_APPLICATION_CREDENTIALS to the path of your service-'
             f'account JSON (got {path!r}, which is not a readable file).',

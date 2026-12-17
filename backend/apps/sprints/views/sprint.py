@@ -216,7 +216,7 @@ class SprintViewSet(
                 actor=actor, sprint=sprint,
             )
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(SprintSerializer(updated).data)
 
     @extend_schema(
@@ -250,7 +250,7 @@ class SprintViewSet(
                 actor=actor, sprint=sprint,
             )
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(SprintSerializer(updated).data)
 
     def destroy(self, request: Request, *args, **kwargs) -> Response:
@@ -268,7 +268,7 @@ class SprintViewSet(
         try:
             SprintService().delete_sprint(actor=actor, sprint=sprint)
         except SprintTransitionError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(status=http_status.HTTP_204_NO_CONTENT)
 
     @extend_schema(request=None, responses={200: SprintSerializer})

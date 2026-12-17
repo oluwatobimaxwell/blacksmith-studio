@@ -2,23 +2,25 @@
 them without pulling in the full service class (and its dependencies)
 at module-load time."""
 
+from utils.refusal import Refusal
 
-class ConversationAccessDenied(PermissionError):
+
+class ConversationAccessDenied(Refusal, PermissionError):
     """The user is not a participant in (or owner of) this conversation."""
 
 
-class ConversationClearForbidden(PermissionError):
+class ConversationClearForbidden(Refusal, PermissionError):
     """The user can see this conversation but may not clear its
     history. Channels are shared team space, so wiping one is reserved
     for the project's owner and staff of an overseeing academy."""
 
 
-class ConversationArchiveForbidden(PermissionError):
+class ConversationArchiveForbidden(Refusal, PermissionError):
     """The user is in this channel but may not archive it. Archiving
     can't be undone, so it carries the same authority as clearing."""
 
 
-class RunNotResumable(RuntimeError):
+class RunNotResumable(Refusal, RuntimeError):
     """The targeted `AgentRun` is in a state that can't accept a new turn."""
 
 
@@ -45,48 +47,48 @@ class CarryoverNotEligible(RuntimeError):
     target project)."""
 
 
-class ChannelTopicRequired(ValueError):
+class ChannelTopicRequired(Refusal, ValueError):
     """A channel-kind conversation was started without a topic, but
     every channel must declare what it's about."""
 
 
-class ChannelClosed(RuntimeError):
+class ChannelClosed(Refusal, RuntimeError):
     """Tried to act on (post in, add members to) a channel that is
     already closed."""
 
 
-class ChannelOnlyOperation(RuntimeError):
+class ChannelOnlyOperation(Refusal, RuntimeError):
     """A channel-only action was attempted on a non-channel
     conversation."""
 
 
-class DirectMessageNotAllowed(ValueError):
+class DirectMessageNotAllowed(Refusal, ValueError):
     """A human↔human DM was requested against an invalid target — no
     project, the wrong participant count, or someone who isn't an active
     member of the project."""
 
 
-class MessageNotFound(LookupError):
+class MessageNotFound(Refusal, LookupError):
     """The referenced message doesn't exist in this conversation (or has
     already been unsent)."""
 
 
-class MessageNotEditable(ValueError):
+class MessageNotEditable(Refusal, ValueError):
     """Tried to edit/unsend a message that can't be managed — an agent
     turn, a message in a conversation that has agents, or an empty edit."""
 
 
-class MessageEditForbidden(PermissionError):
+class MessageEditForbidden(Refusal, PermissionError):
     """Tried to edit/unsend someone else's message. Only the original
     sender may manage their own turn."""
 
 
-class MessageEditWindowClosed(ValueError):
+class MessageEditWindowClosed(Refusal, ValueError):
     """Tried to edit/unsend a message after its edit window elapsed —
     messages can only be changed for a short time after sending."""
 
 
-class CannotRemoveLastMember(RuntimeError):
+class CannotRemoveLastMember(Refusal, RuntimeError):
     """Refusing to remove the only remaining agent in a channel — a
     channel without agents has no one to talk to."""
 
@@ -156,7 +158,7 @@ class TutoringProjectDenied(ValueError):
     guess would let a caller charge someone else's org."""
 
 
-class MemberSetupIncomplete(ValueError):
+class MemberSetupIncomplete(Refusal, ValueError):
     """A joining member tried to start their EM interview before picking
     their own archetype + focus. Without those the interview would open
     against the project owner's identity, so we refuse until the member

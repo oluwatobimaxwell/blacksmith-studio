@@ -1,4 +1,5 @@
 import { Cloud, Mail, Server, type LucideIcon } from 'lucide-react'
+import { hostIs } from './host-is'
 import type { ValuesStepKey } from './values-step-copy'
 
 export interface StepPreset {
@@ -39,7 +40,7 @@ export const STEP_PRESETS: Partial<Record<ValuesStepKey, StepPreset[]>> = {
       description: 'No fees for downloading files. Put your account ID in the endpoint.',
       icon: Cloud,
       values: { AWS_S3_ENDPOINT_URL: 'https://<account-id>.r2.cloudflarestorage.com', AWS_S3_REGION_NAME: 'auto' },
-      matches: (values) => endpoint(values).includes('r2.cloudflarestorage.com'),
+      matches: (values) => hostIs(endpoint(values), 'r2.cloudflarestorage.com'),
       consoleUrl: 'https://dash.cloudflare.com/?to=/:account/r2',
     },
     {
@@ -48,7 +49,7 @@ export const STEP_PRESETS: Partial<Record<ValuesStepKey, StepPreset[]>> = {
       description: 'Object storage from the hosting company.',
       icon: Cloud,
       values: { AWS_S3_ENDPOINT_URL: 'https://eu2.contabostorage.com', AWS_S3_REGION_NAME: 'default' },
-      matches: (values) => endpoint(values).includes('contabostorage.com'),
+      matches: (values) => hostIs(endpoint(values), 'contabostorage.com'),
       consoleUrl: 'https://new.contabo.com/storage/object-storage',
     },
     {
@@ -67,7 +68,7 @@ export const STEP_PRESETS: Partial<Record<ValuesStepKey, StepPreset[]>> = {
       description: "Amazon's mail service. Pick the region your account is in.",
       icon: Mail,
       values: { EMAIL_PORT: '587' },
-      matches: (values) => (values.EMAIL_HOST ?? '').includes('amazonaws.com'),
+      matches: (values) => hostIs(values.EMAIL_HOST ?? '', 'amazonaws.com'),
       consoleUrl: 'https://console.aws.amazon.com/ses/home',
       regions: SES_REGIONS.map((region) => ({
         label: region,

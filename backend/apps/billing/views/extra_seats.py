@@ -37,7 +37,7 @@ class ExtraSeatsView(APIView):
         try:
             change = ExtraSeats().set(subject.organization, data['quantity'], data['pay_when'])
         except ExtraSeatsRefused as exc:
-            return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said}, status=400)
         return Response(SubscriptionChangeSerializer(change).data)
 
 
@@ -58,5 +58,5 @@ class ExtraTrialsCheckoutView(APIView):
                 success_url=Workspace(subject.organization).absolute(data['success_path']), cancel_url=Workspace(subject.organization).absolute(data['cancel_path']),
             )
         except ExtraSeatsRefused as exc:
-            return Response({'detail': str(exc)}, status=400)
+            return Response({'detail': exc.said}, status=400)
         return Response({'url': url})

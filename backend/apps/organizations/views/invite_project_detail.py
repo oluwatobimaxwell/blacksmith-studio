@@ -25,5 +25,5 @@ class InviteProjectDetailView(APIView):
         try:
             InvitedProjects().remove(enrollment, project_id)
         except InviteNotPending as exc:
-            return Response({'detail': str(exc), 'code': 'invite_not_pending'}, status=400)
+            return Response({'detail': exc.said, 'code': 'invite_not_pending'}, status=400)
         return Response(status=204)

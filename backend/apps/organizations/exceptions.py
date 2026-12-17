@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from utils.refusal import Refusal
+
 __all__ = ['TeamRoleRefused', 'DisciplineRefused', 'InviteNotPending', 'WorkspaceSetupRequired']
 
 
@@ -23,5 +25,5 @@ class DisciplineRefused(Exception):
     fallback discipline hidden. Its message is a sentence for the reader."""
 
 
-class InviteNotPending(Exception):
+class InviteNotPending(Refusal):
     """Projects wait only on an invite nobody has accepted yet; a member is put on a project directly."""

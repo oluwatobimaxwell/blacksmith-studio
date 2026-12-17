@@ -97,7 +97,7 @@ class ReviewRequestView(APIView):
         try:
             TaskService().trigger_pr_review(actor=ActorContext(user=request.user), task=task)
         except TaskMutationError as refused:
-            return Response({'detail': str(refused)}, status=status.HTTP_409_CONFLICT)
+            return Response({'detail': refused.said}, status=status.HTTP_409_CONFLICT)
         logger.info(
             'pr review queued: project=%s pr=%s task=%s',
             project.id, pr_number, task.pk,

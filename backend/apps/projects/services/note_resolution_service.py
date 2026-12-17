@@ -25,9 +25,10 @@ from django.utils import timezone
 
 from apps.projects.models import ProjectNote
 from apps.projects.models.note import NoteState
+from utils.refusal import Refusal
 
 
-class NoteResolutionError(Exception):
+class NoteResolutionError(Refusal):
     """Raised when a resolution transition is refused (e.g. reopening
     a note that a PR merge closed). Views translate this into a 400
     with the exception message so the FE can surface it cleanly."""

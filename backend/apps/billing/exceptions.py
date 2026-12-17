@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from utils.refusal import Refusal
+
 
 @dataclass
 class QuotaCheckResult:
@@ -135,7 +137,7 @@ class PriceSyncFailed(Exception):
     the staff member who saved it; the vendor's own error is logged."""
 
 
-class ExtraSeatsRefused(ValueError):
+class ExtraSeatsRefused(Refusal, ValueError):
     """Seats beyond the plan's can't be bought or changed this way. The
     message is for the person buying."""
 

@@ -252,10 +252,10 @@ class TaskViewSet(
             )
         except DoneGateError as exc:
             raise ValidationError(
-                {'detail': str(exc), 'reason': exc.reason},
+                {'detail': exc.said, 'reason': exc.reason},
             ) from exc
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(
             TaskSerializer(
                 updated, context=self.get_serializer_context(),
@@ -278,7 +278,7 @@ class TaskViewSet(
                 actor=_actor_from_request(request), task=task,
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(
             TaskSerializer(
                 restored, context=self.get_serializer_context(),
@@ -340,7 +340,7 @@ class TaskViewSet(
                 agent_slug=task.assignee_agent_slug,
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskSerializer(updated, context=self.get_serializer_context()).data)
 
     @extend_schema(
@@ -375,7 +375,7 @@ class TaskViewSet(
                 agent_slug=inp.validated_data.get('agent_slug'),
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(
             TaskSerializer(
                 updated, context=self.get_serializer_context(),
@@ -407,7 +407,7 @@ class TaskViewSet(
                 actor=_actor_from_request(request), task=task,
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ChatPrivacy.run_for(request.user, run))
 
     @extend_schema(responses={200: TaskRunSerializer(many=True)})
@@ -434,7 +434,7 @@ class TaskViewSet(
                 task=self._subject_to_decide(request),
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ChatPrivacy.run_for(request.user, run))
 
     @extend_schema(request=None, responses={200: TaskRunSerializer})
@@ -446,7 +446,7 @@ class TaskViewSet(
                 task=self._subject_to_decide(request),
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ChatPrivacy.run_for(request.user, run))
 
     @extend_schema(request=None, responses={202: None})
@@ -462,7 +462,7 @@ class TaskViewSet(
                 actor=_actor_from_request(request), task=task,
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(status=202)
 
     @extend_schema(
@@ -493,7 +493,7 @@ class TaskViewSet(
                     github_pr_url=inp.validated_data.get('github_pr_url', ''),
                 )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskSerializer(updated, context=self.get_serializer_context()).data)
 
     @extend_schema(
@@ -519,11 +519,11 @@ class TaskViewSet(
             )
         except GithubNotConfigured as exc:
             raise ValidationError({
-                'detail': str(exc),
+                'detail': exc.said,
                 'code': 'no_github',
             }) from exc
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         except GithubEmptyRepoError as exc:
             return Response(
                 {'detail': exc.message, 'code': 'repo_empty'},
@@ -581,11 +581,11 @@ class TaskViewSet(
             )
         except GithubNotConfigured as exc:
             raise ValidationError({
-                'detail': str(exc),
+                'detail': exc.said,
                 'code': 'no_github',
             }) from exc
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         except GithubNotFoundError as exc:
             return Response(
                 {'detail': exc.message, 'code': 'not_found'},
@@ -631,7 +631,7 @@ class TaskViewSet(
             pull = service.get_pr(task)
         except GithubNotConfigured as exc:
             return Response(
-                {'detail': str(exc), 'code': 'no_github'},
+                {'detail': exc.said, 'code': 'no_github'},
                 status=400,
             )
         except GithubNotFoundError as exc:

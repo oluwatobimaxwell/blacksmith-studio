@@ -25,6 +25,7 @@ from apps.projects.models import Project, ProjectMembership
 
 from apps.organizations.enums import EnrollmentStatus
 from apps.organizations.models import Enrollment
+from utils.refusal import Refusal
 
 __all__ = [
     'MemberInsightError',
@@ -34,7 +35,7 @@ __all__ = [
 ]
 
 
-class MemberInsightError(Exception):
+class MemberInsightError(Refusal):
     """Base class for member-insight failures. Subclasses map to
     specific 4xx codes at the view layer."""
 

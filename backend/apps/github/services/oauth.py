@@ -23,11 +23,16 @@ __all__ = [
 
 
 class GithubOAuthError(Exception):
-    """Raised for any failure during the OAuth exchange or REST proxy call."""
+    """Raised for any failure during the OAuth exchange or REST proxy call. Its message can be GitHub's own, so it is
+    for the log: the person is told `DETAIL`."""
+
+    DETAIL = 'GitHub did not accept the request. Try again, or connect GitHub again.'
 
 
 class GithubNotConfiguredError(GithubOAuthError):
     """OAuth client credentials are not configured on the server."""
+
+    DETAIL = 'GitHub is not set up on this Studio yet. Contact your Studio administrator.'
 
 
 @dataclass

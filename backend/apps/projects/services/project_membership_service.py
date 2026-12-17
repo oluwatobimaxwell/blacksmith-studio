@@ -18,12 +18,13 @@ from django.utils import timezone
 
 from apps.projects.models import Project, ProjectMembership
 from apps.projects.services.join_refused import JoinRefused
+from utils.refusal import Refusal
 
 if TYPE_CHECKING:
     from apps.users.models import CustomUser
 
 
-class MembershipError(Exception):
+class MembershipError(Refusal):
     """Base for assignment/removal failures."""
 
 

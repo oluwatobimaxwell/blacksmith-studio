@@ -1,3 +1,5 @@
+import logging
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -14,6 +16,8 @@ from apps.github.services import (
     GithubOAuthError,
     GithubOAuthService,
 )
+
+logger = logging.getLogger(__name__)
 
 __all__ = ['OrgsView']
 
@@ -47,9 +51,10 @@ class OrgsView(APIView):
                 {'detail': 'GitHub access expired. Reconnect to continue.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        except GithubOAuthError as exc:
+        except GithubOAuthError:
+            logger.warning('github turned down a request', exc_info=True)
             return Response(
-                {'detail': str(exc)},
+                {'detail': GithubOAuthError.DETAIL},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         shaped = [

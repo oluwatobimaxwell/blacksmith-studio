@@ -76,7 +76,7 @@ class NotificationDispatcher:
         except UnregisteredNotificationError:
             logger.warning(
                 'notification dispatched without a handler — skipping: '
-                'event=%s user=%s', event, user.email,
+                'event=%s user=%s', event, user.pk,
             )
             return None
 
@@ -89,7 +89,7 @@ class NotificationDispatcher:
         except Exception:  # noqa: BLE001 — handler bug shouldn't kill caller
             logger.exception(
                 'notification prerender raised — falling back to empty: '
-                'event=%s user=%s', event, user.email,
+                'event=%s user=%s', event, user.pk,
             )
             prerendered = {}
         title = (prerendered.get('title') or str(event))[:200]
@@ -113,7 +113,7 @@ class NotificationDispatcher:
             # success.
             logger.info(
                 'notification deduped: event=%s user=%s subject=%s',
-                event, user.email, subject_id,
+                event, user.pk, subject_id,
             )
             return None
 

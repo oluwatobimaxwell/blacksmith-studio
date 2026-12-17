@@ -29,5 +29,5 @@ class TaskDomainMixin:
                 actor=_actor_from_request(request), task=task, domain=inp.validated_data['domain'],
             )
         except TaskMutationError as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(TaskSerializer(updated, context=self.get_serializer_context()).data)

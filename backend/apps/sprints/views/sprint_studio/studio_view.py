@@ -46,7 +46,7 @@ class StudioView(APIView):
         try:
             return change()
         except (SprintStudioError, SprintTransitionError, TaskMutationError) as exc:
-            raise ValidationError({'detail': str(exc)}) from exc
+            raise ValidationError({'detail': exc.said}) from exc
 
     @staticmethod
     def answer(sprint: Sprint, code: int = status.HTTP_200_OK) -> Response:
