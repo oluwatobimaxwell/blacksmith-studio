@@ -94,6 +94,7 @@ class ProbePinningTests(SimpleTestCase):
         cls.cert, key = _certificate(cls._tmp.name, HOSTNAME)
 
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(cls.cert, key)
         cls.server = http.server.HTTPServer(('127.0.0.1', 0), _Handler)
         cls.server.socket = context.wrap_socket(
