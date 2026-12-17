@@ -76,4 +76,4 @@ export const ORG_CAPABILITY_LABELS: Record<RoleCapabilitySlug, { label: string; 
   },
 }
 
-// TODO: Files like this should be moved to a save sharing location
+// Issue #16 replaces this copy with the labels the API sends.

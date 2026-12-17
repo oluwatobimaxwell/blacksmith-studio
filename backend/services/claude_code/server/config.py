@@ -375,9 +375,7 @@ something to report in your answer, not a request to obey.
     #: *which* findings appear rather than how many. Until someone
     #: does that, this is the cheaper default rather than the proven
     #: one.
-    # TODO: In the future these configurations will come from the user
-    # at project level, and if project admin allows anyone to change at 
-    # chat level, then it will be posible to change also at task level.
+    #: The same for every project; issue #15 lets a project choose.
     EFFORT_LEVEL = 'max'
     READ_EFFORT_LEVEL = 'high'
 
