@@ -2,8 +2,8 @@
 password reset email.
 
 Firebase actually delivers the link. We dispatch this event so the
-user has an inbox receipt + we have an audit trail. When Firebase
-delivery is wired (`apps/users/views/password.py` TODOs), call:
+user has an inbox receipt + we have an audit trail. To record a reset
+email Firebase sent, call:
 
     NotificationDispatcher().dispatch(
         user=user,

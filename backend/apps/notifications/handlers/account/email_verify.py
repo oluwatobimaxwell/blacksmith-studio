@@ -3,8 +3,7 @@ email as an inbox + audit-log entry.
 
 Firebase actually delivers the link. We dispatch this event so the
 inbox shows "Verify your email" and the audit trail captures the
-event. When Firebase delivery is wired (`apps/users/views/password.py`
-TODOs), call:
+event. To record a verify email Firebase sent, call:
 
     NotificationDispatcher().dispatch(
         user=user,
