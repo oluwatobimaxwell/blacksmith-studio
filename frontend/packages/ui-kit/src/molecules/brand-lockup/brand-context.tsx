@@ -1,23 +1,24 @@
 import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
-import { LogoMark, type LogoMarkProps } from '../../atoms/logo-mark'
+import { type ProductMarkProps } from '../../atoms/product-mark'
+import { StudioMark } from '../../atoms/studio-mark'
 
 /**
  * Which Blacksmith product this app is. The kit and the shared
  * packages draw the name — the lockup's logo and subtitle, the sign-in heading,
  * the footer — so each app says it once, at its root, instead of every
  * shared screen growing a prop for it. An app that says nothing is
- * Blacksmith Experience, which is what every screen said before.
+ * Blacksmith Studio.
  */
 export interface Brand {
-  /** The word after "Blacksmith": "Experience", "Studio". */
+  /** The word after "Blacksmith": "Studio". */
   product: string
   /** The whole name, "Blacksmith <product>". */
   name: string
   /** The product's logo. */
-  mark: ComponentType<LogoMarkProps>
+  mark: ComponentType<ProductMarkProps>
 }
 
-const DEFAULT_PRODUCT = 'Experience'
+const DEFAULT_PRODUCT = 'Studio'
 
 const toBrand = (product: string, mark: Brand['mark']): Brand => ({
   product,
@@ -25,16 +26,16 @@ const toBrand = (product: string, mark: Brand['mark']): Brand => ({
   name: `Blacksmith ${product}`,
 })
 
-const BrandContext = createContext<Brand>(toBrand(DEFAULT_PRODUCT, LogoMark))
+const BrandContext = createContext<Brand>(toBrand(DEFAULT_PRODUCT, StudioMark))
 
 export interface BrandProviderProps {
   product: string
-  /** Left out, it is Blacksmith's own. */
+  /** Left out, it is Studio's. */
   mark?: Brand['mark']
   children: ReactNode
 }
 
-export function BrandProvider({ product, mark = LogoMark, children }: BrandProviderProps) {
+export function BrandProvider({ product, mark = StudioMark, children }: BrandProviderProps) {
   const brand = useMemo(() => toBrand(product, mark), [product, mark])
   return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>
 }

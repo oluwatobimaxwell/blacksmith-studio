@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@blacksmith/test-utils'
-import { StudioMark } from '../../atoms/studio-mark'
+import { Box } from '@chakra-ui/react'
 import { BrandLockup } from './brand-lockup'
 import { BrandProvider } from './brand-context'
 import { BrandName } from './brand-name'
@@ -8,23 +8,22 @@ import { BrandName } from './brand-name'
 describe('BrandLockup', () => {
   it('should render the Blacksmith wordmark', () => {
     render(<BrandLockup />)
-    // LogoMark also has aria-label="Blacksmith" via SVG title; expect ≥ 1 match
     expect(screen.getAllByText('Blacksmith').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('should render the LogoMark alongside the wordmark', () => {
+  it("should draw Studio's logo when no brand is provided", () => {
     render(<BrandLockup />)
-    expect(screen.getByRole('img', { name: 'Blacksmith' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Blacksmith Studio' })).toBeInTheDocument()
   })
 
   it('should render a subtitle when provided', () => {
-    render(<BrandLockup subtitle="Experience" />)
-    expect(screen.getByText('Experience')).toBeInTheDocument()
+    render(<BrandLockup subtitle="Setup" />)
+    expect(screen.getByText('Setup')).toBeInTheDocument()
   })
 
-  it('should caption the wordmark Experience when no brand is provided', () => {
+  it('should caption the wordmark Studio when no brand is provided', () => {
     render(<BrandLockup />)
-    expect(screen.getByText('Experience')).toBeInTheDocument()
+    expect(screen.getByText('Studio')).toBeInTheDocument()
   })
 
   it("should caption the wordmark with the provider's product", () => {
@@ -34,7 +33,7 @@ describe('BrandLockup', () => {
       </BrandProvider>,
     )
     expect(screen.getByText('Team')).toBeInTheDocument()
-    expect(screen.queryByText('Experience')).not.toBeInTheDocument()
+    expect(screen.queryByText('Studio')).not.toBeInTheDocument()
   })
 
   it('should prefer an explicit subtitle to the provided product', () => {
@@ -49,11 +48,11 @@ describe('BrandLockup', () => {
 
   it("should draw the provider's logo", () => {
     render(
-      <BrandProvider product="Studio" mark={StudioMark}>
+      <BrandProvider product="Team" mark={() => <Box as="svg" role="img" aria-label="Team mark" />}>
         <BrandLockup />
       </BrandProvider>,
     )
-    expect(screen.getByRole('img', { name: 'Blacksmith Studio' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Team mark' })).toBeInTheDocument()
   })
 
   it('should leave the wordmark alone when the subtitle is null', () => {
@@ -87,9 +86,9 @@ describe('BrandLockup', () => {
 })
 
 describe('BrandName', () => {
-  it('should read Blacksmith Experience when no brand is provided', () => {
+  it('should read Blacksmith Studio when no brand is provided', () => {
     render(<BrandName />)
-    expect(screen.getByText('Blacksmith Experience')).toBeInTheDocument()
+    expect(screen.getByText('Blacksmith Studio')).toBeInTheDocument()
   })
 
   it("should read the provider's full name", () => {
