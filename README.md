@@ -218,4 +218,12 @@ follow [SECURITY.md](SECURITY.md) rather than opening an issue.
 
 ## Licence
 
-The licence is being chosen ahead of the first public release.
+Studio is source available under the [Functional Source License, version 1.1, ALv2 Future License](LICENSE.md)
+(SPDX: `FSL-1.1-ALv2`). Read more about the FSL at [fsl.software](https://fsl.software).
+
+- **You may** use it, change it and self-host it, for your own team or inside your company, and for education,
+  research and professional services to your clients.
+- **You may not** offer it, or something built from it, as a commercial product or service that competes with Studio.
+- **Each release becomes Apache 2.0** two years after it ships, with no restrictions.
+
+"Blacksmith Studio" and its logo are not covered by the licence. Contributions need the [CLA](CLA.md).

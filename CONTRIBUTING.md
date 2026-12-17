@@ -12,6 +12,15 @@ Thanks for helping. Bug reports, fixes, docs and features are all welcome.
 
 Look for issues labelled `good first issue` if you are new to the code.
 
+## Sign the CLA
+
+Before your first pull request can merge, you sign the [Contributor License Agreement](CLA.md). You keep the copyright
+in your work; the agreement lets the project use it and license it, including under the licence Studio ships with. The
+CLA Assistant asks you to sign by commenting on your pull request. You sign once, and it covers your later pull requests
+too.
+
+If you contribute as part of your job, check that your employer agrees, as the CLA asks you to confirm.
+
 ## Set up
 
 Follow [Develop locally](README.md#develop-locally) in the README. You need Docker, Node 22 and Yarn 1, plus a Firebase
