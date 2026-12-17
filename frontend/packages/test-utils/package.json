@@ -21,8 +21,8 @@
     "@testing-library/user-event": "^14.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
-    "vitest": "^3.0.0"
+    "react-router-dom": "^7.18.8",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@blacksmith/ui-kit": "*",
@@ -38,7 +38,7 @@
     "@types/react-dom": "^19.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
-    "vitest": "^3.0.0"
+    "react-router-dom": "^7.18.8",
+    "vitest": "^4.1.12"
   }
 }

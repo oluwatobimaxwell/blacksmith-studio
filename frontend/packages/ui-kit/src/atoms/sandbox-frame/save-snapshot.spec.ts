@@ -42,9 +42,15 @@ describe('snapshotBlob', () => {
 })
 
 describe('saveSnapshot', () => {
-  afterEach(() => vi.restoreAllMocks())
+  const { createObjectURL, revokeObjectURL } = URL
 
-  it('should offer the picture as a download, never as a page', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+  })
+
+  it('should offer the picture as a download, never as a page, where no object urls are made', () => {
+    Object.assign(URL, { createObjectURL: undefined })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       expect(this.download).toBe('dashboard-v2.png')
       expect(this.href).toContain('data:image/png')
@@ -75,9 +81,5 @@ describe('saveSnapshot', () => {
     vi.runAllTimers()
     expect(revoke).toHaveBeenCalledWith('blob:snapshot')
     vi.useRealTimers()
-    // @ts-expect-error — jsdom has none; leave it as found.
-    delete URL.createObjectURL
-    // @ts-expect-error — as above.
-    delete URL.revokeObjectURL
   })
 })
