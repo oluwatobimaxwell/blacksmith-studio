@@ -1,5 +1,5 @@
 """
-Development settings for blacksmith-experience.
+Development settings for Blacksmith Studio.
 
 Database resolution lives in `base/database.py`: with no DB env vars
 set, that module falls through to SQLite at `<BASE_DIR>/db.sqlite3`,
@@ -8,7 +8,7 @@ which is what dev wants.
 
 from urllib.parse import urlsplit
 
-from config.settings.base.__utils__ import csv, flag, running_tests, text
+from config.settings.base.__utils__ import csv, flag, running_tests
 from config.settings.base.core import REDIS_CACHES, REDIS_CHANNEL_LAYERS
 from config.settings.base.env import GIT_GATE_URL, MODEL_GATE_URL
 
@@ -54,7 +54,3 @@ if not running_tests():
     CHANNEL_LAYERS = REDIS_CHANNEL_LAYERS
     CACHES = REDIS_CACHES
 
-
-# The App local development installs, when the environment names none.
-# Development only: production must name its own (see production.py).
-GITHUB_APP_SLUG = text('GITHUB_APP_SLUG', 'lars-blacksmith-experience')

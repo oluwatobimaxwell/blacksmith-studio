@@ -371,8 +371,8 @@ class ScaffoldRunner:
         self._git(['add', '-A'], cwd=clone)
         self._git(
             [
-                '-c', 'user.name=Blacksmith Experience',
-                '-c', 'user.email=bot@blacksmithexp.dev',
+                '-c', f'user.name={settings.PRODUCT_NAME}',
+                '-c', 'user.email=bot@theblacksmith.studio',
                 'commit', '-m', COMMIT_MESSAGE,
             ],
             cwd=clone,

@@ -3,7 +3,7 @@ import { visitAttribution } from '../utils/visit-attribution'
 
 const now = new Date('2026-11-12T09:00:00Z')
 const visit = (search: string, referrer = '') => ({
-  hostname: 'blacksmithexp.dev',
+  hostname: 'example.com',
   pathname: '/pricing',
   search,
   referrer,
@@ -26,6 +26,6 @@ describe('visitAttribution', () => {
 
   it('should credit nobody for a direct visit or a move between our own sites', () => {
     expect(visitAttribution(visit(''), now)).toBeNull()
-    expect(visitAttribution(visit('', 'https://app.blacksmithexp.dev/login'), now)).toBeNull()
+    expect(visitAttribution(visit('', 'https://app.example.com/login'), now)).toBeNull()
   })
 })

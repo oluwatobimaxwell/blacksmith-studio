@@ -105,7 +105,7 @@ class WakePage:
             '<p class="hint">Checking again in a few seconds.</p>'
         ) if self.refresh else ''
         cta = (
-            f'<a class="cta" href="{html.escape(config.app_url, quote=True)}">Open Blacksmith Experience'
+            f'<a class="cta" href="{html.escape(config.app_url, quote=True)}">Back to the app'
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
             'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>'
         ) if self.cta and config.app_url else ''

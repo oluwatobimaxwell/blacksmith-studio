@@ -162,4 +162,7 @@ STUDIO_WORDMARK = 'studio-wordmark.png'
 PRODUCT_NAME = STUDIO_NAME
 PRODUCT_WORDMARK = STUDIO_WORDMARK
 
+# The address on every agent's profile: a real inbox people may write to.
+AGENT_CONTACT_EMAIL = 'info@theblacksmith.studio'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

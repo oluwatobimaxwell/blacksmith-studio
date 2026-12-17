@@ -39,7 +39,7 @@ class MachineContainers:
         labels = (attrs.get('Config') or {}).get('Labels') or {}
         kind, group = next(((kind, labels[label]) for kind, label in GROUPS if labels.get(label)), ('other', ''))
         if (container.id.startswith(self._own_id) and self._own_id) or labels.get(PART_LABEL):
-            kind, group = 'agent', 'Blacksmith Experience'
+            kind, group = 'agent', 'Runner'
         state = attrs.get('State') or {}
         return {
             'id': container.id[:12],

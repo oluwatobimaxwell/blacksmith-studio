@@ -31,7 +31,7 @@ _MAX_BYTES = 2_000_000
 _MAX_TEXT_CHARS = 60_000
 _MAX_REDIRECTS = 4
 _TIMEOUT = (5, 15)  # (connect, read) seconds
-_USER_AGENT = 'BlacksmithBot/1.0 (+https://blacksmithexp.dev)'
+_USER_AGENT = 'BlacksmithBot/1.0 (+https://theblacksmith.studio)'
 
 _SCRIPT_STYLE_RE = re.compile(
     r'<(script|style|noscript)\b[^>]*>.*?</\1>', re.I | re.S,

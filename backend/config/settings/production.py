@@ -1,5 +1,5 @@
 """
-Production settings for blacksmith-experience.
+Production settings for Blacksmith Studio.
 
 `DATABASES` is resolved by `base/database.py` from `DATABASE_URL`
 (prefered) or the DB_* env vars — no override needed here.

@@ -1,4 +1,4 @@
-"""`MergeReadiness` — whether a pull request may merge from Blacksmith Experience, and in words why not.
+"""`MergeReadiness` — whether a pull request may merge from the app, and in words why not.
 
 One rule for every way in: the merge button, the API and the teammate's `merge_pull_request` tool ask `merge_refusal`,
 and closing a ticket asks `ci_refusal` (`CiGate`), so none can let through what another refuses. Merging a ticket's

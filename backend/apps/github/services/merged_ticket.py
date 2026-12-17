@@ -1,6 +1,6 @@
 """`MergedTicket` — merging a ticket's pull request is what closes the ticket, and a chat's closes the tickets it worked.
 
-From Blacksmith Experience the ticket closes as part of the merge, every check on closing still standing in front of it,
+Merged from the app, the ticket closes as part of the merge, every check on closing still standing in front of it,
 and is left open again when GitHub will not merge. Merged on GitHub itself, the ticket follows: the change has shipped,
 whatever was left in front of it.
 """

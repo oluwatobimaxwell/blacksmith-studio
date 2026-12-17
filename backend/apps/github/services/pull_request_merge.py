@@ -80,5 +80,5 @@ class PullRequestMerge:
         if isinstance(exc, GithubValidationError):
             return f'GitHub would not merge it: {exc.message}' if exc.message else 'GitHub would not merge it.'
         if isinstance(exc, GithubForbiddenError):
-            return 'GitHub did not let Blacksmith Experience merge this pull request. Merge it on GitHub instead.'
+            return 'GitHub did not allow this merge. Merge it on GitHub instead.'
         return "GitHub didn't answer. Try again in a moment."

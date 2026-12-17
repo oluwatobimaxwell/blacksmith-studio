@@ -106,7 +106,7 @@ describe('ProjectOverview', () => {
     expect(screen.getByText('nobody on them')).toBeInTheDocument()
     // A lane nothing is in is still a lane.
     expect(screen.getByText('Draft')).toBeInTheDocument()
-    // Walkthroughs are Blacksmith Experience's.
+    // Walkthroughs are not a team project's.
     expect(screen.queryByText('Walkthrough')).not.toBeInTheDocument()
     expect(screen.getByText('Cancelled')).toBeInTheDocument()
   })

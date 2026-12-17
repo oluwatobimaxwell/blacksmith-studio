@@ -19,7 +19,7 @@ export const githubHandlers = [
   http.get(`${API_URL}/api/github/installation/`, () =>
     HttpResponse.json({
       installed: true,
-      install_url: 'https://github.com/apps/lars-blacksmith-experience/installations/new',
+      install_url: 'https://github.com/apps/blacksmith-studio-dev/installations/new',
     }),
   ),
   // Every name is free unless a spec says otherwise.

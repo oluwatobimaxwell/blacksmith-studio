@@ -5,9 +5,7 @@ import { Path } from '@/router/paths'
 import { ContactStrip } from './components/contact-strip'
 import { QuickLinkCard } from './components/quick-link-card'
 import { useHelpPage, useReplayTour } from './hooks'
-import { BRAND_NAME } from '@/shared/brand'
-
-const SUPPORT_EMAIL = 'hello@blacksmithexp.dev'
+import { BRAND_NAME, SUPPORT_EMAIL } from '@/shared/brand'
 
 export default function HelpPage() {
   const location = useLocation()

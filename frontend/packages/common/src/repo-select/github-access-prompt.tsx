@@ -1,6 +1,7 @@
 import { Github } from 'lucide-react'
 import { Flex, VStack } from '@chakra-ui/react'
-import { Alert, Button, Link, Text } from '@blacksmith/ui-kit'
+import { Alert, Button, Link, Text, useBrand } from '@blacksmith/ui-kit'
+import { githubAccessDescription } from './utils'
 
 interface GithubAccessPromptProps {
   /** GitHub's install page for our App. Blank when no App is
@@ -35,23 +36,20 @@ interface GithubAccessPromptProps {
  * GitHub's own page. The answer is read again when they come back to
  * this tab; `I've done it` is for a window that never lost focus.
  */
-const DEFAULT_DESCRIPTION =
-  'GitHub asks for this separately: install Blacksmith Experience on ' +
-  'your account so it can create the repository. Come back here when ' +
-  'you have, and this step carries on by itself.'
 
 export function GithubAccessPrompt({
   installUrl,
   owner,
   onRecheck,
   isChecking,
-  description = DEFAULT_DESCRIPTION,
+  description,
 }: GithubAccessPromptProps) {
+  const brand = useBrand()
   return (
     <Alert intent="warning" title="One more step on GitHub">
       <VStack align="stretch" spacing="sm">
         <Text fontSize="13px" lineHeight="1.55">
-          {description}
+          {description ?? githubAccessDescription(brand.name)}
         </Text>
         <Flex gap="sm" align="center" wrap="wrap">
           {installUrl && (

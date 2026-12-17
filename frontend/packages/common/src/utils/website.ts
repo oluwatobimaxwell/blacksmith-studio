@@ -11,7 +11,7 @@
  * staging build does not send people to production.
  */
 
-const FALLBACK = 'https://blacksmithexp.dev'
+const FALLBACK = 'http://localhost:3000'
 
 export const WEBSITE_URL: string = import.meta.env?.VITE_WEBSITE_URL || FALLBACK
 

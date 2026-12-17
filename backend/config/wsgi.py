@@ -1,5 +1,5 @@
 """
-WSGI config for blacksmith-experience.
+WSGI config for Blacksmith Studio.
 """
 
 import os

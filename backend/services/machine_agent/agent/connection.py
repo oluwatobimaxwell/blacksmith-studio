@@ -61,7 +61,7 @@ class Connection:
                 # A handshake cut short, as while our side restarts.
                 logger.info('Could not connect (%s). Trying again in %ss.', exc, int(wait))
             except OSError as exc:
-                logger.info('Could not reach Blacksmith Experience (%s). Trying again in %ss.', exc, int(wait))
+                logger.info('Could not reach the workspace (%s). Trying again in %ss.', exc, int(wait))
             except Removed:
                 raise
             except Exception:

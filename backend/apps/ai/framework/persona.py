@@ -14,18 +14,20 @@ the system prompt header.
 
 from dataclasses import dataclass, field
 
+from django.conf import settings
+
 from apps.ai.framework.professional_conduct import PROFESSIONAL_CONDUCT
 
 # The address on every agent's profile. One shared, real inbox rather
 # than eleven per-agent literals: they were always the same domain, and
 # eleven copies is how one of them drifts.
-CONTACT_EMAIL = 'hello@blacksmithexp.dev'
+CONTACT_EMAIL = settings.AGENT_CONTACT_EMAIL
 
 # The vanity word every agent's number ends in. Numbers used to be
 # country-appropriate fictional digits — `+234 80 1000 0001` — which
 # looked dialable and were not, and could plausibly reach a stranger.
 # This cannot be mistaken for somebody's line.
-CONTACT_PHONE_WORD = 'BLACKSMITHEXP'
+CONTACT_PHONE_WORD = 'BLACKSMITH'
 
 
 def contact_phone(country_code: str, line: int) -> str:

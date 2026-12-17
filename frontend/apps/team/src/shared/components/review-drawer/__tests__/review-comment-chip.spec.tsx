@@ -28,7 +28,7 @@ const LARS = {
   name: 'Lars',
   initials: 'L',
   avatar_url: '',
-  email: 'hello@blacksmithexp.dev',
+  email: 'info@theblacksmith.studio',
 }
 
 const APPRENTICE = {

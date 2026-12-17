@@ -61,7 +61,7 @@ class Agent:
         try:
             asyncio.run(self._connected(secret))
         except Removed:
-            logger.info('This server was removed from its workspace. Taking Blacksmith Experience off it.')
+            logger.info('This server was removed from its workspace. Taking the runner off it.')
             self._swarm.leave()
             self._secret.forget()
             self._container.remove()
@@ -111,7 +111,7 @@ class Agent:
                 self._container.stop()
                 return ''
             except OSError as exc:
-                logger.info('Could not reach Blacksmith Experience to link (%s). Trying again in %ss.', exc, int(wait))
+                logger.info('Could not reach the workspace to link (%s). Trying again in %ss.', exc, int(wait))
                 time.sleep(wait)
                 wait = min(wait * 2, 60.0)
         self._secret.write(joined['secret'])

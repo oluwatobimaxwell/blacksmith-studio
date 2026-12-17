@@ -68,7 +68,7 @@ class Organization(BaseModel):
     # when it's set up; staff can change it, a user can't.
     kind = models.CharField(max_length=20, choices=OrganizationKind.choices, default=OrganizationKind.PERSONAL)
 
-    # Blacksmith Experience's own workspace: it holds the AI work we
+    # The platform's own workspace: it holds the AI work we
     # give away, such as calibration interviews, so their cost is
     # recorded against us and the credit meter never charges it.
     is_platform = models.BooleanField(default=False)

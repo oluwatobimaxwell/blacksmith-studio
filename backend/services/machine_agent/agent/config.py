@@ -11,7 +11,7 @@ __all__ = ['AgentConfig']
 
 @dataclass(frozen=True)
 class AgentConfig:
-    #: Our API, e.g. https://api.blacksmithexp.dev.
+    #: The workspace's API, e.g. https://api.example.com.
     url: str
     #: The one-time token from the install command; used once, to join.
     join_token: str

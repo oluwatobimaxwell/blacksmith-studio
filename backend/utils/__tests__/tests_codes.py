@@ -10,7 +10,7 @@ from utils.codes import derive_code, unique_code
 class DeriveCodeTests(SimpleTestCase):
     def test_should_take_initials_from_multi_word_name(self) -> None:
         self.assertEqual(derive_code('Onboarding polish'), 'OP')
-        self.assertEqual(derive_code('Blacksmith Experience'), 'BE')
+        self.assertEqual(derive_code('Blacksmith Studio'), 'BS')
         self.assertEqual(derive_code('User onboarding flow'), 'UOF')
 
     def test_should_keep_digits_in_acronym_when_after_a_letter(self) -> None:

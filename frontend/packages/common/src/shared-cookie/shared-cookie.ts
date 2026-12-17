@@ -8,7 +8,7 @@
  * The domain a shared cookie is written for, or null to let the browser
  * scope it to this host.
  *
- * Last two labels, which is right for `blacksmithexp.dev` and for every
+ * Last two labels, which is right for `example.com` and for every
  * host under it. It would be wrong under a multi-label public suffix such
  * as `co.uk`, where the browser rejects the cookie outright; that is a full
  * public-suffix list away and we do not own such a domain.
