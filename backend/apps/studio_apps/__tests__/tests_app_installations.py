@@ -26,6 +26,16 @@ class BuiltInInstallationsTests(APITestCase):
 
         self.assertTrue(all(f'studio.{each.replace("_", "-")}' in BuiltInApp.values for each in formats))
 
+    def test_should_give_every_new_built_in_an_origin_label_of_its_own(self) -> None:
+        App.objects.filter(is_built_in=True).delete()
+
+        make_workspace(OrganizationKind.TEAM)
+
+        labels = list(App.objects.filter(is_built_in=True).values_list('origin_label', flat=True))
+        self.assertEqual(len(labels), len(BuiltInApp.values))
+        self.assertEqual(len(set(labels)), len(labels))
+        self.assertNotIn('', labels)
+
     def test_should_install_nothing_in_a_workspace_without_the_studio(self) -> None:
         workspace = make_workspace(OrganizationKind.SCHOOL)
 

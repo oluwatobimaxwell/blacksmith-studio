@@ -1,0 +1,32 @@
+"""`OutsideAppSerializer` — the version of an outside app a workspace runs: what Studio draws for it, and where its
+screen is."""
+
+from __future__ import annotations
+
+from rest_framework import serializers
+
+from apps.studio_apps.models import AppVersion, ReviewStatus
+from apps.studio_apps.serializers.app_group import AppGroupSerializer
+from apps.studio_apps.services.app_hosting import AppHosting
+
+__all__ = ['OutsideAppSerializer']
+
+
+class OutsideAppSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source='app.name', read_only=True)
+    is_reviewed = serializers.SerializerMethodField()
+    group = AppGroupSerializer(source='declared.group', read_only=True)
+    shows_in = serializers.ListField(child=serializers.CharField(), source='declared.shows_in', read_only=True)
+    screen_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AppVersion
+        fields = ['name', 'version', 'is_reviewed', 'group', 'shows_in', 'screen_url']
+        read_only_fields = fields
+
+    def get_is_reviewed(self, obj: AppVersion) -> bool:
+        return obj.review_status == ReviewStatus.REVIEWED
+
+    def get_screen_url(self, obj: AppVersion) -> str:
+        """The page its tab opens, on its own origin."""
+        return AppHosting.screen_url(obj, obj.declared.tab_ui)

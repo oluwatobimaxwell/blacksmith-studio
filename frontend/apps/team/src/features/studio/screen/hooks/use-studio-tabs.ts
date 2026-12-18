@@ -6,6 +6,7 @@ import { isOffered, studioPagesFor } from '../utils/studio-pages'
 import { subjectId, type StudioSubject } from '../utils/studio-subject'
 import { tabPageOf } from '../utils/tab-keys'
 import type { PanelSelection } from '../../side-panel/utils/panel-selection'
+import { useOutsideTabs } from '../../apps/hooks/use-outside-tabs'
 import { useStudioPage } from './use-studio-page'
 
 interface Args {
@@ -29,7 +30,7 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
   const { shownKey, tabs, open, openNew, show, close, move } = useStudioPage(subject)
   const chatId = subjectId(subject)
   const badges = tabBadges({ changedFiles, tests })
-  const all = studioPagesFor(subject.kind).map((entry) => ({
+  const all = [...studioPagesFor(subject.kind), ...useOutsideTabs(subject.kind).tabs].map((entry) => ({
     ...entry,
     onOpen: () => open(entry.value),
     badge: badges[entry.value],

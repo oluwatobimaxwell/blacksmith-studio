@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from 'react'
 import type { AppInstallation } from '@blacksmith/api'
 import { ARTIFACT_TYPE_APPS, ArtifactTypeIcon } from '@blacksmith/common/docs-screen'
 import { BUILT_IN_APPS } from '@/features/studio/apps/manifests'
-import { appIcon } from '@/features/studio/apps/utils/app-icon'
+import { appIcon, outsideAppIcon } from '@/features/studio/apps/utils/app-icon'
 
 /** One installed app, as the Apps page lists it. */
 export interface AppRow {
@@ -11,9 +11,9 @@ export interface AppRow {
   hint: string
   icon: ReactElement | null
   isBuiltIn: boolean
+  /** An app the workspace added: its installation, the version it runs, and how it stands; none for a built-in. */
+  outside?: { installationId: string; version: string; isReviewed: boolean; isSuspended: boolean }
 }
-
-const KNOWN = new Set([...BUILT_IN_APPS, ...ARTIFACT_TYPE_APPS].map((app) => app.id))
 
 /** The workspace's apps by kind, each kind in its own order: the studio's tabs, the artifact types, then any other. */
 export function appRows(installations: readonly AppInstallation[]) {
@@ -32,14 +32,24 @@ export function appRows(installations: readonly AppInstallation[]) {
       icon: createElement(ArtifactTypeIcon, { type: artifactType.key, size: 15 }),
     }),
   )
-  const others = installations
-    .filter((each) => !KNOWN.has(each.app))
-    .map((each): AppRow => ({
-      key: each.app,
-      label: each.app,
-      hint: '',
-      icon: null,
-      isBuiltIn: each.built_in !== null,
-    }))
+  const others = installations.flatMap(({ id, app, outside, status }): AppRow[] =>
+    outside
+      ? [
+          {
+            key: app,
+            label: outside.name,
+            hint: outside.group.hint,
+            icon: outsideAppIcon(outside.group.icon),
+            isBuiltIn: false,
+            outside: {
+              installationId: id,
+              version: outside.version,
+              isReviewed: outside.is_reviewed,
+              isSuspended: status === 'suspended',
+            },
+          },
+        ]
+      : [],
+  )
   return { tabs, artifactTypes, others }
 }

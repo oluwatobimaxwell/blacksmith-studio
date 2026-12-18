@@ -32,6 +32,7 @@ urlpatterns = [
     # Resource endpoints (auto-registered by blacksmith make:resource)
     path('api/projects/', include('apps.projects.urls')),
     path('api/projects/', include('apps.connectors.urls.project')),
+    path('api/projects/', include('apps.studio_apps.urls.project')),
     path('api/connectors/', include('apps.connectors.urls.sign_in')),
     path('api/projects/', include('apps.security.urls')),
     path('api/github/', include('apps.github.urls')),

@@ -18,6 +18,7 @@ class UploadPurpose(models.TextChoices):
     PROJECT_DOC = 'project_doc', "A file kept with a project's docs"
     ARTIFACT = 'artifact', "The file an artifact keeps, such as a page's HTML"
     WHITEBOARD_IMAGE = 'whiteboard_image', 'A picture on a whiteboard'
+    APP_BUNDLE = 'app_bundle', "An app's code, uploaded into a workspace"
 
 
 class UploadState(models.TextChoices):

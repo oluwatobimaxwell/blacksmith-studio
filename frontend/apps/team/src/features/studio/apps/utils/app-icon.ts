@@ -7,6 +7,7 @@ import {
   ListTodo,
   MessageSquareCode,
   MonitorSmartphone,
+  Puzzle,
   ScanSearch,
   Server,
   ShieldCheck,
@@ -30,3 +31,7 @@ const ICONS: Record<AppIcon, ComponentType<{ size?: number; 'aria-hidden'?: bool
 
 /** An app's icon, at the size its tab and launcher line draw it. */
 export const appIcon = (name: AppIcon): ReactElement => createElement(ICONS[name], { size: 15, 'aria-hidden': true })
+
+/** An outside app's icon: the one its manifest names when Studio has it, else a puzzle piece. */
+export const outsideAppIcon = (name: string): ReactElement =>
+  createElement(ICONS[name as AppIcon] ?? Puzzle, { size: 15, 'aria-hidden': true })

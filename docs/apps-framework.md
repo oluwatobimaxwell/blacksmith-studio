@@ -25,6 +25,7 @@ Payment and developer earnings are out of scope for now.
   in the Artifacts group. A new app that names no group starts its own group, as that group's default app.
 - **Built-in app:** an app that ships with Studio. **Outside app:** one a developer publishes.
 - **Installation:** one app installed in one workspace, with its granted permissions and its projects.
+- **Bundle:** an app version's code as uploaded: its screens (`ui/`), its backend (`server/`) and its manifest.
 
 ## Decisions
 
@@ -63,11 +64,12 @@ One file, versioned with the app. Illustrative:
   "group": { "label": "Roadmap", "hint": "The quarter's plan, by team", "section": "Work", "icon": "map" },
   "shows": { "in": ["chat", "session"], "repeats": true },
   "calls": ["chat"],
+  "server": { "runtime": "node22", "entry": "server/index.js" },
   "adds": {
-    "tab": { "ui": "ui://roadmap/tab" },
+    "tab": { "ui": "ui/index.html" },
     "artifactTypes": [{ "key": "roadmap", "label": "Roadmap", "plural": "Roadmaps", "icon": "map", "schema": 2,
-      "editor": "ui://roadmap/editor", "viewer": "ui://roadmap/viewer" }],
-    "tools": { "server": "https://roadmap.acme.dev/mcp" },
+      "editor": "ui/editor.html", "viewer": "ui/viewer.html" }],
+    "tools": { "server": "hosted" },
     "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag" }]
   },
   "permissions": {
@@ -95,6 +97,7 @@ One file, versioned with the app. Illustrative:
   `connectDomains`.)*
 - **Needs:** the groups it depends on. Reviews needs Changes, Go live needs Infrastructures.
 - **Shortcut:** a suggestion. The user owns their keys, so two apps never claim the same one.
+- **Server:** the app's backend, run by Studio (see Hosting). An app with only screens leaves it out.
 - **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer
   supports. *(VS Code `engines`, Shopify dated versions.)*
 
@@ -126,17 +129,41 @@ One file, versioned with the app. Illustrative:
     Shopify online and offline tokens, Forge `asUser` and `asApp`.)*
 - **No session cookies reach an app.** Its screens run on their own origin and talk to Studio only through the bridge.
 
+### Hosting
+
+- **Studio hosts all of an outside app: its screens and its backend.** The developer uploads a bundle; nothing of the
+  app runs on the developer's servers unless the app chooses to call them. *(Forge hosted runtime: Atlassian runs the
+  UI and the functions, and stores the data.)*
+- **Screens** are the bundle's `ui/` files, served as they were uploaded on the app's own origin (see Running apps).
+- **The backend** is the bundle's `server/` code, run in Studio's sandboxes: the same gVisor isolation, toolchains and
+  suspend as code chats. Each installation gets its own, so one workspace's data never shares a process with another's.
+  It starts when it is first needed and is suspended when idle. The runtime is declared (`server.runtime`); Node first.
+- **Storage:** the backend keeps its data in Studio, per installation: a key-value store (`AppStorage`) and files in the
+  bucket, both counted against limits and removed with the installation on Removing's schedule. It has no database of
+  its own. *(Forge storage API.)*
+- **Who talks to whom:**
+  - The app's screens reach their own backend through Studio, with the person's user token; never directly.
+  - The screens may also call the app's remote backend, at the addresses `network.connect` lists. The frame's CSP
+    allows those and nothing else.
+  - The backend calls Studio's API with its tokens, and outside addresses only through the egress proxy, limited to the
+    manifest's `network.connect`.
+  - Agent tools may be served by the hosted backend (`"tools": { "server": "hosted" }`) or by a remote MCP server at a
+    listed address; both go through Studio's MCP gateway.
+- **Events** (see Events to apps) are delivered to the hosted backend when it has one, otherwise to the screens.
+- **Limits:** CPU, memory and running time per installation, on top of the AI limits.
+
 ### Running apps
 
 - **Built-in apps run in Studio** as React, as today.
 - **Outside apps' screens run in a sandboxed frame, each app on its own origin:** `<app-hash>.<apps domain>`, on a
-  registrable domain apart from Studio's, listed on the Public Suffix List, behind a sandbox proxy frame. One shared
-  apps domain is not enough, because apps could read each other's storage. *(MCP Apps sandbox proxy, ChatGPT's per-app
-  `web-sandbox.oaiusercontent.com`, Google's guidance on hosting user content, Figma's null-origin UI frame.)*
+  registrable domain apart from Studio's, listed on the Public Suffix List. Studio serves the files with their CSP in
+  the response headers, so no proxy frame sits between. One shared apps domain is not enough, because apps could read
+  each other's storage. *(ChatGPT's per-app `web-sandbox.oaiusercontent.com`, Google's guidance on hosting user
+  content, Figma's null-origin UI frame.)*
 - **The frame's CSP comes from the manifest:** `connect-src 'none'` unless addresses are listed, no popups, no top
   navigation.
-- **Server-side calls go through Studio's egress proxy**, which refuses hosts the manifest does not list, as the
-  sandboxes' `egress` does today. *(Forge `fetch.backend`.)*
+- **The backend's outside calls go through Studio's egress proxy**, which refuses hosts the manifest does not list, as
+  the sandboxes' `egress` does today. *(Forge `fetch.backend`.)*
 - **The bridge is MCP Apps,** JSON-RPC over `postMessage`, so apps already built for MCP hosts work with little change:
   - `ui/initialize`, tool input and results, `ui/message`, `ui/update-model-context`.
   - Messages are accepted only from the app's own frame window (or its `MessageChannel` port), never by origin alone,
@@ -231,6 +258,9 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
   development", with a tunnel to code running on their machine. *(Forge tunnel, `shopify app dev`.)*
 - **SDK and CLI:** the SDK (the bridge, tokens, storage), the UI kit as a package, and a CLI to create, run, test and
   upload an app.
+- **The apps domain.** Outside apps run only where an apps domain is set: a second registrable domain for their
+  origins. A server with one domain runs built-ins only, and the Apps page says why. Local development uses
+  `*.localhost`, which browsers treat as separate sites.
 - **Self-hosted Studio** installs an app from a signed file or a URL, by admins only, labelled "Not reviewed" unless it
   came from the Marketplace. It can pull Studio's signed block list, so a stopped app stops there too. It uses its own
   AI keys. *(VS Code `.vsix` installs, Shopify custom apps.)*
@@ -259,13 +289,14 @@ Every tab Studio has today, as app groups:
 A new Django app, `apps.studio_apps`:
 
 - `App`: id (`acme.roadmap`), publisher, `built_in`.
-- `AppVersion`: the app, version, manifest, `studio_api`, code checksums, review status.
+- `AppVersion`: the app, version, manifest, `studio_api`, the bundle in the bucket and its checksums, review status.
 - `AppInstallation`: workspace, pinned version, granted permissions, `project_selection`, status (active, suspended,
   removed), removed at.
 - `AppInstallationProject`: the projects of a `selected` installation.
 - `AppRequest`: who asked, for which app, the answer.
 - `AppAuditEntry`: as in Audit.
 - `AppStorage`: an app's own data, per installation.
+- An installation's backend is a sandbox of its own, on the sandboxes' existing models.
 - Studio's existing AI usage record gains the app, version and installation, empty for a call no app made.
 
 On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, `tabBadges` and `artifact-mark.ts`'s
@@ -279,7 +310,14 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    registry's types).
 3. **Installing.** The models, `CanManageApps`, built-ins installed in every team workspace, project choice, suspend and
    remove, and the Apps page in the workspace's settings. The controls for outside apps show with step 4.
-4. **Running outside apps.** Hosting, the apps domain, the sandbox proxy, the MCP Apps bridge, tokens, network rules.
+4. **Running outside apps,** in four parts. Outside apps need an apps domain (`APPS_DOMAIN`); until step 7, an admin
+   uploads a bundle into their own workspace, labelled "Not reviewed".
+   - **4a. Screens:** uploading a bundle, serving its `ui/` on the apps domain with the CSP from the manifest, the tab
+     frame, the MCP Apps bridge with context and theme.
+   - **4b. Tokens and the Studio API:** user and app tokens, the API apps call, checked against the grant.
+   - **4c. The hosted backend:** running `server/` in a sandbox per installation, `AppStorage` and files, screens
+     reaching it through Studio, events.
+   - **4d. Network:** the egress proxy for the backend, limits.
 5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
 7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
@@ -287,9 +325,6 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
 
 ## Open questions
 
-- **The apps domain on self-hosted servers.** Outside apps need a second registrable domain for their origins. A server
-  with one domain cannot isolate apps from each other: does it run outside apps at all, or only built-ins and apps from a
-  trusted list?
 - **Composer cards:** what the agent is sent for an app's card (text the app gives, or a call to one of its tools).
 - **Groups taking outside apps:** which built-in groups besides Artifacts take apps (a check in Security, a deploy target
   in Infrastructures).

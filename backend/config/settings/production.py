@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from config.settings.base.__utils__ import csv, text
 from config.settings.base.core import REDIS_CACHES, REDIS_CHANNEL_LAYERS
-from config.settings.base.env import GIT_GATE_URL, MODEL_GATE_URL, SECRET_KEY, SITE_URL
+from config.settings.base.env import APPS_ALLOWED_HOSTS, GIT_GATE_URL, MODEL_GATE_URL, SECRET_KEY, SITE_URL
 from config.settings.base.github import GITHUB_APP_SLUG, GITHUB_REDIRECT_URI, GITHUB_REDIRECT_URIS
 from config.settings.base.payments import BILLING_MODE
 
@@ -47,6 +47,7 @@ ALLOWED_HOSTS = [
     # The names sandboxes reach the gates by, on their own network.
     urlsplit(GIT_GATE_URL).hostname,
     urlsplit(MODEL_GATE_URL).hostname,
+    *APPS_ALLOWED_HOSTS,
 ]
 
 CSRF_TRUSTED_ORIGINS = csv('CSRF_TRUSTED_ORIGINS')

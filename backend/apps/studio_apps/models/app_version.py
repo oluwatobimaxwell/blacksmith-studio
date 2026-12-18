@@ -1,0 +1,43 @@
+"""`AppVersion` — one uploaded version of an outside app: its manifest and the files it serves."""
+
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+
+from utils.models import BaseModel
+
+from apps.studio_apps.manifests.manifest import Manifest
+from apps.studio_apps.models.enums.review_status import ReviewStatus
+
+__all__ = ['AppVersion']
+
+
+class AppVersion(BaseModel):
+    """Never changed once uploaded: what was checked is what is served."""
+
+    app = models.ForeignKey('studio_apps.App', on_delete=models.CASCADE, related_name='versions')
+    version = models.CharField(max_length=40)
+    manifest = models.JSONField()
+    #: Every file of the bundle, by its path in it, with its SHA-256.
+    files = models.JSONField(default=dict)
+    #: Where the bundle as uploaded is kept.
+    bundle_key = models.CharField(max_length=512)
+    review_status = models.CharField(max_length=16, choices=ReviewStatus.choices, default=ReviewStatus.NOT_REVIEWED)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['app', 'version'], name='one_upload_per_app_version')]
+
+    def __str__(self) -> str:
+        return f'{self.app_id} {self.version}'
+
+    @property
+    def declared(self) -> Manifest:
+        """Its manifest, read."""
+        return Manifest.of(self.manifest)
+
+    def stored_key(self, path: str) -> str:
+        """Where one of its files is kept."""
+        return f'apps/{self.app.origin_label}/{self.version}/{path}'

@@ -41,6 +41,11 @@ TEAM_APP_URL = text(
 # A self-hosted Blacksmith Studio runs `team` alone. Read through
 # `utils.instance.Instance`, never here.
 INSTANCE_APPS = text('INSTANCE_APPS', 'team')
+# The second domain outside apps' screens are served on, each app on its own subdomain (`<app>.<APPS_DOMAIN>`), with
+# its port in development: `apps.localhost:8011`. Empty: outside apps do not run here.
+APPS_DOMAIN = text('APPS_DOMAIN').strip().lower()
+# Every outside app's own origin, which the server answers for.
+APPS_ALLOWED_HOSTS = [f'.{APPS_DOMAIN.split(":")[0]}'] if APPS_DOMAIN else []
 # The names this server's environment sets, read once at start: each wins
 # over what the setup wizard saved (`utils.instance.InstanceValues`). Tests
 # run as if the environment set none.

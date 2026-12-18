@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { sessionTarget } from '@/api/hooks/chat'
 import { studioActions } from '@/stores'
 import { useStudioPage } from '../hooks/use-studio-page'
 import { openTab } from '../utils/tab-moves'
+
+vi.mock('../../apps/hooks/use-outside-tabs', () => ({
+  useOutsideTabs: () => ({ tabs: [], appOf: () => null, has: () => false }),
+}))
 
 const openArtifact = (view: Parameters<typeof openTab>[0], key: string) => openTab(view, 'artifacts', { artifact: key })
 

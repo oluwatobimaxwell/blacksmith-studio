@@ -115,6 +115,8 @@ services:
       # that file.
       # `.trycloudflare.com` is the `tunnel` service's address, for test webhooks.
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,.trycloudflare.com}
+      # Outside apps' own origins, `<app>.apps.localhost:8011`: browsers send every `*.localhost` here.
+      APPS_DOMAIN: ${APPS_DOMAIN:-apps.localhost:8011}
       # 5173 the dashboard, 5176 the team app, 3000 the admin console, 5175 the marketing
       # site — which reads public portfolios, pricing and challenges from
       # this API like any other browser client, and is blocked by CORS

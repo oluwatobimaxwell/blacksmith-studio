@@ -25,7 +25,7 @@ class AppInstallationListView(APIView):
         installations = (
             AppInstallation.objects.filter(organization_id=org_id)
             .exclude(status=InstallationStatus.REMOVED)
-            .select_related('app')
+            .select_related('app', 'version__app')
             .prefetch_related('project_links')
         )
         return Response(AppInstallationSerializer(installations, many=True).data)

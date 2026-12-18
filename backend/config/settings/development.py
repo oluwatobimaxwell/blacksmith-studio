@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from config.settings.base.__utils__ import csv, flag, running_tests
 from config.settings.base.core import REDIS_CACHES, REDIS_CHANNEL_LAYERS
-from config.settings.base.env import GIT_GATE_URL, MODEL_GATE_URL
+from config.settings.base.env import APPS_ALLOWED_HOSTS, GIT_GATE_URL, MODEL_GATE_URL
 
 # Off unless explicitly asked for. Everything that is not production
 # loads this file — including staging, which is internet-facing on a
@@ -28,6 +28,7 @@ ALLOWED_HOSTS = [
     # The names sandboxes reach the gates by, on their own network.
     urlsplit(GIT_GATE_URL).hostname,
     urlsplit(MODEL_GATE_URL).hostname,
+    *APPS_ALLOWED_HOSTS,
 ]
 
 CSRF_TRUSTED_ORIGINS = csv('CSRF_TRUSTED_ORIGINS')
