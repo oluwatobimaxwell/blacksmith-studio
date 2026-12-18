@@ -66,6 +66,31 @@ class ManifestReaderTests(SimpleTestCase):
         with self.assertRaisesMessage(AppRefused, '"id" must be your name'):
             ManifestReader().read(manifest(id='studio.roadmap'), FILES)
 
+    def test_should_read_how_an_app_presents_itself(self) -> None:
+        files = {**FILES, 'ui/logo.svg': b'<svg/>'}
+        raw = manifest(author={'name': 'Acme Tools'}, logo='ui/logo.svg', description='Plans.', category='Planning')
+
+        profile = ManifestReader().read(raw, files).profile
+
+        self.assertEqual(
+            (profile.author_name, profile.logo, profile.description), ('Acme Tools', 'ui/logo.svg', 'Plans.')
+        )
+        self.assertEqual((profile.category, profile.screenshots, profile.website), ('Planning', (), ''))
+
+    def test_should_say_what_to_fix_in_how_an_app_presents_itself(self) -> None:
+        cases = {
+            '"author" needs a "name"': manifest(author={'url': 'https://acme.dev'}),
+            '"logo" must name an image in the bundle under ui/': manifest(logo='logo.png'),
+            'The bundle has no ui/logo.png, which "logo" names': manifest(logo='ui/logo.png'),
+            '"screenshots" must list at most 6': manifest(screenshots=[{'path': 'ui/index.html'}] * 7),
+            '"links" may name only': manifest(links={'twitter': 'https://x.com'}),
+            '"links.support" must be an https:// address': manifest(links={'support': 'http://acme.dev'}),
+            '"description" must be text of at most 4000': manifest(description='x' * 4001),
+        }
+        for said, raw in cases.items():
+            with self.subTest(said=said), self.assertRaisesMessage(AppRefused, said):
+                ManifestReader().read(raw, FILES)
+
     def test_should_say_what_to_fix(self) -> None:
         cases = {
             'three numbers': manifest(version='1.0'),

@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from apps.studio_apps.models import AppVersion, ReviewStatus
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
+from apps.studio_apps.serializers.app_profile import AppProfileSerializer
 from apps.studio_apps.services.app_hosting import AppHosting
 
 __all__ = ['OutsideAppSerializer']
@@ -18,10 +19,26 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     group = AppGroupSerializer(source='declared.group', read_only=True)
     shows_in = serializers.ListField(child=serializers.CharField(), source='declared.shows_in', read_only=True)
     screen_url = serializers.SerializerMethodField()
+    profile = AppProfileSerializer(source='*', read_only=True)
+    released_at = serializers.DateTimeField(source='created_at', read_only=True)
+    connect = serializers.ListField(child=serializers.CharField(), source='declared.connect', read_only=True)
+    studio_api = serializers.CharField(source='declared.studio_api', read_only=True)
 
     class Meta:
         model = AppVersion
-        fields = ['name', 'version', 'is_reviewed', 'group', 'shows_in', 'screen_url']
+        fields = [
+            'name',
+            'version',
+            'is_reviewed',
+            'group',
+            'shows_in',
+            'screen_url',
+            'profile',
+            'released_at',
+            'size',
+            'connect',
+            'studio_api',
+        ]
         read_only_fields = fields
 
     def get_is_reviewed(self, obj: AppVersion) -> bool:

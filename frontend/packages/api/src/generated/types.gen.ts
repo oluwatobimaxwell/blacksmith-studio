@@ -18689,6 +18689,12 @@ export type AppInstallation = {
      */
     readonly projects: Array<string>;
     readonly outside: OutsideApp | null;
+    readonly added_at: string;
+    /**
+     * Who added it, by name; '' for a built-in, or once they are gone.
+     */
+    readonly added_by: string;
+    readonly versions: Array<AppVersionEntry>;
 };
 
 /**
@@ -18908,6 +18914,11 @@ export type OutsideApp = {
      * The page its tab opens, on its own origin.
      */
     readonly screen_url: string;
+    readonly profile: AppProfile;
+    readonly released_at: string;
+    readonly size: number;
+    readonly connect: Array<string>;
+    readonly studio_api: string;
 };
 
 export type ProjectApp = {
@@ -18929,4 +18940,42 @@ export type ProjectsAppsListResponse = ProjectsAppsListResponses[keyof ProjectsA
 
 export type ProjectsAppsListResponses = {
     200: Array<ProjectApp>;
+};
+
+/**
+ * Read from a version: every part '' or empty where its manifest leaves it out.
+ */
+export type AppProfile = {
+    readonly description: string;
+    readonly release_notes: string;
+    readonly author_name: string;
+    readonly author_url: string;
+    /**
+     * Its author's logo on its own origin; '' when it has none.
+     */
+    readonly author_logo_url: string;
+    /**
+     * Its logo on its own origin; '' when it has none.
+     */
+    readonly logo_url: string;
+    readonly screenshots: Array<AppScreenshot>;
+    readonly category: string;
+    readonly license: string;
+    readonly website: string;
+    readonly support: string;
+    readonly privacy: string;
+};
+
+export type AppScreenshot = {
+    readonly url: string;
+    readonly caption: string;
+};
+
+export type AppVersionEntry = {
+    readonly version: string;
+    readonly uploaded_at: string;
+    /**
+     * Who uploaded it, by name; '' once they are gone.
+     */
+    readonly uploaded_by: string;
 };

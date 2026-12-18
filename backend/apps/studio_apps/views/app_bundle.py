@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from apps.organizations.models import Organization
 from apps.organizations.permissions import CanManageAppsPermission
 
+from apps.studio_apps.models import AppInstallation
 from apps.studio_apps.serializers import AppBundleInputSerializer, AppInstallationSerializer
 from apps.studio_apps.services import BundlePublisher
 from apps.studio_apps.views.app_refusal_view import AppRefusalView
@@ -29,4 +30,5 @@ class AppBundleView(AppRefusalView):
             organization=get_object_or_404(Organization, pk=org_id),
             upload_id=str(given.validated_data['upload']),
         )
-        return Response(AppInstallationSerializer(installation).data, status=201)
+        shown = AppInstallation.objects.for_display().get(pk=installation.pk)
+        return Response(AppInstallationSerializer(shown).data, status=201)

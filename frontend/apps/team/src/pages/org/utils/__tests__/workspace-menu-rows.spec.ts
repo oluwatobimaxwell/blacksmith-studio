@@ -9,6 +9,7 @@ describe('workspaceMenuRows', () => {
   it('should give the home and the members a row each, and fold billing and the other settings', () => {
     const rows = workspaceMenuRows(
       [page('overview'), page('projects')],
+      [],
       [tab('general'), tab('members'), tab('managers')],
       [{ ...tab('billing'), icon: Wallet }],
     )
@@ -20,8 +21,14 @@ describe('workspaceMenuRows', () => {
     ])
   })
 
+  it('should give the pages only the menu opens a row after the members', () => {
+    const rows = workspaceMenuRows([page('overview'), page('projects')], [page('apps')], [tab('members')], [])
+
+    expect(rows.pages.map((row) => row.key)).toEqual(['overview', 'members', 'apps'])
+  })
+
   it('should leave the members out for someone who may not open them', () => {
-    expect(workspaceMenuRows([page('overview')], [tab('permissions')], []).pages.map((row) => row.key)).toEqual([
+    expect(workspaceMenuRows([page('overview')], [], [tab('permissions')], []).pages.map((row) => row.key)).toEqual([
       'overview',
     ])
   })

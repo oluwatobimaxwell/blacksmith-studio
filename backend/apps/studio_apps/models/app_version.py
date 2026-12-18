@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import cached_property
+
 from django.conf import settings
 from django.db import models
 
@@ -23,6 +25,8 @@ class AppVersion(BaseModel):
     files = models.JSONField(default=dict)
     #: Where the bundle as uploaded is kept.
     bundle_key = models.CharField(max_length=512)
+    #: The bundle's files together, in bytes.
+    size = models.BigIntegerField(default=0)
     review_status = models.CharField(max_length=16, choices=ReviewStatus.choices, default=ReviewStatus.NOT_REVIEWED)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
 
@@ -33,7 +37,7 @@ class AppVersion(BaseModel):
     def __str__(self) -> str:
         return f'{self.app_id} {self.version}'
 
-    @property
+    @cached_property
     def declared(self) -> Manifest:
         """Its manifest, read."""
         return Manifest.of(self.manifest)

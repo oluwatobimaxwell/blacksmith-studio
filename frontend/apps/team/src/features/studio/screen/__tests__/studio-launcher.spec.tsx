@@ -5,7 +5,7 @@ import { render } from '@blacksmith/test-utils'
 import { StudioLauncher } from '../components/pane/studio-launcher'
 import { isOffered, studioPagesFor } from '../utils/studio-pages'
 
-const items = (kind: 'task' | 'session' | 'chat') =>
+const pages = (kind: 'task' | 'session' | 'chat') =>
   studioPagesFor(kind)
     .filter(isOffered)
     .map((page) => ({
@@ -14,7 +14,12 @@ const items = (kind: 'task' | 'session' | 'chat') =>
       badge: page.value === 'changes' ? { count: 80 } : undefined,
     }))
 
-const menu = { target: { kind: 'task' as const, taskId: 't1' }, pages: [] }
+const items = (kind: 'task' | 'session' | 'chat', apps: ReturnType<typeof pages> = []) => ({
+  studio: pages(kind),
+  apps,
+})
+
+const menu = { target: { kind: 'task' as const, taskId: 't1' }, pages: [], apps: [] }
 
 describe('StudioLauncher', () => {
   it('should group what opens beside the chat by the part of the work it is for, in order', () => {
@@ -28,6 +33,28 @@ describe('StudioLauncher', () => {
       ['Tickets', 'Artifacts', 'Code', 'Changes80Ctrl+D'].map((text) => expect.stringContaining(text.slice(0, 4))),
     )
     expect(work.getByText('80')).toBeInTheDocument()
+  })
+
+  it("should list the workspace's apps apart, after what Studio comes with", () => {
+    const tickets = pages('session')[0]!
+    const hello = {
+      ...tickets,
+      value: 'blacksmith.hello' as typeof tickets.value,
+      label: 'Hello',
+      group: 'Apps' as const,
+    }
+    render(<StudioLauncher items={items('session', [hello])} menu={menu} />)
+
+    const nav = within(screen.getByRole('navigation', { name: 'Open beside the chat' }))
+    expect(nav.getAllByRole('region').map((section) => section.getAttribute('aria-label'))).toEqual([
+      'Work',
+      'Check',
+      'Ship',
+      'Apps',
+    ])
+    expect(
+      within(screen.getByRole('region', { name: 'Apps' })).getByRole('button', { name: /Hello/ }),
+    ).toBeInTheDocument()
   })
 
   it('should show the shortcut that opens each, as this system names its keys', () => {

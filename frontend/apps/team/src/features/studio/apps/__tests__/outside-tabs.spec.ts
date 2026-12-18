@@ -13,18 +13,36 @@ const roadmap: ProjectApp = {
     group: { label: 'Roadmap', hint: 'Plan the quarter', section: 'Ship', icon: 'unknown-icon' },
     shows_in: ['chat', 'task'],
     screen_url: 'http://abc.apps.localhost/1.0.0/index.html',
+    profile: {
+      description: '',
+      release_notes: '',
+      author_name: '',
+      author_url: '',
+      author_logo_url: '',
+      logo_url: '',
+      screenshots: [],
+      category: '',
+      license: '',
+      website: '',
+      support: '',
+      privacy: '',
+    },
+    released_at: '2026-12-12T10:00:00Z',
+    size: 0,
+    connect: [],
+    studio_api: '2026-12',
   },
 }
 
 describe('outside apps in the studio', () => {
-  it('should add one offered tab per app, from its manifest', () => {
+  it('should add one offered tab per app, from its manifest, under Apps', () => {
     const [tab] = outsideTabsOf([roadmap])
 
     expect(tab).toMatchObject({
       value: 'acme.roadmap',
       label: 'Roadmap',
       hint: 'Plan the quarter',
-      group: 'Ship',
+      group: 'Apps',
       shows: ['chat', 'task'],
       isUnlisted: false,
     })

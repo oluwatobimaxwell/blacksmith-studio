@@ -19,6 +19,8 @@ from apps.uploads.models import Upload
 from apps.uploads.services.upload_attach import UploadAttach
 from apps.uploads.__tests__.fakes import FakeBucket
 
+from apps.users.serializers._utils import user_display_name
+
 from apps.studio_apps.models import App, AppInstallation, InstallationStatus, ReviewStatus
 from apps.studio_apps.upload_owners import _app_manager
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
@@ -85,6 +87,48 @@ class OutsideAppTests(APITestCase):
         self.assertEqual((outside['version'], outside['is_reviewed']), ('1.0.0', False))
         self.assertEqual(outside['screen_url'], f'https://{app.origin_label}.apps.test/1.0.0/index.html')
         self.assertEqual(app.versions.get().review_status, ReviewStatus.NOT_REVIEWED)
+
+    def test_should_show_how_an_app_presents_itself_and_who_added_it(self) -> None:
+        profile = {
+            'description': 'Plan the quarter beside the code.',
+            'releaseNotes': 'Faster with big projects.',
+            'author': {'name': 'Acme Tools', 'url': 'https://acme.dev', 'logo': 'ui/media/logo.png'},
+            'logo': 'ui/media/logo.png',
+            'screenshots': [{'path': 'ui/media/timeline.png', 'caption': 'The quarter'}],
+            'category': 'Planning',
+            'license': 'MIT',
+            'links': {'support': 'https://acme.dev/help'},
+        }
+        files = {'ui/index.html': '<h1>Roadmap</h1>', 'ui/media/logo.png': 'png', 'ui/media/timeline.png': 'png'}
+
+        answer = self._publish(bundle_zip(manifest(**profile), files))
+
+        self.assertEqual(answer.status_code, 201, answer.data)
+        origin = f'https://{App.objects.get(key="acme.roadmap").origin_label}.apps.test/1.0.0'
+        outside = answer.data['outside']
+        self.assertEqual(outside['profile']['author_name'], 'Acme Tools')
+        self.assertEqual(outside['profile']['logo_url'], f'{origin}/media/logo.png')
+        self.assertEqual(outside['profile']['author_logo_url'], f'{origin}/media/logo.png')
+        self.assertEqual(
+            outside['profile']['screenshots'], [{'url': f'{origin}/media/timeline.png', 'caption': 'The quarter'}]
+        )
+        self.assertEqual((outside['profile']['website'], outside['profile']['support']), ('', 'https://acme.dev/help'))
+        self.assertEqual(
+            (outside['size'], outside['connect'], outside['studio_api']), (22, ['api.acme.dev'], '2026-12')
+        )
+        self.assertEqual(answer.data['added_by'], user_display_name(self.admin))
+        self.assertEqual([entry['version'] for entry in answer.data['versions']], ['1.0.0'])
+
+    def test_should_list_every_version_uploaded_newest_first(self) -> None:
+        self._publish(bundle_zip())
+        self._publish(bundle_zip(manifest(version='1.1.0')))
+
+        answer = self.client.get(f'/api/organizations/{self.workspace.pk}/apps/')
+
+        [roadmap] = [each for each in answer.data if each['app'] == 'acme.roadmap']
+        self.assertEqual([entry['version'] for entry in roadmap['versions']], ['1.1.0', '1.0.0'])
+        [tickets] = [each for each in answer.data if each['app'] == 'studio.tickets']
+        self.assertEqual((tickets['versions'], tickets['added_by']), ([], ''))
 
     def test_should_move_the_workspace_onto_a_new_version(self) -> None:
         self._publish(bundle_zip())

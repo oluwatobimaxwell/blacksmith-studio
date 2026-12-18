@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 
 from utils.models import BaseModel
@@ -28,6 +29,10 @@ class AppInstallation(BaseModel):
     status = models.CharField(max_length=16, choices=InstallationStatus.choices, default=InstallationStatus.ACTIVE)
     project_selection = models.CharField(max_length=16, choices=ProjectSelection.choices, default=ProjectSelection.ALL)
     removed_at = models.DateTimeField(null=True, blank=True)
+    #: Who added it to the workspace; none for a built-in.
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
 
     objects = AppInstallationQuerySet.as_manager()
 

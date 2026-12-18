@@ -54,7 +54,7 @@ class BundlePublisher:
                 raise AppRefused(
                     f'{manifest.name} {manifest.version} is already uploaded. Give this one a new version.'
                 )
-            return self._install(installation, organization, app, version)
+            return self._install(installation, organization, app, version, user)
 
     @staticmethod
     def _app(manifest: Manifest, organization: Organization) -> App:
@@ -77,6 +77,7 @@ class BundlePublisher:
             manifest=bundle.manifest,
             files={path: hashlib.sha256(content).hexdigest() for path, content in bundle.files.items()},
             bundle_key=bundle_key,
+            size=sum(len(content) for content in bundle.files.values()),
             uploaded_by=user,
         )
         for path, content in bundle.files.items():
@@ -88,10 +89,10 @@ class BundlePublisher:
 
     @staticmethod
     def _install(
-        installation: AppInstallation | None, organization: Organization, app: App, version: AppVersion
+        installation: AppInstallation | None, organization: Organization, app: App, version: AppVersion, user: Any
     ) -> AppInstallation:
         if installation is None:
-            return AppInstallation.objects.create(organization=organization, app=app, version=version)
+            return AppInstallation.objects.create(organization=organization, app=app, version=version, added_by=user)
         installation.version = version
         if installation.status == InstallationStatus.REMOVED:
             installation.status = InstallationStatus.ACTIVE

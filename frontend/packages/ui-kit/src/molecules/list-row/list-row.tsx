@@ -12,6 +12,8 @@ export interface ListRowProps extends Omit<BoxProps, 'title'> {
   /** React-router navigation target. Forwarded to the underlying
    *  element (typically `Link`). */
   to?: string
+  /** React-router location state, carried with `to`, such as the page to return to. */
+  state?: unknown
   /** Plain anchor href for non-router rows. */
   href?: string
   /** Button type, for `as="button"` rows. Worth stating: a button

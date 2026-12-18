@@ -41,7 +41,7 @@ export function StudioPane({ tabs, side, page, step, leading }: Props) {
       >
         {side.side === 'full' && leading}
         <StudioPaneTabs tabs={tabs} />
-        {tabs.addMenu.pages.length > 0 && <StudioAddTabMenu menu={tabs.addMenu} />}
+        {tabs.addMenu.pages.length + tabs.addMenu.apps.length > 0 && <StudioAddTabMenu menu={tabs.addMenu} />}
         <Flex ml="auto" flexShrink={0} align="center" gap="2px">
           {!side.isPhone && <FullWidthSwitch side={side} />}
           <PaneSwitch side={side} />

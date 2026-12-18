@@ -42,9 +42,7 @@ class AppInstallationDetailView(AppRefusalView):
     @staticmethod
     def _installation(org_id, installation_id) -> AppInstallation:
         return get_object_or_404(
-            AppInstallation.objects.select_related('app', 'organization', 'version__app').prefetch_related(
-                'project_links'
-            ),
+            AppInstallation.objects.for_display(),
             pk=installation_id,
             organization_id=org_id,
         )

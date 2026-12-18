@@ -1,6 +1,7 @@
 import { useShortcuts } from '@blacksmith/common/shortcuts'
 import { tabBadges } from '../utils/tab-badges'
-import { launcherGroups } from '../utils/launcher-groups'
+import { addMenuEntry } from '../utils/add-menu-entry'
+import { launcherGroups, splitOutsideApps } from '../utils/launcher-groups'
 import { stepTabOf } from '../utils/step-tab'
 import { isOffered, studioPagesFor } from '../utils/studio-pages'
 import { subjectId, type StudioSubject } from '../utils/studio-subject'
@@ -36,6 +37,7 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
     badge: badges[entry.value],
   }))
   const offered = all.filter(isOffered)
+  const addable = splitOutsideApps(offered.filter((entry) => entry.repeats || !tabs.includes(entry.value)))
   useShortcuts(offered.flatMap((entry) => (entry.shortcut ? [{ combo: entry.shortcut, onTrigger: entry.onOpen }] : [])))
   return {
     open: [
@@ -55,15 +57,14 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
     ],
     /** The tabs that can be dragged into a new order, by key: those open, not the step picked in the chat. */
     order: { keys: tabs, onMove: move },
-    launcher: offered,
-    /** The "+" menu: the chat it is for, and the pages it opens, in the launcher's order, less those open once already;
-     *  a new tab of a page that opens in more than one. */
+    /** What the launcher offers: the pages Studio comes with, and the outside apps apart. */
+    launcher: splitOutsideApps(offered),
+    /** The "+" menu: the chat it is for, the pages Studio comes with in the launcher's order, then the outside apps,
+     *  less those open once already; a new tab of a page that opens in more than one. */
     addMenu: {
       target: subject,
-      pages: launcherGroups(offered.filter((entry) => entry.repeats || !tabs.includes(entry.value))).flatMap(
-        ({ items }) =>
-          items.map((entry) => ({ ...entry, onOpen: entry.repeats ? () => openNew(entry.value) : entry.onOpen })),
-      ),
+      pages: launcherGroups(addable.studio).flatMap(({ items }) => items.map((entry) => addMenuEntry(entry, openNew))),
+      apps: addable.apps.map((entry) => addMenuEntry(entry, openNew)),
     },
     /** The chat this one started from, opened as a tab. */
     origin: { onOpen: () => open('origin') },
@@ -74,5 +75,5 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
 
 export type StudioTabsState = ReturnType<typeof useStudioTabs>
 export type StudioOpenTab = StudioTabsState['open'][number]
-export type StudioLauncherItem = StudioTabsState['launcher'][number]
+export type StudioLauncherItem = StudioTabsState['launcher']['studio'][number]
 export type StudioAddMenu = StudioTabsState['addMenu']

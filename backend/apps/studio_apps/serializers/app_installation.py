@@ -6,7 +6,9 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.studio_apps.models import AppInstallation, BuiltInApp
+from apps.studio_apps.serializers.app_version_entry import AppVersionEntrySerializer
 from apps.studio_apps.serializers.outside_app import OutsideAppSerializer
+from apps.users.serializers._utils import user_display_name
 
 __all__ = ['AppInstallationSerializer']
 
@@ -17,16 +19,39 @@ class AppInstallationSerializer(serializers.ModelSerializer):
     projects = serializers.SerializerMethodField()
     #: The version it runs, for an app someone else made.
     outside = OutsideAppSerializer(source='version', read_only=True, allow_null=True)
+    added_at = serializers.DateTimeField(source='created_at', read_only=True)
+    added_by = serializers.SerializerMethodField()
+    #: Every version uploaded of an app someone else made, newest first; none for a built-in.
+    versions = serializers.SerializerMethodField()
 
     class Meta:
         model = AppInstallation
-        fields = ['id', 'app', 'built_in', 'status', 'project_selection', 'projects', 'outside']
+        fields = [
+            'id',
+            'app',
+            'built_in',
+            'status',
+            'project_selection',
+            'projects',
+            'outside',
+            'added_at',
+            'added_by',
+            'versions',
+        ]
         read_only_fields = fields
 
     @extend_schema_field(serializers.ChoiceField(choices=BuiltInApp.choices, allow_null=True))
     def get_built_in(self, obj: AppInstallation) -> str | None:
         """Which built-in app it is; none for an app someone else made."""
         return obj.app.key if obj.app.is_built_in else None
+
+    def get_added_by(self, obj: AppInstallation) -> str:
+        """Who added it, by name; '' for a built-in, or once they are gone."""
+        return user_display_name(obj.added_by) if obj.added_by else ''
+
+    @extend_schema_field(AppVersionEntrySerializer(many=True))
+    def get_versions(self, obj: AppInstallation) -> list[dict]:
+        return AppVersionEntrySerializer(obj.app.versions.all(), many=True).data if not obj.app.is_built_in else []
 
     def get_projects(self, obj: AppInstallation) -> list[str]:
         """The projects it is on for, when it is on for selected ones."""

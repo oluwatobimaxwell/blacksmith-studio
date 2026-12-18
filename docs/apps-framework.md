@@ -78,7 +78,15 @@ One file, versioned with the app. Illustrative:
   },
   "network": { "connect": ["api.acme.dev"], "resources": ["cdn.acme.dev"] },
   "needs": ["tickets"],
-  "shortcut": "mod+j"
+  "shortcut": "mod+j",
+  "description": "Plan the quarter beside the code: drag tickets onto a timeline...",
+  "releaseNotes": "Tickets moved to another sprint move on the timeline too.",
+  "author": { "name": "Acme Tools", "url": "https://acme.dev", "logo": "ui/media/acme.png" },
+  "logo": "ui/media/logo.png",
+  "screenshots": [{ "path": "ui/media/timeline.png", "caption": "The quarter as a timeline" }],
+  "category": "Planning",
+  "license": "MIT",
+  "links": { "website": "https://acme.dev", "support": "https://acme.dev/help", "privacy": "https://acme.dev/privacy" }
 }
 ```
 
@@ -98,6 +106,10 @@ One file, versioned with the app. Illustrative:
 - **Needs:** the groups it depends on. Reviews needs Changes, Go live needs Infrastructures.
 - **Shortcut:** a suggestion. The user owns their keys, so two apps never claim the same one.
 - **Server:** the app's backend, run by Studio (see Hosting). An app with only screens leaves it out.
+- **Its page (`description`, `releaseNotes`, `author`, `logo`, `screenshots`, `category`, `license`, `links`):** what
+  the app's page in Apps shows, all optional. Images are files of the bundle under `ui/`, served on the app's own
+  origin; links are `https://` only. Studio adds what it knows itself: when each version was uploaded and by whom, who
+  added the app here, its size, and whether it is reviewed.
 - **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer
   supports. *(VS Code `engines`, Shopify dated versions.)*
 
