@@ -1,4 +1,7 @@
 from .bundle import Bundle
+from .bundle_outline import BundleOutline
 from .bundle_reader import BundleReader
+from .bundle_review import BundleReview
+from .opened_bundle import OpenedBundle
 
-__all__ = ['Bundle', 'BundleReader']
+__all__ = ['Bundle', 'BundleOutline', 'BundleReader', 'BundleReview', 'OpenedBundle']

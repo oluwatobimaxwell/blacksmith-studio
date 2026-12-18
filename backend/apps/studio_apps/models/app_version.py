@@ -44,4 +44,9 @@ class AppVersion(BaseModel):
 
     def stored_key(self, path: str) -> str:
         """Where one of its files is kept."""
-        return f'apps/{self.app.origin_label}/{self.version}/{path}'
+        return self.key_for(self.app.origin_label, self.version, path)
+
+    @staticmethod
+    def key_for(origin_label: str, version: str, path: str) -> str:
+        """Where a file of an app's version is kept, known before the version is saved."""
+        return f'apps/{origin_label}/{version}/{path}'

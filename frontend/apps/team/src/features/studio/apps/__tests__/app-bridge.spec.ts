@@ -1,11 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import {
-  APP_BRIDGE_PROTOCOL,
-  bridgeReply,
-  contextChanged,
-  rpcMessageOf,
-  type AppHostContext,
-} from '../utils/app-bridge'
+import { describe, expect, it, vi } from 'vitest'
+import { APP_BRIDGE_PROTOCOL, contextChanged, rpcMessageOf, type AppHostContext } from '../utils/app-bridge'
+import { bridgeAnswer } from '../utils/bridge-answer'
 
 const context: AppHostContext = {
   theme: 'dark',
@@ -19,6 +14,9 @@ const context: AppHostContext = {
   },
 }
 
+const relay = vi.fn(async (id: string | number) => ({ jsonrpc: '2.0', id, result: 'relayed' }))
+const tools = { context, relay }
+
 describe('app bridge', () => {
   it('should read only JSON-RPC messages that name a method', () => {
     expect(rpcMessageOf({ jsonrpc: '2.0', id: 1, method: 'ui/initialize' })).not.toBeNull()
@@ -27,8 +25,8 @@ describe('app bridge', () => {
     expect(rpcMessageOf('hello')).toBeNull()
   })
 
-  it('should answer initialize with the protocol and where the screen is open', () => {
-    const reply = bridgeReply({ jsonrpc: '2.0', id: 3, method: 'ui/initialize' }, context)
+  it('should answer initialize with the protocol and where the screen is open', async () => {
+    const reply = await bridgeAnswer({ jsonrpc: '2.0', id: 3, method: 'ui/initialize' }, tools)
 
     expect(reply).toMatchObject({
       jsonrpc: '2.0',
@@ -37,12 +35,23 @@ describe('app bridge', () => {
     })
   })
 
-  it('should say a request it does not serve is not found, and leave notifications unanswered', () => {
-    expect(bridgeReply({ jsonrpc: '2.0', id: 'x', method: 'tools/call' }, context)).toMatchObject({
+  it("should make a screen's call to the API through the relay", async () => {
+    const params = { method: 'GET', path: 'tickets/' }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 4, method: 'studio/request', params }, tools)).toEqual({
+      jsonrpc: '2.0',
+      id: 4,
+      result: 'relayed',
+    })
+    expect(relay).toHaveBeenCalledWith(4, params)
+  })
+
+  it('should say a request it does not serve is not found, and leave notifications unanswered', async () => {
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 'x', method: 'tools/call' }, tools)).toMatchObject({
       id: 'x',
       error: { code: -32601 },
     })
-    expect(bridgeReply({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, context)).toBeNull()
+    expect(await bridgeAnswer({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, tools)).toBeNull()
   })
 
   it('should tell the screen its new context as a notification', () => {

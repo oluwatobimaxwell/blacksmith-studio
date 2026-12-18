@@ -10,6 +10,7 @@ import zlib
 from typing import ClassVar
 
 from apps.studio_apps.bundles.bundle import Bundle
+from apps.studio_apps.bundles.bundle_outline import BundleOutline
 from apps.studio_apps.exceptions import AppRefused
 
 __all__ = ['BundleReader']
@@ -20,8 +21,38 @@ MB = 1024 * 1024
 class BundleReader:
     MAX_FILES: ClassVar[int] = 2000
     MAX_UNPACKED: ClassVar[int] = 100 * MB
+    #: What reading a broken or locked entry raises.
+    UNPACK_ERRORS: ClassVar[tuple[type[Exception], ...]] = (
+        zipfile.BadZipFile,
+        RuntimeError,
+        NotImplementedError,
+        zlib.error,
+        EOFError,
+    )
 
     def read(self, data: bytes) -> Bundle:
+        """Every file, unpacked."""
+        archive, entries = self._open(data)
+        try:
+            files = {path: archive.read(entry) for path, entry in entries.items()}
+        except self.UNPACK_ERRORS as exc:
+            raise AppRefused(
+                "One of the bundle's files could not be unpacked. Zip it again without a password, with ordinary "
+                'compression.'
+            ) from exc
+        return Bundle(manifest=self._manifest(files.pop('manifest.json')), files=files)
+
+    def outline(self, data: bytes) -> BundleOutline:
+        """The manifest and the other files' names, unpacking nothing else: enough to review it."""
+        archive, entries = self._open(data)
+        try:
+            raw = archive.read(entries.pop('manifest.json'))
+        except self.UNPACK_ERRORS as exc:
+            raise AppRefused('manifest.json could not be unpacked. Zip it again without a password.') from exc
+        return BundleOutline(manifest=self._manifest(raw), paths=frozenset(entries))
+
+    def _open(self, data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfile.ZipInfo]]:
+        """The archive and its files by their checked paths, refused when it is too big or has no manifest."""
         try:
             archive = zipfile.ZipFile(io.BytesIO(data))
         except zipfile.BadZipFile as exc:
@@ -31,20 +62,17 @@ class BundleReader:
             raise AppRefused(f'The bundle has more than {self.MAX_FILES} files.')
         if sum(entry.file_size for entry in entries) > self.MAX_UNPACKED:
             raise AppRefused(f'The bundle is larger than {self.MAX_UNPACKED // MB} MB unpacked.')
-        try:
-            files = {self._path(entry): archive.read(entry) for entry in entries}
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error, EOFError) as exc:
-            raise AppRefused(
-                "One of the bundle's files could not be unpacked. Zip it again without a password, with ordinary "
-                'compression.'
-            ) from exc
-        if 'manifest.json' not in files:
+        paths = {self._path(entry): entry for entry in entries}
+        if 'manifest.json' not in paths:
             raise AppRefused('The bundle has no manifest.json at its top.')
+        return archive, paths
+
+    @staticmethod
+    def _manifest(raw: bytes) -> object:
         try:
-            manifest = json.loads(files.pop('manifest.json'))
+            return json.loads(raw)
         except ValueError as exc:
             raise AppRefused('manifest.json is not valid JSON.') from exc
-        return Bundle(manifest=manifest, files=files)
 
     @staticmethod
     def _path(entry: zipfile.ZipInfo) -> str:

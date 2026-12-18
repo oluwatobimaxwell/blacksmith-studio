@@ -44,6 +44,9 @@ class DoneGateError(TaskMutationError):
         super().__init__(message)
         self.reason = reason
 
+    def detail(self) -> dict[str, str]:
+        return {**super().detail(), 'reason': self.reason}
+
 
 class DoneGate(Gate):
     """Refuses moving a task to `DONE` unless one of two paths is met:

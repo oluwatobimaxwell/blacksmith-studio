@@ -17,13 +17,13 @@ export function useMemberProjectAdding(orgId: string, member: Enrollment | null,
   const failed = useFailureToast()
   const isInvited = isPendingInvite(member)
   const userId = member?.user
-  const projects = useProjects(undefined, { pageSize: PROJECTS_PAGE_SIZE })
+  const projects = useProjects(undefined, { pageSize: PROJECTS_PAGE_SIZE, workspaceId: orgId })
   const toProject = useAddMemberToProject(orgId, userId)
   const toInvite = useAddInviteProject(orgId, member?.id ?? '')
 
   return {
     canAdd: isInvited || Boolean(userId),
-    offered: projectsToAdd(projects.data?.results ?? [], orgId, theirs),
+    offered: projectsToAdd(projects.data?.results ?? [], theirs),
     isAdding: toProject.isPending || toInvite.isPending,
     addTo: (project: { id: string; name: string }) => {
       const done = {

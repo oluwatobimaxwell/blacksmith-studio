@@ -32,6 +32,17 @@ class BundleReaderTests(SimpleTestCase):
         with self.assertRaisesMessage(AppRefused, 'could not be unpacked'):
             BundleReader().read(broken)
 
+    def test_should_outline_a_bundle_by_its_manifest_and_file_names_alone(self) -> None:
+        broken = bundle_zip().replace(b'<h1>Roadmap</h1>', b'<h1>Roadmaq</h1>')
+
+        outline = BundleReader().outline(broken)
+
+        self.assertEqual((outline.manifest['id'], outline.paths), ('acme.roadmap', frozenset({'ui/index.html'})))
+
+    def test_should_refuse_to_outline_a_file_that_points_outside_the_bundle(self) -> None:
+        with self.assertRaisesMessage(AppRefused, 'points outside it'):
+            BundleReader().outline(bundle_zip(files={'../escape.html': 'x'}))
+
     def test_should_refuse_a_bundle_without_a_manifest(self) -> None:
         with self.assertRaisesMessage(AppRefused, 'The bundle has no manifest.json at its top.'):
             BundleReader().read(bundle_zip(raw_manifest=False))

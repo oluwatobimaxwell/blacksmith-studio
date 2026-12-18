@@ -32,6 +32,9 @@ export interface DialogProps {
   isCentered?: boolean
   closeOnOverlayClick?: boolean
   closeOnEsc?: boolean
+  /** `'inside'` keeps the header and footer in view and scrolls the body, for content taller than the window.
+   *  Defaults to `'outside'`, where the whole dialog scrolls. */
+  scrollBehavior?: ModalProps['scrollBehavior']
   children?: ReactNode
 }
 
@@ -55,6 +58,7 @@ export function Dialog({
   isCentered = true,
   closeOnOverlayClick,
   closeOnEsc,
+  scrollBehavior,
   children,
 }: DialogProps) {
   return (
@@ -65,6 +69,7 @@ export function Dialog({
       isCentered={isCentered}
       closeOnOverlayClick={closeOnOverlayClick}
       closeOnEsc={closeOnEsc}
+      scrollBehavior={scrollBehavior}
     >
       <ModalOverlay />
       <ModalContent>

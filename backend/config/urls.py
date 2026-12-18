@@ -17,22 +17,19 @@ from drf_spectacular.views import (
 urlpatterns = [
     path('health/', HealthView.as_view(), name='health'),
     path('admin/', admin.site.urls),
-
     # OpenAPI schema & documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
-
     # Auth endpoints
     path('api/auth/', include('apps.users.urls')),
-
     path('api/tours/', include('apps.users.urls_tours')),
     path('api/studio-settings/', include('apps.users.urls_studio_settings')),
-
     # Resource endpoints (auto-registered by blacksmith make:resource)
     path('api/projects/', include('apps.projects.urls')),
     path('api/projects/', include('apps.connectors.urls.project')),
     path('api/projects/', include('apps.studio_apps.urls.project')),
+    path('api/apps/', include('apps.studio_apps.urls.app_api')),
     path('api/connectors/', include('apps.connectors.urls.sign_in')),
     path('api/projects/', include('apps.security.urls')),
     path('api/github/', include('apps.github.urls')),

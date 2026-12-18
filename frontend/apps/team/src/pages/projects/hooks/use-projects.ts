@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useProjects as useProjectsApi } from '@/api/hooks/projects'
 import type { Project } from '../types'
 
@@ -10,24 +9,16 @@ interface UseProjectsResult {
 }
 
 /**
- * Dashboard-facing projects hook scoped to a single workspace — the
- * dashboard behaves as if that workspace is the only one. An empty
- * `workspaceId` (the brief window before the active workspace
- * resolves) returns an empty list; the page treats that as still
- * loading.
+ * Projects scoped to a single workspace, as if it were the only one. An empty `workspaceId` (the brief window before
+ * the active workspace resolves) waits: no list, still loading.
  */
-export function useProjects(workspaceId: string): UseProjectsResult {
-  const query = useProjectsApi()
-  const projects = useMemo(() => {
-    const all = query.data?.results ?? []
-    if (!workspaceId) return []
-    return all.filter((p) => p.organization === workspaceId)
-  }, [query.data, workspaceId])
-  const isLoading = query.isPending || !workspaceId
+export function useProjects(workspaceId: string, pageSize?: number): UseProjectsResult {
+  const query = useProjectsApi(undefined, { workspaceId, pageSize })
+  const projects = query.data?.results ?? []
   return {
     projects,
-    isLoading,
-    isEmpty: !isLoading && projects.length === 0,
+    isLoading: query.isPending,
+    isEmpty: !query.isPending && projects.length === 0,
     errorMessage: query.errorMessage,
   }
 }

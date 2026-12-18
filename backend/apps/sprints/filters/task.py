@@ -28,6 +28,15 @@ class TaskFilter(django_filters.FilterSet):
             'assignee_user_id', 'assignee_agent_slug', 'search', 'is_open', 'set_aside',
         ]
 
+    @staticmethod
+    def listed(queryset, params):
+        """A list of tickets is the board's, `BOARD_STATUSES` and nothing else, so it and the drawer (`set_aside`)
+        partition every task between them. Asking for an off-board status by name still gets it: that is how the
+        kickoff review reads drafts back. Only lists: a ticket's own address reaches it wherever it is."""
+        if params.get('status') or params.get('set_aside') in ('true', 'True', '1'):
+            return queryset
+        return queryset.filter(status__in=BOARD_STATUSES)
+
     def filter_search(self, queryset, name, value):
         words = value.split()
         for word in words:

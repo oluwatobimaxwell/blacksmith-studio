@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from typing import Callable, TypeVar
 
 from rest_framework.exceptions import ValidationError
 
 __all__ = ['MutationAttempt']
 
+T = TypeVar('T')
+
 
 class MutationAttempt:
     @staticmethod
-    def run(change: Callable[[], object]) -> None:
+    def run(change: Callable[[], T]) -> T:
         from apps.sprints.services import TaskMutationError
 
         try:
-            change()
+            return change()
         except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+            raise ValidationError(exc.detail()) from exc

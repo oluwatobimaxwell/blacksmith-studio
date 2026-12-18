@@ -41,6 +41,8 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'DocumentFormatEnum': 'apps.projects.models.enums.document_format.DocumentFormat',
         'BuiltInAppEnum': 'apps.studio_apps.models.enums.built_in_app.BuiltInApp',
+        'DataAreaEnum': 'apps.studio_apps.models.enums.data_area.DataArea',
+        'DataAccessEnum': 'apps.studio_apps.models.enums.data_access.DataAccess',
         'ContentOriginEnum': 'apps.projects.models.enums.content_origin.ContentOrigin',
         'TriggerEnum': 'apps.previews.enums.release_trigger.ReleaseTrigger',
         'TargetEnum': [('backend', 'Backend'), ('frontend', 'Frontend')],

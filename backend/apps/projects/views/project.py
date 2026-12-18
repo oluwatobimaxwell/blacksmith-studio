@@ -10,7 +10,6 @@ from drf_spectacular.utils import (
     OpenApiResponse,
     OpenApiTypes,
     extend_schema,
-    extend_schema_view,
 )
 from rest_framework import status as http_status
 from rest_framework.decorators import action
@@ -27,12 +26,12 @@ from apps.github.services.project_branch_files import ProjectBranchFiles
 from clients.github import GithubClient, GithubClientError
 
 from apps.projects.access import ProjectAccess
+from apps.projects.filters import ProjectFilter
 from apps.projects.project_extras import ProjectExtras
 from apps.projects.models import (
     Project,
     ProjectArc,
     ProjectMembership,
-    ProjectStatus,
     ProjectTemplate,
     SetupPath,
     SetupStep,
@@ -88,28 +87,16 @@ from clients.github import (
 logger = logging.getLogger(__name__)
 
 
-@extend_schema_view(
-    list=extend_schema(
-        parameters=[
-            OpenApiParameter(
-                name='status',
-                type=str,
-                enum=[s.value for s in ProjectStatus],
-                description='Filter by project status.',
-                required=False,
-            ),
-        ],
-    ),
-)
 class ProjectViewSet(ModelViewSet):
     """CRUD for the user's projects.
 
-    Supports `?status=active|archived` on list. Lifecycle and setup-status
+    Supports `?status=active|archived` and `?organization=<id>` on list. Lifecycle and setup-status
     transitions happen through PATCH on the standard detail endpoint —
     no custom actions.
     """
 
     serializer_class = ProjectSerializer
+    filterset_class = ProjectFilter
     permission_classes = [IsAuthenticated]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
@@ -142,15 +129,11 @@ class ProjectViewSet(ModelViewSet):
         # All read per row by `ProjectSerializer`, and a reverse
         # one-to-one costs a query each time it is touched: one extra
         # round trip per project on the most-hit read path in the app.
-        qs = (
+        return (
             ProjectAccess.projects_for(self.request.user)
             .select_related('template', 'codebase_snapshot', *ScaffoldRecords.names(), *ProjectExtras.related())
             .prefetch_related('memberships', *ProjectExtras.prefetches())
         )
-        status_filter = self.request.query_params.get('status')
-        if status_filter in {s.value for s in ProjectStatus}:
-            qs = qs.filter(status=status_filter)
-        return qs
 
     def perform_destroy(self, instance):
         ProjectDeletionService().delete(instance)

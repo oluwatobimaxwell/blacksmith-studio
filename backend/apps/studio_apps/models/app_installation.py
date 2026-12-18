@@ -29,6 +29,9 @@ class AppInstallation(BaseModel):
     status = models.CharField(max_length=16, choices=InstallationStatus.choices, default=InstallationStatus.ACTIVE)
     project_selection = models.CharField(max_length=16, choices=ProjectSelection.choices, default=ProjectSelection.ALL)
     removed_at = models.DateTimeField(null=True, blank=True)
+    #: The scopes the workspace approved (`tickets:read`): the manifest's required ones and the optional ones chosen.
+    #: An app reads this, never its manifest. Empty for a built-in, which runs with Studio.
+    granted = models.JSONField(default=list, blank=True)
     #: Who added it to the workspace; none for a built-in.
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'

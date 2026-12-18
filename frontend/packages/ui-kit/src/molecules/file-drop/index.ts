@@ -1,4 +1,5 @@
 export { DropOverlay, type DropOverlayProps } from './drop-overlay'
+export { FileDropPanel, type FileDropPanelProps } from './file-drop-panel'
 export { FileDropZone, type FileDropZoneProps } from './file-drop-zone'
 export { FilePickButton, type FilePickButtonProps } from './file-pick-button'
 export { useDragTarget, useFileDrop, type UseDragTargetOptions, type UseFileDropOptions } from './hooks'

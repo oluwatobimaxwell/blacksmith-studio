@@ -2,11 +2,18 @@
 
 from django.urls import path
 
-from apps.studio_apps.views import AppBundleView, AppHostingView, AppInstallationDetailView, AppInstallationListView
+from apps.studio_apps.views import (
+    AppBundleReviewView,
+    AppBundleView,
+    AppHostingView,
+    AppInstallationDetailView,
+    AppInstallationListView,
+)
 
 urlpatterns = [
     path('<uuid:org_id>/apps/', AppInstallationListView.as_view(), name='organization-apps'),
     path('<uuid:org_id>/apps/hosting/', AppHostingView.as_view(), name='organization-apps-hosting'),
     path('<uuid:org_id>/apps/bundles/', AppBundleView.as_view(), name='organization-apps-bundles'),
+    path('<uuid:org_id>/apps/bundles/review/', AppBundleReviewView.as_view(), name='organization-apps-bundles-review'),
     path('<uuid:org_id>/apps/<uuid:installation_id>/', AppInstallationDetailView.as_view(), name='organization-app'),
 ]

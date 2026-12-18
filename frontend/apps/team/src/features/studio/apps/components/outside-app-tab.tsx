@@ -13,5 +13,5 @@ interface Props {
 /** An outside app's tab: its screen, where the app is on for the project and shows in this kind of chat. */
 export function OutsideAppTab({ page, subject, work }: Props) {
   const tab = useOutsideAppTab(page, subject, work)
-  return tab && <AppFrame key={tab.src} src={tab.src} title={tab.title} context={tab.context} />
+  return tab && <AppFrame key={tab.src} src={tab.src} title={tab.title} context={tab.context} api={tab.api} />
 }

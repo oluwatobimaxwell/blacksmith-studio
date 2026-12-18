@@ -10,6 +10,7 @@ from .codebase_file_service import (
 )
 from .codebase_graph import CodebaseGraphService, GraphResult
 from .document_uploads import DocumentUploads
+from .document_writer import DocumentWriter
 from .frame_check import FrameCheck
 from .frame_verdict import FrameVerdict
 from .join_refused import JoinRefused
@@ -52,7 +53,9 @@ from .snapshot_record import SnapshotRecord
 from .workspace_mode import WorkspaceProjectMode
 
 __all__ = [
-    'AgentDocuments', 'DocumentUploads',
+    'AgentDocuments',
+    'DocumentUploads',
+    'DocumentWriter',
     'FrameCheck',
     'ProjectBriefingService',
     'FrameVerdict',

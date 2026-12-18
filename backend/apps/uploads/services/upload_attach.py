@@ -28,20 +28,24 @@ class UploadAttach:
         when any one of them is refused."""
         if not upload_ids:
             return []
-        limit = UploadLimits.for_purpose(purpose)
-        if len(upload_ids) > limit.per_request:
-            raise UploadRefused(f'Attach at most {limit.per_request} files at once.')
-
         with transaction.atomic():
-            found = {
-                str(upload.pk): upload
-                for upload in Upload.objects.select_for_update().filter(pk__in=list(upload_ids))
-            }
-            taken = [self._checked(found.get(str(upload_id)), user, purpose, str(owner_id)) for upload_id in upload_ids]
+            taken = self._found(user, purpose, owner_id, upload_ids, Upload.objects.select_for_update())
             Upload.objects.filter(pk__in=[upload.pk for upload in taken]).update(state=UploadState.ATTACHED)
         for upload in taken:
             upload.state = UploadState.ATTACHED
         return taken
+
+    def check(self, *, user: Any, purpose: str, owner_id: str, upload_ids: Sequence[str]) -> list[Upload]:
+        """The uploads, checked as `take` checks them but left unattached, to read before deciding to keep them: one
+        never taken is swept away."""
+        return self._found(user, purpose, owner_id, upload_ids, Upload.objects.all())
+
+    def _found(self, user: Any, purpose: str, owner_id: str, upload_ids: Sequence[str], uploads) -> list[Upload]:
+        limit = UploadLimits.for_purpose(purpose)
+        if len(upload_ids) > limit.per_request:
+            raise UploadRefused(f'Attach at most {limit.per_request} files at once.')
+        found = {str(upload.pk): upload for upload in uploads.filter(pk__in=list(upload_ids))}
+        return [self._checked(found.get(str(upload_id)), user, purpose, str(owner_id)) for upload_id in upload_ids]
 
     def _checked(self, upload: Upload | None, user: Any, purpose: str, owner_id: str) -> Upload:
         if upload is None or upload.user_id != user.pk or upload.purpose != purpose or upload.owner_id != owner_id:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
@@ -16,7 +17,7 @@ class ProfileReader:
     MAX_SCREENSHOTS: ClassVar[int] = 6
     LINKS: ClassVar[tuple[str, ...]] = ('website', 'support', 'privacy', 'terms')
 
-    def read(self, raw: dict[str, Any], files: dict[str, bytes]) -> None:
+    def read(self, raw: dict[str, Any], files: Collection[str]) -> None:
         self._text(raw, 'description', longest=4000)
         self._text(raw, 'releaseNotes', longest=2000)
         self._text(raw, 'category', longest=30)
@@ -33,7 +34,7 @@ class ProfileReader:
         if value is not None and (not isinstance(value, str) or len(value) > longest):
             raise AppRefused(f'The manifest\'s "{field}" must be text of at most {longest} characters.')
 
-    def _author(self, author: Any, files: dict[str, bytes]) -> None:
+    def _author(self, author: Any, files: Collection[str]) -> None:
         if author is None:
             return
         name = author.get('name') if isinstance(author, dict) else None
@@ -44,7 +45,7 @@ class ProfileReader:
         if author.get('logo') is not None:
             self._image(author['logo'], '"author.logo"', files)
 
-    def _image(self, path: Any, field: str, files: dict[str, bytes]) -> None:
+    def _image(self, path: Any, field: str, files: Collection[str]) -> None:
         if not isinstance(path, str) or not path.startswith('ui/') or not path.lower().endswith(self.IMAGES):
             raise AppRefused(
                 f'The manifest\'s {field} must name an image in the bundle under ui/, such as "ui/media/logo.png".'
@@ -52,7 +53,7 @@ class ProfileReader:
         if path not in files:
             raise AppRefused(f'The bundle has no {path}, which {field} names.')
 
-    def _screenshots(self, shots: Any, files: dict[str, bytes]) -> None:
+    def _screenshots(self, shots: Any, files: Collection[str]) -> None:
         if shots is None:
             return
         if not isinstance(shots, list) or len(shots) > self.MAX_SCREENSHOTS:

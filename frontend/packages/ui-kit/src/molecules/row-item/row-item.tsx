@@ -14,6 +14,8 @@ export interface RowItemProps extends Omit<StackProps, 'children' | 'title'> {
   titleSize?: ChakraTextProps['fontSize']
   /** Font size for the subtitle. Defaults to `'11px'`. */
   subtitleSize?: ChakraTextProps['fontSize']
+  /** Lets the subtitle wrap over as many lines as it needs, for a sentence rather than a label. */
+  isSubtitleWrapped?: boolean
   /** Convenience for `as={Link} to={...}`-style navigation rows.
    * Pass `as={Link}` via Chakra's polymorphic prop when using this. */
   to?: string
@@ -34,7 +36,7 @@ export interface RowItemProps extends Omit<StackProps, 'children' | 'title'> {
  *   />
  */
 export const RowItem = forwardRef<HTMLDivElement, RowItemProps>(function RowItem(
-  { title, subtitle, end, titleSize = '13px', subtitleSize = '11px', ...rest },
+  { title, subtitle, end, titleSize = '13px', subtitleSize = '11px', isSubtitleWrapped = false, ...rest },
   ref,
 ) {
   return (
@@ -44,7 +46,7 @@ export const RowItem = forwardRef<HTMLDivElement, RowItemProps>(function RowItem
           {title}
         </Text>
         {subtitle && (
-          <Text fontSize={subtitleSize} color="ink.muted" noOfLines={1} maxW="full">
+          <Text fontSize={subtitleSize} color="ink.muted" noOfLines={isSubtitleWrapped ? undefined : 1} maxW="full">
             {subtitle}
           </Text>
         )}

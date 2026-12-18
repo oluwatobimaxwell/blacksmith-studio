@@ -19,6 +19,13 @@ MANIFEST: dict[str, Any] = {
 }
 
 
+#: Asks to read tickets, and lets the admin choose whether it may change artifacts.
+PERMISSIONS: dict[str, Any] = {
+    'required': [{'scope': 'tickets:read', 'reason': "Shows each sprint's tickets."}],
+    'optional': [{'scope': 'artifacts:change', 'reason': 'Saves the plan as an artifact.'}],
+}
+
+
 def manifest(**over: Any) -> dict[str, Any]:
     return {**MANIFEST, **over}
 
