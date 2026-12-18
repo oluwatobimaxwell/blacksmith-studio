@@ -1,4 +1,5 @@
 import type { AppIcon } from './app-icon'
+import type { AppKind } from './app-kind'
 import type { AppSection } from './app-section'
 import type { BuiltInTab } from './built-in-tab'
 import type { StudioKind } from './studio-kind'
@@ -16,8 +17,9 @@ export interface HiddenTab {
 export interface AppManifest {
   /** Publisher and name, dotted: `studio.tickets`. */
   id: string
-  /** Its tab: what it is called, what it is for on hover, where it sits in the launcher, and its icon. */
-  group: { label: string; hint: string; section: AppSection; icon: AppIcon }
+  /** Its tab: what it is called, what it is for on hover, where it sits in the launcher, its icon, and the kinds of
+   *  app that may join it. */
+  group: { label: string; hint: string; section: AppSection; icon: AppIcon; takes?: readonly AppKind[] }
   /** The kinds of studio it shows in. */
   shows: { in: readonly StudioKind[] }
   adds: {

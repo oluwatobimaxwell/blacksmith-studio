@@ -8,6 +8,7 @@ export const ARTIFACTS_APP: AppManifest = {
     hint: 'The plans, specs and files the work goes by',
     section: 'Work',
     icon: 'artifacts',
+    takes: ['artifact-type'],
   },
   shows: { in: ['chat', 'session'] },
   adds: { tab: { builtIn: { page: 'artifacts', repeats: { own: ['artifacts', 'artifact'], identity: 'artifact' } } } },

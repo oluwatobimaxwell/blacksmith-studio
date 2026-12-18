@@ -5,7 +5,6 @@ import { TypeTile } from './type-tile'
 
 interface Props {
   format: string
-  blurb: string
   isMaking: boolean
   isWaiting: boolean
   onMake: () => void
@@ -13,7 +12,7 @@ interface Props {
 
 /** A new artifact of one type, as a card: its type's mark on a tinted tile, its name and what it is for, turning
  *  while it is being made. */
-export function LauncherNewCard({ format, blurb, isMaking, isWaiting, onMake }: Props) {
+export function LauncherNewCard({ format, isMaking, isWaiting, onMake }: Props) {
   const mark = artifactMark(format)
   const Icon = mark.icon
   const isIdle = !isMaking && !isWaiting
@@ -48,7 +47,7 @@ export function LauncherNewCard({ format, blurb, isMaking, isWaiting, onMake }: 
           {isMaking ? 'Creating…' : mark.label}
         </Text>
         <Text fontSize="12.5px" color="ink.faint" noOfLines={1}>
-          {blurb}
+          {mark.hint}
         </Text>
       </Box>
     </VStack>

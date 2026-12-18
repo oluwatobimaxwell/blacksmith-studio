@@ -70,6 +70,17 @@ def _project(kind: str) -> Project:
 
 
 class ArtifactTypesTests(SimpleTestCase):
+    def test_should_have_a_type_for_every_stored_format(self) -> None:
+        self.assertEqual(set(ArtifactTypes._types), set(DocumentFormat.values))
+
+    def test_should_name_the_app_for_every_type_as_the_frontend_does_but_an_uploaded_file(self) -> None:
+        apps = {kind.format: kind.app for kind in ArtifactTypes._types.values()}
+
+        self.assertIsNone(apps.pop(DocumentFormat.FILE))
+        self.assertEqual(apps[DocumentFormat.DOC], 'studio.doc')
+        self.assertEqual(apps[DocumentFormat.DESIGN_SYSTEM], 'studio.design-system')
+        self.assertEqual(len(set(apps.values())), len(apps))
+
     def test_should_refuse_a_format_not_built_yet(self) -> None:
         with self.assertRaisesMessage(ArtifactRefused, 'Sheet artifacts are not available yet.'):
             ArtifactTypes.of(DocumentFormat.SHEET)

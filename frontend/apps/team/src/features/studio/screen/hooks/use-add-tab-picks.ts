@@ -1,5 +1,5 @@
 import { useCreateArtifact } from '@/features/docs/hooks'
-import { CREATABLE_TYPES } from '@/features/docs/utils'
+import { CREATABLE_ARTIFACT_TYPES } from '@blacksmith/common/docs-screen'
 import { useStableCallback } from '@/shared/hooks'
 import { useRecentArtifactPicks } from '../../artifacts/hooks/use-recent-artifact-picks'
 import { useOpenArtifactsTab } from '../../artifacts/hooks/use-open-artifacts-tab'
@@ -25,7 +25,7 @@ export function useAddTabPicks(subject: StudioSubject, onDone: () => void) {
   })
   const make = useCreateArtifact(projectId, made)
   return {
-    kinds: open ? CREATABLE_TYPES.map((format) => ({ format, onMake: () => make.create(format) })) : [],
+    kinds: open ? CREATABLE_ARTIFACT_TYPES.map((format) => ({ format, onMake: () => make.create(format) })) : [],
     creating: make.creating,
     artifacts: useRecentArtifactPicks(subject, MOST_ARTIFACTS),
     codeChats: useCodeChatPicks(projectId ?? '', subject.kind === 'chat' ? subject.chatId : null).slice(

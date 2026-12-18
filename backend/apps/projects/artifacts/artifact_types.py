@@ -1,4 +1,4 @@
-"""`ArtifactTypes` — the artifact types built so far, by format. A format with no type here is not available yet."""
+"""`ArtifactTypes` — every artifact type, by format, each naming the app that adds it. One not built yet is refused."""
 
 from __future__ import annotations
 
@@ -6,7 +6,17 @@ from typing import TYPE_CHECKING
 
 from apps.projects.artifacts.artifact_type import ArtifactType
 from apps.projects.artifacts.exceptions import ArtifactRefused
-from apps.projects.artifacts.types import CanvasWhiteboardType, DocType, FileType, PageType
+from apps.projects.artifacts.types import (
+    CanvasWhiteboardType,
+    DataType,
+    DesignSystemType,
+    DesignType,
+    DocType,
+    FileType,
+    PageType,
+    SheetType,
+    SlidesType,
+)
 from apps.projects.models.enums.document_format import DocumentFormat
 
 if TYPE_CHECKING:
@@ -17,14 +27,25 @@ __all__ = ['ArtifactTypes']
 
 class ArtifactTypes:
     _types: dict[str, ArtifactType] = {
-        kind.format: kind for kind in (DocType(), FileType(), PageType(), CanvasWhiteboardType())
+        kind.format: kind
+        for kind in (
+            DocType(),
+            FileType(),
+            PageType(),
+            CanvasWhiteboardType(),
+            SheetType(),
+            SlidesType(),
+            DataType(),
+            DesignType(),
+            DesignSystemType(),
+        )
     }
 
     @classmethod
     def of(cls, format: str) -> ArtifactType:
         """The type of a format, raising `ArtifactRefused` for one not available yet."""
         kind = cls._types.get(format)
-        if kind is None:
+        if kind is None or not kind.is_built:
             raise ArtifactRefused(f'{DocumentFormat(format).label} artifacts are not available yet.')
         return kind
 
