@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isOffered, STUDIO_PAGES, studioPageOf, studioPagesFor } from '../utils/studio-pages'
+import { isOffered, isShownIn, STUDIO_PAGES, studioPageOf, studioPagesFor } from '../utils/studio-pages'
 
 const pagesOf = (kind: 'task' | 'session' | 'chat') => studioPagesFor(kind).map((page) => page.value)
 
@@ -22,5 +22,12 @@ describe('studio pages', () => {
 
   it('should give a code chat every page', () => {
     expect(pagesOf('session')).toEqual(STUDIO_PAGES.map((page) => page.value))
+  })
+
+  it('should only draw a page in the kinds of studio its app shows in', () => {
+    expect(isShownIn('tickets', 'task')).toBe(false)
+    expect(isShownIn('changes', 'chat')).toBe(false)
+    expect(isShownIn('code', 'chat')).toBe(true)
+    expect(isShownIn('origin', 'session')).toBe(true)
   })
 })

@@ -1,0 +1,6 @@
+export type { AppIcon } from './app-icon'
+export type { AppManifest } from './app-manifest'
+export type { AppSection } from './app-section'
+export type { BuiltInPage } from './built-in-page'
+export type { BuiltInTab } from './built-in-tab'
+export type { StudioKind } from './studio-kind'

@@ -1,0 +1,14 @@
+import { ARTIFACT_WORDS } from '@blacksmith/common/docs-screen'
+import type { AppManifest } from '../types'
+
+export const ARTIFACTS_APP: AppManifest = {
+  id: 'studio.artifacts',
+  group: {
+    label: ARTIFACT_WORDS.Docs,
+    hint: 'The plans, specs and files the work goes by',
+    section: 'Work',
+    icon: 'artifacts',
+  },
+  shows: { in: ['chat', 'session'] },
+  adds: { tab: { builtIn: { page: 'artifacts', repeats: { own: ['artifacts', 'artifact'], identity: 'artifact' } } } },
+}
