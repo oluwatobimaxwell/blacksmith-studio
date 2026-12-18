@@ -171,14 +171,23 @@ One file, versioned with the app. Illustrative:
   app runs on the developer's servers unless the app chooses to call them. *(Forge hosted runtime: Atlassian runs the
   UI and the functions, and stores the data.)*
 - **Screens** are the bundle's `ui/` files, served as they were uploaded on the app's own origin (see Running apps).
-- **The backend** is the bundle's `server/` code, run in Studio's sandboxes: the same gVisor isolation, toolchains and
-  suspend as code chats. Each installation gets its own, so one workspace's data never shares a process with another's.
-  It starts when it is first needed and is suspended when idle. The runtime is declared (`server.runtime`); Node first.
+- **The backend** is the bundle's `server/` code, run by the launcher as the `app-server` role: a slim Node 22 image
+  whose starter fetches the version's bundle straight from the bucket by a signed link and runs `server.entry` on port
+  8766. Each installation gets its own container, so one workspace's data never shares a process with another's. It
+  runs while the app is installed and active, restarts on a crash, and is stopped when the app is suspended or removed;
+  a reconciler every 5 minutes starts any that should run and does not. The runtime is declared (`server.runtime`);
+  `node22` first. Its share is small (half a CPU, 512 MB, 128 processes) because it serves requests and builds nothing.
+- **The backend's secret:** each start gives its container a new token (`AppBackend.new_token`), the backend's id and a
+  secret whose hash alone is kept. It shows it as `Authorization: AppBackend <token>` to fetch its code
+  (`/api/apps/backend/boot/`) and, from 4c-2, its storage; the app reads it as `STUDIO_APP_TOKEN`.
 - **Storage:** the backend keeps its data in Studio, per installation: a key-value store (`AppStorage`) and files in the
   bucket, both counted against limits and removed with the installation on Removing's schedule. It has no database of
   its own. *(Forge storage API.)*
 - **Who talks to whom:**
-  - The app's screens reach their own backend through Studio, with the person's user token; never directly.
+  - The app's screens reach their own backend through Studio, with the person's user token; never directly. A screen
+    calls `server/<path>` under the dated API over the bridge (`/api/apps/<date>/server/<path>`); Studio passes it on
+    with `X-Studio-Token` (the person's token, for the backend to call Studio's API as them), `X-Studio-Project` and
+    `X-Studio-Person`. Answers past 5 MB or 30 seconds are refused.
   - The screens may also call the app's remote backend, at the addresses `network.connect` lists. The frame's CSP
     allows those and nothing else.
   - The backend calls Studio's API with its tokens, and outside addresses only through the egress proxy, limited to the
@@ -332,7 +341,8 @@ A new Django app, `apps.studio_apps`:
 - `AppRequest`: who asked, for which app, the answer.
 - `AppAuditEntry`: as in Audit.
 - `AppStorage`: an app's own data, per installation.
-- An installation's backend is a sandbox of its own, on the sandboxes' existing models.
+- `AppBackend`: an installation's hosted backend: its version, state (starting, running, failed, stopped), container,
+  endpoint and the hash of its container's secret.
 - Studio's existing AI usage record gains the app, version and installation, empty for a call no app made.
 
 On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, `tabBadges` and `artifact-mark.ts`'s
@@ -352,8 +362,9 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
      frame, the MCP Apps bridge with context and theme.
    - **4b. Tokens and the Studio API:** permissions in the manifest, the installer, user tokens, the API for tickets
      and artifacts checked against the grant, screens calling it over the bridge.
-   - **4c. The hosted backend:** running `server/` in a sandbox per installation, app tokens, `AppStorage` and files,
-     screens reaching it through Studio, events.
+   - **4c. The hosted backend,** in three parts. **4c-1:** running `server/` in a container per installation, kept
+     running, and screens reaching it through Studio with the person's token. **4c-2:** `AppStorage` and files.
+     **4c-3:** events delivered to the backend.
    - **4d. Network:** the egress proxy for the backend, limits.
 5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.

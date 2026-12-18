@@ -38,6 +38,7 @@ jobs:
           - { name: blacksmith-egress, context: infra/egress, file: infra/egress/Dockerfile }
           - { name: blacksmith-claude-code, context: backend/services/claude_code, file: backend/services/claude_code/Dockerfile }
           - { name: blacksmith-security-scanner, context: backend/services/security_scanner, file: backend/services/security_scanner/Dockerfile }
+          - { name: blacksmith-app-server, context: backend/services/app_server, file: backend/services/app_server/Dockerfile }
           - { name: blacksmith-renderer, context: ., file: backend/services/renderer/Dockerfile }
           - { name: blacksmith-web, context: frontend, file: infra/self-host/web/Dockerfile }
     steps:
@@ -83,6 +84,7 @@ jobs:
           - blacksmith-egress
           - blacksmith-claude-code
           - blacksmith-security-scanner
+          - blacksmith-app-server
           - blacksmith-renderer
           - blacksmith-web
     steps:

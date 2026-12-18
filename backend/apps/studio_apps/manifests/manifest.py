@@ -8,6 +8,7 @@ from typing import Any
 from apps.studio_apps.manifests.app_item import AppItem
 from apps.studio_apps.manifests.app_permission import AppPermission
 from apps.studio_apps.manifests.app_profile import AppProfile
+from apps.studio_apps.manifests.app_server import AppServer
 from apps.studio_apps.manifests.permissions_reader import PermissionsReader
 
 __all__ = ['Manifest']
@@ -37,6 +38,8 @@ class Manifest:
     studio_api: str
     #: How it presents itself on its page.
     profile: AppProfile
+    #: The backend Studio runs for it, or none for an app with only screens.
+    server: AppServer | None
 
     @classmethod
     def of(cls, raw: dict[str, Any]) -> Manifest:
@@ -54,6 +57,7 @@ class Manifest:
             tab_ui=raw['adds']['tab']['ui'],
             connect=tuple((raw.get('network') or {}).get('connect', [])),
             profile=AppProfile.of(raw),
+            server=AppServer.of(raw.get('server')),
         )
 
     @property

@@ -87,6 +87,12 @@ CELERY_BEAT_SCHEDULE: dict = {
         'task': 'sandboxes.reconcile',
         'schedule': crontab(minute='*/5'),
     },
+    # Apps' hosted backends run while their app is installed: this starts one that crashed or that a restart took
+    # down, and stops one whose app was suspended or removed.
+    'studio-apps-reconcile-backends': {
+        'task': 'studio_apps.reconcile_backends',
+        'schedule': crontab(minute='*/5'),
+    },
     # Ends runs whose worker died (a restart, a deploy, a crash), which
     # otherwise say "working" forever, and carries each on once. A run is
     # only taken for dead after ten silent minutes, so this every 2.

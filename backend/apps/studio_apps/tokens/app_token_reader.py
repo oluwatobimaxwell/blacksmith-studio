@@ -28,4 +28,4 @@ class AppTokenReader:
         )
         if installation is None:
             return None
-        return AppCaller(installation=installation, user=user, project=project, read_only=token.read_only)
+        return AppCaller(installation=installation, user=user, project=project, read_only=token.read_only, token=text)

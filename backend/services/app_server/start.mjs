@@ -1,0 +1,43 @@
+// Starts an outside app's backend: asks Studio which code this installation runs, fetches it, and runs its entry on
+// PORT. The secret comes from the launcher as SIDECAR_TOKEN and reaches the app as STUDIO_APP_TOKEN, for its storage.
+import { execFileSync, spawn } from 'node:child_process'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+
+const STUDIO_URL = process.env.STUDIO_URL ?? ''
+const SECRET = process.env.SIDECAR_TOKEN ?? ''
+const HOME = '/srv/app'
+const BUNDLE = '/tmp/bundle.zip'
+
+const fail = (message) => {
+  console.error(`app-server: ${message}`)
+  process.exit(1)
+}
+
+if (!STUDIO_URL || !SECRET) fail('started without STUDIO_URL or its secret')
+
+// curl rather than fetch: it follows HTTPS_PROXY and NO_PROXY, so Studio is reached directly and the bucket through
+// the egress proxy.
+const curl = (...args) => execFileSync('curl', ['--fail', '--silent', '--show-error', '--max-time', '120', ...args])
+
+let boot
+try {
+  boot = JSON.parse(curl('-H', `Authorization: AppBackend ${SECRET}`, `${STUDIO_URL}/api/apps/backend/boot/`).toString())
+} catch (error) {
+  fail(`could not ask Studio for its code: ${error.message}`)
+}
+
+try {
+  curl('--output', BUNDLE, boot.bundle_url)
+  execFileSync('unzip', ['-q', '-o', BUNDLE, 'server/*', '-d', HOME])
+} catch (error) {
+  fail(`could not fetch its code: ${error.message}`)
+} finally {
+  rmSync(BUNDLE, { force: true })
+}
+
+const env = { ...process.env, STUDIO_APP_TOKEN: SECRET }
+delete env.SIDECAR_TOKEN
+const app = spawn('node', [join(HOME, boot.entry)], { cwd: HOME, env, stdio: 'inherit' })
+for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => app.kill(signal))
+app.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))

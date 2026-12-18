@@ -13,6 +13,7 @@ name: blacksmith-studio
 x-backend-image: &backend-image ${BLACKSMITH_IMAGES}/blacksmith-backend:${BLACKSMITH_VERSION}
 x-sandbox-image: &sandbox-image ${BLACKSMITH_IMAGES}/blacksmith-claude-code:${BLACKSMITH_VERSION}
 x-scanner-image: &scanner-image ${BLACKSMITH_IMAGES}/blacksmith-security-scanner:${BLACKSMITH_VERSION}
+x-app-server-image: &app-server-image ${BLACKSMITH_IMAGES}/blacksmith-app-server:${BLACKSMITH_VERSION}
 
 # The search model, shared by every Django container: downloaded once when
 # the image came without it, and kept across restarts and upgrades.
@@ -202,6 +203,7 @@ services:
       LAUNCHER_TOKEN: ${LAUNCHER_TOKEN:?run install.sh first}
       AGENT_SANDBOX_IMAGE: *sandbox-image
       SECURITY_SCANNER_IMAGE: *scanner-image
+      APP_SERVER_IMAGE: *app-server-image
       AGENT_SANDBOX_NETWORK: blacksmith-studio-sandbox
       SANDBOX_EGRESS_PROXY: http://egress:8888
       SANDBOX_NO_PROXY: backend,codebase

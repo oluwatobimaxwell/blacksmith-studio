@@ -11,6 +11,7 @@ from apps.studio_apps.manifests.items_reader import ItemsReader
 from apps.studio_apps.manifests.manifest import Manifest
 from apps.studio_apps.manifests.permissions_reader import PermissionsReader
 from apps.studio_apps.manifests.profile_reader import ProfileReader
+from apps.studio_apps.manifests.server_reader import ServerReader
 
 __all__ = ['ManifestReader']
 
@@ -44,6 +45,7 @@ class ManifestReader:
         ItemsReader().read(raw.get('adds'))
         PermissionsReader().read(raw.get('permissions'))
         self._connect(raw.get('network'))
+        ServerReader().read(raw.get('server'), files)
         ProfileReader().read(raw, files)
         return Manifest.of(raw)
 

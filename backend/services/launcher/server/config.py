@@ -26,6 +26,10 @@ IMAGES = {
     'scanner': os.environ.get(
         'SECURITY_SCANNER_IMAGE', 'blacksmith-experience-security-scanner',
     ),
+    # An outside app's backend: a slim Node runtime with a starter that
+    # fetches the app's own server code from Studio and runs it. It holds
+    # only its installation's secret.
+    'app-server': os.environ.get('APP_SERVER_IMAGE', 'blacksmith-experience-app-server'),
 }
 
 
@@ -85,6 +89,13 @@ class Config:
     #: Enough for a test runner's workers and a dev server; a fork bomb
     #: hits it long before it starves the node.
     PIDS_LIMIT = int(os.environ.get('SANDBOX_PIDS_LIMIT', '1024'))
+    #: An app's backend runs all the time, one per installation, so it
+    #: gets a small share: it serves requests, it builds nothing.
+    APP_SERVER_CPUS = float(os.environ.get('APP_SERVER_CPUS', '0.5'))
+    APP_SERVER_MEMORY_MB = int(os.environ.get('APP_SERVER_MEMORY_MB', '512'))
+    APP_SERVER_PIDS_LIMIT = int(os.environ.get('APP_SERVER_PIDS_LIMIT', '128'))
+    #: Where an app's backend reaches Studio, for its code and its storage.
+    APP_SERVER_STUDIO_URL = os.environ.get('APP_SERVER_STUDIO_URL', 'http://backend:8000')
     #: A cap on the container's writable layer, such as `20G`. Empty by
     #: default: Docker honours `size` only on overlay2 over xfs mounted
     #: with `pquota` (or devicemapper, btrfs, zfs), and on any other node
@@ -176,14 +187,20 @@ class Config:
         so a caller cannot reach a volume that is not a sandbox's."""
         return f'{self.name_for(ref)[:58]}-work'
 
-    def env_for(self) -> dict[str, str]:
+    def env_for(self, role: str = 'agent') -> dict[str, str]:
         # No credential: the agent may run anything, so a sandbox holds
         # nothing worth printing. It reaches the model through the model
         # gate, which holds the key.
         #
         # Tells the sidecar it holds one project's tree and nothing else:
         # its agent gets the code graph, and a writing run the whole shell.
-        env = {'SANDBOXED': '1', 'MISE_SHARED_INSTALL_DIRS': f'{self.TOOLCHAINS_DIR}/installs'}
+        #
+        # An app's backend is told only where Studio is.
+        env = (
+            {'STUDIO_URL': self.APP_SERVER_STUDIO_URL, 'PORT': '8766'}
+            if role == 'app-server'
+            else {'SANDBOXED': '1', 'MISE_SHARED_INSTALL_DIRS': f'{self.TOOLCHAINS_DIR}/installs'}
+        )
         if self.EGRESS_PROXY:
             # Both spellings, because tools disagree on which they read.
             for name in ('HTTPS_PROXY', 'HTTP_PROXY'):

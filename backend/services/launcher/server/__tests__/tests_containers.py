@@ -126,6 +126,26 @@ class SandboxShapeTests(SimpleTestCase):
         self.assertEqual(options['pids_limit'], config.PIDS_LIMIT)
         self.assertEqual(options['memswap_limit'], options['mem_limit'])
 
+    def test_should_give_an_apps_backend_a_small_share_and_bring_it_back_after_a_crash(self) -> None:
+        from services.launcher.server.config import config
+        from services.launcher.server.containers import Containers
+
+        options = Containers._options('bsx-app-1', 'app-1', 'app-server')
+
+        self.assertEqual(options['mem_limit'], f'{config.APP_SERVER_MEMORY_MB}m')
+        self.assertEqual(options['pids_limit'], config.APP_SERVER_PIDS_LIMIT)
+        self.assertEqual(options['restart_policy'], {'Name': 'on-failure', 'MaximumRetryCount': 5})
+        self.assertNotIn('volumes', options)
+        self.assertNotIn('restart_policy', Containers._options('bsx-1', '1', 'agent'))
+
+    def test_should_tell_an_apps_backend_only_where_studio_is(self) -> None:
+        from services.launcher.server.config import Config
+
+        env = Config().env_for('app-server')
+
+        self.assertEqual((env['STUDIO_URL'], env['PORT']), (Config.APP_SERVER_STUDIO_URL, '8766'))
+        self.assertNotIn('SANDBOXED', env)
+
     def test_should_bound_its_disk_only_where_the_node_can(self) -> None:
         """Docker refuses to start anything with a size on storage that
         cannot enforce one."""

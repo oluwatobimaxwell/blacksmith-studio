@@ -20,6 +20,8 @@ class AppCaller:
     #: The one project it works in, which the app is on for and the person can reach.
     project: Any
     read_only: bool
+    #: The token itself, which an app's own backend is given to call Studio's API as the person.
+    token: str
 
     def refusal(self, area: str, access: str) -> str | None:
         """Why it may not reach the area so, or none when it may."""

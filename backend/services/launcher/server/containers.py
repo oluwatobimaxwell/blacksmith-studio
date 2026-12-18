@@ -192,9 +192,13 @@ class Containers:
             'labels': {**config.labels_for(ref), config.ROLE_LABEL: role},
             # The one value the caller supplies, and the agent inside's
             # own: what it answers to, so no other sandbox can drive it.
-            'environment': {**config.env_for(), **({'SIDECAR_TOKEN': token} if token else {})},
-            **Containers.limits(),
+            'environment': {**config.env_for(role), **({'SIDECAR_TOKEN': token} if token else {})},
+            **Containers.limits(role),
         }
+        if role == 'app-server':
+            # It runs while its app is installed: a crash brings it back,
+            # and past a few the reconciler sees it stopped.
+            options['restart_policy'] = {'Name': 'on-failure', 'MaximumRetryCount': 5}
         if keeps_work:
             # The sandbox's own volume: removing the container keeps it,
             # so a suspended sandbox resumes on its work. And the server's
@@ -208,17 +212,20 @@ class Containers:
         return options
 
     @staticmethod
-    def limits() -> dict[str, Any]:
-        """What holds anything this service runs from the sandbox image: no
-        new privileges, its share of the node, and the sandbox network."""
+    def limits(role: str = 'agent') -> dict[str, Any]:
+        """What holds anything this service runs: no new privileges, its
+        role's share of the node, and the sandbox network."""
+        small = role == 'app-server'
+        cpus = config.APP_SERVER_CPUS if small else config.CPUS
+        memory = config.APP_SERVER_MEMORY_MB if small else config.MEMORY_MB
         limits: dict[str, Any] = {
             'security_opt': ['no-new-privileges'],
-            'nano_cpus': int(config.CPUS * 1_000_000_000),
-            'mem_limit': f'{config.MEMORY_MB}m',
+            'nano_cpus': int(cpus * 1_000_000_000),
+            'mem_limit': f'{memory}m',
             # Equal to the memory limit, so none of it is swap: a sandbox
             # that runs out is stopped rather than left thrashing the node.
-            'memswap_limit': f'{config.MEMORY_MB}m',
-            'pids_limit': config.PIDS_LIMIT,
+            'memswap_limit': f'{memory}m',
+            'pids_limit': config.APP_SERVER_PIDS_LIMIT if small else config.PIDS_LIMIT,
         }
         if config.NETWORK:
             limits['network'] = config.NETWORK
