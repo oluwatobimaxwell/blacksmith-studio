@@ -45,6 +45,7 @@ urlpatterns = [
     path('api/organizations/', include('apps.organizations.urls')),
     path('api/organizations/', include('apps.standups.urls')),
     path('api/organizations/', include('apps.connectors.urls.organization')),
+    path('api/organizations/', include('apps.studio_apps.urls.organization')),
     path('api/organizations/', include('apps.machines.urls')),
     path('api/machines/', include('apps.machines.agent_urls')),
     path('api/notifications/', include('apps.notifications.urls')),

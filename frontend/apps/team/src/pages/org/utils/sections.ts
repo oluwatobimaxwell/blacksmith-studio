@@ -4,6 +4,7 @@ import {
   Briefcase,
   Gauge,
   KeyRound,
+  LayoutGrid,
   Plug,
   SlidersHorizontal,
   Users,
@@ -88,6 +89,14 @@ export const ORG_SECTIONS: OrgSection[] = [
     path: Path.OrgSettingsConnectors,
     group: SETTINGS_GROUP,
     capability: 'can_manage_org_settings',
+  },
+  {
+    slug: 'settings-apps',
+    label: 'Apps',
+    icon: LayoutGrid,
+    path: Path.OrgSettingsApps,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_apps',
   },
   {
     slug: 'permissions',

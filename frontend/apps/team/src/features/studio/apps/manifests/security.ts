@@ -1,7 +1,8 @@
+import { BuiltInAppEnum } from '@blacksmith/api'
 import type { AppManifest } from '../types'
 
 export const SECURITY_APP: AppManifest = {
-  id: 'studio.security',
+  id: BuiltInAppEnum.STUDIO_SECURITY,
   group: {
     label: 'Security',
     hint: 'What the scans found, to fix from this chat',

@@ -8,6 +8,7 @@ package or in downstream apps) can subclass it directly."""
 from ._helpers import active_manager
 from .base import OrgCapability
 from .can_add_projects import CanAddProjects
+from .can_manage_apps import CanManageApps
 from .can_manage_jobs import CanManageJobs
 from .can_manage_machines import CanManageMachines
 from .can_manage_billing import CanManageBilling
@@ -21,6 +22,7 @@ from .can_manage_team_projects import CanManageTeamProjects
 __all__ = [
     'active_manager',
     'CanAddProjects',
+    'CanManageApps',
     'CanManageJobs',
     'CanManageMachines',
     'CanManageBilling',

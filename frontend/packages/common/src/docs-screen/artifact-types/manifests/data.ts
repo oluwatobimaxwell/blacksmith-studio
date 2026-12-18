@@ -1,9 +1,9 @@
-import { DocumentFormatEnum } from '@blacksmith/api'
+import { BuiltInAppEnum, DocumentFormatEnum } from '@blacksmith/api'
 import type { ArtifactTypeApp } from '../types'
 
 export const DATA_APP: ArtifactTypeApp = {
-  id: 'studio.data',
-  group: 'studio.artifacts',
+  id: BuiltInAppEnum.STUDIO_DATA,
+  group: BuiltInAppEnum.STUDIO_ARTIFACTS,
   adds: {
     artifactType: {
       key: DocumentFormatEnum.DATA,

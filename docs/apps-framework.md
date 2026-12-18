@@ -103,14 +103,17 @@ One file, versioned with the app. Illustrative:
 - **Per workspace, by people with `CanManageApps`.** A new capability in `backend/utils/capabilities/org/`
   (`can_manage_apps`), allowed for owners and admins. It covers installing, updating, removing, suspending, approving
   permissions and choosing projects. *(GitHub: organisation owners install.)*
-- **Members request.** A member who wants an app sends a request; everyone with `CanManageApps` is told, and approves or
-  declines. An admin can turn requests off. *(GitHub "Install and request", Slack "Allow members to request apps".)*
+- **Members request,** with the Marketplace (step 7), once there are apps to ask for. A member who wants an app sends a
+  request; everyone with `CanManageApps` is told, and approves or declines. An admin can turn requests off. *(GitHub
+  "Install and request", Slack "Allow members to request apps".)*
 - **Projects are a stored choice: all or selected.** The installation keeps `project_selection: all | selected`, and a
   list for `selected`. `all` includes projects created later; a project not on a `selected` list never sees the app's
   tabs, tools or cards. The install screen says "includes projects created later". *(GitHub `repository_selection`.)*
 - **Each person chooses what shows.** People pin or hide an app's tab in their own launcher. This is a view choice, not
   an install.
-- **Built-ins can be turned off** per workspace and per project, like any app.
+- **Built-ins are always on, for every project.** Every team workspace has an installation for each built-in, made with
+  the workspace, so they are listed with other apps; it cannot be suspended, removed or limited to some projects. People
+  still hide a built-in tab in their own launcher.
 
 ### Acting for people
 
@@ -274,7 +277,8 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    hard-coded lists go. Nothing changes for people.
 2. **Artifact types as apps** in the Artifacts group, on the frontend and the backend (`DocumentFormat` becomes the
    registry's types).
-3. **Installing.** The models, `CanManageApps`, requests, project choice, turning built-ins off, suspend and remove.
+3. **Installing.** The models, `CanManageApps`, built-ins installed in every team workspace, project choice, suspend and
+   remove, and the Apps page in the workspace's settings. The controls for outside apps show with step 4.
 4. **Running outside apps.** Hosting, the apps domain, the sandbox proxy, the MCP Apps bridge, tokens, network rules.
 5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.

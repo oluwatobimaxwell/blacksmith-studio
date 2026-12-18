@@ -40,6 +40,7 @@ SPECTACULAR_SETTINGS = {
     'REDOC_DIST': 'SIDECAR',
     'ENUM_NAME_OVERRIDES': {
         'DocumentFormatEnum': 'apps.projects.models.enums.document_format.DocumentFormat',
+        'BuiltInAppEnum': 'apps.studio_apps.models.enums.built_in_app.BuiltInApp',
         'ContentOriginEnum': 'apps.projects.models.enums.content_origin.ContentOrigin',
         'TriggerEnum': 'apps.previews.enums.release_trigger.ReleaseTrigger',
         'TargetEnum': [('backend', 'Backend'), ('frontend', 'Frontend')],

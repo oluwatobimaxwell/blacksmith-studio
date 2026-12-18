@@ -2260,6 +2260,10 @@ export type OrgCapabilitiesMap = {
      */
     can_manage_billing: CapabilityResult;
     /**
+     * Install, change, suspend and remove the apps of the workspace.
+     */
+    can_manage_apps: CapabilityResult;
+    /**
      * Invite and remove admins, instructors, and billing contacts.
      */
     can_manage_managers: CapabilityResult;
@@ -18670,3 +18674,176 @@ export type OrganizationsDisciplinesPartialUpdateResponses = {
 };
 
 export type OrganizationsDisciplinesPartialUpdateResponse = OrganizationsDisciplinesPartialUpdateResponses[keyof OrganizationsDisciplinesPartialUpdateResponses];
+
+export type AppInstallation = {
+    readonly id: string;
+    readonly app: string;
+    readonly built_in: BuiltInAppEnum | NullEnum;
+    readonly status: AppInstallationStatusEnum;
+    readonly project_selection: ProjectSelectionEnum;
+    /**
+     * The projects it is on for, when it is on for selected ones.
+     */
+    readonly projects: Array<string>;
+};
+
+/**
+ * * `active` - Active
+ * * `suspended` - Suspended
+ * * `removed` - Removed
+ */
+export const AppInstallationStatusEnum = {
+    ACTIVE: 'active',
+    SUSPENDED: 'suspended',
+    REMOVED: 'removed'
+} as const;
+
+/**
+ * * `active` - Active
+ * * `suspended` - Suspended
+ * * `removed` - Removed
+ */
+export type AppInstallationStatusEnum = typeof AppInstallationStatusEnum[keyof typeof AppInstallationStatusEnum];
+
+/**
+ * * `active` - active
+ * * `suspended` - suspended
+ */
+export const AppInstallationWriteStatusEnum = { ACTIVE: 'active', SUSPENDED: 'suspended' } as const;
+
+/**
+ * * `active` - active
+ * * `suspended` - suspended
+ */
+export type AppInstallationWriteStatusEnum = typeof AppInstallationWriteStatusEnum[keyof typeof AppInstallationWriteStatusEnum];
+
+export type PatchedAppInstallationWriteRequest = {
+    status?: AppInstallationWriteStatusEnum;
+    project_selection?: ProjectSelectionEnum;
+    projects?: Array<string>;
+};
+
+/**
+ * * `all` - All projects
+ * * `selected` - Selected projects
+ */
+export const ProjectSelectionEnum = { ALL: 'all', SELECTED: 'selected' } as const;
+
+/**
+ * * `all` - All projects
+ * * `selected` - Selected projects
+ */
+export type ProjectSelectionEnum = typeof ProjectSelectionEnum[keyof typeof ProjectSelectionEnum];
+
+export type OrganizationsAppsListData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/';
+};
+
+export type OrganizationsAppsListResponses = {
+    200: Array<AppInstallation>;
+};
+
+export type OrganizationsAppsListResponse = OrganizationsAppsListResponses[keyof OrganizationsAppsListResponses];
+
+export type OrganizationsAppsDestroyData = {
+    body?: never;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/{installation_id}/';
+};
+
+export type OrganizationsAppsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OrganizationsAppsDestroyResponse = OrganizationsAppsDestroyResponses[keyof OrganizationsAppsDestroyResponses];
+
+export type OrganizationsAppsPartialUpdateData = {
+    body?: PatchedAppInstallationWriteRequest;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/{installation_id}/';
+};
+
+export type OrganizationsAppsPartialUpdateResponses = {
+    200: AppInstallation;
+};
+
+export type OrganizationsAppsPartialUpdateResponse = OrganizationsAppsPartialUpdateResponses[keyof OrganizationsAppsPartialUpdateResponses];
+
+/**
+ * * `studio.tickets` - Tickets
+ * * `studio.artifacts` - Artifacts
+ * * `studio.code` - Code
+ * * `studio.changes` - Changes
+ * * `studio.test-cases` - Test cases
+ * * `studio.reviews` - Reviews
+ * * `studio.security` - Security
+ * * `studio.previews` - Previews
+ * * `studio.infrastructures` - Infrastructures
+ * * `studio.go-live` - Go live
+ * * `studio.doc` - Doc
+ * * `studio.page` - Page
+ * * `studio.whiteboard` - Whiteboard
+ * * `studio.sheet` - Sheet
+ * * `studio.slides` - Slides
+ * * `studio.data` - Data
+ * * `studio.design` - Design
+ * * `studio.design-system` - Design system
+ */
+export const BuiltInAppEnum = {
+    STUDIO_TICKETS: 'studio.tickets',
+    STUDIO_ARTIFACTS: 'studio.artifacts',
+    STUDIO_CODE: 'studio.code',
+    STUDIO_CHANGES: 'studio.changes',
+    STUDIO_TEST_CASES: 'studio.test-cases',
+    STUDIO_REVIEWS: 'studio.reviews',
+    STUDIO_SECURITY: 'studio.security',
+    STUDIO_PREVIEWS: 'studio.previews',
+    STUDIO_INFRASTRUCTURES: 'studio.infrastructures',
+    STUDIO_GO_LIVE: 'studio.go-live',
+    STUDIO_DOC: 'studio.doc',
+    STUDIO_PAGE: 'studio.page',
+    STUDIO_WHITEBOARD: 'studio.whiteboard',
+    STUDIO_SHEET: 'studio.sheet',
+    STUDIO_SLIDES: 'studio.slides',
+    STUDIO_DATA: 'studio.data',
+    STUDIO_DESIGN: 'studio.design',
+    STUDIO_DESIGN_SYSTEM: 'studio.design-system'
+} as const;
+
+/**
+ * * `studio.tickets` - Tickets
+ * * `studio.artifacts` - Artifacts
+ * * `studio.code` - Code
+ * * `studio.changes` - Changes
+ * * `studio.test-cases` - Test cases
+ * * `studio.reviews` - Reviews
+ * * `studio.security` - Security
+ * * `studio.previews` - Previews
+ * * `studio.infrastructures` - Infrastructures
+ * * `studio.go-live` - Go live
+ * * `studio.doc` - Doc
+ * * `studio.page` - Page
+ * * `studio.whiteboard` - Whiteboard
+ * * `studio.sheet` - Sheet
+ * * `studio.slides` - Slides
+ * * `studio.data` - Data
+ * * `studio.design` - Design
+ * * `studio.design-system` - Design system
+ */
+export type BuiltInAppEnum = typeof BuiltInAppEnum[keyof typeof BuiltInAppEnum];
