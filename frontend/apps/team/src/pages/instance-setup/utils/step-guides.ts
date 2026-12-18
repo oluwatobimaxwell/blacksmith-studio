@@ -28,7 +28,7 @@ export const STEP_GUIDES: Record<SetupStepKey, StepGuide> = {
     steps: [
       'The setup code the installer printed.',
       'A domain pointed at this server.',
-      'A storage bucket, a Firebase project, a DeepSeek key and a mail server. Each step shows where to get them.',
+      'A storage bucket, a DeepSeek key and a mail server, and a Firebase project if you sign in with one. Each step shows where to get them.',
     ],
   },
   checks: {
@@ -80,7 +80,6 @@ export const STEP_GUIDES: Record<SetupStepKey, StepGuide> = {
       FIREBASE_CONSOLE,
       { label: 'Firebase web setup guide', href: 'https://firebase.google.com/docs/web/setup' },
     ],
-    action: FIREBASE_CONSOLE,
   },
   owner: {
     title: 'About the owner account',

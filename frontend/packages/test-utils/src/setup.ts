@@ -141,6 +141,7 @@ vi.mock('@blacksmith/auth', () => {
     AuthGuard: ({ children }: { children: React.ReactNode }) => children,
     createAuthRoutes: () => [],
     createFirebaseAuthAdapter: () => ({}),
+    createPasswordAuthAdapter: () => ({}),
     AuthPath: {
       Login: '/login',
       Register: '/register',

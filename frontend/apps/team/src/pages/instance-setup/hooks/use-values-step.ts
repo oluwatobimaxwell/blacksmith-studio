@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { CheckFinding } from '@blacksmith/api'
 import { useSaveSetupStep, useSetupStepValues, useTestSetupStep } from '@/api/hooks/instance'
-import { FIELD_GROUPS, groupRows, pickedPreset, STEP_PRESETS, type StepPreset, type ValuesStepKey } from '../utils'
+import { pickedPreset, STEP_CHOICE, STEP_PRESETS, stepRowGroups, type StepPreset, type ValuesStepKey } from '../utils'
 
 /** A step that saves values: the form set out in its groups, the provider picked, saving it, and trying it out where
  *  the step has a test. */
@@ -41,10 +41,14 @@ export function useValuesStep(code: string, step: ValuesStepKey, hasTest: boolea
     )
   }
 
+  const picked = presets && pickedPreset(presets, chosenPreset, draft)
+
   return {
-    groups: groupRows(values.data ?? [], FIELD_GROUPS[step]),
+    groups: stepRowGroups(step, values.data ?? [], picked?.key),
     presets,
-    pickedPreset: presets && pickedPreset(presets, chosenPreset, draft),
+    pickedPreset: picked,
+    /** A step that holds a choice saves once one is picked. */
+    canSave: !STEP_CHOICE[step] || !!picked,
     pickPreset,
     isLoading: values.isLoading,
     draft,

@@ -1,4 +1,5 @@
-import { Cloud, Mail, Server, type LucideIcon } from 'lucide-react'
+import { Cloud, Flame, KeyRound, Mail, Server, type LucideIcon } from 'lucide-react'
+import { SignInMethodEnum } from '@blacksmith/api'
 import { hostIs } from './host-is'
 import type { ValuesStepKey } from './values-step-copy'
 
@@ -22,8 +23,29 @@ const SES_REGIONS = ['us-east-1', 'us-east-2', 'us-west-2', 'eu-west-1', 'eu-cen
 
 const endpoint = (values: Record<string, string>) => values.AWS_S3_ENDPOINT_URL ?? ''
 
+const signInMethod = (values: Record<string, string>) => values.SIGN_IN_METHOD ?? ''
+
 /** Services a step knows, picked from a list, with the values they always take filled in. */
 export const STEP_PRESETS: Partial<Record<ValuesStepKey, StepPreset[]>> = {
+  sign_in: [
+    {
+      key: SignInMethodEnum.PASSWORD,
+      label: 'Accounts on this Studio',
+      description: 'People sign in with an email and a password kept on this Studio. Nothing else to set up.',
+      icon: KeyRound,
+      values: { SIGN_IN_METHOD: SignInMethodEnum.PASSWORD },
+      matches: (values) => signInMethod(values) === SignInMethodEnum.PASSWORD,
+    },
+    {
+      key: SignInMethodEnum.FIREBASE,
+      label: 'Firebase',
+      description: 'People sign in with a Firebase project of your own, which adds Google and GitHub sign-in.',
+      icon: Flame,
+      values: { SIGN_IN_METHOD: SignInMethodEnum.FIREBASE },
+      matches: (values) => signInMethod(values) === SignInMethodEnum.FIREBASE,
+      consoleUrl: 'https://console.firebase.google.com/',
+    },
+  ],
   storage: [
     {
       key: 's3',

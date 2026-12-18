@@ -20,6 +20,18 @@ describe('LoginPage', () => {
     await waitFor(() => expect(adapter.signInWithEmail).toHaveBeenCalledWith('jane@example.com', 'pw12345678'))
   })
 
+  it('should offer only email where the sign-in has no social providers', async () => {
+    render(
+      <AuthProvider adapter={createMockAdapter({ socialProviders: [] })}>
+        <LoginPage />
+      </AuthProvider>,
+    )
+
+    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue with/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/or with email/i)).not.toBeInTheDocument()
+  })
+
   it('should show validation errors when submitting empty form', async () => {
     const adapter = createMockAdapter()
     const { user } = render(

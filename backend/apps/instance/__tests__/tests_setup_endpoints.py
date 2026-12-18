@@ -64,6 +64,27 @@ class SetupEndpointTests(TestCase):
         self.assertEqual(response.json()[0]['status'], 'passed')
         self.assertIn('checks', InstanceSettings.load().steps_done)
 
+    def test_should_save_sign_in_without_firebase_values_when_it_uses_its_own_accounts(self) -> None:
+        response = self.client.put(
+            reverse('instance-setup-step', args=['sign_in']), {'values': {'SIGN_IN_METHOD': 'password'}}, format='json',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(SetupStep.SIGN_IN.value, InstanceSettings.load().steps_done)
+
+    def test_should_need_the_firebase_values_when_it_signs_in_with_firebase(self) -> None:
+        response = self.client.put(
+            reverse('instance-setup-step', args=['sign_in']), {'values': {'SIGN_IN_METHOD': 'firebase'}}, format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('FIREBASE_PROJECT_ID', response.json())
+
+    def test_should_need_a_way_to_sign_in_picked(self) -> None:
+        response = self.client.put(
+            reverse('instance-setup-step', args=['sign_in']), {'values': {'SIGN_IN_METHOD': 'magic'}}, format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('SIGN_IN_METHOD', response.json())
+
     def test_should_save_a_step_and_never_send_back_its_secret(self) -> None:
         response = self.client.put(
             reverse('instance-setup-step', args=['ai']), {'values': {'DEEPSEEK_API_KEY': 'sk-saved'}}, format='json',
@@ -124,6 +145,7 @@ class SetupOwnerTests(TestCase):
     def setUp(self) -> None:
         self.client = APIClient(HTTP_X_SETUP_CODE=SetupCode.issue())
 
+    @override_settings(SIGN_IN_METHOD='firebase')
     def test_should_make_the_owner_in_firebase_and_on_the_instance(self) -> None:
         with mock.patch(
             'apps.users.services.firebase_service.FirebaseAuthService.put_password_user', return_value='uid-1',
@@ -137,6 +159,28 @@ class SetupOwnerTests(TestCase):
         row = InstanceSettings.load()
         self.assertEqual((row.owner.email, row.owner.firebase_uid), ('ada@acme.dev', 'uid-1'))
         self.assertIn(SetupStep.OWNER.value, row.steps_done)
+
+    @override_settings(SIGN_IN_METHOD='password')
+    def test_should_make_the_owner_an_account_on_the_instance_without_firebase(self) -> None:
+        with mock.patch('apps.users.services.firebase_service.FirebaseAuthService.put_password_user') as put:
+            response = self.client.post(
+                reverse('instance-setup-owner'),
+                {'name': 'Ada Lovelace', 'email': 'Ada@Acme.dev', 'password': 'a long Pass-word'}, format='json',
+            )
+        self.assertEqual(response.status_code, 200)
+        put.assert_not_called()
+        owner = InstanceSettings.load().owner
+        self.assertEqual((owner.email, owner.first_name, owner.last_name), ('ada@acme.dev', 'Ada', 'Lovelace'))
+        self.assertTrue(owner.check_password('a long Pass-word'))
+
+    @override_settings(SIGN_IN_METHOD='password')
+    def test_should_refuse_a_common_password_for_an_owner_without_firebase(self) -> None:
+        response = self.client.post(
+            reverse('instance-setup-owner'),
+            {'name': 'Ada', 'email': 'ada@acme.dev', 'password': 'password123'}, format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('password', response.json())
 
     def test_should_refuse_a_short_password(self) -> None:
         response = self.client.post(

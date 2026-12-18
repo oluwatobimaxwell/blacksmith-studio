@@ -15,7 +15,8 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users.serializers import LoginSerializer, RegisterSerializer, TokenSerializer
-from apps.users.services import AccountDeletionScheduler, TokenRefreshService
+from apps.users.models.enums import SignInMethod
+from apps.users.services import AccountDeletionScheduler, SignIn, SignInRefused, TokenRefreshService
 
 
 def _token_pair_for(user) -> dict:
@@ -40,11 +41,15 @@ class SessionMixin:
     @extend_schema(
         request=RegisterSerializer,
         responses={201: TokenSerializer},
-        description='Create a new user account. Returns JWT tokens.',
+        description='Create an account with an email and password, on an instance with its own accounts. Returns JWT tokens.',
         tags=['auth'],
     )
     @action(detail=False, methods=['post'], permission_classes=[AllowAny], authentication_classes=[])
     def register(self, request):
+        try:
+            SignIn.require(SignInMethod.PASSWORD)
+        except SignInRefused as exc:
+            return Response({'detail': exc.said}, status=status.HTTP_403_FORBIDDEN)
         body = RegisterSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         user = body.save()

@@ -4,6 +4,10 @@ from .account_eraser import AccountEraser
 from .cv_text import CvText
 from .firebase_service import FirebaseAuthError, FirebaseAuthService
 from .leaving_accounts import LeavingAccounts
+from .password_reset import PasswordReset
+from .password_reset_refused import PasswordResetRefused
+from .sign_in import SignIn
+from .sign_in_refused import SignInRefused
 from .sign_up_policy import SignUpPolicy
 from .signup_attribution_service import SignupAttributionService
 from .token_refresh_service import TokenRefreshService
@@ -22,6 +26,10 @@ __all__ = [
     'FirebaseAuthError',
     'FirebaseAuthService',
     'LeavingAccounts',
+    'PasswordReset',
+    'PasswordResetRefused',
+    'SignIn',
+    'SignInRefused',
     'SignUpPolicy',
     'SignupAttributionService',
     'TokenRefreshService',

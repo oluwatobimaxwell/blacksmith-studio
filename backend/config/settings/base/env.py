@@ -235,6 +235,11 @@ EMBEDDING_MODEL = text('EMBEDDING_MODEL', 'BAAI/bge-small-en-v1.5')
 # embedded requires a re-embed of every row.
 EMBEDDING_DIM = number('EMBEDDING_DIM', 384)
 
+# --- Sign-in ---
+# How people sign in to a self-hosted instance: `password` (its own accounts) or `firebase`. Blank lets the setup
+# wizard choose. Read through `apps.users.services.SignIn`, never here.
+SIGN_IN_METHOD = text('SIGN_IN_METHOD')
+
 # --- Firebase Admin ---
 # Path to the service-account JSON; the auth service loads it
 # explicitly via `credentials.Certificate(...)` and falls back to ADC

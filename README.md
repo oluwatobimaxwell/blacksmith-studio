@@ -177,7 +177,7 @@ rest and checks each part of the instance as you go.
 | A Linux machine | x86-64 or ARM64, 4 vCPU, 8 GB of memory, 25 GB of disk |
 | A model key | DeepSeek by default, or Anthropic or OpenAI |
 | A storage bucket | Any S3-compatible bucket: Amazon S3, Cloudflare R2, MinIO |
-| A Firebase project | For signing in |
+| A Firebase project (optional) | For Google and GitHub sign-in. Without one, Studio keeps its own accounts |
 | Email | Any SMTP server |
 | GitHub | An account or organisation. Setup creates the GitHub App for you |
 | A domain (optional) | For HTTPS, with certificates made for you |
