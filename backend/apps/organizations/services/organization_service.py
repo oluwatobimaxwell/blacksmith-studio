@@ -69,6 +69,10 @@ class OrganizationService:
             from apps.organizations.services.team_roles import TeamRoles
 
             TeamRoles().enrol(org, owner)
+        # The apps that ship with Studio, in a workspace that has the studio.
+        from apps.studio_apps.services import BuiltInInstallations
+
+        BuiltInInstallations().install(org)
 
         # Welcome credits are a one-time grant — only a user's FIRST
         # workspace gets them; a later one starts at a 0 balance. `org`'s

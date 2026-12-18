@@ -84,6 +84,8 @@ export enum Path {
   OrgSettingsDanger = '/:workspaceId/settings/danger',
   // Remote MCP servers the workspace's agents can call; each project turns them on for itself.
   OrgSettingsConnectors = '/:workspaceId/settings/connectors',
+  // What the studio's tabs and artifact types come from: the apps installed in the workspace.
+  OrgSettingsApps = '/:workspaceId/settings/apps',
   OrgSettingsBilling = '/:workspaceId/settings/billing',
   OrgSettingsBudgets = '/:workspaceId/settings/budgets',
   OrgPermissions = '/:workspaceId/settings/permissions',

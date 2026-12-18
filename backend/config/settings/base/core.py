@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'apps.notifications',
     'apps.standups',
     'apps.connectors',
+    'apps.studio_apps',
     'apps.security',
     'apps.comments',
     'apps.scaffolds',

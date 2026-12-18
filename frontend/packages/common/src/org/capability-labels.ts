@@ -37,6 +37,10 @@ export const ORG_CAPABILITY_LABELS: Record<RoleCapabilitySlug, { label: string; 
     label: 'Jobs',
     description: 'Post jobs and manage who applies to them.',
   },
+  can_manage_apps: {
+    label: 'Apps',
+    description: 'Install, change, suspend and remove the apps of the workspace.',
+  },
   can_manage_machines: {
     label: 'Machines',
     description: "Link, rename and remove the servers the workspace's previews run on.",

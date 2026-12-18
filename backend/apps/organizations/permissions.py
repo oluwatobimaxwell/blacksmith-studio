@@ -133,6 +133,12 @@ class CanManageJobsPermission(_HasOrgCapability):
     capability_slug = 'can_manage_jobs'
 
 
+class CanManageAppsPermission(_HasOrgCapability):
+    """`can_manage_apps` — install, change, suspend and remove the workspace's apps. Owner / Admin."""
+
+    capability_slug = 'can_manage_apps'
+
+
 class CanManageMachinesPermission(_HasOrgCapability):
     """`can_manage_machines` — link, rename and remove the workspace's machines. Owner / Admin."""
 

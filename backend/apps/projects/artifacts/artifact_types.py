@@ -42,6 +42,11 @@ class ArtifactTypes:
     }
 
     @classmethod
+    def apps(cls) -> list[str]:
+        """The apps that add the types, built or not; an uploaded file has none."""
+        return [kind.app for kind in cls._types.values() if kind.app]
+
+    @classmethod
     def of(cls, format: str) -> ArtifactType:
         """The type of a format, raising `ArtifactRefused` for one not available yet."""
         kind = cls._types.get(format)

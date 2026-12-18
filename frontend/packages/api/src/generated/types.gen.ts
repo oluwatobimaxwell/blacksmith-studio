@@ -2260,6 +2260,10 @@ export type OrgCapabilitiesMap = {
      */
     can_manage_billing: CapabilityResult;
     /**
+     * Install, change, suspend and remove the apps of the workspace.
+     */
+    can_manage_apps: CapabilityResult;
+    /**
      * Invite and remove admins, instructors, and billing contacts.
      */
     can_manage_managers: CapabilityResult;
@@ -18670,3 +18674,113 @@ export type OrganizationsDisciplinesPartialUpdateResponses = {
 };
 
 export type OrganizationsDisciplinesPartialUpdateResponse = OrganizationsDisciplinesPartialUpdateResponses[keyof OrganizationsDisciplinesPartialUpdateResponses];
+
+export type AppInstallation = {
+    readonly id: string;
+    readonly app: string;
+    readonly is_built_in: boolean;
+    readonly status: AppInstallationStatusEnum;
+    readonly project_selection: ProjectSelectionEnum;
+    /**
+     * The projects it is on for, when it is on for selected ones.
+     */
+    readonly projects: Array<string>;
+};
+
+/**
+ * * `active` - Active
+ * * `suspended` - Suspended
+ * * `removed` - Removed
+ */
+export const AppInstallationStatusEnum = {
+    ACTIVE: 'active',
+    SUSPENDED: 'suspended',
+    REMOVED: 'removed'
+} as const;
+
+/**
+ * * `active` - Active
+ * * `suspended` - Suspended
+ * * `removed` - Removed
+ */
+export type AppInstallationStatusEnum = typeof AppInstallationStatusEnum[keyof typeof AppInstallationStatusEnum];
+
+/**
+ * * `active` - active
+ * * `suspended` - suspended
+ */
+export const AppInstallationWriteStatusEnum = { ACTIVE: 'active', SUSPENDED: 'suspended' } as const;
+
+/**
+ * * `active` - active
+ * * `suspended` - suspended
+ */
+export type AppInstallationWriteStatusEnum = typeof AppInstallationWriteStatusEnum[keyof typeof AppInstallationWriteStatusEnum];
+
+export type PatchedAppInstallationWriteRequest = {
+    status?: AppInstallationWriteStatusEnum;
+    project_selection?: ProjectSelectionEnum;
+    projects?: Array<string>;
+};
+
+/**
+ * * `all` - All projects
+ * * `selected` - Selected projects
+ */
+export const ProjectSelectionEnum = { ALL: 'all', SELECTED: 'selected' } as const;
+
+/**
+ * * `all` - All projects
+ * * `selected` - Selected projects
+ */
+export type ProjectSelectionEnum = typeof ProjectSelectionEnum[keyof typeof ProjectSelectionEnum];
+
+export type OrganizationsAppsListData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/';
+};
+
+export type OrganizationsAppsListResponses = {
+    200: Array<AppInstallation>;
+};
+
+export type OrganizationsAppsListResponse = OrganizationsAppsListResponses[keyof OrganizationsAppsListResponses];
+
+export type OrganizationsAppsDestroyData = {
+    body?: never;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/{installation_id}/';
+};
+
+export type OrganizationsAppsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type OrganizationsAppsDestroyResponse = OrganizationsAppsDestroyResponses[keyof OrganizationsAppsDestroyResponses];
+
+export type OrganizationsAppsPartialUpdateData = {
+    body?: PatchedAppInstallationWriteRequest;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/{installation_id}/';
+};
+
+export type OrganizationsAppsPartialUpdateResponses = {
+    200: AppInstallation;
+};
+
+export type OrganizationsAppsPartialUpdateResponse = OrganizationsAppsPartialUpdateResponses[keyof OrganizationsAppsPartialUpdateResponses];
