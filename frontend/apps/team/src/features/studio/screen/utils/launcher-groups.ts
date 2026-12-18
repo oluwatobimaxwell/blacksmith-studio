@@ -1,10 +1,10 @@
-import type { StudioPageGroup } from './studio-pages'
+import type { AppSection } from '../../apps/types'
 
 /** The launcher's items under their group, in the order the work goes, a group with nothing in it left out. */
-export function launcherGroups<T extends { group: StudioPageGroup }>(
+export function launcherGroups<T extends { group: AppSection }>(
   items: readonly T[],
-): { group: StudioPageGroup; items: T[] }[] {
-  const order: StudioPageGroup[] = ['Work', 'Check', 'Ship']
+): { group: AppSection; items: T[] }[] {
+  const order: AppSection[] = ['Work', 'Check', 'Ship']
   return order
     .map((group) => ({ group, items: items.filter((item) => item.group === group) }))
     .filter((each) => each.items.length > 0)
