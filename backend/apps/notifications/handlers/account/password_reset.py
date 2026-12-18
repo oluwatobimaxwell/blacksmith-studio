@@ -1,19 +1,7 @@
-"""`PasswordResetNotification` — auth-grade. Mirrors Firebase's
-password reset email.
+"""`PasswordResetNotification` — auth-grade: the email with a link to set a new password.
 
-Firebase actually delivers the link. We dispatch this event so the
-user has an inbox receipt + we have an audit trail. To record a reset
-email Firebase sent, call:
-
-    NotificationDispatcher().dispatch(
-        user=user,
-        event=NotificationEvent.PASSWORD_RESET,
-        subject_id=f'{user.id}:{round(now_ts // 3600)}',
-        context={
-            'user_id': str(user.id),
-            'reset_url': '<firebase-emitted link>',
-        },
-    )
+On an instance with its own accounts `PasswordReset` sends it with the link. Firebase sends its own reset email; to
+keep a receipt of one, dispatch this event with Firebase's link as `reset_url`.
 
 Email is non-muteable — account recovery.
 """

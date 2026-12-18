@@ -16,11 +16,10 @@ class AuthTests(TestCase):
             'password_confirm': 'TestPass123!',
         }
 
-    def test_register(self):
+    def test_should_refuse_an_email_sign_up_where_firebase_signs_in(self):
         response = self.client.post('/api/auth/register/', self.user_data)
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn('access', response.data)
-        self.assertIn('refresh', response.data)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(User.objects.filter(email='test@example.com').exists())
 
     def test_login(self):
         User.objects.create_user(

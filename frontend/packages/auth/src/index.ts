@@ -19,7 +19,7 @@ export { useAuth } from './hooks/use-auth'
 export { useAuthUser, type UseAuthUserResult } from './hooks/use-auth-user'
 
 // Adapters
-export { createFirebaseAuthAdapter } from './adapter'
+export { createFirebaseAuthAdapter, createPasswordAuthAdapter } from './adapter'
 export type { FirebaseAuthAdapterConfig } from './adapter'
 
 // Types

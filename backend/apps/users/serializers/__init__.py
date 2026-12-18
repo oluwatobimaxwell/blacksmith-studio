@@ -10,6 +10,8 @@ from .auth import (
     TokenSerializer,
 )
 from .password import ChangePasswordSerializer
+from .password_reset_confirm import PasswordResetConfirmSerializer
+from .password_reset_request import PasswordResetRequestSerializer
 from .tour_progress import (
     TourProgressWriteSerializer,
     UserTourProgressSerializer,
@@ -31,6 +33,8 @@ __all__ = [
     'SignupAttributionInputSerializer',
     'SignupAttributionSerializer',
     'LoginSerializer',
+    'PasswordResetConfirmSerializer',
+    'PasswordResetRequestSerializer',
     'RegisterSerializer',
     'TokenSerializer',
     'UserBriefSerializer',

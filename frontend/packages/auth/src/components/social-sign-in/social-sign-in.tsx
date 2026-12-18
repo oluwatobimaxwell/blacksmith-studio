@@ -1,11 +1,10 @@
 import { Alert, Flex } from '@ui-kit/atoms'
 import { OrDivider } from '@ui-kit/molecules'
 import { useAuth } from '../../hooks/use-auth'
+import { useAuthContext } from '../auth-provider'
 import type { AuthUser } from '../../types'
 import { SocialSignInButton, type SocialProviderId } from '../social-sign-in-button'
 import { isCancelledSignIn } from './utils/is-cancelled-sign-in'
-
-const PROVIDERS: SocialProviderId[] = ['github', 'google']
 
 interface SocialSignInProps {
   onSuccess: (result: { user: AuthUser; isNewUser: boolean; provider: SocialProviderId }) => void
@@ -18,14 +17,17 @@ interface SocialSignInProps {
  *
  * One sign-in for both buttons, run here: `useAuth()` makes a fresh one
  * per call, so the error shown has to come from the same one they press.
+ * Nothing at all where the sign-in offers none, as Studio's own accounts.
  */
 export function SocialSignIn({ onSuccess }: SocialSignInProps) {
   const { signInWithSocial } = useAuth()
+  const { adapter } = useAuthContext()
   const { error, isPending, variables } = signInWithSocial
+  if (adapter.socialProviders.length === 0) return null
 
   return (
     <Flex direction="column" align="stretch" gap="md">
-      {PROVIDERS.map((provider) => (
+      {adapter.socialProviders.map((provider) => (
         <SocialSignInButton
           key={provider}
           provider={provider}

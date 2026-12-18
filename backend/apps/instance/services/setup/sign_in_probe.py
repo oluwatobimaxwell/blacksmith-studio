@@ -1,6 +1,7 @@
-"""`SignInProbe`: the sign-in step's test. With the saved service account,
-asks the Firebase project whether email and password sign-in is on and the
-instance's domain is among its authorised domains."""
+"""`SignInProbe`: the sign-in step's test. An instance with its own accounts
+has nothing to try. One on Firebase asks its project, with the saved service
+account, whether email and password sign-in is on and the instance's domain
+is among its authorised domains."""
 
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ import requests
 
 from utils.instance import InstanceValues
 
+from apps.users.services import SignIn
+
 from apps.instance.services.checks.check_finding import CheckFinding
 
 logger = logging.getLogger(__name__)
@@ -22,6 +25,8 @@ SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
 
 class SignInProbe:
     def run(self) -> CheckFinding:
+        if not SignIn.uses_firebase():
+            return CheckFinding.passed('People sign in with accounts kept on this Studio.')
         project = InstanceValues.get('FIREBASE_PROJECT_ID')
         try:
             account = json.loads(InstanceValues.get('FIREBASE_SERVICE_ACCOUNT') or '{}')

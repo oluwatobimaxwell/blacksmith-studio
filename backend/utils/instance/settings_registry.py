@@ -24,6 +24,7 @@ STORAGE = (
 )
 
 SIGN_IN = (
+    InstanceSetting('SIGN_IN_METHOD'),
     InstanceSetting('FIREBASE_API_KEY'),
     InstanceSetting('FIREBASE_AUTH_DOMAIN'),
     InstanceSetting('FIREBASE_PROJECT_ID'),

@@ -1,4 +1,4 @@
-import type { SetupReview, StepValue } from '@blacksmith/api'
+import { SignInMethodEnum, type SetupReview, type StepValue } from '@blacksmith/api'
 import { checkSummary } from './check-summary'
 import { SETUP_STEPS, type SetupStepKey } from './setup-steps'
 
@@ -14,6 +14,12 @@ export interface ReviewStep {
 
 const valueOf = (rows: StepValue[] | undefined, name: string) => rows?.find((row) => row.name === name && row.is_set)
 
+/** Firebase's project, or that people sign in with accounts on this Studio. */
+const signInSummary = (rows: StepValue[] | undefined) =>
+  valueOf(rows, 'SIGN_IN_METHOD')?.value === SignInMethodEnum.FIREBASE
+    ? (valueOf(rows, 'FIREBASE_PROJECT_ID')?.value ?? 'Firebase')
+    : 'Accounts on this Studio'
+
 /** What each step holds, in a few words, when it is done. */
 function summaryOf(key: SetupStepKey, review: SetupReview): string {
   const rows = review.steps[key]
@@ -25,7 +31,7 @@ function summaryOf(key: SetupStepKey, review: SetupReview): string {
     case 'storage':
       return valueOf(rows, 'AWS_STORAGE_BUCKET_NAME')?.value ?? ''
     case 'sign_in':
-      return valueOf(rows, 'FIREBASE_PROJECT_ID')?.value ?? ''
+      return signInSummary(rows)
     case 'owner':
       return review.owner_email
     case 'ai':

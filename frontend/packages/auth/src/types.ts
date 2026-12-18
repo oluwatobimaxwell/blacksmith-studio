@@ -22,6 +22,8 @@ export interface AuthResult {
 export type SocialProvider = 'google' | 'github' | 'facebook' | 'apple'
 
 export interface AuthAdapter {
+  /** The social sign-ins this adapter offers, in the order the pages show them. */
+  socialProviders: readonly OfferedSocialProvider[]
   signInWithEmail(email: string, password: string): Promise<AuthResult>
   signUpWithEmail(email: string, password: string, displayName?: string): Promise<AuthResult>
   signInWithSocial(provider: SocialProvider): Promise<AuthResult>

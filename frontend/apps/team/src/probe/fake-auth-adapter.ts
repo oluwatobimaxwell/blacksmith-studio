@@ -4,6 +4,7 @@ import type { AuthAdapter, AuthResult, AuthUser } from '@blacksmith/auth'
 export function fakeAuthAdapter(user: AuthUser): AuthAdapter {
   const ok: AuthResult = { success: true, user }
   return {
+    socialProviders: ['github', 'google'],
     signInWithEmail: async () => ok,
     signUpWithEmail: async () => ok,
     signInWithSocial: async () => ok,

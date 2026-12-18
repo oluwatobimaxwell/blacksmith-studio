@@ -15,6 +15,7 @@ export interface MockAdapterOptions {
   forgotResult?: { success: boolean; error?: { code: string; message: string } }
   resetResult?: { success: boolean; error?: { code: string; message: string } }
   changeResult?: { success: boolean; error?: { code: string; message: string } }
+  socialProviders?: AuthAdapter['socialProviders']
 }
 
 /**
@@ -37,6 +38,7 @@ export function createMockAdapter(options: MockAdapterOptions = {}) {
   syncTokens(currentUser)
 
   const adapter: AuthAdapter = {
+    socialProviders: options.socialProviders ?? ['github', 'google'],
     signInWithEmail: vi.fn(async () => {
       const result = options.signInResult ?? { success: true, user: defaultUser() }
       if (result.success && result.user) {

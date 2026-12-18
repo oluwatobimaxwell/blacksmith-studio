@@ -1,4 +1,4 @@
-"""A self-hosted instance makes accounts only for people it invited."""
+"""A self-hosted instance makes accounts only for people it invited, whichever way it signs in."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from apps.users.services.sign_up_policy import INVITE_ONLY_MESSAGE
 CLAIMS = {'uid': 'fb-new', 'email': 'new@dev.test', 'name': 'New Person', 'email_verified': True}
 
 
+@override_settings(SIGN_IN_METHOD='firebase')
 @patch.object(FirebaseAuthService, 'verify_id_token', return_value=CLAIMS)
 class SignUpPolicyTests(APITestCase):
     def _exchange(self):
@@ -57,7 +58,7 @@ class SignUpPolicyTests(APITestCase):
     def test_should_let_anyone_sign_up_on_our_cloud(self, _verify) -> None:
         self.assertEqual(self._exchange().status_code, 200)
 
-    @override_settings(BILLING_MODE='usage')
+    @override_settings(BILLING_MODE='usage', SIGN_IN_METHOD='password')
     def test_should_refuse_an_email_and_password_sign_up_from_someone_not_invited(self, _verify) -> None:
         answer = self.client.post('/api/auth/register/', {
             'email': 'other@dev.test', 'first_name': 'O', 'last_name': 'P',

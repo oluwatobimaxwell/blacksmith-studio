@@ -58,7 +58,7 @@ export function ValuesStep({ code, step, index, isOptional, hasTest, onDone, onB
               Skip for now
             </Button>
           )}
-          <Button type="submit" variant="primary" isLoading={form.isSaving}>
+          <Button type="submit" variant="primary" isLoading={form.isSaving} isDisabled={!form.canSave}>
             {hasTest ? 'Save and test' : 'Save and continue'}
           </Button>
         </StepActions>

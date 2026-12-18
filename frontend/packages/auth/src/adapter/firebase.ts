@@ -14,9 +14,11 @@ import {
   updatePassword,
   updateProfile,
 } from 'firebase/auth'
-import { authFirebaseCreate, authMeRetrieve, clearTokens, parseApiError, setTokens } from '@blacksmith/api'
+import { authFirebaseCreate, authMeRetrieve, clearTokens, setTokens } from '@blacksmith/api'
 import { readAttribution } from '@blacksmith/common/attribution'
 import type { AuthAdapter, AuthError, AuthUser, SocialProvider } from '../types'
+import { accountUser } from './utils/account-user'
+import { apiAuthError } from './utils/api-auth-error'
 import { socialAuthProvider } from './utils/social-auth-provider'
 
 export interface FirebaseAuthAdapterConfig {
@@ -77,7 +79,7 @@ export function createFirebaseAuthAdapter(auth: Auth, config: FirebaseAuthAdapte
 
     try {
       const { data } = await authMeRetrieve()
-      if (data) return mapDjangoUser(data, fbUser)
+      if (data) return accountUser(data, mapFirebaseUser(fbUser))
     } catch {
       // Fall back to the Firebase profile if the backend sync fails.
     }
@@ -123,6 +125,8 @@ export function createFirebaseAuthAdapter(auth: Auth, config: FirebaseAuthAdapte
   })
 
   return {
+    socialProviders: ['github', 'google'],
+
     async signInWithEmail(email, password) {
       try {
         const cred = await signInWithEmailAndPassword(auth, email, password)
@@ -272,24 +276,6 @@ function mapFirebaseUser(fbUser: FirebaseUser): AuthUser {
   }
 }
 
-function mapDjangoUser(data: unknown, fbUser: FirebaseUser): AuthUser {
-  const u = data as {
-    id?: number | string
-    email?: string
-    first_name?: string
-    last_name?: string
-  }
-  const builtName = u.first_name ? `${u.first_name}${u.last_name ? ' ' + u.last_name : ''}` : null
-  return {
-    id: String(u.id ?? fbUser.uid),
-    email: u.email ?? fbUser.email ?? '',
-    displayName: builtName ?? fbUser.displayName,
-    photoURL: fbUser.photoURL,
-    emailVerified: fbUser.emailVerified,
-    providerId: fbUser.providerData[0]?.providerId ?? 'firebase',
-  }
-}
-
 function toAuthError(error: unknown, overrides?: Record<string, string>): AuthError {
   // Firebase errors carry a `code` like 'auth/invalid-credential'.
   if (error && typeof error === 'object' && 'code' in error) {
@@ -301,9 +287,7 @@ function toAuthError(error: unknown, overrides?: Record<string, string>): AuthEr
       'Something went wrong. Please try again.'
     return { code: fbError.code, message }
   }
-  // Fall back to backend error shape (DRF / hey-api).
-  const parsed = parseApiError(error)
-  return { code: `auth/${parsed.status || 'error'}`, message: parsed.message }
+  return apiAuthError(error)
 }
 
 /**

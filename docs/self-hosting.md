@@ -10,7 +10,7 @@ Studio runs on one Linux server with Docker. The installer sets the server up; a
 | Docker | Engine 24 or newer, with Compose 2.20 or newer. The installer offers to install it. |
 | A model key | DeepSeek, which Studio uses by default. Anthropic, OpenAI and xAI keys are optional. |
 | A storage bucket | Any S3-compatible bucket: Amazon S3, Cloudflare R2, MinIO and others |
-| A Firebase project | For signing in |
+| A Firebase project (optional) | For Google and GitHub sign-in. Without one, Studio keeps its own accounts. |
 | A GitHub account or organisation | Setup creates the GitHub App on it for you |
 | Email (optional) | Any SMTP server, for invites and notifications |
 | A domain (optional) | For HTTPS. Point it at the server before you install. |
@@ -49,7 +49,7 @@ Open the address the installer printed and enter the setup code. The setup page 
 | System check | Checks the database, Redis, the workers, the scheduler, the sandboxes, the clock and the secrets |
 | Site address | The address people open Studio at |
 | File storage | The bucket, its endpoint and region, and an access key |
-| Sign-in | Your Firebase web config and service account |
+| Sign-in | How people sign in: accounts kept on this Studio, or your Firebase project's web config and service account |
 | Owner account | The first account, which owns the instance |
 | AI provider | Your DeepSeek key, and any optional ones |
 | GitHub | Creates the GitHub App on your account or organisation |
@@ -100,6 +100,7 @@ The installer writes these. Change them, then run `docker compose up -d`.
 | `LAUNCHER_TOKEN`, `RENDERER_TOKEN` | Generated tokens between the backend and its services. |
 | `SANDBOX_CPUS`, `SANDBOX_MEMORY_MB` | The limits for each agent sandbox. 2 CPU and 4096 MB by default. |
 | `EGRESS_ALLOW` | The hosts sandboxes may reach, comma-separated. `*` (any) by default. |
+| `SIGN_IN_METHOD` | `password` for accounts kept on this Studio, or `firebase`. Blank lets the setup page choose. |
 
 A value set in `.env` wins over the same value saved on the setup page, so you can manage any setup value from the file instead.
 

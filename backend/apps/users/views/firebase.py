@@ -14,11 +14,14 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.users.models.enums import SignInMethod
 from apps.users.serializers import FirebaseExchangeSerializer, TokenSerializer
 from apps.users.services import (
     AccountDeletionScheduler,
     FirebaseAuthError,
     FirebaseAuthService,
+    SignIn,
+    SignInRefused,
     SignupAttributionService,
 )
 from apps.users.services.firebase_setup_error import FirebaseSetupError
@@ -39,6 +42,10 @@ class FirebaseMixin:
     )
     @action(detail=False, methods=['post'], permission_classes=[AllowAny], authentication_classes=[])
     def firebase(self, request):
+        try:
+            SignIn.require(SignInMethod.FIREBASE)
+        except SignInRefused as exc:
+            return Response({'detail': exc.said}, status=status.HTTP_403_FORBIDDEN)
         body = FirebaseExchangeSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         svc = FirebaseAuthService()

@@ -2747,6 +2747,14 @@ export type Participant = {
     readonly created_at: string;
 };
 
+export type PasswordResetConfirmRequest = {
+    code: string;
+};
+
+export type PasswordResetRequestRequest = {
+    email: string;
+};
+
 export type PatchedAcademyBillingEmailUpdateRequest = {
     email?: string;
 };
@@ -8714,6 +8722,34 @@ export type AuthMeSummaryRetrieveResponses = {
 };
 
 export type AuthMeSummaryRetrieveResponse = AuthMeSummaryRetrieveResponses[keyof AuthMeSummaryRetrieveResponses];
+
+export type AuthPasswordResetCreateData = {
+    body: PasswordResetRequestRequest;
+    path?: never;
+    query?: never;
+    url: '/api/auth/password-reset/';
+};
+
+export type AuthPasswordResetCreateResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
+
+export type AuthPasswordResetConfirmCreateData = {
+    body: PasswordResetConfirmRequestWritable;
+    path?: never;
+    query?: never;
+    url: '/api/auth/password-reset/confirm/';
+};
+
+export type AuthPasswordResetConfirmCreateResponses = {
+    /**
+     * No response body
+     */
+    200: unknown;
+};
 
 export type AuthRefreshCreateData = {
     body?: never;
@@ -16387,6 +16423,11 @@ export type PaginatedWorkProjectListingListWritable = {
     results: Array<WorkProjectListingWritable>;
 };
 
+export type PasswordResetConfirmRequestWritable = {
+    code: string;
+    new_password: string;
+};
+
 export type WorkProjectListingWritable = {
     id: string;
     name: string;
@@ -17366,6 +17407,18 @@ export const SideEnum = { NEW: 'new', OLD: 'old' } as const;
 export type SideEnum = typeof SideEnum[keyof typeof SideEnum];
 
 /**
+ * * `password` - Accounts on this Studio
+ * * `firebase` - Firebase
+ */
+export const SignInMethodEnum = { PASSWORD: 'password', FIREBASE: 'firebase' } as const;
+
+/**
+ * * `password` - Accounts on this Studio
+ * * `firebase` - Firebase
+ */
+export type SignInMethodEnum = typeof SignInMethodEnum[keyof typeof SignInMethodEnum];
+
+/**
  * The review comments on a ticket's or a project session's change, by file and line.
  */
 export type CodeReviewStateWritable = {
@@ -17603,6 +17656,7 @@ export type Instance = {
     billing_mode: string;
     apps: Array<string>;
     workspace_kinds: Array<string>;
+    sign_in_method: SignInMethodEnum;
     firebase: FirebaseWebConfig;
     needs_setup: boolean;
     /**

@@ -1,3 +1,4 @@
+import { SignInMethodEnum } from '@blacksmith/api'
 import type { ValuesStepKey } from './values-step-copy'
 
 export interface FieldGroup {
@@ -7,6 +8,8 @@ export interface FieldGroup {
   names: string[]
   /** A shortcut shown above the group's fields. */
   shortcut?: 'firebase-config'
+  /** The step's choice the group belongs to: shown, and its values asked for, only when that one is picked. */
+  preset?: string
 }
 
 /** How each step's values are set out in cards. A step not listed shows its values in one card. */
@@ -26,11 +29,13 @@ export const FIELD_GROUPS: Partial<Record<ValuesStepKey, FieldGroup[]>> = {
       description: 'From Project settings, under Your apps.',
       names: ['FIREBASE_API_KEY', 'FIREBASE_AUTH_DOMAIN', 'FIREBASE_PROJECT_ID', 'FIREBASE_APP_ID'],
       shortcut: 'firebase-config',
+      preset: SignInMethodEnum.FIREBASE,
     },
     {
       title: 'Service account',
       description: 'From Project settings, under Service accounts.',
       names: ['FIREBASE_SERVICE_ACCOUNT'],
+      preset: SignInMethodEnum.FIREBASE,
     },
   ],
   ai: [
