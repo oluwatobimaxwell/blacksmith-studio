@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
-import { useDisclosure } from '@blacksmith/ui-kit'
 import { useQuickActionsRequestContext } from '../components/quick-actions-request-context'
 import type { QuickActionsRequest } from './use-quick-actions-request'
+import type { PlusMenu } from './use-plus-menu'
 
-/** The composer's quick actions menu: open and shut, and opened already narrowed when the studio asks for it, or when
- *  a slash is typed in the box (`slash`). */
-export function useQuickActionsMenu(slash: QuickActionsRequest | null) {
-  const disclosure = useDisclosure()
+/** The quick actions in the `+` menu, opened already narrowed when the studio asks for them, or when a slash is typed
+ *  in the box (`slash`). */
+export function useQuickActionsMenu(slash: QuickActionsRequest | null, menu: PlusMenu) {
   const studio = useQuickActionsRequestContext()
   const [initialQuery, setInitialQuery] = useState('')
   const answer = (request: QuickActionsRequest | null) => {
     if (!request?.ask) return
     setInitialQuery(request.ask.query)
-    disclosure.onOpen()
+    menu.show('actions')
     request.take()
   }
 
@@ -21,11 +20,8 @@ export function useQuickActionsMenu(slash: QuickActionsRequest | null) {
   useEffect(() => answer(slash), [slash?.ask?.id])
 
   return {
-    ...disclosure,
     initialQuery,
-    onClose: () => {
-      setInitialQuery('')
-      disclosure.onClose()
-    },
+    /** Forgets the narrowing, for the next time the actions open from the menu. */
+    clear: () => setInitialQuery(''),
   }
 }

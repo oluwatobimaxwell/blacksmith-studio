@@ -8,7 +8,10 @@ export {
   type AttachmentKind,
 } from './attachment'
 export {
+  AttachmentCard,
+  type AttachmentCardProps,
   Composer,
+  type ComposerAttach,
   type ComposerAttachmentOption,
   type ComposerDropTarget,
   type ComposerMentionApi,

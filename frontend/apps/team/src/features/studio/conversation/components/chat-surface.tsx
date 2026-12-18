@@ -44,7 +44,7 @@ export function ChatSurface({ items, composer, aboveComposer, empty, isLoading =
   return (
     <ResendContext.Provider value={onResend}>
       <Conversation items={items} {...thread} />
-      <Flex justify="center" px="lg" pb="lg" flexShrink={0}>
+      <Flex justify="center" px="lg" pb="sm" flexShrink={0}>
         <Flex direction="column" gap="xs" w="full" maxW={PAGE_WIDTH}>
           {aboveComposer}
           {composer}

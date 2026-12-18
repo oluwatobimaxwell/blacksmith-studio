@@ -1,8 +1,6 @@
-import { Box } from '@chakra-ui/react'
+import { ShieldAlert } from 'lucide-react'
 import pluralize from 'pluralize'
-import { Text } from '@blacksmith/ui-kit'
-import { ChipOpener } from './chip-opener'
-import { ComposerChip } from './composer-chip'
+import { AttachmentCard, IconTile } from '@blacksmith/ui-kit'
 import type { ThreatRef } from '@/features/security/utils'
 
 interface Props {
@@ -17,17 +15,15 @@ interface Props {
 export function ThreatChip({ threat, onRemove, onOpen }: Props) {
   const count = threat.findingIds.length
   return (
-    <ComposerChip
+    <AttachmentCard
+      mark={<IconTile icon={ShieldAlert} color={threat.color} />}
+      title={threat.title}
+      meta={`${threat.severity} · ${threat.where}`}
       tooltip={`${threat.title} in ${threat.where}${count > 1 ? `, ${pluralize('issue', count, true)}` : ''}`}
+      onOpen={onOpen}
+      openLabel={`Open threat ${threat.title}`}
       onRemove={onRemove}
       removeLabel={`Remove threat ${threat.title}`}
-    >
-      <ChipOpener onOpen={onOpen} label={`Open threat ${threat.title}`}>
-        <Box aria-hidden flexShrink={0} w="6px" h="6px" borderRadius="full" bg={threat.color} />
-        <Text as="span" className="chip-name" fontSize="12px" color="ink" noOfLines={1} minW={0}>
-          {threat.title}
-        </Text>
-      </ChipOpener>
-    </ComposerChip>
+    />
   )
 }

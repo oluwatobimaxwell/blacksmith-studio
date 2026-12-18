@@ -7,6 +7,7 @@ import { StudioComposer } from '../components/studio-composer'
 import type { StudioComposer as ComposerState } from '../hooks/use-studio-composer'
 import { useSlashActions } from '../hooks/use-slash-actions'
 import { useFileMention } from '../hooks/use-file-mention'
+import { usePlusMenu } from '../hooks/use-plus-menu'
 import { draftActions } from '@/stores'
 import { skillActions } from '../utils/skill-actions'
 import type { RunControls } from '../../run/hooks/use-run-controls'
@@ -44,6 +45,20 @@ vi.mock('@/api/hooks/chat', async (original) => ({
   useChatUsage: () => ({ data: undefined, isLoading: false }),
 }))
 
+vi.mock('@/api/hooks/project-docs', async (original) => ({
+  ...(await original<typeof import('@/api/hooks/project-docs')>()),
+  useProjectDocs: () => ({
+    data: {
+      count: 2,
+      results: [
+        { id: 'doc-1', title: 'Checkout flow', format: 'whiteboard' },
+        { id: 'doc-2', title: 'Pricing page', format: 'page' },
+      ],
+    },
+    isLoading: false,
+  }),
+}))
+
 function composer(over: Partial<ComposerState> = {}): ComposerState {
   return {
     placeholder: 'Message Maya',
@@ -56,7 +71,8 @@ function composer(over: Partial<ComposerState> = {}): ComposerState {
     discard: vi.fn(),
     draftId: 'fixture',
     setDraft: vi.fn(),
-    fileMention: { onDraftChange: vi.fn(), isOpen: false, open: vi.fn(), close: vi.fn(), pick: vi.fn() },
+    plusMenu: { isOpen: false, view: 'root', open: vi.fn(), show: vi.fn(), close: vi.fn() },
+    fileMention: { onDraftChange: vi.fn(), close: vi.fn(), pick: vi.fn() },
     onSlashCommand: vi.fn(),
     slashActions: null as never,
     fillCommand: vi.fn(),
@@ -105,14 +121,22 @@ function Address() {
   return <output aria-label="Address">{useLocation().search}</output>
 }
 
+/** The quick actions, from the composer's `+` menu. */
+async function openQuickActions() {
+  await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /Quick actions/ }))
+}
+
 /** The composer with a live draft and its slash, as the hook keeps them. */
 function Harness({ base, run = controls() }: { base: ComposerState; run?: RunControls }) {
   const slash = useSlashActions((text) => draftActions.set('test', text), base.sendCommand)
-  const mention = useFileMention('test', base.addReference, () => {})
+  const plusMenu = usePlusMenu()
+  const mention = useFileMention('test', base.addReference, () => {}, plusMenu)
   const state: ComposerState = {
     ...base,
     draftId: 'test',
     setDraft: mention.onDraftChange,
+    plusMenu,
     fileMention: mention,
     onSlashCommand: slash.onSlashCommand,
     slashActions: slash.request,
@@ -157,6 +181,99 @@ describe('StudioComposer', () => {
     await userEvent.keyboard('{Enter}')
 
     expect(base.addReference).toHaveBeenCalledWith({ kind: 'path', path: 'src/api.ts', isFolder: false })
+  })
+
+  it("should open the codebase's files beside the + menu when its line is pointed at, and quick actions in their place", async () => {
+    render(<Harness base={composer()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: /Add from the codebase/ }))
+    expect(await screen.findByRole('option', { name: /README\.md/ })).toBeInTheDocument()
+    await userEvent.hover(screen.getByRole('menuitem', { name: /Quick actions/ }))
+
+    expect(await screen.findByLabelText('Search actions')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Search files, or type a path')).toBeNull()
+  })
+
+  it('should open the file picker on photos alone when photos are picked from the + menu', async () => {
+    const { container } = render(<Harness base={composer()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: /Add files or photos/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Photos/ }))
+
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute(
+      'accept',
+      'image/png,image/jpeg,image/gif,image/webp',
+    )
+  })
+
+  it('should add an artifact found by its title from the + menu', async () => {
+    const base = composer()
+    render(<Harness base={base} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: /Add an artifact/ }))
+    await userEvent.type(await screen.findByLabelText('Search artifacts'), 'pricing')
+    await userEvent.click(screen.getByRole('option', { name: /Pricing page/ }))
+
+    expect(base.addDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'doc-2', title: 'Pricing page', format: 'page' }),
+    )
+    expect(screen.queryByRole('option', { name: /Checkout flow/ })).toBeNull()
+  })
+
+  it('should show how many artifacts the project has beside the line that adds one', async () => {
+    render(<Harness base={composer()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Add an artifact 2' })).toBeInTheDocument()
+  })
+
+  it('should say on the + that review notes wait, and offer them in its menu', async () => {
+    const reviewIssues = { count: 2, code: [], design: [], addAll: null, openReviews: null }
+    render(<Harness base={composer({ reviewIssues })} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message, 2 review notes waiting' }))
+
+    expect(await screen.findByRole('menuitem', { name: /Add review notes/ })).toBeInTheDocument()
+  })
+
+  it('should leave tickets and review notes out of the + menu where there are none to add', async () => {
+    render(<Harness base={composer()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+    await screen.findByRole('menuitem', { name: /Quick actions/ })
+
+    expect(screen.queryByRole('menuitem', { name: /Add a ticket/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Add review notes/ })).toBeNull()
+  })
+
+  it('should open one search over the code and the artifacts on an @ starting a word, and add what is picked', async () => {
+    const base = composer()
+    render(<Harness base={base} />)
+    const box = screen.getByPlaceholderText('Message Maya')
+
+    await userEvent.type(box, 'Ask @')
+    expect(box).toHaveValue('Ask ')
+    expect(await screen.findByRole('option', { name: /README\.md/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Checkout flow/ })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Add files or photos/ })).toBeNull()
+    await userEvent.type(screen.getByLabelText('Search code, tickets and artifacts'), 'pricing')
+    await userEvent.keyboard('{Enter}')
+
+    expect(base.addDoc).toHaveBeenCalledWith(expect.objectContaining({ key: 'doc-2', title: 'Pricing page' }))
+  })
+
+  it('should leave an @ inside a word in the box, as in an address', async () => {
+    render(<Harness base={composer()} />)
+    const box = screen.getByPlaceholderText('Message Maya')
+
+    await userEvent.type(box, 'me@')
+
+    expect(box).toHaveValue('me@')
+    expect(screen.queryByLabelText('Search code, tickets and artifacts')).toBeNull()
   })
 
   it('should leave a backslash inside a word in the box, as in a path', async () => {
@@ -280,19 +397,9 @@ describe('StudioComposer', () => {
 describe('StudioComposer skills', () => {
   it('should send a skill as its slash command from the quick actions', async () => {
     const base = composer()
-    render(
-      <StudioComposer
-        projectId="p-1"
-        composer={base}
-        controls={controls()}
-        teammate={{ name: 'Maya', avatarUrl: null }}
-        target={{ kind: 'task', taskId: 't-1' }}
-        work={TICKET_WORK}
-        quickActions={skillActions(base.send, SKILL_COMMANDS)}
-      />,
-    )
+    render(<Harness base={base} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quick actions' }))
+    await openQuickActions()
     await userEvent.click(await screen.findByRole('option', { name: /Code review/ }))
 
     expect(base.send).toHaveBeenCalledWith('/code-review')
@@ -300,19 +407,9 @@ describe('StudioComposer skills', () => {
 
   it('should narrow the quick actions to what is searched for, and run the first with Enter', async () => {
     const base = composer()
-    render(
-      <StudioComposer
-        projectId="p-1"
-        composer={base}
-        controls={controls()}
-        teammate={{ name: 'Maya', avatarUrl: null }}
-        target={{ kind: 'task', taskId: 't-1' }}
-        work={TICKET_WORK}
-        quickActions={skillActions(base.send, SKILL_COMMANDS)}
-      />,
-    )
+    render(<Harness base={base} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quick actions' }))
+    await openQuickActions()
     await userEvent.type(await screen.findByLabelText('Search actions'), 'security')
 
     expect(screen.getAllByRole('option')).toHaveLength(1)
@@ -321,19 +418,9 @@ describe('StudioComposer skills', () => {
   })
 
   it('should say when no quick action matches', async () => {
-    render(
-      <StudioComposer
-        projectId="p-1"
-        composer={composer()}
-        controls={controls()}
-        teammate={{ name: 'Maya', avatarUrl: null }}
-        target={{ kind: 'task', taskId: 't-1' }}
-        work={TICKET_WORK}
-        quickActions={skillActions(vi.fn(), SKILL_COMMANDS)}
-      />,
-    )
+    render(<Harness base={composer()} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quick actions' }))
+    await openQuickActions()
     await userEvent.type(await screen.findByLabelText('Search actions'), 'zzz')
 
     expect(screen.getByText('No action matches “zzz”.')).toBeInTheDocument()

@@ -3,16 +3,19 @@ import { ArrowUp, Mic, Plus, X } from 'lucide-react'
 import { type ReactElement, type ReactNode } from 'react'
 import { IconButton } from '../../../atoms/icon-button'
 import { Menu, MenuButton, MenuItem, MenuList } from '../../../atoms/menu'
-import type { ComposerAttachmentOption } from './types'
+import type { ComposerAttach, ComposerAttachmentOption } from './types'
 
 interface ComposerTrayProps {
   allowAttachments: boolean | string
   attachmentOptions?: ComposerAttachmentOption[]
+  renderAttach?: (attach: ComposerAttach) => ReactNode
   attachDisabled: boolean
   openPicker: (accept?: string) => void
 
   leftTray?: ReactNode
   rightTray?: ReactNode
+  /** The box itself, in the one-row layout, where the left tray would go. */
+  field?: ReactNode
 
   onVoiceInput?: () => void
   isRecording: boolean
@@ -27,19 +30,23 @@ interface ComposerTrayProps {
 
 /**
  * Bottom action row inside the composer card — attach trigger,
- * left/right tray slots, optional mic, and the send/stop button.
+ * left/right tray slots, optional mic, and the send/stop button. With
+ * `field`, the whole card in one row: the box takes the left tray's place.
  *
  * `+` opens the file picker directly when `attachmentOptions` is
  * absent, otherwise it opens a menu of those options and applies
- * each option's `accept` filter before the picker.
+ * each option's `accept` filter before the picker. `renderAttach` draws
+ * the caller's own `+` there instead.
  */
 export function ComposerTray({
   allowAttachments,
   attachmentOptions,
+  renderAttach,
   attachDisabled,
   openPicker,
   leftTray,
   rightTray,
+  field,
   onVoiceInput,
   isRecording,
   isSending,
@@ -52,8 +59,16 @@ export function ComposerTray({
   const hasMenu = !!attachmentOptions && attachmentOptions.length > 0
 
   return (
-    <HStack align="center" gap="sm" px="12px" pb="12px" pt="2px">
-      {allowAttachments &&
+    <HStack
+      align={field ? 'flex-end' : 'center'}
+      gap="sm"
+      px={field ? '10px' : '12px'}
+      pb={field ? '10px' : '12px'}
+      pt={field ? '10px' : '2px'}
+    >
+      {renderAttach?.({ open: openPicker, isDisabled: attachDisabled || !allowAttachments })}
+      {!renderAttach &&
+        allowAttachments &&
         (hasMenu ? (
           <Menu placement="top-start">
             <MenuButton
@@ -91,7 +106,7 @@ export function ComposerTray({
 
       {/* Takes what room is left and gives it up first: the send side never leaves the card. */}
       <Box flex={1} minW={0}>
-        {leftTray}
+        {field ?? leftTray}
       </Box>
 
       {rightTray && <Box flexShrink={0}>{rightTray}</Box>}

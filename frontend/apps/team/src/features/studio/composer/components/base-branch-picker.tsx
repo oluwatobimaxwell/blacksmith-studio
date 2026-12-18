@@ -1,6 +1,7 @@
 import { GitBranch } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
-import { Flex, Popover, PopoverContent, PopoverTrigger, SearchInput, Skeleton, Text, Tooltip } from '@blacksmith/ui-kit'
+import { Flex, Popover, PopoverContent, PopoverTrigger, SearchInput, Text, Tooltip } from '@blacksmith/ui-kit'
+import { PickerSkeleton } from '@/shared/components/picker-skeleton'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { useBaseBranchPicker } from '../hooks/use-base-branch-picker'
 import { BaseBranchRow } from './base-branch-row'
@@ -36,7 +37,7 @@ export function BaseBranchPicker({ projectId, work }: Props) {
           </PopoverTrigger>
         </Box>
       </Tooltip>
-      <PopoverContent w="320px" p={0} overflow="hidden" borderRadius="xl" boxShadow="lg">
+      <PopoverContent inPortal w="320px" p={0} overflow="hidden" borderRadius="xl" boxShadow="lg">
         <Box p="sm" borderBottom="1px solid" borderColor="border.subtle">
           <SearchInput
             autoFocus
@@ -49,7 +50,7 @@ export function BaseBranchPicker({ projectId, work }: Props) {
           />
         </Box>
         <Flex direction="column" maxH="280px" overflowY="auto" p="xs" role="menu" aria-label="Base branch">
-          {picker.isLoading && <Skeleton h="28px" m="xs" borderRadius="md" />}
+          {picker.isLoading && <PickerSkeleton rows={3} />}
           {!picker.isLoading && picker.branches.length === 0 && (
             <Text fontSize="12.5px" color="ink.muted" textAlign="center" py="md">
               No branch matches “{picker.query}”.

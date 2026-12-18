@@ -1,3 +1,4 @@
+import { fileNameParts } from './file-name-parts'
 export type FileTypeKey =
   'pdf' | 'doc' | 'sheet' | 'slides' | 'image' | 'video' | 'audio' | 'code' | 'text' | 'archive' | 'other'
 
@@ -101,7 +102,7 @@ function byMediaType(contentType: string): FileTypeKey | null {
 /** What a file is, from its name first and its media type after: a renamed file says less than its extension does
  *  about what opens it, and the browser often sends a generic type. */
 export function fileTypeOf(name: string, contentType = ''): FileType {
-  const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
+  const extension = fileNameParts(name).extension.toLowerCase()
   const key = BY_EXTENSION[extension] ?? byMediaType(contentType.toLowerCase()) ?? 'other'
   return { key, ...TYPES[key] }
 }

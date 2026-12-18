@@ -24,6 +24,7 @@ import { useComposerTicket } from './use-composer-ticket'
 import { useReviewIssues } from './use-review-issues'
 import { useSlashActions } from './use-slash-actions'
 import { useFileMention } from './use-file-mention'
+import { usePlusMenu } from './use-plus-menu'
 import { draftActions } from '@/stores'
 import { carriesTask, readTaskRefDrag } from '@/features/studio-panel'
 import { ticketRefOf } from '../utils/ticket-ref'
@@ -72,7 +73,8 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     setDraft(`${command} `)
     refocus()
   })
-  const mention = useFileMention(ownerId, attachReference, refocus)
+  const plusMenu = usePlusMenu()
+  const mention = useFileMention(ownerId, attachReference, refocus, plusMenu)
   const sendReference = useStableCallback((reference: CodeReference) => outbox.send(formatMessage([reference], '')))
   const sendCommand = useStableCallback((command: string) => outbox.send(command))
   const slash = useSlashActions(setDraft, sendCommand)
@@ -88,7 +90,9 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     draftId: ownerId,
     /** What is typed, a `\` starting a word opening the file picker. */
     setDraft: mention.onDraftChange,
-    /** The file picker a `\` opens, adding a file or folder to the message. */
+    /** The `+` menu, with what can go with the message and how the agent works. */
+    plusMenu,
+    /** The file picker a `\` opens in the `+` menu, adding a file or folder to the message. */
     fileMention: mention,
     onSlashCommand: slash.onSlashCommand,
     /** The quick actions a slash in the box asks to open. */

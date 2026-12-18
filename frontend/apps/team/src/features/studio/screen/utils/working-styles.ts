@@ -36,3 +36,8 @@ export const WORKING_STYLES: WorkingStyleOption[] = [
 export function workingStyleOption(value: WorkingStyleEnum | undefined): WorkingStyleOption {
   return WORKING_STYLES.find((option) => option.value === value) ?? BUILD
 }
+
+/** The style everyone starts in, which the composer's tray leaves unsaid. */
+export function isDefaultWorkingStyle(option: WorkingStyleOption): boolean {
+  return option.value === BUILD.value
+}

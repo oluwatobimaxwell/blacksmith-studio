@@ -107,10 +107,17 @@ describe('WorkingStyleMenu', () => {
     } as never)
   })
 
-  it('should show the working style by its short name and save a new one in one pick', async () => {
+  it('should stay out of the tray while the style is the usual one', () => {
     render(<WorkingStyleMenu />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Working style: Build it for me' }))
+    expect(screen.queryByRole('button', { name: /Working style/ })).toBeNull()
+  })
+
+  it('should show another style by its name, and save a new one in one pick', async () => {
+    vi.mocked(useStudioSettings).mockReturnValue({ data: { working_style: 'explain' } } as never)
+    render(<WorkingStyleMenu />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Working style: Explain as you go' }))
     await userEvent.click(await screen.findByRole('menuitemradio', { name: /Teach me/ }))
 
     expect(mutate).toHaveBeenCalledWith(
