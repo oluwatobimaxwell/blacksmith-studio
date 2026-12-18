@@ -1,8 +1,8 @@
 import type { RefObject } from 'react'
 import { FolderSearch, TriangleAlert } from 'lucide-react'
 import type { CodebaseSource } from '@blacksmith/common/queries/projects'
-import { Spinner, Text } from '@blacksmith/ui-kit'
-import { Center } from '@chakra-ui/react'
+import { Text } from '@blacksmith/ui-kit'
+import { PickerSkeleton } from '@/shared/components/picker-skeleton'
 import { useFilePicker } from '../hooks/use-file-picker'
 import type { PathReference } from '../utils/code-references'
 import { FilePickerRow } from './file-picker-row'
@@ -39,9 +39,7 @@ export function FilePickerPanel({ source, searchRef, onPick, onClose }: Props) {
       }
     >
       {picker.isLoading ? (
-        <Center py="lg">
-          <Spinner size="sm" />
-        </Center>
+        <PickerSkeleton />
       ) : picker.errorMessage ? (
         <PickerEmpty icon={<TriangleAlert size={18} aria-hidden />}>{picker.errorMessage}</PickerEmpty>
       ) : picker.items.length === 0 ? (

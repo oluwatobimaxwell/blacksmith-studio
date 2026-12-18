@@ -1,7 +1,8 @@
 import type { RefObject } from 'react'
 import { SearchX } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
-import { Skeleton, Text } from '@blacksmith/ui-kit'
+import { Text } from '@blacksmith/ui-kit'
+import { PickerSkeleton } from '@/shared/components/picker-skeleton'
 import type { CodebaseSource } from '@blacksmith/common/queries/projects'
 import { useMentionSearch, type MentionAdds } from '../hooks/use-mention-search'
 import { KeyHint } from './key-hint'
@@ -39,7 +40,7 @@ export function MentionPickerPanel({ projectId, source, canPickTicket, searchRef
         </>
       }
     >
-      {search.isLoading && <Skeleton h="32px" borderRadius="md" />}
+      {search.isLoading && <PickerSkeleton rows={5} />}
       {!search.isLoading && search.isEmpty && (
         <PickerEmpty icon={<SearchX size={18} aria-hidden />}>Nothing matches “{search.query}”.</PickerEmpty>
       )}

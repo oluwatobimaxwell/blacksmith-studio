@@ -49,6 +49,7 @@ vi.mock('@/api/hooks/project-docs', async (original) => ({
   ...(await original<typeof import('@/api/hooks/project-docs')>()),
   useProjectDocs: () => ({
     data: {
+      count: 2,
       results: [
         { id: 'doc-1', title: 'Checkout flow', format: 'whiteboard' },
         { id: 'doc-2', title: 'Pricing page', format: 'page' },
@@ -220,6 +221,14 @@ describe('StudioComposer', () => {
       expect.objectContaining({ key: 'doc-2', title: 'Pricing page', format: 'page' }),
     )
     expect(screen.queryByRole('option', { name: /Checkout flow/ })).toBeNull()
+  })
+
+  it('should show how many artifacts the project has beside the line that adds one', async () => {
+    render(<Harness base={composer()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your message' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Add an artifact 2' })).toBeInTheDocument()
   })
 
   it('should say on the + that review notes wait, and offer them in its menu', async () => {

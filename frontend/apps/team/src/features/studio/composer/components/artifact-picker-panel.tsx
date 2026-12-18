@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { SearchX, Shapes } from 'lucide-react'
-import { Skeleton } from '@blacksmith/ui-kit'
+import { PickerSkeleton } from '@/shared/components/picker-skeleton'
 import type { DocRef } from '@blacksmith/common/docs-screen'
 import { useArtifactPicker } from '../hooks/use-artifact-picker'
 import { ArtifactLine } from './artifact-line'
@@ -42,7 +42,7 @@ export function ArtifactPickerPanel({ projectId, searchRef, onPick, onClose }: P
         </>
       }
     >
-      {picker.isLoading && <Skeleton h="32px" borderRadius="md" />}
+      {picker.isLoading && <PickerSkeleton />}
       {picker.hasNone && (
         <PickerEmpty icon={<Shapes size={18} aria-hidden />}>The project has no artifacts yet.</PickerEmpty>
       )}

@@ -12,13 +12,14 @@ interface Props {
   attach: ComposerAttach
   /** How many open tickets, where one can be picked; none where it cannot. */
   ticketCount: number | null
+  artifactCount: number
   reviewCount: number
   workingStyle: WorkingStyleOption
 }
 
-/** The `+` menu's list: what can go with the message, then how the agent works. A line with a picker opens it beside
- *  the list when pointed at or picked. */
-export function PlusMenuList({ menu, attach, ticketCount, reviewCount, workingStyle }: Props) {
+/** The `+` menu's list: files from your computer, then what the project holds, then how the agent works. A line with
+ *  a picker opens it beside the list when pointed at or picked. */
+export function PlusMenuList({ menu, attach, ticketCount, artifactCount, reviewCount, workingStyle }: Props) {
   const StyleIcon = workingStyle.icon
   return (
     <Box p="xs" role="menu" aria-label="Add to your message">
@@ -30,6 +31,7 @@ export function PlusMenuList({ menu, attach, ticketCount, reviewCount, workingSt
         isActive={menu.view === 'upload'}
         onClick={() => menu.show('upload')}
       />
+      <Divider my="xs" borderColor="border.subtle" />
       <PlusMenuRow
         icon={<FolderTree size={15} aria-hidden />}
         label="Add from the codebase"
@@ -51,6 +53,7 @@ export function PlusMenuList({ menu, attach, ticketCount, reviewCount, workingSt
       <PlusMenuRow
         icon={<Shapes size={15} aria-hidden />}
         label="Add an artifact"
+        detail={<CountPill count={artifactCount} />}
         opensPicker
         isActive={menu.view === 'artifacts'}
         onClick={() => menu.show('artifacts')}
@@ -65,6 +68,7 @@ export function PlusMenuList({ menu, attach, ticketCount, reviewCount, workingSt
           onClick={() => menu.show('review')}
         />
       )}
+      <Divider my="xs" borderColor="border.subtle" />
       <PlusMenuRow
         icon={<Zap size={15} aria-hidden />}
         label="Quick actions"
@@ -73,7 +77,6 @@ export function PlusMenuList({ menu, attach, ticketCount, reviewCount, workingSt
         isActive={menu.view === 'actions'}
         onClick={() => menu.show('actions')}
       />
-      <Divider my="xs" borderColor="border.subtle" />
       <PlusMenuRow
         icon={<StyleIcon size={15} aria-hidden />}
         label="Working style"

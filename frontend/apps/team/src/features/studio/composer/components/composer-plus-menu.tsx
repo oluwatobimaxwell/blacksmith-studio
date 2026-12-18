@@ -95,6 +95,7 @@ export function ComposerPlusMenu({ projectId, composer, attach, source, quickAct
                 menu={menu}
                 attach={attach}
                 ticketCount={composer.canPickTicket ? pickers.tickets.count : null}
+                artifactCount={pickers.artifactCount}
                 reviewCount={reviewCount}
                 workingStyle={pickers.working.style}
               />
