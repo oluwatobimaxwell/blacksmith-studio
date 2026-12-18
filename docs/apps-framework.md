@@ -1,0 +1,348 @@
+# Apps framework
+
+**Status:** planned, not built · **Builds on:** the studio's tabs (`features/studio/screen/utils/studio-pages.ts`), artifact
+types (`DocumentFormat`, `artifact-mark.ts`), the agent's tools (`backend/studio/agent/tools`), connectors
+(`backend/apps/connectors`) and workspace capabilities (`backend/utils/capabilities`)
+
+Developers extend Blacksmith Studio with apps that other teams install. Every tab Studio has today (Tickets, Artifacts,
+Code, Changes, Test cases, Reviews, Security, Previews, Infrastructures, Go live) is a first-party app built on the same
+framework, so the framework is one registry that Studio's own features and outside apps all add to. A workspace's owners
+and admins install an app and choose the projects it is on for.
+
+The design follows how established platforms do this, and every decision below names the ones it follows (sources at
+the end): GitHub Apps and Slack for installing and approving, Atlassian Forge for the manifest, permissions, hosting and
+versions, VS Code, Grafana and Backstage for built-ins on the same registry, MCP Apps and ChatGPT apps for running app
+screens and tools, Figma and Google's guidance for isolation, and the Chrome, VS Code and Atlassian marketplaces for
+review and enforcement.
+
+Payment and developer earnings are out of scope for now.
+
+## Words
+
+- **App group:** a tab in the studio, with its own pane, its place in the launcher and the `+` menu. Artifacts,
+  Tickets and Security are app groups.
+- **App:** one kind of thing inside a group. Each artifact type (Doc, Sheet, Slides, Whiteboard and the rest) is an app
+  in the Artifacts group. A new app that names no group starts its own group, as that group's default app.
+- **Built-in app:** an app that ships with Studio. **Outside app:** one a developer publishes.
+- **Installation:** one app installed in one workspace, with its granted permissions and its projects.
+
+## Decisions
+
+### What an app is
+
+- **Built-ins are apps.** Every built-in tab is declared with the same manifest format as an outside app and goes
+  through the same registry; only how its screen runs differs. A built-in that needs something outside apps cannot have
+  is marked with an explicit `builtIn` flag on that part, so every privilege is visible. *(VS Code ships git, markdown and
+  typescript as built-in extensions on the public API; Grafana marks core plugins `builtIn`; Backstage builds its own nav
+  as extensions.)*
+- **Two levels, groups and apps.** A group says which kinds of app it takes (Artifacts takes artifact types). An outside
+  app adds to an existing group only where that group takes apps of its kind; otherwise it starts its own group.
+  *(Backstage: extensions attach to a named input of another extension.)*
+- **What an app can add:**
+  - **A tab** (as a group): its pane, its launcher entry and `+` menu row, a badge count.
+  - **An artifact type:** an editor and a viewer. Studio stores the content.
+  - **Agent tools:** tools the studio agent can call, through an MCP server.
+  - **Composer cards and pickers:** items its tab puts in a message, and a `+` menu picker.
+- **Declared, not loaded.** Launcher entries, `+` menu rows, tab labels, composer card marks and agent tool lists are
+  data in the manifest that Studio draws itself, before any app code runs. Only a tab's body and an artifact type's
+  editor and viewer run the app's code. *(VS Code contribution points and implicit activation; Grafana's `extensions`
+  allowlist.)*
+- **What stays core:** the chat, the composer, the agent, sessions, the tab bar and launcher, the AI gateway and
+  permissions. Apps add to these and cannot replace them.
+
+### The manifest
+
+One file, versioned with the app. Illustrative:
+
+```json
+{
+  "id": "acme.roadmap",
+  "version": "1.4.0",
+  "studioApi": "2027-01",
+  "name": "Roadmap",
+  "group": { "label": "Roadmap", "hint": "The quarter's plan, by team", "section": "Work", "icon": "map" },
+  "shows": { "in": ["chat", "session"], "repeats": true },
+  "calls": ["chat"],
+  "adds": {
+    "tab": { "ui": "ui://roadmap/tab" },
+    "artifactTypes": [{ "key": "roadmap", "label": "Roadmap", "plural": "Roadmaps", "icon": "map", "schema": 2,
+      "editor": "ui://roadmap/editor", "viewer": "ui://roadmap/viewer" }],
+    "tools": { "server": "https://roadmap.acme.dev/mcp" },
+    "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag" }]
+  },
+  "permissions": {
+    "required": ["tickets:read", "artifacts:change"],
+    "optional": ["code:read"]
+  },
+  "network": { "connect": ["api.acme.dev"], "resources": ["cdn.acme.dev"] },
+  "needs": ["tickets"],
+  "shortcut": "mod+j"
+}
+```
+
+- **Where it shows (`shows.in`):** a plain chat (`chat`), a code chat (`session`), a ticket's studio (`task`), or any of
+  them. This is what `PAGES_BY_KIND` decides for built-ins today. `repeats` lets it open in several tabs at once, as
+  Tickets and Artifacts do.
+- **Which chat it can call (`calls`):** whether the app may send work to the agent in a plain chat, which reads and
+  answers but changes no code, or in a code chat, which gets a sandbox and a branch and can change code. Calling a code
+  chat is its own permission, reviewed more closely and approved by the workspace.
+- **Permissions:** one per data area (tickets, artifacts, code, environments, members), each `read` or `change`.
+  `change` includes `read`. *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
+  may leave optional ones out, so an app reads its actual grant, never assumes its manifest's. *(Slack `is_optional`,
+  Shopify optional scopes.)*
+- **Network:** the outside addresses the app may reach, split by use (`connect`, `resources`, `frames`). Everything else
+  is refused. Adding an address is a permission change. *(Forge `permissions.external`, Figma `allowedDomains`, MCP Apps
+  `connectDomains`.)*
+- **Needs:** the groups it depends on. Reviews needs Changes, Go live needs Infrastructures.
+- **Shortcut:** a suggestion. The user owns their keys, so two apps never claim the same one.
+- **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer
+  supports. *(VS Code `engines`, Shopify dated versions.)*
+
+### Installing
+
+- **Per workspace, by people with `CanManageApps`.** A new capability in `backend/utils/capabilities/org/`
+  (`can_manage_apps`), allowed for owners and admins. It covers installing, updating, removing, suspending, approving
+  permissions and choosing projects. *(GitHub: organisation owners install.)*
+- **Members request.** A member who wants an app sends a request; everyone with `CanManageApps` is told, and approves or
+  declines. An admin can turn requests off. *(GitHub "Install and request", Slack "Allow members to request apps".)*
+- **Projects are a stored choice: all or selected.** The installation keeps `project_selection: all | selected`, and a
+  list for `selected`. `all` includes projects created later; a project not on a `selected` list never sees the app's
+  tabs, tools or cards. The install screen says "includes projects created later". *(GitHub `repository_selection`.)*
+- **Each person chooses what shows.** People pin or hide an app's tab in their own launcher. This is a view choice, not
+  an install.
+- **Built-ins can be turned off** per workspace and per project, like any app.
+
+### Acting for people
+
+- **Two tokens, both short-lived (one hour), both checked by Studio:**
+  - A **user token** when a person is using the app: the installation's grant and that person's own rights together,
+    so an app never does more than the person could. Agent tools a person's chat calls always use it.
+  - An **app token** for work with no person present (events, scheduled jobs): the installation's grant only.
+  - An app may ask for a narrower token (one project, read only), never a wider one.
+  - Studio checks every call itself; apps do not check their own permissions. *(GitHub installation and user tokens,
+    Shopify online and offline tokens, Forge `asUser` and `asApp`.)*
+- **No session cookies reach an app.** Its screens run on their own origin and talk to Studio only through the bridge.
+
+### Running apps
+
+- **Built-in apps run in Studio** as React, as today.
+- **Outside apps' screens run in a sandboxed frame, each app on its own origin:** `<app-hash>.<apps domain>`, on a
+  registrable domain apart from Studio's, listed on the Public Suffix List, behind a sandbox proxy frame. One shared
+  apps domain is not enough, because apps could read each other's storage. *(MCP Apps sandbox proxy, ChatGPT's per-app
+  `web-sandbox.oaiusercontent.com`, Google's guidance on hosting user content, Figma's null-origin UI frame.)*
+- **The frame's CSP comes from the manifest:** `connect-src 'none'` unless addresses are listed, no popups, no top
+  navigation.
+- **Server-side calls go through Studio's egress proxy**, which refuses hosts the manifest does not list, as the
+  sandboxes' `egress` does today. *(Forge `fetch.backend`.)*
+- **The bridge is MCP Apps,** JSON-RPC over `postMessage`, so apps already built for MCP hosts work with little change:
+  - `ui/initialize`, tool input and results, `ui/message`, `ui/update-model-context`.
+  - Messages are accepted only from the app's own frame window (or its `MessageChannel` port), never by origin alone,
+    since a sandboxed frame's origin reads `null`.
+  - Nothing the frame sends is trusted for permissions; Studio decides from the token.
+  - *(MCP Apps spec 2026-01-26; postMessage guidance on MDN.)*
+- **Context and theme:** on start the bridge gives the app where it is open (workspace, project, chat, branch, the
+  person) and Studio's theme as CSS variables (colours, fonts, light or dark), and sends a change whenever the theme
+  changes. The UI kit is published as a package, but the variables are the contract. *(MCP Apps `hostContext` and
+  `host-context-changed`, VS Code `--vscode-*` variables, Forge `view.theme.enable()`.)*
+
+### Artifact types
+
+- **Studio owns the content.** It stores it, keeps versions, comments, sharing, search and undo, and resolves conflicts.
+  The editor frame is given the content and sends edits back; it never saves on its own. *(VS Code custom text editors:
+  the host's document, the webview posts edits.)*
+- **Each type versions its content schema** (`schema` in the manifest) and ships a migration for each step.
+- **Readable without the app.** A type's viewer can be drawn read-only by Studio from the stored content, so artifacts
+  stay readable when the app is removed, suspended or not on for the project.
+
+### Agent tools
+
+- **Through an MCP server**, reached only through Studio's MCP gateway, as connectors are today: tokens never enter the
+  sandbox, every call is logged, and connector rules (on, ask, off; results are untrusted content) apply.
+- **Who may call a tool** is declared per tool: the agent, the app's own screen, or both. Studio refuses a call from a
+  screen to a tool not marked for it. *(MCP Apps `_meta.ui.visibility`.)*
+
+### AI and limits
+
+- **Every AI call goes through Studio's AI gateway.** Apps never hold model keys.
+- **Every AI call names the app it came from,** where one did: the app, its version, its group and the installation,
+  with the person and the chat when there are any. This covers a call from an app's screen, a chat an app called, and
+  an app's agent tool used in a chat. Built-ins are apps, so their calls carry it too (Security's triage, Artifacts'
+  writing); a call no app made, such as the chat itself, carries none. The usage record, the limits and the audit all
+  read it, so spending and behaviour can be seen per app.
+- **Limits:** a credit cap per action (in the manifest), a credit limit per app per workspace (set by the admin), and a
+  rate limit per installation that grows with the workspace. Studio answers with rate-limit headers and a wait hint.
+  *(GitHub per-install rate limits, Forge per-minute LLM limits.)*
+
+### Updates and versions
+
+- **Same permissions, automatic.** A version that keeps the same permissions, network and `calls` reaches every
+  installation by itself.
+- **New permissions wait for the workspace.** A version that adds a permission, an address or `calls: session` is
+  reviewed again, and each workspace keeps running its current version until an admin approves. Removing permissions
+  needs no approval. *(Forge major and minor versions, GitHub keeps current permissions until approved.)*
+- **Each installation is pinned to a version and its code's SHA-256 checksums.** Studio serves exactly what it
+  reviewed. *(Grafana signed manifests.)*
+- **The Studio API is dated** (`2027-01`), each version supported at least 12 months, with 6 months' notice before one
+  is removed. Model changes behind the AI gateway may come with shorter notice, and the terms say so. *(Shopify API
+  versions, Forge deprecation policy.)*
+
+### Review and the Marketplace
+
+- **Studio hosts every outside app's code.** Developers upload a bundle; what was reviewed is what runs. *(Forge hosted
+  runtime.)*
+- **Every version is scanned automatically** (malware, known-vulnerable libraries, obfuscated code, which is refused).
+  New apps and versions that add permissions are also reviewed by a person. Apps asking to change code, change
+  environments or call a code chat get a deeper review. *(VS Code malware scanning on every version, Chrome and Slack
+  scaling review to permissions, Atlassian's automated and manual stages.)*
+- **Each permission needs a reason** the reviewer can test. *(Slack.)*
+- **Later: a verified publisher badge**, from domain proof and six months in good standing. *(VS Code.)*
+
+### Removing, suspending and stopping
+
+- **An admin can suspend** an installation (undoable) **or remove** it.
+- **Removing** takes the app's tabs, tools and cards away at once. Its stored data is kept for 30 days: reinstalling
+  within that time brings it back, and after it the data is deleted. Artifacts of its types stay, drawn read-only. The
+  app is sent a removal event and, at 30 days, a deletion event, and the terms require it to delete what it copied
+  outside Studio within 30 days of that. *(Forge keeps data 28 days; Shopify `shop/redact`.)*
+- **Studio's own enforcement** goes in steps: a warning with time to fix, hidden from the Marketplace, paused, then
+  stopped. For an app attacking people, Studio stops it everywhere at once, and workspace admins cannot turn it back on.
+  Admins are told why. *(Atlassian enforcement policy, Chrome's ladder and malware disable, VS Code's block list.)*
+- **Publishers** must report a security incident to Studio within 24 hours, and fix critical issues within 10 days.
+  *(Atlassian.)*
+
+### Events to apps
+
+Installed, removed, suspended, resumed, permissions approved, projects added or removed (with the selection), and the
+data areas the app subscribed to (a ticket moved, a pull request opened) over Studio's realtime channels, within its
+permissions. No polling. *(GitHub `installation` and `installation_repositories` events.)*
+
+### Audit
+
+Every call an app makes is recorded with the app, its version, the installation, the person if any, what it changed, and
+how it went. Reads are summarised per call, not stored. Installs, permission approvals and suspensions are recorded too.
+Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; Slack tags app actions with the app.)*
+
+### Developers and self-hosting
+
+- **Dev installs:** a developer installs their own app into their own workspace without review, marked "In
+  development", with a tunnel to code running on their machine. *(Forge tunnel, `shopify app dev`.)*
+- **SDK and CLI:** the SDK (the bridge, tokens, storage), the UI kit as a package, and a CLI to create, run, test and
+  upload an app.
+- **Self-hosted Studio** installs an app from a signed file or a URL, by admins only, labelled "Not reviewed" unless it
+  came from the Marketplace. It can pull Studio's signed block list, so a stopped app stops there too. It uses its own
+  AI keys. *(VS Code `.vsix` installs, Shopify custom apps.)*
+
+## The first apps
+
+Every tab Studio has today, as app groups:
+
+| App group | Section | Shows in | Agent tools | Composer | Also |
+|---|---|---|---|---|---|
+| Tickets | Work | plain chat, code chat | Planning | ticket card, "Add a ticket" | opens in several tabs |
+| Artifacts | Work | plain chat, code chat | Writing | artifact card, "Add an artifact" | 8 apps, one per artifact type; several tabs |
+| Code | Work | all | Code, GitHub | code card, the `\` picker | read-only in a plain chat |
+| Changes | Work | code chat, ticket | | | badge: files changed |
+| Test cases | Check | code chat, ticket | | | badge: failing or unchecked cases |
+| Reviews | Check | code chat, ticket | | review note cards | the hidden Code review tab |
+| Security | Check | plain chat, code chat | Security | threat card | |
+| Previews | Check | code chat, ticket | | design note cards | |
+| Infrastructures | Ship | plain chat, code chat | Infrastructure | log line card | |
+| Go live | Ship | code chat, ticket | | | its own button in the bar |
+
+"Your chat" (the chat a session started from) stays core.
+
+## Data model
+
+A new Django app, `apps.studio_apps`:
+
+- `App`: id (`acme.roadmap`), publisher, `built_in`.
+- `AppVersion`: the app, version, manifest, `studio_api`, code checksums, review status.
+- `AppInstallation`: workspace, pinned version, granted permissions, `project_selection`, status (active, suspended,
+  removed), removed at.
+- `AppInstallationProject`: the projects of a `selected` installation.
+- `AppRequest`: who asked, for which app, the answer.
+- `AppAuditEntry`: as in Audit.
+- `AppStorage`: an app's own data, per installation.
+- Studio's existing AI usage record gains the app, version and installation, empty for a call no app made.
+
+On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, `tabBadges` and `artifact-mark.ts`'s
+`MARKS` become reads of one registry, filled from the built-ins' manifests and the workspace's installations.
+
+## Steps
+
+1. **The registry, built-ins only.** The manifest format and the registry. All ten tabs move onto it together; the
+   hard-coded lists go. Nothing changes for people.
+2. **Artifact types as apps** in the Artifacts group, on the frontend and the backend (`DocumentFormat` becomes the
+   registry's types).
+3. **Installing.** The models, `CanManageApps`, requests, project choice, turning built-ins off, suspend and remove.
+4. **Running outside apps.** Hosting, the apps domain, the sandbox proxy, the MCP Apps bridge, tokens, network rules.
+5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
+6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
+7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
+8. **Self-hosted installs** from a file or URL, and the block list.
+
+## Open questions
+
+- **The apps domain on self-hosted servers.** Outside apps need a second registrable domain for their origins. A server
+  with one domain cannot isolate apps from each other: does it run outside apps at all, or only built-ins and apps from a
+  trusted list?
+- **Composer cards:** what the agent is sent for an app's card (text the app gives, or a call to one of its tools).
+- **Groups taking outside apps:** which built-in groups besides Artifacts take apps (a check in Security, a deploy target
+  in Infrastructures).
+
+## Sources
+
+Installing and permissions:
+- GitHub Apps: [installing](https://docs.github.com/en/apps/using-github-apps/installing-a-github-app-from-a-third-party),
+  [repository selection](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps),
+  [access requests](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/limiting-oauth-app-and-github-app-access-requests),
+  [updated permissions](https://docs.github.com/en/apps/using-github-apps/approving-updated-permissions-for-a-github-app),
+  [installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app),
+  [acting for a user](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-with-a-github-app-on-behalf-of-a-user),
+  [events](https://docs.github.com/en/webhooks/webhook-events-and-payloads),
+  [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+- Slack: [app approval](https://slack.com/help/articles/222386767-Manage-app-approval-for-your-workspace),
+  [approval API](https://docs.slack.dev/admins/managing-app-approvals/),
+  [manifest](https://docs.slack.dev/reference/app-manifest),
+  [Marketplace guidelines](https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements),
+  [audit logs](https://docs.slack.dev/admins/audit-logs-api)
+- Shopify: [access scopes](https://shopify.dev/docs/api/usage/access-scopes),
+  [tokens](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/online-access-tokens),
+  [privacy webhooks](https://shopify.dev/docs/apps/build/compliance/privacy-law-compliance),
+  [API versions](https://shopify.dev/docs/api/usage/versioning)
+- Microsoft Teams: [managing apps](https://learn.microsoft.com/en-us/microsoftteams/manage-apps),
+  [permissions and consent](https://learn.microsoft.com/en-us/microsoftteams/app-permissions-admin-center)
+
+Atlassian Forge:
+[permissions](https://developer.atlassian.com/platform/forge/manifest-reference/permissions/),
+[versions](https://developer.atlassian.com/platform/forge/versions/),
+[storage after uninstall](https://developer.atlassian.com/platform/forge/runtime-reference/storage-api/),
+[shared responsibility](https://developer.atlassian.com/platform/forge/shared-responsibility-model/),
+[Custom UI frames](https://developer.atlassian.com/platform/forge/custom-ui/iframe/),
+[bridge](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/view/),
+[tunnel](https://developer.atlassian.com/platform/forge/tunneling/),
+[deprecation policy](https://developer.atlassian.com/platform/forge/deprecation-policy/),
+[limits](https://developer.atlassian.com/platform/forge/platform-quotas-and-limits/),
+[Marketplace security review](https://developer.atlassian.com/platform/marketplace/app-approval-security-workflow/),
+[enforcement](https://developer.atlassian.com/platform/marketplace/marketplace-security-enforcement-policy/),
+[incidents](https://developer.atlassian.com/platform/marketplace/app-security-incident-management-guidelines/)
+
+Extensions and isolation:
+- VS Code: [activation events](https://code.visualstudio.com/api/references/activation-events),
+  [custom editors](https://code.visualstudio.com/api/extension-guides/custom-editors),
+  [webviews](https://code.visualstudio.com/api/extension-guides/webview),
+  [built-in extensions](https://github.com/microsoft/vscode/tree/main/extensions),
+  [runtime security](https://code.visualstudio.com/docs/configure/extensions/extension-runtime-security)
+- Grafana: [plugin.json](https://grafana.com/developers/plugin-tools/reference/plugin-json),
+  [signing](https://grafana.com/developers/plugin-tools/publish-a-plugin/sign-a-plugin)
+- Backstage: [extensions](https://backstage.io/docs/frontend-system/architecture/extensions)
+- Figma: [how plugins run](https://developers.figma.com/docs/plugins/how-plugins-run/),
+  [manifest](https://developers.figma.com/docs/plugins/manifest/),
+  [plugin security](https://www.figma.com/blog/an-update-on-plugin-security/)
+- MCP Apps: [specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx);
+  ChatGPT apps: [UI](https://developers.openai.com/apps-sdk/build/chatgpt-ui)
+- Browsers: [iframe sandbox](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe),
+  [postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage),
+  [hosting user content](https://web.dev/articles/securely-hosting-user-data)
+- Chrome Web Store: [review and enforcement](https://developer.chrome.com/docs/webstore/review-process),
+  [permission warnings](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings)
