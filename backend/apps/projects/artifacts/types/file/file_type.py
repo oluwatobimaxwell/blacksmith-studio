@@ -22,10 +22,6 @@ class FileType(ArtifactType):
     is_team_only: ClassVar[bool] = False
     is_written: ClassVar[bool] = False
 
-    @property
-    def app(self) -> str | None:
-        return None
-
     def write(
         self,
         *,

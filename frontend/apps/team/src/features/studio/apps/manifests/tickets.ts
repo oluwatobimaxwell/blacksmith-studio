@@ -1,7 +1,8 @@
+import { BuiltInAppEnum } from '@blacksmith/api'
 import type { AppManifest } from '../types'
 
 export const TICKETS_APP: AppManifest = {
-  id: 'studio.tickets',
+  id: BuiltInAppEnum.STUDIO_TICKETS,
   group: {
     label: 'Tickets',
     hint: "What this chat works on, and the project's sprints to manage",

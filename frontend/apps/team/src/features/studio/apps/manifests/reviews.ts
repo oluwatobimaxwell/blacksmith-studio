@@ -1,7 +1,8 @@
+import { BuiltInAppEnum } from '@blacksmith/api'
 import type { AppManifest } from '../types'
 
 export const REVIEWS_APP: AppManifest = {
-  id: 'studio.reviews',
+  id: BuiltInAppEnum.STUDIO_REVIEWS,
   group: {
     label: 'Reviews',
     hint: 'Comments on the code and notes on the design',
@@ -20,6 +21,6 @@ export const REVIEWS_APP: AppManifest = {
       },
     ],
   },
-  needs: ['studio.changes'],
+  needs: [BuiltInAppEnum.STUDIO_CHANGES],
   shortcut: 'mod+b',
 }

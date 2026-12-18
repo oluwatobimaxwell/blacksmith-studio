@@ -20,7 +20,7 @@ export function appRows(installations: readonly AppInstallation[]) {
   const installed = new Map(installations.map((each) => [each.app, each]))
   const pick = (key: string, row: Omit<AppRow, 'key' | 'isBuiltIn'>): AppRow[] => {
     const installation = installed.get(key)
-    return installation ? [{ key, isBuiltIn: installation.is_built_in, ...row }] : []
+    return installation ? [{ key, isBuiltIn: installation.built_in !== null, ...row }] : []
   }
   const tabs = BUILT_IN_APPS.flatMap(({ id, group }) =>
     pick(id, { label: group.label, hint: group.hint, icon: appIcon(group.icon) }),
@@ -34,6 +34,12 @@ export function appRows(installations: readonly AppInstallation[]) {
   )
   const others = installations
     .filter((each) => !KNOWN.has(each.app))
-    .map((each): AppRow => ({ key: each.app, label: each.app, hint: '', icon: null, isBuiltIn: each.is_built_in }))
+    .map((each): AppRow => ({
+      key: each.app,
+      label: each.app,
+      hint: '',
+      icon: null,
+      isBuiltIn: each.built_in !== null,
+    }))
   return { tabs, artifactTypes, others }
 }

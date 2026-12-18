@@ -18,8 +18,7 @@ __all__ = ['ArtifactType']
 
 class ArtifactType:
     format: ClassVar[str]
-    #: Whether it is built yet: one that is not keeps its place, its app and its artifacts, but nothing can be done with
-    #: it.
+    #: Whether it is built yet: one that is not keeps its place and its artifacts, but nothing can be done with it.
     is_built: ClassVar[bool] = True
     #: Whether people and agents make one by writing it; an uploaded file is only ever uploaded.
     is_written: ClassVar[bool] = True
@@ -27,12 +26,6 @@ class ArtifactType:
     is_team_only: ClassVar[bool] = True
     #: Where comments on it point and what may be suggested in them; none for a type that takes no comments.
     comments: ClassVar[CommentRules | None] = None
-
-    @property
-    def app(self) -> str | None:
-        """The built-in app that adds the type (docs/apps-framework.md): `studio.` and its format, as the frontend's
-        manifests name it; none for an uploaded file, which is Studio's own."""
-        return f'studio.{self.format.replace("_", "-")}'
 
     def editor_name(self, doc: ProjectDocument) -> str:
         """Which editor the app opens a document in: its format, unless the format has more than one."""

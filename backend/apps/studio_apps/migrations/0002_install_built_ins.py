@@ -2,33 +2,15 @@
 
 from django.db import migrations
 
-BUILT_IN_KEYS = (
-    'studio.tickets',
-    'studio.artifacts',
-    'studio.code',
-    'studio.changes',
-    'studio.test-cases',
-    'studio.reviews',
-    'studio.security',
-    'studio.previews',
-    'studio.infrastructures',
-    'studio.go-live',
-    'studio.doc',
-    'studio.page',
-    'studio.whiteboard',
-    'studio.sheet',
-    'studio.slides',
-    'studio.data',
-    'studio.design',
-    'studio.design-system',
-)
+from apps.studio_apps.models.enums.built_in_app import BuiltInApp
+
 
 
 def install_built_ins(apps, schema_editor):
     App = apps.get_model('studio_apps', 'App')
     AppInstallation = apps.get_model('studio_apps', 'AppInstallation')
     Organization = apps.get_model('organizations', 'Organization')
-    built_ins = [App.objects.get_or_create(key=key, defaults={'is_built_in': True})[0] for key in BUILT_IN_KEYS]
+    built_ins = [App.objects.get_or_create(key=key, defaults={'is_built_in': True})[0] for key in BuiltInApp.values]
     AppInstallation.objects.bulk_create(
         [
             AppInstallation(organization=organization, app=app)

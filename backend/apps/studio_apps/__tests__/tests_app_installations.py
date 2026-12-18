@@ -8,8 +8,8 @@ from apps.organizations.__tests__.factories import make_manager, make_user, make
 from apps.organizations.enums import ManagerRole, OrganizationKind
 from apps.sprints.services.__tests__._factories import seed_project
 
-from apps.studio_apps.built_in_apps import BuiltInApps
-from apps.studio_apps.models import App, AppInstallation, InstallationStatus, ProjectSelection
+from apps.projects.models.enums.document_format import DocumentFormat
+from apps.studio_apps.models import App, AppInstallation, BuiltInApp, InstallationStatus, ProjectSelection
 from apps.studio_apps.services import BuiltInInstallations
 
 
@@ -18,12 +18,13 @@ class BuiltInInstallationsTests(APITestCase):
         workspace = make_workspace(OrganizationKind.TEAM)
 
         installations = AppInstallation.objects.filter(organization=workspace)
-        self.assertEqual(sorted(each.app.key for each in installations), sorted(BuiltInApps.keys()))
+        self.assertEqual(sorted(each.app.key for each in installations), sorted(BuiltInApp.values))
         self.assertEqual({(each.status, each.project_selection) for each in installations}, {('active', 'all')})
 
-    def test_should_include_every_artifact_type_but_an_uploaded_file(self) -> None:
-        self.assertIn('studio.design-system', BuiltInApps.keys())
-        self.assertEqual(len(BuiltInApps.keys()), 18)
+    def test_should_have_an_app_for_every_artifact_type_but_an_uploaded_file(self) -> None:
+        formats = set(DocumentFormat.values) - {DocumentFormat.FILE}
+
+        self.assertTrue(all(f'studio.{each.replace("_", "-")}' in BuiltInApp.values for each in formats))
 
     def test_should_install_nothing_in_a_workspace_without_the_studio(self) -> None:
         workspace = make_workspace(OrganizationKind.SCHOOL)
@@ -57,15 +58,15 @@ class AppInstallationViewTests(APITestCase):
         return project
 
     def _built_in(self) -> AppInstallation:
-        return AppInstallation.objects.get(organization=self.workspace, app__key='studio.tickets')
+        return AppInstallation.objects.get(organization=self.workspace, app__key=BuiltInApp.TICKETS)
 
     def test_should_list_the_workspace_apps_to_a_manager(self) -> None:
         answer = self.client.get(self.url)
 
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(len(answer.data), 19)
-        tickets = next(each for each in answer.data if each['app'] == 'studio.tickets')
-        self.assertEqual((tickets['is_built_in'], tickets['status']), (True, 'active'))
+        tickets = next(each for each in answer.data if each['app'] == BuiltInApp.TICKETS)
+        self.assertEqual((tickets['built_in'], tickets['status']), (BuiltInApp.TICKETS, 'active'))
 
     def test_should_refuse_someone_who_does_not_manage_the_workspace(self) -> None:
         self.client.force_authenticate(make_user('stranger@example.com'))

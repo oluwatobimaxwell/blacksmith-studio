@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { AppInstallation } from '@blacksmith/api'
+import { BuiltInAppEnum, type AppInstallation } from '@blacksmith/api'
 import { appRows } from '../app-rows'
 
 const installed = (app: string, isBuiltIn = true): AppInstallation => ({
   id: app,
   app,
-  is_built_in: isBuiltIn,
+  built_in: isBuiltIn ? (app as BuiltInAppEnum) : null,
   status: 'active',
   project_selection: 'all',
   projects: [],
@@ -13,7 +13,11 @@ const installed = (app: string, isBuiltIn = true): AppInstallation => ({
 
 describe('appRows', () => {
   it('should list only the apps the workspace has, each kind in its own order', () => {
-    const rows = appRows([installed('studio.previews'), installed('studio.tickets'), installed('studio.page')])
+    const rows = appRows([
+      installed(BuiltInAppEnum.STUDIO_PREVIEWS),
+      installed(BuiltInAppEnum.STUDIO_TICKETS),
+      installed(BuiltInAppEnum.STUDIO_PAGE),
+    ])
 
     expect(rows.tabs.map((row) => row.label)).toEqual(['Tickets', 'Previews'])
     expect(rows.artifactTypes.map((row) => row.label)).toEqual(['Page'])
@@ -21,7 +25,7 @@ describe('appRows', () => {
   })
 
   it('should say an artifact type that cannot be made yet is not available', () => {
-    const [sheet] = appRows([installed('studio.sheet')]).artifactTypes
+    const [sheet] = appRows([installed(BuiltInAppEnum.STUDIO_SHEET)]).artifactTypes
 
     expect(sheet?.hint).toBe('Not available yet')
   })

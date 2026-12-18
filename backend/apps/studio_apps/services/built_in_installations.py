@@ -5,8 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from apps.organizations.workspace import Workspace
-from apps.studio_apps.built_in_apps import BuiltInApps
-from apps.studio_apps.models import App, AppInstallation
+from apps.studio_apps.models import App, AppInstallation, BuiltInApp
 
 if TYPE_CHECKING:
     from apps.organizations.models import Organization
@@ -21,7 +20,7 @@ class BuiltInInstallations:
         """Installs whichever built-ins it does not have yet; running it again changes nothing."""
         if not Workspace(organization).is_team:
             return
-        keys = BuiltInApps.keys()
+        keys = BuiltInApp.values
         App.objects.bulk_create([App(key=key, is_built_in=True) for key in keys], ignore_conflicts=True)
         AppInstallation.objects.bulk_create(
             [AppInstallation(organization=organization, app=app) for app in App.objects.filter(key__in=keys)],

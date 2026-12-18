@@ -2,22 +2,28 @@
 
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.studio_apps.models import AppInstallation
+from apps.studio_apps.models import AppInstallation, BuiltInApp
 
 __all__ = ['AppInstallationSerializer']
 
 
 class AppInstallationSerializer(serializers.ModelSerializer):
     app = serializers.CharField(source='app.key', read_only=True)
-    is_built_in = serializers.BooleanField(source='app.is_built_in', read_only=True)
+    built_in = serializers.SerializerMethodField()
     projects = serializers.SerializerMethodField()
 
     class Meta:
         model = AppInstallation
-        fields = ['id', 'app', 'is_built_in', 'status', 'project_selection', 'projects']
+        fields = ['id', 'app', 'built_in', 'status', 'project_selection', 'projects']
         read_only_fields = fields
+
+    @extend_schema_field(serializers.ChoiceField(choices=BuiltInApp.choices, allow_null=True))
+    def get_built_in(self, obj: AppInstallation) -> str | None:
+        """Which built-in app it is; none for an app someone else made."""
+        return obj.app.key if obj.app.is_built_in else None
 
     def get_projects(self, obj: AppInstallation) -> list[str]:
         """The projects it is on for, when it is on for selected ones."""
