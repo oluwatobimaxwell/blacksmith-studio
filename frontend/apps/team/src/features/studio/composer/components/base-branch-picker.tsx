@@ -36,7 +36,7 @@ export function BaseBranchPicker({ projectId, work }: Props) {
           </PopoverTrigger>
         </Box>
       </Tooltip>
-      <PopoverContent w="320px" p={0} overflow="hidden" borderRadius="xl" boxShadow="lg">
+      <PopoverContent inPortal w="320px" p={0} overflow="hidden" borderRadius="xl" boxShadow="lg">
         <Box p="sm" borderBottom="1px solid" borderColor="border.subtle">
           <SearchInput
             autoFocus

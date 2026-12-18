@@ -26,4 +26,22 @@ describe('PopoverContent', () => {
     expect(onPick).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Whose' })).toBeVisible()
   })
+
+  it('should draw in a portal outside a pane that clips it, when asked to', async () => {
+    render(
+      <div data-testid="pane" style={{ overflow: 'hidden' }}>
+        <Popover isLazy>
+          <PopoverTrigger>
+            <button type="button">Open</button>
+          </PopoverTrigger>
+          <PopoverContent inPortal>Above everything</PopoverContent>
+        </Popover>
+      </div>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+    const content = await screen.findByText('Above everything')
+    expect(screen.getByTestId('pane')).not.toContainElement(content)
+  })
 })

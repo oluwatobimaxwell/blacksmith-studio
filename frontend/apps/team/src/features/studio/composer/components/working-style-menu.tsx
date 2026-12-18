@@ -1,41 +1,32 @@
 import { Box } from '@chakra-ui/react'
-import { Popover, PopoverBody, PopoverContent, PopoverTrigger, Text, Tooltip, useDisclosure } from '@blacksmith/ui-kit'
-import { WORKING_STYLES } from '../../screen/utils/working-styles'
+import { Popover, PopoverContent, PopoverTrigger, Tooltip, useDisclosure } from '@blacksmith/ui-kit'
+import { isDefaultWorkingStyle } from '../../screen/utils/working-styles'
 import { useWorkingStyle } from '../../screen/hooks/use-working-style'
 import { TrayButton } from './tray-button'
-import { WorkingStyleRow } from './working-style-row'
+import { WorkingStylePanel } from './working-style-panel'
 
-/** A tool in the composer: how the agent works with you, by its icon, named on hover, changed in one pick. */
+/** The working style in the composer's tray, by name, only while it is not the usual one: it is chosen in the `+`
+ *  menu, and changed here too while it shows. */
 export function WorkingStyleMenu() {
   const working = useWorkingStyle()
   const menu = useDisclosure()
+  if (isDefaultWorkingStyle(working.style)) return null
   const Icon = working.style.icon
   return (
     <Popover isOpen={menu.isOpen} onOpen={menu.onOpen} onClose={menu.onClose} placement="top-start" isLazy>
-      <Tooltip label={working.style.label} placement="top" openDelay={300}>
+      <Tooltip label="Working style" placement="top" openDelay={300}>
         <Box display="inline-flex">
           <PopoverTrigger>
-            <TrayButton aria-label={`Working style: ${working.style.label}`} icon={<Icon size={15} aria-hidden />} />
+            <TrayButton
+              aria-label={`Working style: ${working.style.label}`}
+              icon={<Icon size={14} aria-hidden />}
+              label={working.style.label}
+            />
           </PopoverTrigger>
         </Box>
       </Tooltip>
-      <PopoverContent w="300px" borderRadius="xl" boxShadow="lg">
-        <PopoverBody p="xs" role="menu" aria-label="Working style">
-          {WORKING_STYLES.map((style) => (
-            <WorkingStyleRow
-              key={style.value}
-              style={style}
-              isCurrent={style.value === working.style.value}
-              onPick={() => {
-                working.choose(style.value)
-                menu.onClose()
-              }}
-            />
-          ))}
-          <Text fontSize="11.5px" color="ink.faint" px="sm" pt="xs" pb="2px">
-            Applies from your next session.
-          </Text>
-        </PopoverBody>
+      <PopoverContent inPortal w="300px" borderRadius="xl" boxShadow="lg">
+        <WorkingStylePanel working={working} onPicked={menu.onClose} />
       </PopoverContent>
     </Popover>
   )

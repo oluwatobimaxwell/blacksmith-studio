@@ -14,7 +14,7 @@ import { useLocalStorage } from '../../../hooks/use-local-storage'
 import { useLayerStyle } from '../../../hooks/use-theme-style'
 import { DropOverlay } from '../../../molecules/file-drop'
 import { CommandHighlight, commandIn } from '../../../molecules/command-input'
-import { AttachmentChip } from './attachment-chip'
+import { AttachmentTile } from './attachment-tile'
 import { ComposerTray } from './composer-tray'
 import { StatusLine } from './status-line'
 import { useAutoGrowTextarea } from '../../../hooks/use-auto-grow-textarea'
@@ -45,6 +45,7 @@ export function Composer({
   showKeyboardHint = false,
   allowAttachments = false,
   attachmentOptions,
+  renderAttach,
   maxAttachments = 4,
   maxFileSize,
   maxImageSize,
@@ -55,6 +56,8 @@ export function Composer({
   maxRows = 8,
   leftTray,
   rightTray,
+  layout = 'stacked',
+  footer,
   onVoiceInput,
   isRecording = false,
   onMention,
@@ -172,6 +175,61 @@ export function Composer({
   const frameStyle = useLayerStyle('composerFrame')
   const showStatusLine = (disabled && !!disabledReason) || showCounter || !!errorNote || showHint
 
+  const isInline = layout === 'inline'
+  // Where the text starts in its box, which the command's highlight over it matches.
+  const fieldPadX = isInline ? '4px' : '18px'
+  // One line of text fills a row as tall as the buttons beside it.
+  const fieldPadTop = isInline ? 4 : 14
+  const field = (
+    <Box px={fieldPadX} pt={`${fieldPadTop}px`} pb={isInline ? '4px' : '6px'} position="relative">
+      <Box
+        as="textarea"
+        ref={textareaRef as never}
+        value={draft}
+        onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setDraft(e.target.value)}
+        onSelect={handleSelect}
+        onKeyUp={handleSelect}
+        onClick={handleSelect}
+        onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
+        onScroll={(e: UIEvent<HTMLTextAreaElement>) => setScrollTop(e.currentTarget.scrollTop)}
+        placeholder={offered || placeholder}
+        disabled={disabled}
+        maxLength={maxLength}
+        rows={minRows}
+        aria-label="Message"
+        autoFocus={autoFocus}
+        display={isInline ? 'block' : undefined}
+        w="full"
+        bg="transparent"
+        border="none"
+        outline="none"
+        resize="none"
+        color={shownCommand ? 'transparent' : 'ink'}
+        sx={{ caretColor: 'var(--chakra-colors-ink)' }}
+        fontSize="15px"
+        lineHeight={`${LINE_HEIGHT_PX}px`}
+        py={`${TEXTAREA_PAD_Y_PX}px`}
+        _placeholder={{ color: 'ink.faint' }}
+        _disabled={{ opacity: 0.6, cursor: 'not-allowed' }}
+      />
+      {shownCommand && (
+        <CommandHighlight
+          value={draft}
+          command={shownCommand}
+          scroll={{ top: scrollTop, left: 0 }}
+          onPress={() => textareaRef.current?.focus()}
+          px={fieldPadX}
+          pt={`${fieldPadTop + TEXTAREA_PAD_Y_PX}px`}
+          whiteSpace="pre-wrap"
+          overflowWrap="break-word"
+          fontSize="15px"
+          lineHeight={`${LINE_HEIGHT_PX}px`}
+        />
+      )}
+    </Box>
+  )
+
   return (
     <VStack gap="6px" align="stretch" w="full" position="relative">
       {floatingPanel && (
@@ -209,73 +267,30 @@ export function Composer({
         )}
 
         {(hasChips || attachments.length > 0) && (
-          <Wrap spacing="6px" px="16px" pt="14px" pb="2px">
+          <Wrap spacing="8px" px={isInline ? '12px' : '16px'} pt={isInline ? '12px' : '14px'} pb="2px">
             {/* Contents, so each chip the caller gives sits in the row as its own item. */}
             {hasChips && <WrapItem display="contents">{context}</WrapItem>}
             {attachments.map((a) => (
               <WrapItem key={a.id}>
-                <AttachmentChip attachment={a} onRemove={() => removeAttachment(a.id)} />
+                <AttachmentTile attachment={a} onRemove={() => removeAttachment(a.id)} />
               </WrapItem>
             ))}
           </Wrap>
         )}
 
-        {/* row 1 — textarea */}
-        <Box px="18px" pt="14px" pb="6px" position="relative">
-          <Box
-            as="textarea"
-            ref={textareaRef as never}
-            value={draft}
-            onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setDraft(e.target.value)}
-            onSelect={handleSelect}
-            onKeyUp={handleSelect}
-            onClick={handleSelect}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onScroll={(e: UIEvent<HTMLTextAreaElement>) => setScrollTop(e.currentTarget.scrollTop)}
-            placeholder={offered || placeholder}
-            disabled={disabled}
-            maxLength={maxLength}
-            rows={minRows}
-            aria-label="Message"
-            autoFocus={autoFocus}
-            w="full"
-            bg="transparent"
-            border="none"
-            outline="none"
-            resize="none"
-            color={shownCommand ? 'transparent' : 'ink'}
-            sx={{ caretColor: 'var(--chakra-colors-ink)' }}
-            fontSize="15px"
-            lineHeight={`${LINE_HEIGHT_PX}px`}
-            py={`${TEXTAREA_PAD_Y_PX}px`}
-            _placeholder={{ color: 'ink.faint' }}
-            _disabled={{ opacity: 0.6, cursor: 'not-allowed' }}
-          />
-          {shownCommand && (
-            <CommandHighlight
-              value={draft}
-              command={shownCommand}
-              scroll={{ top: scrollTop, left: 0 }}
-              onPress={() => textareaRef.current?.focus()}
-              px="18px"
-              pt={`${14 + TEXTAREA_PAD_Y_PX}px`}
-              whiteSpace="pre-wrap"
-              overflowWrap="break-word"
-              fontSize="15px"
-              lineHeight={`${LINE_HEIGHT_PX}px`}
-            />
-          )}
-        </Box>
+        {/* row 1 — textarea, in its own row unless the layout keeps the card to one */}
+        {!isInline && field}
 
         {/* row 2 — action tray */}
         <ComposerTray
           allowAttachments={allowAttachments}
           attachmentOptions={attachmentOptions}
+          renderAttach={renderAttach}
           attachDisabled={attachDisabled}
           openPicker={openPicker}
           leftTray={leftTray}
           rightTray={rightTray}
+          field={isInline ? field : undefined}
           onVoiceInput={onVoiceInput}
           isRecording={isRecording}
           isSending={isSending}
@@ -290,6 +305,8 @@ export function Composer({
           <input ref={fileInputRef} type="file" multiple onChange={handleFilePick} style={{ display: 'none' }} />
         )}
       </Box>
+
+      {footer && <Box px="6px">{footer}</Box>}
 
       {showStatusLine && (
         <StatusLine
@@ -308,6 +325,7 @@ export function Composer({
 
 // Re-exported here so the folder barrel surfaces the public API.
 export type {
+  ComposerAttach,
   ComposerAttachmentOption,
   ComposerDropTarget,
   ComposerMentionApi,

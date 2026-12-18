@@ -2,19 +2,17 @@ import { AtSign, Square } from 'lucide-react'
 import { Box, HStack } from '@chakra-ui/react'
 import { PANEL_DROP_ATTRIBUTE } from '@/features/studio-panel'
 import type { ChatTarget } from '@/api/hooks/chat'
-import { Divider, IconButton, OverflowItem, OverflowRow } from '@blacksmith/ui-kit'
+import { IconButton } from '@blacksmith/ui-kit'
 import type { RunControls } from '../../run/hooks/use-run-controls'
 import type { QuickAction } from '../utils/quick-action'
 import type { StudioPerson } from '../../run/utils/run-clock/studio-cast'
 import type { StudioComposer as ComposerState } from '../hooks/use-studio-composer'
 import { ComposerBox } from './composer-box'
 import { ComposerReferences } from './composer-references'
-import { QuickActionsMenu } from './quick-actions-menu'
-import { FileMentionMenu } from './file-mention-menu'
+import { ComposerPlusMenu } from './composer-plus-menu'
+import { ComposerRepository } from './composer-repository'
 import { SessionTray } from './session-tray'
 import { WorkingStyleMenu } from './working-style-menu'
-import { ReviewIssuesMenu } from './review-issues-menu'
-import { TicketPicker } from './ticket-picker'
 import { BaseBranchPicker } from './base-branch-picker'
 import { codebaseSourceOf, type StudioBranch } from '../../utils/studio-branch'
 
@@ -41,10 +39,11 @@ interface Props {
 
 const ANSWERING_PLACEHOLDER = 'Answer above, or write your answer here'
 
-/** Writing to the teammate, with files, quick actions and the working style on the left, and the session's usage and
- *  ending it on the right, and stopping the reply under way, like Esc in the CLI: the session stays open.
+/** Writing to the teammate in one row: a `+` menu of what can go with the message and how the agent works, the box,
+ *  and stopping the reply under way beside send, like Esc in the CLI: the session stays open. Under the card, the
+ *  branch the work starts from, and the session's usage and ending it.
  *  A message shows at once and is sent in the background, never holding the box.
- *  `/` at the start opens the quick actions, with their search, and `\` starting a word the codebase's files. Files dragged in from the code, design notes dragged
+ *  `/` at the start opens the `+` menu's quick actions, with their search, and `\` starting a word its codebase files. Files dragged in from the code, design notes dragged
  *  from the Notes tab, threats dragged from the Security center, and lines kept from a comment on them wait above the
  *  box as chips and go with the message. */
 export function StudioComposer({
@@ -103,52 +102,48 @@ export function StudioComposer({
         maxImageSize={MAX_PICTURE_BYTES}
         disabled={composer.isDisabled}
         disabledReason={composer.disabledReason}
-        leftTray={
-          // What goes with the message, beside the kit's attach button: files from the codebase, a ticket to work, review
-          // notes to act on. Then how the agent works: a quick action, its working style, the branch the work starts from.
-          <OverflowRow moreLabel="More tools">
-            <FileMentionMenu
-              source={codebaseSourceOf(work)}
-              mention={composer.fileMention}
-              isDisabled={composer.isDisabled}
-            />
-            {composer.canPickTicket && (
-              <TicketPicker projectId={projectId} onPick={composer.pickTicket} onOpenAll={composer.openTickets} />
-            )}
-            <ReviewIssuesMenu issues={composer.reviewIssues} isDisabled={composer.isDisabled} />
-            <Divider orientation="vertical" h="16px" mx="xs" borderColor="border.subtle" />
-            {/* The most reached for: the others go behind More first. */}
-            <OverflowItem isPinned>
-              <QuickActionsMenu actions={quickActions} isDisabled={composer.isDisabled} slash={composer.slashActions} />
-            </OverflowItem>
-            <WorkingStyleMenu />
-            {composer.canPickTicket && <BaseBranchPicker projectId={projectId} work={work} />}
-          </OverflowRow>
-        }
+        renderAttach={(attach) => (
+          <ComposerPlusMenu
+            projectId={projectId}
+            composer={composer}
+            attach={attach}
+            source={codebaseSourceOf(work)}
+            quickActions={quickActions}
+          />
+        )}
+        layout="inline"
         rightTray={
-          <HStack spacing="2px">
-            <SessionTray
-              projectId={projectId}
-              controls={controls}
-              teammate={teammate}
-              target={target}
-              canEnd={!composer.isDisabled}
+          controls.isReplying && !composer.isDisabled ? (
+            // Apart from ending the session: stopping a reply keeps it open.
+            <IconButton
+              aria-label="Stop the reply"
+              icon={<Square size={12} fill="currentColor" />}
+              variant="subtle"
+              size="sm"
+              borderRadius="lg"
+              isLoading={controls.isInterrupting}
+              onClick={controls.interrupt}
             />
-            {controls.isReplying && !composer.isDisabled && (
-              <>
-                {/* Apart from ending the session: stopping a reply keeps it open. */}
-                <Divider orientation="vertical" h="16px" borderColor="border.subtle" />
-                <IconButton
-                  aria-label="Stop the reply"
-                  icon={<Square size={12} fill="currentColor" />}
-                  variant="subtle"
-                  size="sm"
-                  borderRadius="lg"
-                  isLoading={controls.isInterrupting}
-                  onClick={controls.interrupt}
-                />
-              </>
-            )}
+          ) : undefined
+        }
+        footer={
+          // What is set for the work, under the card: the repository, the branch the work starts from and the working
+          // style when it is not the usual one, then the session's usage and ending it.
+          <HStack justify="space-between" spacing="sm" minW={0}>
+            <HStack spacing="2px" minW={0}>
+              <ComposerRepository />
+              {composer.canPickTicket && <BaseBranchPicker projectId={projectId} work={work} />}
+              <WorkingStyleMenu />
+            </HStack>
+            <HStack spacing="2px" flexShrink={0}>
+              <SessionTray
+                projectId={projectId}
+                controls={controls}
+                teammate={teammate}
+                target={target}
+                canEnd={!composer.isDisabled}
+              />
+            </HStack>
           </HStack>
         }
         minRows={1}

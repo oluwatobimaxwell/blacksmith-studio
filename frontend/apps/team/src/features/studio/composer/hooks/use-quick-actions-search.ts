@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { usePickerKeys } from '@blacksmith/common/picker-menu'
 import { actionsByGroup } from '../utils/actions-by-group'
 import { searchActions } from '../utils/search-actions'
 import { type QuickAction } from '../utils/quick-action'
 
 /** Searching the quick actions: what is typed narrows them, the arrows move through the ones that can run, Enter runs
- *  the one marked, Escape closes. The marked one is kept in view. */
+ *  the one marked, Escape closes. */
 export function useQuickActionsSearch(
   actions: readonly QuickAction[],
   onPick: (action: QuickAction) => void,
@@ -20,8 +20,7 @@ export function useQuickActionsSearch(
     () => groups.flatMap((each) => each.actions).filter((action) => !action.disabledReason),
     [groups],
   )
-  const listRef = useRef<HTMLDivElement | null>(null)
-  const { active, setActive } = usePickerKeys({
+  const { active, setActive, listRef } = usePickerKeys({
     count: runnable.length,
     resetOn: query,
     onPick: (index) => {
@@ -30,10 +29,6 @@ export function useQuickActionsSearch(
     },
     onDismiss: onClose,
   })
-
-  useEffect(() => {
-    listRef.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
-  }, [active])
 
   return {
     query,

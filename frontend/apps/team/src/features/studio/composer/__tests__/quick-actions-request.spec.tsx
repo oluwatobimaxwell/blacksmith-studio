@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useRef } from 'react'
 import { act, screen } from '@testing-library/react'
 import { render } from '@blacksmith/test-utils'
 import { useQuickActionsRequest, type QuickActionsRequest } from '../hooks/use-quick-actions-request'
 import { QuickActionsRequestContext } from '../components/quick-actions-request-context'
-import { QuickActionsMenu } from '../components/quick-actions-menu'
+import { QuickActionsPanel } from '../components/quick-actions-panel'
+import { useQuickActionsMenu } from '../hooks/use-quick-actions-menu'
+import { usePlusMenu } from '../hooks/use-plus-menu'
 import { skillActions } from '../utils/skill-actions'
 import { SKILL_COMMANDS } from '../utils/skill-commands'
 
@@ -11,16 +14,33 @@ let request: QuickActionsRequest
 const showChat = vi.fn()
 const send = vi.fn()
 
+/** The `+` menu's quick actions, shown when the menu opens on them. */
+function Actions() {
+  const menu = usePlusMenu()
+  const quick = useQuickActionsMenu(null, menu)
+  const searchRef = useRef<HTMLInputElement | null>(null)
+  if (!menu.isOpen || menu.view !== 'actions') return null
+  return (
+    <QuickActionsPanel
+      actions={skillActions(vi.fn(), SKILL_COMMANDS)}
+      searchRef={searchRef}
+      initialQuery={quick.initialQuery}
+      onPick={vi.fn()}
+      onClose={menu.close}
+    />
+  )
+}
+
 function Harness() {
   request = useQuickActionsRequest(showChat, send)
   return (
     <QuickActionsRequestContext.Provider value={request}>
-      <QuickActionsMenu actions={skillActions(vi.fn(), SKILL_COMMANDS)} />
+      <Actions />
     </QuickActionsRequestContext.Provider>
   )
 }
 
-describe('QuickActionsMenu, asked from the overview', () => {
+describe('The quick actions, asked from the overview', () => {
   it('should show the chat, and open narrowed to what the stage asks for', async () => {
     render(<Harness />)
 

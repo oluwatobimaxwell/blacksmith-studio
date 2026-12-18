@@ -16,6 +16,14 @@ export interface ComposerAttachmentOption {
   accept?: string
 }
 
+/** The attach button's part, for a caller that draws its own `+` (`renderAttach`). */
+export interface ComposerAttach {
+  /** Opens the file picker, narrowed to `accept` where given. */
+  open: (accept?: string) => void
+  /** Attaching is off, or the message already holds as many files as it can. */
+  isDisabled: boolean
+}
+
 export interface ComposerMentionApi {
   /** Replace the `@<query>` token at the caret with `formatted`
    *  (e.g. `'@adaeze '` — include the trailing space yourself) and
@@ -74,6 +82,8 @@ export interface ComposerProps {
    *  the file picker directly. Picking an option applies its `accept`
    *  filter before opening the picker. */
   attachmentOptions?: ComposerAttachmentOption[]
+  /** Draws the `+` in the tray's corner instead of the kit's own, such as a menu with more in it than files. */
+  renderAttach?: (attach: ComposerAttach) => ReactNode
   /** Cap on number of attachments. Defaults to 4. */
   maxAttachments?: number
   /** Cap on individual file size in bytes. Rejected files surface in the
@@ -100,8 +110,16 @@ export interface ComposerProps {
   maxRows?: number
 
   /** Rendered between `+` and the right tray. Use for context chips
-   *  (mode pickers, persona toggles, etc.). */
+   *  (mode pickers, persona toggles, etc.). Not drawn in the `inline`
+   *  layout, which has `footer` for them. */
   leftTray?: ReactNode
+  /** `stacked`: the box over a tray of tools. `inline`: one row, `+`,
+   *  the box, then the right tray and send, the box growing upward as
+   *  it fills, with the tools under the card in `footer`. */
+  layout?: 'stacked' | 'inline'
+  /** Under the card, outside it: what is set for the message, such as
+   *  the branch or the model. */
+  footer?: ReactNode
   /** Rendered on the right of the tray, before the mic/send buttons.
    *  Use for model selectors and similar. */
   rightTray?: ReactNode
