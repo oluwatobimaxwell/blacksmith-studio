@@ -12,17 +12,50 @@ describe('appDetailOf', () => {
       author: { name: 'Acme Tools', url: 'https://acme.dev' },
       logoUrl: 'http://abc.apps.localhost/1.2.0/media/logo.png',
       about: 'Plan the quarter beside the code.',
-      reaches: ['api.acme.dev'],
-      links: [{ label: 'Help and support', url: 'https://acme.dev/help' }],
-      workspace: { isSuspended: false, showsIn: 'Chats', projects: 'All projects' },
+      banner: { url: 'http://abc.apps.localhost/1.2.0/media/timeline.png', caption: 'The quarter' },
+      tools: [{ name: 'create_roadmap', description: 'Makes a roadmap from the backlog.' }],
+      skills: [],
+      isSuspended: false,
     })
-    expect(detail?.facts).toContainEqual({ label: 'Released', value: 'Dec 12, 2026' })
-    expect(detail?.facts).toContainEqual({ label: 'Size', value: '1.4 MB' })
-    expect(detail?.facts.map((fact) => fact.label)).not.toContain('License')
-    expect(detail?.versions.map((line) => [line.version, line.isRunning])).toEqual([
-      ['1.2.0', true],
-      ['1.1.0', false],
+  })
+
+  it('should list its facts, how it stands here and what it may reach, then its links, leaving out what it does not say', () => {
+    const information = appDetailOf([uploaded('acme.roadmap')], 'acme.roadmap')?.information ?? []
+
+    expect(information.map((row) => row.label)).toEqual([
+      'Developer',
+      'Category',
+      'Version',
+      'Added here',
+      'Shows in',
+      'Projects',
+      'Reaches',
+      'Size',
+      'Studio API',
+      'Help and support',
+      'Terms of service',
     ])
+    expect(information).toContainEqual({ label: 'Developer', value: 'Acme Tools', url: 'https://acme.dev' })
+    expect(information).toContainEqual({ label: 'Version', value: '1.2.0, released Dec 12, 2026' })
+    expect(information).toContainEqual({ label: 'Projects', value: 'All projects' })
+    expect(information).toContainEqual({ label: 'Reaches', value: 'api.acme.dev' })
+    expect(information).toContainEqual({ label: 'Terms of service', value: '', url: 'https://acme.dev/terms' })
+  })
+
+  it('should say at its foot who made it, and that Studio has not reviewed it', () => {
+    expect(appDetailOf([uploaded('acme.roadmap')], 'acme.roadmap')?.notice).toBe(
+      'Roadmap is made by Acme Tools, not by Studio. Its screens run on their own address, kept apart from Studio and from other apps. Studio has not reviewed it.',
+    )
+  })
+
+  it('should say an app that names no outside address reaches only its own files', () => {
+    const app = uploaded('acme.roadmap')
+    const information = appDetailOf(
+      [{ ...app, outside: { ...app.outside!, connect: [] } }],
+      'acme.roadmap',
+    )?.information
+
+    expect(information).toContainEqual({ label: 'Reaches', value: 'Only its own files' })
   })
 
   it('should have no page for an app the workspace did not upload', () => {

@@ -27,6 +27,7 @@ class AppProfileSerializer(serializers.Serializer):
     website = serializers.CharField(source='declared.profile.website', read_only=True)
     support = serializers.CharField(source='declared.profile.support', read_only=True)
     privacy = serializers.CharField(source='declared.profile.privacy', read_only=True)
+    terms = serializers.CharField(source='declared.profile.terms', read_only=True)
 
     def get_logo_url(self, obj: AppVersion) -> str:
         """Its logo on its own origin; '' when it has none."""

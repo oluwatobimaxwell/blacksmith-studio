@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-/** Past this, a comment is a document rather than a remark, and the
- *  thread it sits in stops being scannable. Chosen to clear the
- *  commonest shapes — a paragraph, a short list — untouched. */
+/** The height to fold past by default: a comment's. Past this, a
+ *  comment is a document rather than a remark, and the thread it sits
+ *  in stops being scannable. */
 export const COLLAPSED_HEIGHT = 220
 
 export interface CollapsedBodyVM {
@@ -18,8 +18,8 @@ export interface CollapsedBodyVM {
 }
 
 /**
- * Whether a comment is long enough to be worth folding, and whether
- * the reader has unfolded it.
+ * Whether a block of text, such as a comment, is long enough to be
+ * worth folding, and whether the reader has unfolded it.
  *
  * Measured rather than guessed from the character count: what makes a
  * comment long on screen is how tall it renders, and a code block, a

@@ -26,11 +26,14 @@ const roadmap: ProjectApp = {
       website: '',
       support: '',
       privacy: '',
+      terms: '',
     },
     released_at: '2026-12-12T10:00:00Z',
     size: 0,
     connect: [],
     studio_api: '2026-12',
+    tools: [],
+    skills: [],
   },
 }
 

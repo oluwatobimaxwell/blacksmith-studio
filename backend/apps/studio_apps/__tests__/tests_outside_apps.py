@@ -97,7 +97,7 @@ class OutsideAppTests(APITestCase):
             'screenshots': [{'path': 'ui/media/timeline.png', 'caption': 'The quarter'}],
             'category': 'Planning',
             'license': 'MIT',
-            'links': {'support': 'https://acme.dev/help'},
+            'links': {'support': 'https://acme.dev/help', 'terms': 'https://acme.dev/terms'},
         }
         files = {'ui/index.html': '<h1>Roadmap</h1>', 'ui/media/logo.png': 'png', 'ui/media/timeline.png': 'png'}
 
@@ -116,6 +116,8 @@ class OutsideAppTests(APITestCase):
         self.assertEqual(
             (outside['size'], outside['connect'], outside['studio_api']), (22, ['api.acme.dev'], '2026-12')
         )
+        self.assertEqual(outside['profile']['terms'], 'https://acme.dev/terms')
+        self.assertEqual((outside['tools'], outside['skills']), ([], []))
         self.assertEqual(answer.data['added_by'], user_display_name(self.admin))
         self.assertEqual([entry['version'] for entry in answer.data['versions']], ['1.0.0'])
 

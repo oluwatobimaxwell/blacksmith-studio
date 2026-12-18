@@ -69,7 +69,8 @@ One file, versioned with the app. Illustrative:
     "tab": { "ui": "ui/index.html" },
     "artifactTypes": [{ "key": "roadmap", "label": "Roadmap", "plural": "Roadmaps", "icon": "map", "schema": 2,
       "editor": "ui/editor.html", "viewer": "ui/viewer.html" }],
-    "tools": { "server": "hosted" },
+    "tools": [{ "name": "move_to_quarter", "description": "Moves tickets onto a quarter of the roadmap." }],
+    "skills": [{ "name": "plan-quarter", "description": "Plans the next quarter from the open tickets." }],
     "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag" }]
   },
   "permissions": {
@@ -86,7 +87,8 @@ One file, versioned with the app. Illustrative:
   "screenshots": [{ "path": "ui/media/timeline.png", "caption": "The quarter as a timeline" }],
   "category": "Planning",
   "license": "MIT",
-  "links": { "website": "https://acme.dev", "support": "https://acme.dev/help", "privacy": "https://acme.dev/privacy" }
+  "links": { "website": "https://acme.dev", "support": "https://acme.dev/help", "privacy": "https://acme.dev/privacy",
+    "terms": "https://acme.dev/terms" }
 }
 ```
 
@@ -106,8 +108,12 @@ One file, versioned with the app. Illustrative:
 - **Needs:** the groups it depends on. Reviews needs Changes, Go live needs Infrastructures.
 - **Shortcut:** a suggestion. The user owns their keys, so two apps never claim the same one.
 - **Server:** the app's backend, run by Studio (see Hosting). An app with only screens leaves it out.
+- **Tools and skills (`adds.tools`, `adds.skills`):** each a lowercase name and what it does. Tools are what the app's
+  backend gives the agent, named as the agent calls them (`move_to_quarter`); skills are what it teaches the agent,
+  named as they are asked for (`plan-quarter`). Its page lists both; at most 50 of each.
 - **Its page (`description`, `releaseNotes`, `author`, `logo`, `screenshots`, `category`, `license`, `links`):** what
-  the app's page in Apps shows, all optional. Images are files of the bundle under `ui/`, served on the app's own
+  the app's page in Apps shows, all optional. The first screenshot is the page's banner, cropped to 16:7 (1600 by 700
+  fits it whole). Images are files of the bundle under `ui/`, served on the app's own
   origin; links are `https://` only. Studio adds what it knows itself: when each version was uploaded and by whom, who
   added the app here, its size, and whether it is reviewed.
 - **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer

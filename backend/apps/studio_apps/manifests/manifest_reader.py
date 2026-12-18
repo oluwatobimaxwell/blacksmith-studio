@@ -6,6 +6,7 @@ import re
 from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.manifests.items_reader import ItemsReader
 from apps.studio_apps.manifests.manifest import Manifest
 from apps.studio_apps.manifests.profile_reader import ProfileReader
 
@@ -38,6 +39,7 @@ class ManifestReader:
         self._group(raw.get('group'))
         self._shows(raw.get('shows'))
         self._tab_ui(raw.get('adds'), files)
+        ItemsReader().read(raw.get('adds'))
         self._connect(raw.get('network'))
         ProfileReader().read(raw, files)
         return Manifest.of(raw)

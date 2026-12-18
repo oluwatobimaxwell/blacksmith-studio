@@ -18919,6 +18919,8 @@ export type OutsideApp = {
     readonly size: number;
     readonly connect: Array<string>;
     readonly studio_api: string;
+    readonly tools: Array<AppItem>;
+    readonly skills: Array<AppItem>;
 };
 
 export type ProjectApp = {
@@ -18964,6 +18966,7 @@ export type AppProfile = {
     readonly website: string;
     readonly support: string;
     readonly privacy: string;
+    readonly terms: string;
 };
 
 export type AppScreenshot = {
@@ -18978,4 +18981,9 @@ export type AppVersionEntry = {
      * Who uploaded it, by name; '' once they are gone.
      */
     readonly uploaded_by: string;
+};
+
+export type AppItem = {
+    readonly name: string;
+    readonly description: string;
 };

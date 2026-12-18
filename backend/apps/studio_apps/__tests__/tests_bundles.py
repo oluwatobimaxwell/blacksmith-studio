@@ -91,6 +91,44 @@ class ManifestReaderTests(SimpleTestCase):
             with self.subTest(said=said), self.assertRaisesMessage(AppRefused, said):
                 ManifestReader().read(raw, FILES)
 
+    def test_should_read_the_tools_and_skills_an_app_adds(self) -> None:
+        adds = {
+            'tab': {'ui': 'ui/index.html'},
+            'tools': [{'name': 'create_roadmap', 'description': 'Makes a roadmap. '}],
+            'skills': [{'name': 'plan-quarter', 'description': 'Plans a quarter.'}],
+        }
+
+        read = ManifestReader().read(manifest(adds=adds), FILES)
+
+        self.assertEqual(
+            [(item.name, item.description) for item in read.tools], [('create_roadmap', 'Makes a roadmap.')]
+        )
+        self.assertEqual([item.name for item in read.skills], ['plan-quarter'])
+        self.assertEqual(ManifestReader().read(manifest(), FILES).tools, ())
+
+    def test_should_say_what_to_fix_in_the_tools_and_skills(self) -> None:
+        tab = {'ui': 'ui/index.html'}
+        tool = {'name': 'create_roadmap', 'description': 'Makes a roadmap.'}
+        cases = {
+            '"adds.tools" must be a list of at most 50': {'tab': tab, 'tools': [tool] * 51},
+            'Each of "adds.tools" needs a lowercase "name", such as "create_roadmap"': {
+                'tab': tab,
+                'tools': [{'name': 'Create Roadmap', 'description': 'x'}],
+            },
+            'Each of "adds.skills" needs a lowercase "name", such as "plan-quarter"': {
+                'tab': tab,
+                'skills': [{'name': 'plan_quarter', 'description': 'x'}],
+            },
+            '"adds.tools" names "create_roadmap" twice': {'tab': tab, 'tools': [tool, tool]},
+            '"create_roadmap" in "adds.tools" needs a "description"': {
+                'tab': tab,
+                'tools': [{'name': 'create_roadmap', 'description': ''}],
+            },
+        }
+        for said, adds in cases.items():
+            with self.subTest(said=said), self.assertRaisesMessage(AppRefused, said):
+                ManifestReader().read(manifest(adds=adds), FILES)
+
     def test_should_say_what_to_fix(self) -> None:
         cases = {
             'three numbers': manifest(version='1.0'),

@@ -1,27 +1,19 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
-import { OrgSectionGate } from '@/pages/org'
 import { Path } from '@/router/paths'
+import AppsLayout from './apps-layout'
 
 const AppsPage = lazy(() => import('./apps'))
 const AppDetailPage = lazy(() => import('./app-detail'))
 
-/** The workspace's Apps page and each app's own, for those who can manage its apps. */
+/** The workspace's Apps: one modal, holding the list and each app's page, for those who can manage its apps. */
 export const appsRoutes: RouteObject[] = [
   {
     path: Path.Apps,
-    element: (
-      <OrgSectionGate slug="apps">
-        <AppsPage />
-      </OrgSectionGate>
-    ),
-  },
-  {
-    path: Path.AppDetail,
-    element: (
-      <OrgSectionGate slug="apps">
-        <AppDetailPage />
-      </OrgSectionGate>
-    ),
+    element: <AppsLayout />,
+    children: [
+      { index: true, element: <AppsPage /> },
+      { path: Path.AppDetail, element: <AppDetailPage /> },
+    ],
   },
 ]

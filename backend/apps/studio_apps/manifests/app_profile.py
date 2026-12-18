@@ -28,6 +28,7 @@ class AppProfile:
     website: str
     support: str
     privacy: str
+    terms: str
 
     @classmethod
     def of(cls, raw: dict[str, Any]) -> AppProfile:
@@ -50,4 +51,5 @@ class AppProfile:
             website=links.get('website') or '',
             support=links.get('support') or '',
             privacy=links.get('privacy') or '',
+            terms=links.get('terms') or '',
         )

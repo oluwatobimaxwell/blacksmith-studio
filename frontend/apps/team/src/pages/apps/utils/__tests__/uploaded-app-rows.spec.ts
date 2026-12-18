@@ -17,6 +17,7 @@ describe('uploadedAppRows', () => {
       key: 'acme.roadmap',
       label: 'Roadmap',
       hint: 'Plan the quarter',
+      category: 'Planning',
       logoUrl: 'http://abc.apps.localhost/1.2.0/media/logo.png',
       outside: { installationId: 'installation-acme.roadmap', version: '1.2.0', isReviewed: false, isSuspended: true },
     })

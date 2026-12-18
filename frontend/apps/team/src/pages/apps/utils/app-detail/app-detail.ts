@@ -1,23 +1,19 @@
 import type { ReactElement } from 'react'
 import type { UploadedAppRow } from '../app-rows'
 
-export interface AppLinkEntry {
+/** One line of an app's Information: a fact, or a link to its maker's page. */
+export interface AppInfoRow {
   label: string
-  url: string
+  /** '' for a link that is only its address. */
+  value: string
+  /** Where it leads, for a link. */
+  url?: string
 }
 
-export interface AppVersionLine {
-  version: string
-  uploadedAt: string
-  uploadedBy: string
-  isRunning: boolean
-}
-
-/** How the app stands in this workspace, for one someone added. */
-export interface AppInWorkspace {
-  isSuspended: boolean
-  showsIn: string
-  projects: string
+/** A tool or skill the app adds: its name and what it does. */
+export interface AppItemLine {
+  name: string
+  description: string
 }
 
 /** Everything an uploaded app's page shows. */
@@ -27,22 +23,18 @@ export interface AppDetail {
   summary: string
   icon: ReactElement
   logoUrl: string
-  isReviewed: boolean
+  isSuspended: boolean
   author: { name: string; url: string; logoUrl: string }
   about: string
-  releaseNotes: string
-  screenshots: readonly { url: string; caption: string }[]
-  /** The outside addresses its screens and backend may reach. */
-  reaches: readonly string[]
-  links: readonly AppLinkEntry[]
-  /** Its facts in the Details card, in order. */
-  facts: readonly { label: string; value: string }[]
-  versions: readonly AppVersionLine[]
-  workspace: AppInWorkspace
+  /** The picture across the top of its page: the first screenshot it names; none where it names none. */
+  banner: { url: string; caption: string } | null
+  /** The tools its backend gives the agent, and the skills it teaches it. */
+  tools: readonly AppItemLine[]
+  skills: readonly AppItemLine[]
+  /** Its facts, how it stands here and what it may reach, then its maker's links, in order. */
+  information: readonly AppInfoRow[]
   /** What its menu acts on. */
   outside: UploadedAppRow['outside']
-  version: string
-  releasedAt: string
-  /** Beside its author under its name: its version and release day. */
-  byline: readonly string[]
+  /** At the foot of its page: who made it and how Studio keeps it apart. */
+  notice: string
 }

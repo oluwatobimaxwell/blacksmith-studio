@@ -14,7 +14,7 @@ class ProfileReader:
 
     IMAGES: ClassVar[tuple[str, ...]] = ('.png', '.jpg', '.jpeg', '.webp', '.svg')
     MAX_SCREENSHOTS: ClassVar[int] = 6
-    LINKS: ClassVar[tuple[str, ...]] = ('website', 'support', 'privacy')
+    LINKS: ClassVar[tuple[str, ...]] = ('website', 'support', 'privacy', 'terms')
 
     def read(self, raw: dict[str, Any], files: dict[str, bytes]) -> None:
         self._text(raw, 'description', longest=4000)
