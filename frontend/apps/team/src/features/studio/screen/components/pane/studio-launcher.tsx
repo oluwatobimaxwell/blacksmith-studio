@@ -1,6 +1,5 @@
 import { Box, Center, SimpleGrid, VStack, Wrap, WrapItem } from '@chakra-ui/react'
 import { Divider, Flex, Heading, Text } from '@blacksmith/ui-kit'
-import { CREATABLE_BLURBS } from '@/features/docs/utils'
 import type { StudioAddMenu, StudioLauncherItem } from '../../hooks/use-studio-tabs'
 import { useAddTabPicks } from '../../hooks/use-add-tab-picks'
 import { launcherGroups, pagesFitOneRow } from '../../utils/launcher-groups'
@@ -43,7 +42,6 @@ export function StudioLauncher({ items, menu }: Props) {
                 <LauncherNewCard
                   key={kind.format}
                   format={kind.format}
-                  blurb={CREATABLE_BLURBS[kind.format]}
                   isMaking={picks.creating === kind.format}
                   isWaiting={picks.creating !== null && picks.creating !== kind.format}
                   onMake={kind.onMake}

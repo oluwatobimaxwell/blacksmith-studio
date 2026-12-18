@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ARTIFACT_TYPE_APPS } from '@blacksmith/common/docs-screen'
 import { BUILT_IN_APPS } from '../manifests'
 import { appTabsOf } from '../utils/app-tabs'
 import { BUILT_IN_SCREENS } from '../utils/built-in-screens'
@@ -33,5 +34,12 @@ describe('built-in apps', () => {
       for (const tab of hidden) expect(tab).toMatchObject({ isUnlisted: true, shows: own!.shows })
     }
     expect(tabs.filter((tab) => tab.isUnlisted).map((tab) => tab.value)).toEqual(['reviewer'])
+  })
+
+  it('should let each artifact type join only a group that takes artifact types', () => {
+    for (const type of ARTIFACT_TYPE_APPS) {
+      const group = BUILT_IN_APPS.find((app) => app.id === type.group)
+      expect(group?.group.takes).toContain('artifact-type')
+    }
   })
 })

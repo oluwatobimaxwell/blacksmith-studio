@@ -32,8 +32,10 @@ export {
   docsMessage,
   isUploadedFile,
   ARTIFACT_TYPES,
+  CREATABLE_ARTIFACT_TYPES,
   artifactMark,
   type DocRef,
   type MessageDoc,
 } from './utils'
+export { ARTIFACT_TYPE_APPS } from './artifact-types/manifests'
 export { ARTIFACT_WORDS, DOC_WORDS, DocWordsProvider, useDocWords, type DocWords } from './words'

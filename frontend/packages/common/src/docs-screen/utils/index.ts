@@ -11,4 +11,4 @@ export { docRef, startDocDrag, carriesDoc, readDocDrag, type DocRef } from './do
 export { DOC_GRID_LAYOUT } from './doc-grid-layout'
 export { docReference } from './doc-reference'
 export { docsInMessage, docsMessage, type MessageDoc } from './docs-message'
-export { ARTIFACT_TYPES, artifactMark, type ArtifactMark } from './artifact-mark'
+export { ARTIFACT_TYPES, CREATABLE_ARTIFACT_TYPES, artifactMark, type ArtifactMark } from './artifact-mark'
