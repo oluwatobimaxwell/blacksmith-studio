@@ -39,6 +39,10 @@ class AppInstallationQuerySet(models.QuerySet):
             'project_links', Prefetch('app__versions', queryset=history)
         )
 
+    def sent_events_of(self, area: str) -> AppInstallationQuerySet:
+        """Active, on a version whose manifest lists the area in `events`."""
+        return self.filter(status=InstallationStatus.ACTIVE, version__manifest__events__contains=[area])
+
     def on_for(self, project) -> AppInstallationQuerySet:
         """The outside apps running for a project: active in its workspace, and on for every project or for this one."""
         chosen = AppInstallationProject.objects.filter(installation=OuterRef('pk'), project=project)

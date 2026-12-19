@@ -1,11 +1,11 @@
-"""Hosted backends, started, stopped and kept running on the worker that holds the launcher's address, and what they
-kept, deleted once nothing will ask for it again."""
+"""Hosted backends, started, stopped and kept running on the worker that holds the launcher's address, the events
+they are sent, and what they kept, deleted once nothing will ask for it again."""
 
 from __future__ import annotations
 
 from celery import shared_task
 
-__all__ = ['bring_up_backend', 'purge_app_data', 'reconcile_backends']
+__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends']
 
 
 @shared_task(name='studio_apps.bring_up_backend', queue='codebase', soft_time_limit=300, time_limit=360)
@@ -27,10 +27,29 @@ def bring_up_backend(*, installation_id: str) -> dict:
 def reconcile_backends() -> dict:
     from apps.studio_apps.services.app_backend_reconciler import AppBackendReconciler
     from apps.studio_apps.services.app_backend_runner import AppBackendRunner
+    from apps.studio_apps.services.app_event_delivery import AppEventDelivery
 
     if not AppBackendRunner.is_available():
         return {'ok': True, 'reason': 'no launcher'}
-    return {'ok': True, **AppBackendReconciler().run()}
+    return {'ok': True, **AppBackendReconciler().run(), **AppEventDelivery().deliver_waiting()}
+
+
+@shared_task(
+    bind=True,
+    name='studio_apps.deliver_app_events',
+    queue='codebase',
+    max_retries=4,
+    soft_time_limit=240,
+    time_limit=300,
+)
+def deliver_app_events(self, *, installation_id: str) -> dict:
+    """An installation's waiting events, sent to its backend; tried again soon while some wait, as a backend that has
+    just started may not be listening yet. The reconciler sends any still waiting after that."""
+    from apps.studio_apps.services.app_event_delivery import AppEventDelivery
+
+    if AppEventDelivery().deliver(installation_id):
+        raise self.retry(countdown=15 * 2**self.request.retries)
+    return {'ok': True}
 
 
 @shared_task(name='studio_apps.purge_app_data', soft_time_limit=600, time_limit=660)

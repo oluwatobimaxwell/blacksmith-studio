@@ -7,6 +7,7 @@ from collections.abc import Collection
 from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.manifests.events_reader import EventsReader
 from apps.studio_apps.manifests.items_reader import ItemsReader
 from apps.studio_apps.manifests.manifest import Manifest
 from apps.studio_apps.manifests.permissions_reader import PermissionsReader
@@ -46,6 +47,7 @@ class ManifestReader:
         PermissionsReader().read(raw.get('permissions'))
         self._connect(raw.get('network'))
         ServerReader().read(raw.get('server'), files)
+        EventsReader().read(raw)
         ProfileReader().read(raw, files)
         return Manifest.of(raw)
 

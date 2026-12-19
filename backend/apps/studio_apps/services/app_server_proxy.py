@@ -7,7 +7,7 @@ from typing import ClassVar
 import requests
 
 from apps.studio_apps.models import AppBackend
-from apps.studio_apps.proxying import AppServerAnswer, AppServerTooLarge
+from apps.studio_apps.proxying import AppServerAnswer, AppServerTooLarge, SandboxSession
 from apps.studio_apps.tokens import AppCaller
 
 __all__ = ['AppServerProxy']
@@ -34,11 +34,8 @@ class AppServerProxy:
         headers: dict[str, str],
         body: bytes,
     ) -> AppServerAnswer:
-        url = f'{backend.endpoint.rstrip("/")}/{path}' + (f'?{query}' if query else '')
-        session = requests.Session()
-        # On the sandbox network, never through a proxy the host may name.
-        session.trust_env = False
-        with session.request(
+        url = backend.url(path) + (f'?{query}' if query else '')
+        with SandboxSession().request(
             method,
             url,
             data=body or None,

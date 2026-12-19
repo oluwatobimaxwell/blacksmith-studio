@@ -40,6 +40,8 @@ class Manifest:
     profile: AppProfile
     #: The backend Studio runs for it, or none for an app with only screens.
     server: AppServer | None
+    #: The data areas whose changes its backend is sent.
+    events: tuple[str, ...]
 
     @classmethod
     def of(cls, raw: dict[str, Any]) -> Manifest:
@@ -51,13 +53,14 @@ class Manifest:
             studio_api=raw['studioApi'],
             tools=cls._items(raw['adds'].get('tools')),
             skills=cls._items(raw['adds'].get('skills')),
-            permissions=cls._permissions(raw.get('permissions') or {}),
+            permissions=cls.permissions_of(raw.get('permissions') or {}),
             group={field: raw['group'][field] for field in ('label', 'hint', 'section', 'icon')},
             shows_in=tuple(raw['shows']['in']),
             tab_ui=raw['adds']['tab']['ui'],
             connect=tuple((raw.get('network') or {}).get('connect', [])),
             profile=AppProfile.of(raw),
             server=AppServer.of(raw.get('server')),
+            events=tuple(raw.get('events') or ()),
         )
 
     @property
@@ -69,7 +72,8 @@ class Manifest:
         return frozenset(permission.scope for permission in self.permissions if permission.is_optional)
 
     @staticmethod
-    def _permissions(raw: dict[str, list[dict[str, str]]]) -> tuple[AppPermission, ...]:
+    def permissions_of(raw: dict[str, list[dict[str, str]]]) -> tuple[AppPermission, ...]:
+        """A `permissions` `PermissionsReader` has already checked."""
         return tuple(
             AppPermission(
                 *AppPermission.split(entry['scope']),
