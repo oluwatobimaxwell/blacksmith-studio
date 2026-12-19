@@ -23,6 +23,7 @@ from apps.studio_apps.models import (
     DeveloperKey,
     InstallationStatus,
 )
+from apps.studio_apps.services.app_news import AppNews
 from apps.studio_apps.services.dev_connection import DevConnection
 from apps.studio_apps.services.developer_workspaces import DeveloperWorkspaces
 
@@ -72,6 +73,7 @@ class AppDevInstalls:
             backend.started_at, backend.message = timezone.now(), ''
             token = backend.new_token()
             backend.save()
+            AppNews().apps_changed(installation)
         AppToolCatalog.forget(version.pk)
         return DevConnection(installation=installation, token=token, replaced=replaced)
 
@@ -83,9 +85,18 @@ class AppDevInstalls:
     @staticmethod
     def disconnected(channel: str) -> None:
         """The CLI went; only the connection still serving the install stops it, not one another took over from."""
-        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(
-            state=BackendState.STOPPED, updated_at=timezone.now()
-        )
+        serving = AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING)
+        installations = list(AppInstallation.objects.filter(backend__in=serving).select_related('app'))
+        serving.update(state=BackendState.STOPPED, updated_at=timezone.now())
+        for installation in installations:
+            AppNews().apps_changed(installation)
+
+    @staticmethod
+    def screens_changed(installation_id: str) -> None:
+        """Its CLI saw the app's screen files change."""
+        installation = AppInstallation.objects.select_related('app').filter(pk=installation_id).first()
+        if installation is not None:
+            AppNews().screens_changed(installation)
 
     @staticmethod
     def remove(key: DeveloperKey, app_id: str) -> bool:

@@ -166,3 +166,22 @@ class AppDevInstallTests(AppUploadTestCase):
     def _development(self) -> dict:
         listed = self.client.get(f'/api/organizations/{self.workspace.pk}/apps/').data
         return next(row['outside']['development'] for row in listed if row['outside'])
+
+    def test_should_tell_the_apps_projects_when_its_cli_comes_goes_or_its_screens_change(self) -> None:
+        project = self._project()
+        with patch('apps.studio_apps.services.app_news.RealtimeBus') as bus:
+            with self.captureOnCommitCallbacks(execute=True):
+                installation = self._connect().installation
+            AppDevInstalls.screens_changed(str(installation.pk))
+            AppDevInstalls.disconnected('cli-1')
+
+        sent = [(call.args[0], call.args[1], call.kwargs['app']) for call in bus.app.publish.call_args_list]
+        key = installation.app.key
+        self.assertEqual(
+            sent,
+            [
+                (project.pk, 'apps_changed', key),
+                (project.pk, 'screens_changed', key),
+                (project.pk, 'apps_changed', key),
+            ],
+        )

@@ -54,3 +54,4 @@ class RealtimeBus:
     security = Topic(EventType.SECURITY, ChannelKind.PROJECT)
     connector = Topic(EventType.CONNECTOR, ChannelKind.PROJECT)
     workspace_connector = Topic(EventType.WORKSPACE_CONNECTOR, ChannelKind.WORKSPACE)
+    app = Topic(EventType.APP, ChannelKind.PROJECT)
