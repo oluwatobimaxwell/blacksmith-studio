@@ -12,7 +12,14 @@ export interface UploadedAppRow {
   category: string
   icon: ReactElement
   logoUrl: string
-  outside: { installationId: string; version: string; isReviewed: boolean; isSuspended: boolean }
+  outside: {
+    installationId: string
+    version: string
+    isReviewed: boolean
+    isSuspended: boolean
+    /** Run from its developer's machine by `blacksmith-apps dev`, not uploaded. */
+    isInDevelopment: boolean
+  }
 }
 
 /** The apps the workspace uploaded, as the Apps page shows them; what Studio comes with is not among them. */
@@ -32,6 +39,7 @@ export function uploadedAppRows(installations: readonly AppInstallation[]): Uplo
               version: outside.version,
               isReviewed: outside.is_reviewed,
               isSuspended: status === 'suspended',
+              isInDevelopment: outside.development !== null,
             },
           },
         ]

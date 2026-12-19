@@ -3,10 +3,10 @@ and it may read, kept with the change and posted to the backend until it takes t
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 from unittest import mock
 
-import requests
 from django.utils import timezone
 
 from apps.projects.models import DocumentKind, ProjectDocument
@@ -19,7 +19,7 @@ from apps.studio_apps.__tests__._app_backend_test_case import FILES, SERVER, App
 from apps.studio_apps.__tests__._app_events_test_case import AppEventsTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.models import AppEvent, AppEventKind, InstallationStatus, ProjectSelection
-from apps.studio_apps.proxying import SandboxSession
+from apps.studio_apps.proxying import AppServerAnswer, AppServerUnreached, HttpBackendLink
 from apps.studio_apps.services.app_event_delivery import AppEventDelivery
 from apps.studio_apps.services.app_installation_service import AppInstallationService
 
@@ -171,7 +171,7 @@ class DataEventsTests(AppEventsTestCase):
 class AppEventDeliveryTests(AppEventsTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.post = mock.patch.object(SandboxSession, 'post', return_value=mock.Mock(status_code=204)).start()
+        self.post = mock.patch.object(HttpBackendLink, 'send', return_value=self._answered(204)).start()
         self.delivery = AppEventDelivery()
 
     def test_should_post_each_event_oldest_first_and_let_it_go_once_taken(self) -> None:
@@ -181,19 +181,20 @@ class AppEventDeliveryTests(AppEventsTestCase):
         waiting = self.delivery.deliver(self.installation.pk)
 
         self.assertEqual((waiting, AppEvent.objects.count()), (False, 0))
-        (url,), sent = self.post.call_args_list[0]
-        self.assertEqual(url, f'{self.installation.backend.endpoint}/studio/events')
-        self.assertEqual(sent['headers']['X-Studio-Event'], AppEventKind.TICKET_CREATED)
+        sent = self._sent(0)
+        self.assertEqual((sent.method, sent.path), ('POST', 'studio/events'))
+        self.assertEqual(sent.headers['X-Studio-Event'], AppEventKind.TICKET_CREATED)
+        body = json.loads(sent.body)
         self.assertEqual(
-            (sent['json']['workspace_id'], sent['json']['project_id'], sent['json']['data']['id']),
+            (body['workspace_id'], body['project_id'], body['data']['id']),
             (str(self.workspace.pk), str(self.project.pk), str(first.pk)),
         )
-        self.assertEqual(self.post.call_args_list[1][1]['json']['data']['title'], 'Second')
+        self.assertEqual(json.loads(self._sent(1).body)['data']['title'], 'Second')
 
     def test_should_keep_one_refused_and_go_on_to_the_next(self) -> None:
         self._new_ticket('First')
         self._new_ticket('Second')
-        self.post.side_effect = [mock.Mock(status_code=500), mock.Mock(status_code=200)]
+        self.post.side_effect = [self._answered(500), self._answered(200)]
 
         waiting = self.delivery.deliver(self.installation.pk)
 
@@ -202,7 +203,7 @@ class AppEventDeliveryTests(AppEventsTestCase):
     def test_should_keep_all_while_the_backend_cannot_be_reached(self) -> None:
         self._new_ticket('First')
         self._new_ticket('Second')
-        self.post.side_effect = requests.ConnectionError
+        self.post.side_effect = AppServerUnreached
 
         waiting = self.delivery.deliver(self.installation.pk)
 
@@ -223,8 +224,15 @@ class AppEventDeliveryTests(AppEventsTestCase):
 
         self.runner.bring_up(self.installation)
 
-        self.assertEqual(self.post.call_args[1]['json']['type'], AppEventKind.REMOVED)
+        self.assertEqual(json.loads(self.post.call_args.args[1].body)['type'], AppEventKind.REMOVED)
         self.assertEqual(AppEvent.objects.count(), 0)
+
+    @staticmethod
+    def _answered(status: int) -> AppServerAnswer:
+        return AppServerAnswer(status=status, content_type='application/json', body=b'')
+
+    def _sent(self, index: int):
+        return self.post.call_args_list[index].args[1]
 
     def test_should_stop_trying_an_event_after_a_day(self) -> None:
         self._new_ticket()

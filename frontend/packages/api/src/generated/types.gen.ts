@@ -19051,6 +19051,11 @@ export type OrganizationsAppsHostingRetrieveResponses = {
     200: AppHosting;
 };
 
+export type AppDevelopment = {
+    developer: string;
+    is_running: boolean;
+};
+
 export type OutsideApp = {
     readonly name: string;
     readonly version: string;
@@ -19071,6 +19076,7 @@ export type OutsideApp = {
     readonly permissions: Array<AppPermission>;
     readonly calls: Array<string>;
     readonly composer_cards: Array<AppCard>;
+    readonly development: AppDevelopment | null;
 };
 
 export type ProjectApp = {
@@ -19388,6 +19394,24 @@ export type PaginatedDeveloperKeyListWritable = {
     previous?: string;
     results: Array<unknown>;
 };
+
+export type AppsDeveloperDevInstallsDestroyData = {
+    body?: never;
+    path: {
+        app_id: string;
+    };
+    query?: never;
+    url: '/api/apps/developer/dev-installs/{app_id}/';
+};
+
+export type AppsDeveloperDevInstallsDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type AppsDeveloperDevInstallsDestroyResponse = AppsDeveloperDevInstallsDestroyResponses[keyof AppsDeveloperDevInstallsDestroyResponses];
 
 export type AppsDeveloperKeysListData = {
     body?: never;

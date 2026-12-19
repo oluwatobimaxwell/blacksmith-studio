@@ -47,7 +47,9 @@ class AppBackendRunner:
 
     def bring_up(self, installation: AppInstallation) -> AppBackend | None:
         """Its backend running on its version, started when it is not; none, and any old one stopped, when it should
-        have none."""
+        have none. A dev install's backend runs on its developer's machine, never here."""
+        if installation.app.is_in_development:
+            return None
         backend = AppBackend.objects.filter(installation=installation).first()
         if not self.wants_backend(installation):
             if backend:

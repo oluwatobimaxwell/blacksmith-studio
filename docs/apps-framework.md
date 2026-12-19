@@ -361,10 +361,14 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
 
 ### Developers and self-hosting
 
-- **Dev installs:** a developer installs their own app into their own workspace without review, marked "In
-  development". Its screens load from the developer's local dev server; for its backend, the CLI opens a websocket
-  out to Studio, which sends the app's requests and events down it to the local server. *(Forge tunnel,
-  `shopify app dev`.)*
+- **Dev installs:** `blacksmith-apps dev` runs an app from the developer's machine inside their workspace, without
+  uploading or review. It shows to everyone in the workspace, marked "In development", next to any uploaded version of
+  the same app, which stays as it was. The CLI opens a websocket out to Studio (`/ws/apps/dev/`, signed in with its
+  key) and sends the manifest and skills; Studio keeps it as its own app, one per developer, workspace and app id,
+  granted everything it asks for. Everything Studio sends a hosted backend goes down the websocket instead: screen
+  files, which the CLI serves from `ui/`, and the backend's requests, tool calls and events, which it passes to the
+  backend running locally. When `dev` stops the install stays: its tab says to run `dev` again and its tools say it is
+  not running. `dev --remove` removes it, and Studio does after 14 days unused. *(Forge tunnel, `shopify app dev`.)*
 - **SDK and CLI:** the SDK (`packages/apps-sdk`): `/screen` speaks the bridge from a tab or picker, `/server` answers
   Studio's tool calls and events and gives the backend its storage, files, AI and Studio's API as the person, and
   `/protocol` holds the bridge's names, which Studio's own host code imports too. A CLI creates, checks, bundles and

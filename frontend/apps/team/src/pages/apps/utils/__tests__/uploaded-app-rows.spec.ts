@@ -19,8 +19,21 @@ describe('uploadedAppRows', () => {
       hint: 'Plan the quarter',
       category: 'Planning',
       logoUrl: 'http://abc.apps.localhost/1.2.0/media/logo.png',
-      outside: { installationId: 'installation-acme.roadmap', version: '1.2.0', isReviewed: false, isSuspended: true },
+      outside: {
+        installationId: 'installation-acme.roadmap',
+        version: '1.2.0',
+        isReviewed: false,
+        isSuspended: true,
+        isInDevelopment: false,
+      },
     })
     expect(row?.icon).not.toBeNull()
+  })
+
+  it("should mark an app run from its developer's machine as in development", () => {
+    const app = uploaded('acme.roadmap')
+    const dev = { ...app, outside: { ...app.outside!, development: { developer: 'Ada', is_running: false } } }
+
+    expect(uploadedAppRows([dev])[0]?.outside.isInDevelopment).toBe(true)
   })
 })

@@ -1,0 +1,121 @@
+"""`AppDevInstalls` — apps run from a developer's machine by `blacksmith-apps dev`, kept as apps of their own."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any, ClassVar
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from apps.studio_apps.agent_tools.app_tool_catalog import AppToolCatalog
+from apps.studio_apps.bundles import Bundle, BundleSkills
+from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.grants import AppGrant
+from apps.studio_apps.manifests import ManifestReader
+from apps.studio_apps.models import (
+    App,
+    AppBackend,
+    AppInstallation,
+    AppVersion,
+    BackendState,
+    DeveloperKey,
+    InstallationStatus,
+)
+from apps.studio_apps.services.dev_connection import DevConnection
+from apps.studio_apps.services.developer_workspaces import DeveloperWorkspaces
+
+__all__ = ['AppDevInstalls']
+
+
+class AppDevInstalls:
+    """One per developer, workspace and app id, next to any uploaded version of the app, which it never touches. It is
+    granted everything it asks for, as only someone who manages the workspace's apps runs one. An admin's suspension
+    outlasts reconnects: only Resume lifts it. Its one version is the manifest the CLI last sent, changed in place.
+    While the CLI is connected its backend runs, with the connection's channel as its endpoint; when the CLI goes the
+    install stays, not running, until removed or unused for `UNUSED`."""
+
+    UNUSED: ClassVar[timedelta] = timedelta(days=14)
+
+    def connect(
+        self, key: DeveloperKey, channel: str, raw: Any, files: list[str], skills: dict[str, str]
+    ) -> DevConnection:
+        user, organization = key.user, key.organization
+        if not DeveloperWorkspaces(user).manages(organization):
+            raise AppRefused(f'You can no longer manage apps in {organization.name}. Sign in again with `login`.')
+        manifest = ManifestReader().read(raw, files)
+        texts = BundleSkills().texts(
+            manifest, Bundle(manifest=raw, files={path: skills.get(path, '').encode() for path in files})
+        )
+        with transaction.atomic():
+            app, _ = App.objects.update_or_create(
+                key=App.dev_key(manifest.id, organization.pk, user.pk),
+                defaults={'name': manifest.name, 'publisher': organization, 'developer': user},
+            )
+            version = app.versions.first() or AppVersion(app=app, uploaded_by=user)
+            version.version, version.manifest, version.skills = manifest.version, raw, texts
+            version.files = {path: '' for path in files}
+            version.save()
+            installation = AppInstallation.objects.filter(organization=organization, app=app).first()
+            installation = installation or AppInstallation(organization=organization, app=app, added_by=user)
+            installation.version = version
+            installation.granted = AppGrant.chosen(manifest, manifest.optional)
+            if installation.status != InstallationStatus.SUSPENDED:
+                installation.status, installation.removed_at = InstallationStatus.ACTIVE, None
+            installation.save()
+            backend = AppBackend.objects.filter(installation=installation).first() or AppBackend(
+                installation=installation
+            )
+            replaced = backend.endpoint if backend.state == BackendState.RUNNING and backend.endpoint != channel else ''
+            backend.version, backend.endpoint, backend.state = version, channel, BackendState.RUNNING
+            backend.started_at, backend.message = timezone.now(), ''
+            token = backend.new_token()
+            backend.save()
+        AppToolCatalog.forget(version.pk)
+        return DevConnection(installation=installation, token=token, replaced=replaced)
+
+    @staticmethod
+    def renewed(channel: str) -> None:
+        """The connection is still there: its lease (`DevLease`) holds a while longer."""
+        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(updated_at=timezone.now())
+
+    @staticmethod
+    def disconnected(channel: str) -> None:
+        """The CLI went; only the connection still serving the install stops it, not one another took over from."""
+        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(
+            state=BackendState.STOPPED, updated_at=timezone.now()
+        )
+
+    @staticmethod
+    def remove(key: DeveloperKey, app_id: str) -> bool:
+        """Whether there was one: the developer's own dev install of the app, in the key's workspace."""
+        app = App.objects.filter(
+            key=App.dev_key(app_id, key.organization_id, key.user_id), developer_id=key.user_id
+        ).first()
+        if app is None:
+            return False
+        AppDevInstalls._delete(app)
+        return True
+
+    def sweep(self) -> int:
+        """Removes those whose CLI has not been connected for `UNUSED`; how many. A connected one renews its backend
+        every little while, so one marked running that has not renewed for that long lost its tunnel without a
+        disconnect, and goes too."""
+        cutoff = timezone.now() - self.UNUSED
+        unused = App.objects.filter(developer__isnull=False).filter(
+            Q(installations__backend__updated_at__lt=cutoff)
+            | Q(installations__backend__isnull=True, updated_at__lt=cutoff)
+        )
+        deleted = 0
+        for app in unused.distinct():
+            self._delete(app)
+            deleted += 1
+        return deleted
+
+    @staticmethod
+    @transaction.atomic
+    def _delete(app: App) -> None:
+        """Its installation and what it kept, then the app and its version, which the installation protects."""
+        AppInstallation.objects.filter(app=app).delete()
+        app.delete()

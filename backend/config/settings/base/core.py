@@ -67,6 +67,7 @@ WEBSOCKET_ROUTES = [
     'apps.sprints.routing',
     'apps.machines.routing',
     'apps.deployments.routing',
+    'apps.studio_apps.routing',
 ]
 CHANNEL_LAYERS = {
     'default': {

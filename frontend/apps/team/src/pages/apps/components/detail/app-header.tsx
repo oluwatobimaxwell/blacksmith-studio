@@ -21,6 +21,7 @@ export function AppHeader({ app, actions }: Props) {
           <Heading size="md" fontWeight={600}>
             {app.name}
           </Heading>
+          {app.outside.isInDevelopment && <Badge intent="primary">In development</Badge>}
           {app.isSuspended && <Badge intent="warning">Suspended</Badge>}
         </HStack>
         <Text fontSize="13px" color="ink.muted" noOfLines={2}>

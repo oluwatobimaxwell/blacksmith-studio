@@ -24,6 +24,7 @@ from .enums import (
     ProjectSelection,
     ReviewStatus,
     ToolCaller,
+    TunnelTarget,
 )
 
 __all__ = [
@@ -52,4 +53,5 @@ __all__ = [
     'ProjectSelection',
     'ReviewStatus',
     'ToolCaller',
+    'TunnelTarget',
 ]

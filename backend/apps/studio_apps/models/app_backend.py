@@ -48,9 +48,11 @@ class AppBackend(BaseModel):
     @classmethod
     def serving(cls, installation) -> AppBackend | None:
         """The installation's backend while it runs the version installed."""
-        return cls.objects.filter(
-            installation=installation, version=installation.version, state=BackendState.RUNNING
-        ).first()
+        return (
+            cls.objects.filter(installation=installation, version=installation.version, state=BackendState.RUNNING)
+            .select_related('installation__app')
+            .first()
+        )
 
     @staticmethod
     def split(token: str) -> tuple[str, str]:

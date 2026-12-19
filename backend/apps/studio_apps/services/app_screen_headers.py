@@ -14,11 +14,13 @@ __all__ = ['AppScreenHeaders']
 
 class AppScreenHeaders:
     """Only Studio may frame a screen, and it reaches nothing but its own origin and the addresses its manifest lists.
-    A version's files never change, so browsers and any CDN keep them."""
+    A version's files never change, so browsers and any CDN keep them; a dev install's change in place, so none do."""
 
     def apply(self, response: HttpResponse, version: AppVersion) -> HttpResponse:
         response['Content-Security-Policy'] = self._policy(version)
-        response['Cache-Control'] = 'public, max-age=31536000, immutable'
+        response['Cache-Control'] = (
+            'no-store' if version.app.is_in_development else 'public, max-age=31536000, immutable'
+        )
         response['X-Content-Type-Options'] = 'nosniff'
         response['Referrer-Policy'] = 'no-referrer'
         return response

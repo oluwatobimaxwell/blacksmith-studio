@@ -54,8 +54,15 @@ def deliver_app_events(self, *, installation_id: str) -> dict:
 
 @shared_task(name='studio_apps.purge_app_data', soft_time_limit=600, time_limit=660)
 def purge_app_data() -> dict:
-    """The data of apps removed 30 days ago, files granted a day ago and never put, and audit entries past keeping."""
+    """The data of apps removed 30 days ago, files granted a day ago and never put, audit entries past keeping, and
+    dev installs whose CLI has not connected for two weeks."""
     from apps.studio_apps.services.app_audit import AppAudit
+    from apps.studio_apps.services.app_dev_installs import AppDevInstalls
     from apps.studio_apps.storage import AppDataPurger
 
-    return {'ok': True, **AppDataPurger().run(), 'audit': AppAudit().purge()}
+    return {
+        'ok': True,
+        **AppDataPurger().run(),
+        'audit': AppAudit().purge(),
+        'dev_installs': AppDevInstalls().sweep(),
+    }

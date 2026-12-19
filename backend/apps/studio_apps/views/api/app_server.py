@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import requests
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 
 from apps.studio_apps.models import AppBackend
 from apps.studio_apps.permissions import AppCallerPermission
-from apps.studio_apps.proxying import AppServerTooLarge, BackendUnavailable
+from apps.studio_apps.proxying import AppServerTooLarge, AppServerUnreached, BackendUnavailable
 from apps.studio_apps.services.app_server_proxy import AppServerProxy
 from apps.studio_apps.views.api.app_api_view import AppApiView
 
@@ -41,7 +40,7 @@ class AppServerView(AppApiView, APIView):
             )
         except AppServerTooLarge:
             raise BackendUnavailable("This app's backend answered with more than Studio passes on.") from None
-        except requests.RequestException:
+        except AppServerUnreached:
             raise BackendUnavailable from None
         return HttpResponse(answer.body, status=answer.status, content_type=answer.content_type)
 

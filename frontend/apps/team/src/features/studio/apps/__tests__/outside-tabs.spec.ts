@@ -37,6 +37,7 @@ const roadmap: ProjectApp = {
     skills: [],
     calls: [],
     composer_cards: [],
+    development: null,
   },
 }
 
@@ -53,6 +54,12 @@ describe('outside apps in the studio', () => {
       isUnlisted: false,
     })
     expect(tab?.icon).toBeTruthy()
+  })
+
+  it('should mark a dev install in its tab name', () => {
+    const dev = { ...roadmap, outside: { ...roadmap.outside, development: { developer: 'Ada', is_running: true } } }
+
+    expect(outsideTabsOf([dev])[0]?.label).toBe('Roadmap (dev)')
   })
 
   it('should tell an outside page from a built-in one by its dot', () => {

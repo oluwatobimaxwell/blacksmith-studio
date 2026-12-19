@@ -24,12 +24,12 @@ class AppBackendReconciler:
 
     def run(self) -> dict[str, int]:
         installations = (
-            AppInstallation.objects.filter(app__is_built_in=False, version__isnull=False)
+            AppInstallation.objects.filter(app__is_built_in=False, app__developer__isnull=True, version__isnull=False)
             .filter(
                 Q(status=InstallationStatus.ACTIVE)
                 | (Q(backend__isnull=False) & ~Q(backend__state=BackendState.STOPPED))
             )
-            .select_related('version')
+            .select_related('version', 'app')
         )
         counts = {'running': 0, 'stopped': 0, 'failed': 0}
         for installation in installations:

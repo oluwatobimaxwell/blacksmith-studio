@@ -5,11 +5,9 @@ from __future__ import annotations
 import json
 from typing import Any, ClassVar
 
-import requests
-
 from apps.studio_apps.agent_tools.app_tool_unanswered import AppToolUnanswered
 from apps.studio_apps.models import AppBackend
-from apps.studio_apps.proxying import AppServerTooLarge
+from apps.studio_apps.proxying import AppServerTooLarge, AppServerUnreached
 from apps.studio_apps.services.app_server_proxy import AppServerProxy
 from apps.studio_apps.tokens import AppCaller
 
@@ -31,7 +29,7 @@ class AppMcpClient:
                 backend, caller, method='POST', path=self.PATH, query='', headers=self.HEADERS, body=body
             )
             reply = json.loads(answer.body)
-        except (requests.RequestException, AppServerTooLarge, ValueError) as exc:
+        except (AppServerUnreached, AppServerTooLarge, ValueError) as exc:
             raise AppToolUnanswered from exc
         if answer.status != 200 or not isinstance(reply, dict) or not isinstance(reply.get('result'), dict):
             raise AppToolUnanswered
