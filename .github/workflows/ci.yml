@@ -91,7 +91,7 @@ jobs:
           - { name: 'common 2/2', workspaces: '@blacksmith/common', shard: '2/2' }
           - { name: 'ui-kit', workspaces: '@blacksmith/ui-kit' }
           - name: 'the other packages'
-            workspaces: '@blacksmith/whiteboard @blacksmith/auth @blacksmith/snip-agent @blacksmith/api @blacksmith/apps-sdk @blacksmith/apps-cli'
+            workspaces: '@blacksmith/whiteboard @blacksmith/auth @blacksmith/snip-agent @blacksmith/api @blacksmith/apps-sdk @blacksmith/apps-cli @blacksmith/apps-ui @blacksmith/apps-react'
     steps:
       - uses: actions/checkout@v4
 

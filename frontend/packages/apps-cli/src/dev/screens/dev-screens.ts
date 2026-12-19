@@ -25,10 +25,10 @@ export class DevScreens {
     const path = posix.normalize(asked)
     if (!path.startsWith('ui/')) return TunnelAnswers.text(404, 'Not found.')
     try {
-      if (path.endsWith('.html')) return this.page(path)
+      if (path.endsWith('.html')) return await this.page(path)
       if (path.endsWith('.js')) {
         const source = await this.source(path)
-        if (source) return this.script(path, source)
+        if (source) return await this.script(path, source)
       }
       return DevScreens.file(path, await readFile(join(this.dir, path)))
     } catch (error) {

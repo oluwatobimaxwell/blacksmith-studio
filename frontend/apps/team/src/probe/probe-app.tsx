@@ -15,7 +15,7 @@ import { conversationLinks } from '@/shared/conversation-links'
 import { WORKSPACE_APP } from '@/shared/utils/workspace-app'
 import { BRAND_PRODUCT } from '@/shared/brand'
 import { fakeAuthAdapter } from './fake-auth-adapter'
-import { type ProbeMode, forcedColorMode } from './forced-color-mode'
+import { forcedColorMode, type ColorMode as ProbeMode } from '@ui-kit/theme'
 import { ledgerViewer, type PersonKey } from './ledger/people'
 import { PROBE_ROUTES } from './probe-routes'
 

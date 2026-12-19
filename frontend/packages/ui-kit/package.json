@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./atoms": "./src/atoms/index.ts",
     "./molecules": "./src/molecules/index.ts",
+    "./molecules/core": "./src/molecules/core.ts",
     "./organisms": "./src/organisms/index.ts",
     "./layouts": "./src/layouts/index.ts",
     "./theme": "./src/theme/index.ts",
