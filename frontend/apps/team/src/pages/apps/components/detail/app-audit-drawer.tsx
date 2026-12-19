@@ -1,6 +1,5 @@
-import { Box, chakra, HStack, VStack } from '@chakra-ui/react'
 import { ChevronRight, Download } from 'lucide-react'
-import { Button, DrawerPanel, RecordList, Spinner, Text } from '@blacksmith/ui-kit'
+import { Alert, Button, DrawerPanel, Flex, RecordList, Spinner, Text } from '@blacksmith/ui-kit'
 import { useAppAuditExport, type AppAuditView } from '@/api/hooks/apps'
 import { useCurrentWorkspace } from '@/shared/hooks'
 import { formatRelativeTime } from '@/shared/utils'
@@ -65,8 +64,8 @@ export function AppAuditDrawer({
         </Button>
       }
     >
-      <VStack align="stretch" spacing="md" py="md">
-        <HStack role="group" aria-label="Filter audit events" flexWrap="wrap">
+      <Flex direction="column" gap="md" py="md">
+        <Flex role="group" aria-label="Filter audit events" wrap="wrap" align="center" gap="sm">
           {VIEW_ORDER.map((id) => (
             <Button
               key={id}
@@ -78,24 +77,22 @@ export function AppAuditDrawer({
               {VIEWS[id].label}
             </Button>
           ))}
-        </HStack>
+        </Flex>
         <Text variant="muted" fontSize="12.5px">
           Newest first · Export includes all events
         </Text>
-        {exporting.isError && (
-          <Text role="status" variant="muted" fontSize="13px">
-            Couldn’t export the audit log. Try again.
-          </Text>
-        )}
+        {exporting.isError && <Alert intent="warning">Couldn’t export the audit log. Try again.</Alert>}
         {history.isError && (
-          <HStack>
-            <Text role="status" variant="muted" fontSize="13px">
-              Couldn’t load audit events.
-            </Text>
-            <Button size="sm" variant="subtle" onClick={history.retry}>
-              Retry
-            </Button>
-          </HStack>
+          <Alert
+            intent="warning"
+            action={
+              <Button size="sm" variant="subtle" onClick={history.retry}>
+                Retry
+              </Button>
+            }
+          >
+            {history.isLoadMoreError ? 'Couldn’t load more audit events.' : 'Couldn’t load audit events.'}
+          </Alert>
         )}
         <RecordList
           key={view}
@@ -116,7 +113,7 @@ export function AppAuditDrawer({
           isLoadingMore={history.isLoadingMore}
           onLoadMore={history.loadMore}
         />
-      </VStack>
+      </Flex>
     </DrawerPanel>
   )
 }
@@ -128,30 +125,32 @@ function AuditGroupRow({ group: { first, repeated } }: { group: AuditGroup }) {
   const latest = new Date(first.at)
   const earliest = new Date(last.at)
   return (
-    <Box as="details" sx={{ '&[open] .audit-chevron': { transform: 'rotate(90deg)' } }}>
-      <HStack
+    <Flex as="details" display="block" sx={{ '&[open] .audit-chevron': { transform: 'rotate(90deg)' } }}>
+      <Flex
         as="summary"
+        align="center"
         cursor="pointer"
         listStyleType="none"
         sx={{ '&::-webkit-details-marker': { display: 'none' } }}
         px="md"
         py="sm"
-        spacing="sm"
+        gap="sm"
         _hover={{ bg: 'surface.subtle' }}
         _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '-2px' }}
       >
-        <Box as="span" className="audit-chevron" flexShrink={0} color="ink.muted">
+        <Flex as="span" className="audit-chevron" flexShrink={0} color="ink.muted">
           <ChevronRight size={16} aria-hidden />
-        </Box>
-        <VStack as="span" align="start" minW={0} flex={1} spacing="2px">
+        </Flex>
+        <Flex as="span" direction="column" align="start" minW={0} flex={1} gap="2px">
           <Text as="span" variant="mono" fontSize="13px" fontWeight={600} overflowWrap="anywhere">
             {first.target}
           </Text>
           <Text as="span" variant="muted" fontSize="12px">
             {repeated.length + 1} calls
           </Text>
-        </VStack>
-        <chakra.time
+        </Flex>
+        <Flex
+          as="time"
           dateTime={first.at}
           title={`${earliest.toLocaleString()} to ${latest.toLocaleString()}`}
           fontSize="12px"
@@ -159,13 +158,13 @@ function AuditGroupRow({ group: { first, repeated } }: { group: AuditGroup }) {
           flexShrink={0}
         >
           {formatRelativeTime(first.at)}
-        </chakra.time>
-      </HStack>
-      <Box ms="lg" mb="sm" borderStartWidth="1px" borderColor="border.subtle">
+        </Flex>
+      </Flex>
+      <Flex direction="column" ms="lg" mb="sm" borderStartWidth="1px" borderColor="border.subtle">
         {[first, ...repeated].map((line) => (
           <AppActivityLine key={line.id} line={line} />
         ))}
-      </Box>
-    </Box>
+      </Flex>
+    </Flex>
   )
 }

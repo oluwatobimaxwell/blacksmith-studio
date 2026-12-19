@@ -1,4 +1,3 @@
-import { Box, chakra, HStack, VStack, Wrap } from '@chakra-ui/react'
 import {
   Braces,
   Folder,
@@ -12,7 +11,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { Badge, Text } from '@blacksmith/ui-kit'
+import { Badge, Flex, Text } from '@blacksmith/ui-kit'
 import { formatRelativeTime } from '@/shared/utils'
 import type { AuditLine } from '../../utils'
 
@@ -34,10 +33,10 @@ export function AppActivityLine({ line }: { line: AuditLine }) {
   const Icon = ICONS[line.action]
 
   return (
-    <HStack align="start" spacing="sm" px="md" py="sm">
-      <Box
-        display="grid"
-        placeItems="center"
+    <Flex align="start" gap="sm" px="md" py="sm">
+      <Flex
+        align="center"
+        justify="center"
         boxSize="28px"
         flexShrink={0}
         borderRadius="md"
@@ -45,9 +44,9 @@ export function AppActivityLine({ line }: { line: AuditLine }) {
         color="ink.muted"
       >
         <Icon size={14} aria-hidden />
-      </Box>
-      <VStack align="stretch" spacing="2px" flex={1} minW={0} pt="2px">
-        <Wrap spacing="xs" align="center">
+      </Flex>
+      <Flex direction="column" gap="2px" flex={1} minW={0} pt="2px">
+        <Flex wrap="wrap" gap="xs" align="center">
           <Text fontSize="13.5px" fontWeight={600} color="ink">
             {line.title}
           </Text>
@@ -61,14 +60,15 @@ export function AppActivityLine({ line }: { line: AuditLine }) {
               {line.outcome.label}
             </Badge>
           )}
-        </Wrap>
+        </Flex>
         {line.meta && (
           <Text fontSize="12px" color="ink.muted" overflowWrap="anywhere">
             {line.meta}
           </Text>
         )}
-      </VStack>
-      <chakra.time
+      </Flex>
+      <Flex
+        as="time"
         dateTime={line.at}
         title={new Date(line.at).toLocaleString()}
         fontSize="12px"
@@ -78,7 +78,7 @@ export function AppActivityLine({ line }: { line: AuditLine }) {
         sx={{ fontVariantNumeric: 'tabular-nums' }}
       >
         {formatRelativeTime(line.at)}
-      </chakra.time>
-    </HStack>
+      </Flex>
+    </Flex>
   )
 }

@@ -39,6 +39,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('App detail audit log', () => {
   it('should show changes first, load the audit drawer on demand and fetch older events at the scroll sentinel', async () => {
     const queries: string[] = []
+    let failNextPage = true
     let onIntersection: IntersectionObserverCallback | undefined
     vi.stubGlobal(
       'IntersectionObserver',
@@ -52,12 +53,17 @@ describe('App detail audit log', () => {
     )
     server.use(
       http.get(APPS, () => HttpResponse.json([APP])),
+      http.get(`${AUDIT}export/`, () => new HttpResponse(null, { status: 503 })),
       http.get(AUDIT, ({ request }) => {
         const { searchParams } = new URL(request.url)
         const page = Number(searchParams.get('page'))
         const filter = searchParams.has('changes_only') ? 'changes' : searchParams.has('action') ? 'api' : 'all'
         queries.push(`${filter}:${page}`)
         const all = filter === 'all'
+        if (all && page === 2 && failNextPage) {
+          failNextPage = false
+          return HttpResponse.json({ detail: 'Unavailable' }, { status: 503 })
+        }
         return HttpResponse.json({
           count: all ? 4 : 2,
           total_pages: all ? 2 : 1,
@@ -100,8 +106,16 @@ describe('App detail audit log', () => {
 
     await waitFor(() => expect(onIntersection).toBeDefined())
     act(() => onIntersection?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+    const retry = await log.findByRole('button', { name: 'Retry' })
+    expect(log.getByText('Couldn’t load more audit events.')).toBeInTheDocument()
+    expect(log.getByText('2 calls')).toBeInTheDocument()
+    await user.click(retry)
     expect(await log.findByText('Permissions changed')).toBeInTheDocument()
-    expect(queries).toContain('all:2')
+    expect(queries.filter((query) => query.startsWith('all:'))).toEqual(['all:1', 'all:2', 'all:2'])
+
+    await user.click(log.getByRole('button', { name: 'Export CSV' }))
+    expect(await log.findByText('Couldn’t export the audit log. Try again.')).toBeInTheDocument()
+    expect(log.getByText('Permissions changed')).toBeInTheDocument()
 
     await user.click(log.getByRole('button', { name: 'Changes' }))
     expect(log.getByRole('button', { name: 'Changes', pressed: true })).toBeInTheDocument()

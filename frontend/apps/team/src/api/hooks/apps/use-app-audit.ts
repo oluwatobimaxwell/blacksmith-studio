@@ -24,6 +24,7 @@ export function useAppAudit(workspaceId: string, installationId: string, view: A
     count: pages?.[0]?.count,
     isLoading: query.isLoading,
     isError: query.isError,
+    isLoadMoreError: query.isFetchNextPageError,
     hasMore: query.hasNextPage && !query.isError,
     isLoadingMore: query.hasNextPage && query.isFetching,
     loadMore: () => {
