@@ -2,7 +2,7 @@ import { HStack, VStack } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 import { Text } from '@blacksmith/ui-kit'
 import type { AppItemLine } from '../../utils'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 import { AppDetailSection } from './app-detail-section'
 
 interface Props {

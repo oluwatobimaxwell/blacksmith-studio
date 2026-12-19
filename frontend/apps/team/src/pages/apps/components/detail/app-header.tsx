@@ -2,7 +2,7 @@ import { HStack, VStack } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 import { Badge, Heading, Link, Text } from '@blacksmith/ui-kit'
 import type { AppDetail } from '../../utils'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 
 interface Props {
   app: AppDetail

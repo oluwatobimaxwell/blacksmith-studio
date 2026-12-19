@@ -1,18 +1,23 @@
 import { useMemo } from 'react'
 import type { StudioBranch } from '../../utils/studio-branch'
-import type { StudioSubject } from '../../screen/utils/studio-subject'
+import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 import type { OutsidePage } from '../../screen/utils/studio-pages'
+import { appIdentityOf } from '../utils/app-identity'
+import { appStateSlot } from '../utils/app-view-state'
 import { useAppHostContext } from './use-app-host-context'
 import { useOutsideTabs } from './use-outside-tabs'
 
-/** What an outside app's tab shows: its screen and what it is told; none where the app is not on for the project or
- *  does not show in this kind of chat. */
+/** What an outside app's tab shows: its screen, what it is told and who the app is; no screen where the app is not on
+ *  for the project or does not show in this kind of chat, and none yet while the project's apps load. */
 export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work: StudioBranch | null) {
-  const app = useOutsideTabs(subject.kind).appOf(page)
+  const outside = useOutsideTabs(subject.kind)
+  const app = outside.appOf(page)
   const context = useAppHostContext(subject, work)
   const installationId = app?.id ?? ''
   const studioApi = app?.outside.studio_api ?? ''
   const api = useMemo(() => ({ installationId, studioApi }), [installationId, studioApi])
-  if (!app) return null
-  return { src: app.outside.screen_url, title: app.outside.group.label, context, api }
+  const chatId = subjectId(subject)
+  const state = useMemo(() => appStateSlot(chatId, page), [chatId, page])
+  const screen = app && { src: app.outside.screen_url, title: app.outside.group.label, context, api, state }
+  return { screen, identity: app && appIdentityOf(app.outside), isLoading: outside.isLoading }
 }

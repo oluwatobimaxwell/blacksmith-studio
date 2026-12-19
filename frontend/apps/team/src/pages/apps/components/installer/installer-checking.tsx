@@ -1,7 +1,7 @@
 import { HStack, VStack } from '@chakra-ui/react'
 import { FileArchive } from 'lucide-react'
 import { Progress, Text } from '@blacksmith/ui-kit'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 
 interface Props {
   fileName: string

@@ -2,7 +2,9 @@ import type { ProjectSession } from '@blacksmith/api'
 import { AgentWorkerChat } from '@/features/agent-worker'
 import { OriginChatCard, PlainChatPane, type StudioPanelState } from '@/features/studio-panel'
 import { StudioContexts } from '@/features/studio/screen/components/layout/studio-contexts'
+import { KeptAppTabs } from '@/features/studio/apps/components/kept-app-tabs'
 import { StudioMain } from '@/features/studio/screen/components/studio-main'
+import { subjectId } from '@/features/studio/screen/utils/studio-subject'
 import { PrConfirms } from '@/features/studio/run/components/pr-confirms'
 import { StepPanel } from '@/features/studio/side-panel/components/step-panel'
 import type { ChatsSidebarState } from '../hooks/use-chats-sidebar'
@@ -99,6 +101,14 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
           )
         }
         step={panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} />}
+        kept={
+          <KeptAppTabs
+            key={subjectId(work.target)}
+            page={panel.selection ? null : page}
+            subject={work.target}
+            work={work}
+          />
+        }
       >
         <PrConfirms pr={studio.pr} />
       </StudioScreenShell>

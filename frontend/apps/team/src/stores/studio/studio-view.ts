@@ -49,6 +49,9 @@ export interface StudioView {
   focusSearch: boolean
   /** A card dragged off a board in the Tickets tab is held over the chat's composer. */
   ticketHeld: boolean
+  /** What each outside app's tab saved of its own view, as JSON, by the app's page, given back when its screen starts
+   *  again; let go with its tab. */
+  appStates: Readonly<Record<string, string>>
 }
 
 /** A chat shown as the studio first shows it. */
@@ -81,6 +84,7 @@ export const EMPTY_STUDIO_VIEW: StudioView = {
   resultsHidden: false,
   focusSearch: false,
   ticketHeld: false,
+  appStates: {},
 }
 
 /** What of a chat's view is kept between visits: where it was, not what was being done there. */
@@ -103,4 +107,5 @@ export const KEPT_FIELDS = [
   'security',
   'infrastructures',
   'place',
+  'appStates',
 ] as const satisfies readonly (keyof StudioView)[]

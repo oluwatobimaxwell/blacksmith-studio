@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { BUILT_IN_SCREENS, type StudioTabContext } from '../../apps/utils/built-in-screens'
-import { OutsideAppTab } from '../../apps/components/outside-app-tab'
 import { isOutsidePage, isShownIn, type StudioPage } from '../utils/studio-pages'
 
 type Props = StudioTabContext & {
@@ -9,9 +8,9 @@ type Props = StudioTabContext & {
   origin?: ReactNode
 }
 
-/** The page of the tab open beside the chat: the chat it started from, or an app's tab where its app shows. */
+/** The page of the tab open beside the chat: the chat it started from, or a built-in app's tab where its app shows.
+ *  Outside apps' tabs are drawn by the pane, kept loaded (`KeptAppTabs`). */
 export function StudioMain({ page, origin = null, ...context }: Props) {
-  if (isOutsidePage(page)) return <OutsideAppTab page={page} subject={context.subject} work={context.work} />
-  if (!isShownIn(page, context.subject.kind)) return null
+  if (isOutsidePage(page) || !isShownIn(page, context.subject.kind)) return null
   return page === 'origin' ? origin : BUILT_IN_SCREENS[page](context)
 }
