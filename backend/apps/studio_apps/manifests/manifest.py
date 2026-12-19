@@ -5,11 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from apps.studio_apps.manifests.app_item import AppItem
+from apps.studio_apps.manifests.app_skill import AppSkill
+from apps.studio_apps.manifests.app_tool import AppTool
 from apps.studio_apps.manifests.app_permission import AppPermission
 from apps.studio_apps.manifests.app_profile import AppProfile
 from apps.studio_apps.manifests.app_server import AppServer
 from apps.studio_apps.manifests.permissions_reader import PermissionsReader
+from apps.studio_apps.models.enums.tool_caller import ToolCaller
 
 __all__ = ['Manifest']
 
@@ -30,8 +32,8 @@ class Manifest:
     #: The outside addresses its screens and backend may reach.
     connect: tuple[str, ...]
     #: The tools its backend gives the agent, and the skills it teaches it.
-    tools: tuple[AppItem, ...]
-    skills: tuple[AppItem, ...]
+    tools: tuple[AppTool, ...]
+    skills: tuple[AppSkill, ...]
     #: What it asks to reach of the workspace's data, required first.
     permissions: tuple[AppPermission, ...]
     #: The dated Studio API it is built for.
@@ -51,8 +53,8 @@ class Manifest:
             version=raw['version'].strip(),
             name=raw['name'].strip(),
             studio_api=raw['studioApi'],
-            tools=cls._items(raw['adds'].get('tools')),
-            skills=cls._items(raw['adds'].get('skills')),
+            tools=cls._tools(raw['adds'].get('tools')),
+            skills=cls._skills(raw['adds'].get('skills')),
             permissions=cls.permissions_of(raw.get('permissions') or {}),
             group={field: raw['group'][field] for field in ('label', 'hint', 'section', 'icon')},
             shows_in=tuple(raw['shows']['in']),
@@ -84,6 +86,23 @@ class Manifest:
             for entry in raw.get(name) or []
         )
 
+    def tools_for(self, caller: str) -> tuple[AppTool, ...]:
+        return tuple(tool for tool in self.tools if caller in tool.callers)
+
     @staticmethod
-    def _items(raw: list[dict[str, str]] | None) -> tuple[AppItem, ...]:
-        return tuple(AppItem(name=item['name'], description=item['description'].strip()) for item in raw or [])
+    def _tools(raw: list[dict[str, Any]] | None) -> tuple[AppTool, ...]:
+        return tuple(
+            AppTool(
+                name=item['name'],
+                description=item['description'].strip(),
+                callers=tuple(item.get('callers') or [ToolCaller.AGENT]),
+            )
+            for item in raw or []
+        )
+
+    @staticmethod
+    def _skills(raw: list[dict[str, Any]] | None) -> tuple[AppSkill, ...]:
+        return tuple(
+            AppSkill(name=item['name'], description=item['description'].strip(), file=item.get('file', ''))
+            for item in raw or []
+        )

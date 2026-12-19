@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 
-from apps.studio_apps.models import AppBackend, BackendState
+from apps.studio_apps.models import AppBackend
 from apps.studio_apps.permissions import AppCallerPermission
 from apps.studio_apps.proxying import AppServerTooLarge, BackendUnavailable
 from apps.studio_apps.services.app_server_proxy import AppServerProxy
@@ -26,9 +26,7 @@ class AppServerView(AppApiView, APIView):
 
     def forward(self, request, path: str, **kwargs) -> HttpResponse:
         caller = self.caller
-        backend = AppBackend.objects.filter(
-            installation=caller.installation, version=caller.installation.version, state=BackendState.RUNNING
-        ).first()
+        backend = AppBackend.serving(caller.installation)
         if backend is None:
             raise BackendUnavailable
         try:

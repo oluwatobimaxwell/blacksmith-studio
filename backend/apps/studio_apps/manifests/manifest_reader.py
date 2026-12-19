@@ -43,7 +43,7 @@ class ManifestReader:
         self._group(raw.get('group'))
         self._shows(raw.get('shows'))
         self._tab_ui(raw.get('adds'), files)
-        ItemsReader().read(raw.get('adds'))
+        ItemsReader().read(raw, files)
         PermissionsReader().read(raw.get('permissions'))
         self._connect(raw.get('network'))
         ServerReader().read(raw.get('server'), files)

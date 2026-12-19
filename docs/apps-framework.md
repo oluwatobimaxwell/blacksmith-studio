@@ -252,8 +252,15 @@ One file, versioned with the app. Illustrative:
 
 - **Through an MCP server**, reached only through Studio's MCP gateway, as connectors are today: tokens never enter the
   sandbox, every call is logged, and connector rules (on, ask, off; results are untrusted content) apply.
-- **Who may call a tool** is declared per tool: the agent, the app's own screen, or both. Studio refuses a call from a
-  screen to a tool not marked for it. *(MCP Apps `_meta.ui.visibility`.)*
+- **Studio is the MCP server the agent sees** for each app on for the project, in plain chats and code chats alike.
+  It lists the tools the app's backend gives (`tools/list` to its `studio/mcp`, plain JSON-RPC over POST, no session),
+  keeps only those the manifest declares, with the manifest's description, and passes each call on with the person's
+  token, as a screen's calls are. A tool's input schema is the backend's; whether it only reads is its `readOnlyHint`.
+- **Skills are files of the bundle** (`adds.skills[].file`, Markdown under `skills/`, at most 32 KB), kept with the
+  version. Studio adds a `read_skill` tool to the app's server, which answers with one; an app with skills and no
+  backend has only that tool.
+- **Who may call a tool** is declared per tool (`callers`): the agent, the app's own screen, or both; the agent when
+  left out. Studio refuses a call from a screen to a tool not marked for it. *(MCP Apps `_meta.ui.visibility`.)*
 
 ### AI and limits
 
@@ -399,14 +406,17 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
      running, and screens reaching it through Studio with the person's token. **4c-2:** `AppStorage` and files.
      **4c-3:** events delivered to the backend.
    - **4d. Network:** the egress proxy for the backend, limits.
-5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
+5. **The agent and apps,** in three parts.
+   - **5a. Agent tools and skills,** in plain chats and code chats, through Studio's MCP gateway.
+   - **5b. Calling chats and composer cards:** a screen sends work to a plain chat or a code chat; a card is picked on
+     the app's screen, which gives a title and the text the agent reads, carried in the message as other chips are.
+   - **5c. The AI gateway for apps,** credit limits per app, and the audit of every call an app makes.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
 7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
 8. **Self-hosted installs** from a file or URL, and the block list.
 
 ## Open questions
 
-- **Composer cards:** what the agent is sent for an app's card (text the app gives, or a call to one of its tools).
 - **Groups taking outside apps:** which built-in groups besides Artifacts take apps (a check in Security, a deploy target
   in Infrastructures).
 

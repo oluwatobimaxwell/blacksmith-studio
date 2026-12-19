@@ -285,6 +285,11 @@ class BaseAgent(ABC):
         """What any agent of this kind does on a project when a colleague asks."""
         return []
 
+    def turn_tools(self, ctx: AgentContext) -> list[Tool]:
+        """Tools this turn alone has, made for its project and person, such as the apps the project has on: after
+        the agent's own, and never in place of one."""
+        return []
+
     def toolset_for(self, conversation_kind: str | None) -> list[type[Tool]]:
         """The agent's own tools that a conversation of this kind loads at all, before each tool's own filters. All
         of them, unless an agent does different jobs in different kinds of conversation."""

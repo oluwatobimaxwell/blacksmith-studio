@@ -11,6 +11,7 @@ from services.claude_code.server.app_tools import AppTools
 from services.claude_code.server.command_guard import CommandGuard
 from services.claude_code.server.command_log import CommandLog
 from services.claude_code.server.command_outputs import CommandOutputs
+from services.claude_code.server.app_servers import AppServers
 from services.claude_code.server.connector_servers import ConnectorServers
 from services.claude_code.server.tagged_sink import TaggedSink
 from services.claude_code.server.config import config
@@ -156,11 +157,17 @@ class ClaudeCodeAgent:
             for sink in sinks:
                 sink.emit(AgentEvent(SESSION, id=session.id))
 
-        # The app's tools and the project's connectors are each asked of the backend: together, not one after the other.
-        tools, connectors = await asyncio.gather(
+        # Studio's tools, and the project's connectors and apps, are each asked of the backend: together, not one after
+        # the other.
+        outside = config.sandboxed and agent_tools_url
+        tools, *loaded = await asyncio.gather(
             asyncio.to_thread(AppTools(agent_tools_url).load) if agent_tools_url else asyncio.sleep(0),
-            asyncio.to_thread(ConnectorServers(agent_tools_url).load) if config.sandboxed and agent_tools_url else asyncio.sleep(0),
+            *(
+                asyncio.to_thread(kind(agent_tools_url).load) if outside else asyncio.sleep(0)
+                for kind in (ConnectorServers, AppServers)
+            ),
         )
+        servers = [each for each in loaded if each]
         # A sandbox's commands are followed while they run; elsewhere the
         # shell is git's read-only verbs, which finish at once.
         log = CommandLog() if config.sandboxed and 'Bash' in mode.tools else None
@@ -170,31 +177,33 @@ class ClaudeCodeAgent:
             # `gh` asks the backend for a fresh token through the session's tools address on every run, so no token
             # is kept in the sandbox to age out.
             ToolsAddressFile().write(agent_tools_url)
-        if connectors:
-            sinks = [TaggedSink(sink, connectors.tag) for sink in sinks]
+        for each in servers:
+            sinks = [TaggedSink(sink, each.tag) for sink in sinks]
         emit = self._emitter(sinks)
         # Only a persistent session has a developer there to answer a question, or approve a plan, inside its reply.
         questions, plan = (session.questions, session.plan) if persistent and session is not None else (None, None)
-        planning = PlanningRules(plan, [*(tools.read_only() if tools else ()), *(connectors.read_only() if connectors else ())])
+        planning = PlanningRules(
+            plan, [*(tools.read_only() if tools else ()), *(name for each in servers for name in each.read_only())]
+        )
         gate = QuestionGate(questions, emit, plan=plan, planning=planning)
         options = ClaudeAgentOptions(
             # The same text first on every run of a project, so the prompt
             # cache holds it: the mode, then the layout.
             # The developer's working style last: it differs between people on the same project.
             system_prompt=(
-                mode.system_prompt + layout + (connectors.prompt() if connectors else '')
+                mode.system_prompt + layout + ''.join(each.prompt() for each in servers)
                 + WorkingStyle.prompt(working_style)
             ),
             allowed_tools=[
                 *mode.tools,
                 *(tools.allowed() if tools else ()),
-                *(connectors.allowed() if connectors else ()),
+                *(name for each in servers for name in each.allowed()),
             ],
             # Plan mode comes from `/plan` only, so the runner knows when it is planning.
             disallowed_tools=[PlanMode.ENTER_TOOL],
             mcp_servers={
                 **({AppTools.SERVER: tools.server()} if tools else {}),
-                **(connectors.servers() if connectors else {}),
+                **{name: server for each in servers for name, server in each.servers().items()},
             },
             # Not `dontAsk`, which refuses `AskUserQuestion` before the gate sees it: the gate refuses everything
             # else that is not allowed, as `dontAsk` did.

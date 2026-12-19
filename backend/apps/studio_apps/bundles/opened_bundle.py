@@ -14,3 +14,5 @@ __all__ = ['OpenedBundle']
 class OpenedBundle:
     bundle: Bundle
     manifest: Manifest
+    #: Its skills' Markdown, by name.
+    skills: dict[str, str]

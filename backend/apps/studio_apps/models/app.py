@@ -31,6 +31,11 @@ class App(BaseModel):
     def __str__(self) -> str:
         return self.key
 
+    @property
+    def agent_name(self) -> str:
+        """What the agent knows it by, in its tools' names: its key, dashed."""
+        return self.key.replace('.', '-')
+
     @staticmethod
     def label_for(key: str) -> str:
         """The origin label an app with this key gets: the same every time, and never another app's."""
