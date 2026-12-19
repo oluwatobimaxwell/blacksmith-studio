@@ -11,6 +11,8 @@ def make_workplace_projects_professional(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ('projects', '0074_project_is_managed'),
+        # It reads the workspace's kind, which organizations 0021 brings back.
+        ('organizations', '0021_organization_kind'),
     ]
 
     operations = [

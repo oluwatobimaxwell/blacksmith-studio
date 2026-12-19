@@ -36,6 +36,8 @@ class Migration(migrations.Migration):
     dependencies = [
         ('organizations', '0024_drop_org_projects'),
         ('users', '0016_profile_cv'),
+        # After billing's backfills, which would give its system account a wallet on it.
+        ('billing', '0011_repoint_user_subjects_to_personal_org'),
     ]
 
     operations = [
