@@ -355,8 +355,8 @@ services:
       # egress proxy, and nothing of the host's mounted in. They clone
       # and push through the git gate on the backend.
       AGENT_SANDBOX_NETWORK: blacksmith-experience-sandbox
-      AGENT_SANDBOX_IMAGE: blacksmith-experience-claude-code
-      SECURITY_SCANNER_IMAGE: blacksmith-experience-security-scanner
+      AGENT_SANDBOX_IMAGE: blacksmith-studio-claude-code
+      SECURITY_SCANNER_IMAGE: blacksmith-studio-security-scanner
       APP_SERVER_IMAGE: blacksmith-studio-app-server
       APP_SERVER_STUDIO_URL: http://backend:8000
       SANDBOX_EGRESS_PROXY: http://egress:8888
