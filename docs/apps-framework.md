@@ -74,8 +74,9 @@ One file, versioned with the app. Illustrative:
     "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag" }]
   },
   "permissions": {
-    "required": ["tickets:read", "artifacts:change"],
-    "optional": ["code:read"]
+    "required": [{ "scope": "tickets:read", "reason": "To place the project's tickets on the timeline." },
+      { "scope": "artifacts:change", "reason": "To save the roadmap as an artifact." }],
+    "optional": [{ "scope": "code:read", "reason": "To show which tickets have code on a branch." }]
   },
   "network": { "connect": ["api.acme.dev"], "resources": ["cdn.acme.dev"] },
   "needs": ["tickets"],
@@ -92,6 +93,10 @@ One file, versioned with the app. Illustrative:
 }
 ```
 
+- **Permissions (`permissions`):** each is a `scope`, an area and an access (`tickets`, `artifacts`, `code`,
+  `environments`, `members`; `read`, or `change`, which includes read), with a `reason` of at most 200 characters.
+  `required` ones are granted with the app; `optional` ones only when an admin turns them on. An app with no
+  `permissions` reads and changes nothing.
 - **Where it shows (`shows.in`):** a plain chat (`chat`), a code chat (`session`), a ticket's studio (`task`), or any of
   them. This is what `PAGES_BY_KIND` decides for built-ins today. `repeats` lets it open in several tabs at once, as
   Tickets and Artifacts do.
@@ -124,6 +129,12 @@ One file, versioned with the app. Illustrative:
 - **Per workspace, by people with `CanManageApps`.** A new capability in `backend/utils/capabilities/org/`
   (`can_manage_apps`), allowed for owners and admins. It covers installing, updating, removing, suspending, approving
   permissions and choosing projects. *(GitHub: organisation owners install.)*
+- **The installer:** "Add app" opens it in three steps. Choose: the .zip goes straight to the bucket. Review: Studio
+  reads the bundle without adding anything, and shows what the app adds (its tab, tools and skills), each permission
+  with its reason (required ones locked, optional ones as switches), the addresses it reaches, and its projects. An
+  update shows the versions, the release notes, the permissions it newly asks for, and that the workspace keeps its
+  current version until then; optional permissions already granted stay on. Add: only now is the app added, with what
+  was approved. A refused bundle says what to fix.
 - **Members request,** with the Marketplace (step 7), once there are apps to ask for. A member who wants an app sends a
   request; everyone with `CanManageApps` is told, and approves or declines. An admin can turn requests off. *(GitHub
   "Install and request", Slack "Allow members to request apps".)*
@@ -145,6 +156,13 @@ One file, versioned with the app. Illustrative:
   - An app may ask for a narrower token (one project, read only), never a wider one.
   - Studio checks every call itself; apps do not check their own permissions. *(GitHub installation and user tokens,
     Shopify online and offline tokens, Forge `asUser` and `asApp`.)*
+  - Tokens are signed, not stored, and every call checks again that the person can reach the project and the app is
+    on for it, so suspending an app or a person losing access takes effect at once.
+- **Studio's API for apps** is at `/api/apps/<date>/`, the date the manifest's `studioApi` names: tickets, sprints and
+  artifacts first, to list, read, make and change, each checked against the grant (reading needs `read`, anything
+  else `change`). Changes go through the same rules as people's, as that person.
+- **Screens never hold a token.** A screen asks Studio over the bridge (`studio/request`, a method and a path under the
+  API); Studio gets the person's token for that tab's project, makes the call, and answers with its status and body.
 - **No session cookies reach an app.** Its screens run on their own origin and talk to Studio only through the bridge.
 
 ### Hosting
@@ -332,9 +350,10 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    uploads a bundle into their own workspace, labelled "Not reviewed".
    - **4a. Screens:** uploading a bundle, serving its `ui/` on the apps domain with the CSP from the manifest, the tab
      frame, the MCP Apps bridge with context and theme.
-   - **4b. Tokens and the Studio API:** user and app tokens, the API apps call, checked against the grant.
-   - **4c. The hosted backend:** running `server/` in a sandbox per installation, `AppStorage` and files, screens
-     reaching it through Studio, events.
+   - **4b. Tokens and the Studio API:** permissions in the manifest, the installer, user tokens, the API for tickets
+     and artifacts checked against the grant, screens calling it over the bridge.
+   - **4c. The hosted backend:** running `server/` in a sandbox per installation, app tokens, `AppStorage` and files,
+     screens reaching it through Studio, events.
    - **4d. Network:** the egress proxy for the backend, limits.
 5. **Agent tools, composer cards and calling chats** from apps; the AI gateway for apps, limits and the audit.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.

@@ -18,10 +18,11 @@ export interface AppHostContext {
   }
 }
 
-interface RpcMessage {
+export interface RpcMessage {
   jsonrpc: '2.0'
   id?: string | number
   method?: string
+  params?: unknown
 }
 
 /** A JSON-RPC message from a screen, or null for anything else posted to the page. */
@@ -34,31 +35,28 @@ export function rpcMessageOf(data: unknown): RpcMessage | null {
 /** Whether a frame's message is JSON-RPC, as the bridge speaks. */
 export const isRpcMessage = (data: object) => rpcMessageOf(data) !== null
 
-/** Studio's answer to a screen's request: its context on `ui/initialize`, "not found" for any request it does not
- *  serve yet; none for a notification, which wants no answer. */
-export function bridgeReply(message: RpcMessage, context: AppHostContext) {
-  if (message.id === undefined) return null
-  if (message.method === 'ui/initialize')
-    return {
-      jsonrpc: '2.0',
-      id: message.id,
-      result: {
-        protocolVersion: APP_BRIDGE_PROTOCOL,
-        hostInfo: { name: 'Blacksmith Studio', version: '1' },
-        hostCapabilities: {},
-        hostContext: context,
-      },
-    }
-  return {
-    jsonrpc: '2.0',
-    id: message.id,
-    error: { code: -32601, message: `Studio does not offer ${message.method}.` },
-  }
-}
+/** Studio's answer to `ui/initialize`: who it is, what it offers, and the screen's context. */
+export const initialized = (id: string | number, context: AppHostContext) =>
+  rpcResult(id, {
+    protocolVersion: APP_BRIDGE_PROTOCOL,
+    hostInfo: { name: 'Blacksmith Studio', version: '1' },
+    hostCapabilities: { studio: { request: true } },
+    hostContext: context,
+  })
 
 /** The notice a screen gets when its context changes, as when the page turns dark. */
 export const contextChanged = (context: AppHostContext) => ({
   jsonrpc: '2.0',
   method: 'ui/notifications/host-context-changed',
   params: context,
+})
+
+/** A request's answer, as the bridge sends it back. */
+export const rpcResult = (id: string | number, result: unknown) => ({ jsonrpc: '2.0', id, result })
+
+/** A request Studio could not carry out, and why. */
+export const rpcFailure = (id: string | number, code: number, message: string) => ({
+  jsonrpc: '2.0',
+  id,
+  error: { code, message },
 })

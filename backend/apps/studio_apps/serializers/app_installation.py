@@ -21,6 +21,8 @@ class AppInstallationSerializer(serializers.ModelSerializer):
     outside = OutsideAppSerializer(source='version', read_only=True, allow_null=True)
     added_at = serializers.DateTimeField(source='created_at', read_only=True)
     added_by = serializers.SerializerMethodField()
+    #: The scopes the workspace approved for it.
+    granted = serializers.ListField(child=serializers.CharField(), read_only=True)
     #: Every version uploaded of an app someone else made, newest first; none for a built-in.
     versions = serializers.SerializerMethodField()
 
@@ -33,6 +35,7 @@ class AppInstallationSerializer(serializers.ModelSerializer):
             'status',
             'project_selection',
             'projects',
+            'granted',
             'outside',
             'added_at',
             'added_by',

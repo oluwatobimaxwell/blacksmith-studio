@@ -8,6 +8,7 @@ from rest_framework import serializers
 from apps.studio_apps.models import AppVersion, ReviewStatus
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
 from apps.studio_apps.serializers.app_item import AppItemSerializer
+from apps.studio_apps.serializers.app_permission import AppPermissionSerializer
 from apps.studio_apps.serializers.app_profile import AppProfileSerializer
 from apps.studio_apps.services.app_hosting import AppHosting
 
@@ -26,6 +27,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     studio_api = serializers.CharField(source='declared.studio_api', read_only=True)
     tools = AppItemSerializer(source='declared.tools', many=True, read_only=True)
     skills = AppItemSerializer(source='declared.skills', many=True, read_only=True)
+    permissions = AppPermissionSerializer(source='declared.permissions', many=True, read_only=True)
 
     class Meta:
         model = AppVersion
@@ -43,6 +45,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             'studio_api',
             'tools',
             'skills',
+            'permissions',
         ]
         read_only_fields = fields
 

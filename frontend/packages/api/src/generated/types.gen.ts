@@ -11842,6 +11842,10 @@ export type ProjectsListData = {
     path?: never;
     query?: {
         /**
+         * Only one workspace's projects.
+         */
+        organization?: string;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;
@@ -11851,6 +11855,9 @@ export type ProjectsListData = {
         page_size?: number;
         /**
          * Filter by project status.
+         *
+         * * `active` - Active
+         * * `archived` - Archived
          */
         status?: 'active' | 'archived';
     };
@@ -18688,6 +18695,7 @@ export type AppInstallation = {
      * The projects it is on for, when it is on for selected ones.
      */
     readonly projects: Array<string>;
+    readonly granted: Array<string>;
     readonly outside: OutsideApp | null;
     readonly added_at: string;
     /**
@@ -18860,6 +18868,9 @@ export type BuiltInAppEnum = typeof BuiltInAppEnum[keyof typeof BuiltInAppEnum];
 
 export type AppBundleInputRequest = {
     upload: string;
+    optional?: Array<string>;
+    project_selection?: ProjectSelectionEnum | NullEnum;
+    projects?: Array<string>;
 };
 
 export type AppGroup = {
@@ -18921,6 +18932,7 @@ export type OutsideApp = {
     readonly studio_api: string;
     readonly tools: Array<AppItem>;
     readonly skills: Array<AppItem>;
+    readonly permissions: Array<AppPermission>;
 };
 
 export type ProjectApp = {
@@ -18986,4 +18998,145 @@ export type AppVersionEntry = {
 export type AppItem = {
     readonly name: string;
     readonly description: string;
+};
+
+export type AppBundleReview = {
+    id: string;
+    name: string;
+    version: string;
+    author: string;
+    category: string;
+    release_notes: string;
+    group: AppGroup;
+    shows_in: Array<string>;
+    tools: Array<AppItem>;
+    skills: Array<AppItem>;
+    connect: Array<string>;
+    readonly permissions: Array<ReviewedPermission>;
+    installed: InstalledApp | null;
+};
+
+export type AppBundleReviewWritable = {
+    id: string;
+    name: string;
+    version: string;
+    author: string;
+    category: string;
+    release_notes: string;
+    group: AppGroup;
+    shows_in: Array<string>;
+    tools: Array<unknown>;
+    skills: Array<unknown>;
+    connect: Array<string>;
+    installed: null;
+};
+
+export type AppBundleUploadRequest = {
+    upload: string;
+};
+
+export type AppInstallationWritable = {
+    [key: string]: unknown;
+};
+
+export type AppPermission = {
+    scope: string;
+    area: DataAreaEnum;
+    access: DataAccessEnum;
+    readonly label: string;
+    reason: string;
+    is_optional: boolean;
+};
+
+export type AppToken = {
+    token: string;
+    expires_at: string;
+};
+
+export type AppTokenRequestRequest = {
+    read_only?: boolean;
+};
+
+/**
+ * * `read` - Read
+ * * `change` - Read and change
+ */
+export type DataAccessEnum = 'read' | 'change';
+
+/**
+ * * `tickets` - Tickets
+ * * `artifacts` - Artifacts
+ * * `code` - Code
+ * * `environments` - Environments
+ * * `members` - Members
+ */
+export type DataAreaEnum = 'tickets' | 'artifacts' | 'code' | 'environments' | 'members';
+
+export type InstalledApp = {
+    readonly id: string;
+    readonly version: string;
+    readonly project_selection: ProjectSelectionEnum;
+    readonly projects: Array<string>;
+};
+
+export type OrganizationsAppsBundlesReviewCreateData = {
+    body: AppBundleUploadRequest;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/bundles/review/';
+};
+
+export type OrganizationsAppsBundlesReviewCreateResponse = OrganizationsAppsBundlesReviewCreateResponses[keyof OrganizationsAppsBundlesReviewCreateResponses];
+
+export type OrganizationsAppsBundlesReviewCreateResponses = {
+    200: AppBundleReview;
+};
+
+export type OutsideAppWritable = {
+    [key: string]: unknown;
+};
+
+export type ProjectsAppsTokenCreateData = {
+    body?: AppTokenRequestRequest;
+    path: {
+        installation_id: string;
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/apps/{installation_id}/token/';
+};
+
+export type ProjectsAppsTokenCreateResponse = ProjectsAppsTokenCreateResponses[keyof ProjectsAppsTokenCreateResponses];
+
+export type ProjectsAppsTokenCreateResponses = {
+    200: AppToken;
+};
+
+export type ReviewedPermission = {
+    scope: string;
+    area: DataAreaEnum;
+    access: DataAccessEnum;
+    readonly label: string;
+    reason: string;
+    is_optional: boolean;
+    readonly is_granted: boolean;
+    readonly is_new: boolean;
+};
+
+export type ReviewedPermissionWritable = {
+    scope: string;
+    area: DataAreaEnum;
+    access: DataAccessEnum;
+    reason: string;
+    is_optional: boolean;
+};
+
+export type AppPermissionWritable = {
+    scope: string;
+    area: DataAreaEnum;
+    access: DataAccessEnum;
+    reason: string;
+    is_optional: boolean;
 };

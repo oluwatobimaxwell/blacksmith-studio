@@ -1,6 +1,6 @@
 import { VStack } from '@chakra-ui/react'
 import { Upload } from 'lucide-react'
-import { Button, Dialog, FileDropZone, FilePickButton, Flex, Text } from '@blacksmith/ui-kit'
+import { Button, Dialog, FileDropPanel, Flex } from '@blacksmith/ui-kit'
 import { PickedFileRow } from './picked-file-row'
 import { usePickedFiles } from './use-picked-files'
 
@@ -62,44 +62,15 @@ export function FileUploadDialog({
       }
     >
       <Flex direction="column" gap="md">
-        <FileDropZone
+        <FileDropPanel
           onFiles={picked.add}
           accept={accept}
+          multiple={multiple}
           isDisabled={picked.isSending}
-          label="Drop to add"
-          borderRadius="lg"
-        >
-          <Flex
-            direction="column"
-            align="center"
-            gap="sm"
-            py="xl"
-            px="lg"
-            borderWidth="1px"
-            borderStyle="dashed"
-            borderColor="border"
-            borderRadius="lg"
-            textAlign="center"
-          >
-            <Flex color="ink.faint">
-              <Upload size={22} aria-hidden />
-            </Flex>
-            <Text fontSize="13.5px" color="ink.muted">
-              {multiple ? 'Drop files here, or' : 'Drop a file here, or'}
-            </Text>
-            <FilePickButton
-              variant="secondary"
-              size="sm"
-              onFiles={picked.add}
-              accept={accept}
-              multiple={multiple}
-              inputLabel={pickLabel}
-              isDisabled={picked.isSending}
-            >
-              {pickLabel}
-            </FilePickButton>
-          </Flex>
-        </FileDropZone>
+          dropLabel="Drop to add"
+          hint={multiple ? 'Drop files here, or' : 'Drop a file here, or'}
+          pickLabel={pickLabel}
+        />
         {picked.files.length > 0 && (
           <VStack as="ul" align="stretch" spacing="xs" listStyleType="none">
             {picked.files.map((file, index) => (

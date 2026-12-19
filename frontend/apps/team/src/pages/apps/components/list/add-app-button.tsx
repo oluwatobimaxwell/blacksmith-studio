@@ -1,24 +1,15 @@
 import { Plus } from 'lucide-react'
-import { FilePickButton } from '@blacksmith/ui-kit'
+import { Button } from '@blacksmith/ui-kit'
 
 interface Props {
-  onUpload: (file: File) => void
-  isUploading: boolean
+  onAdd: () => void
 }
 
-/** Picks an app's .zip bundle to add to the workspace. */
-export function AddAppButton({ onUpload, isUploading }: Props) {
+/** Opens the installer, which adds an app to the workspace. */
+export function AddAppButton({ onAdd }: Props) {
   return (
-    <FilePickButton
-      variant="primary"
-      size="sm"
-      leftIcon={<Plus size={15} aria-hidden />}
-      accept=".zip,application/zip"
-      inputLabel="App bundle"
-      onFiles={([file]) => file && onUpload(file)}
-      isLoading={isUploading}
-    >
+    <Button variant="primary" size="sm" leftIcon={<Plus size={15} aria-hidden />} onClick={onAdd}>
       Add app
-    </FilePickButton>
+    </Button>
   )
 }

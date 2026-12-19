@@ -57,7 +57,8 @@ from apps.sprints.views.task_sandboxes import TaskSandboxesMixin
 from apps.sprints.views.task_agent_proposals import TaskAgentProposalsMixin
 from apps.sprints.views.task_server_commands import TaskServerCommandsMixin
 from apps.sprints.filters import TaskFilter
-from apps.sprints.models import BOARD_STATUSES, Task
+from apps.sprints.models import Task
+from apps.sprints.utils.mutation_attempt import MutationAttempt
 from apps.sprints.utils.task_ordering import TaskOrdering
 from apps.sprints.serializers import (
     AssignTaskInputSerializer,
@@ -167,18 +168,7 @@ class TaskViewSet(
         # must not re-order or re-filter in Python, which would defeat the
         # prefetch.
         qs = qs.prefetch_related(*TaskExtras.prefetches())
-
-        params = self.request.query_params
-        if params.get('set_aside') in ('true', 'True', '1'):
-            # `TaskFilter.filter_set_aside` takes the complement.
-            return qs
-        # The board is `BOARD_STATUSES` and nothing else, so it and the
-        # drawer partition every task between them. A caller asking for
-        # an off-board status by name still gets it — that's how the
-        # kickoff review reads drafts back.
-        if not params.get('status'):
-            qs = qs.filter(status__in=BOARD_STATUSES)
-        return qs
+        return TaskFilter.listed(qs, self.request.query_params)
 
     def paginate_queryset(self, queryset):
         """Resolve the page's pull requests before it is serialized.
@@ -236,26 +226,17 @@ class TaskViewSet(
         `pull_request_status`, so the response no longer carries a
         field the schema never admitted to.
         """
-        from apps.github.services.code_review import DoneGateError
-
         task = self.get_object()
         inp = TransitionTaskInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
-        try:
-            updated = self.service.set_task_status(
+        updated = MutationAttempt.run(
+            lambda: self.service.set_task_status(
                 actor=_actor_from_request(request),
                 task=task,
                 status=inp.validated_data['status'],
-                completion_note=inp.validated_data.get(
-                    'completion_note', '',
-                ),
-            )
-        except DoneGateError as exc:
-            raise ValidationError(
-                {'detail': exc.said, 'reason': exc.reason},
-            ) from exc
-        except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+                completion_note=inp.validated_data.get('completion_note', ''),
+            ),
+        )
         return Response(
             TaskSerializer(
                 updated, context=self.get_serializer_context(),
@@ -273,12 +254,9 @@ class TaskViewSet(
         the two put it there.
         """
         task = self.get_object()
-        try:
-            restored = self.service.restore_task(
-                actor=_actor_from_request(request), task=task,
-            )
-        except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+        restored = MutationAttempt.run(
+            lambda: self.service.restore_task(actor=_actor_from_request(request), task=task),
+        )
         return Response(
             TaskSerializer(
                 restored, context=self.get_serializer_context(),
@@ -328,8 +306,8 @@ class TaskViewSet(
                     ),
                 })
 
-        try:
-            updated = self.service.assign_task(
+        updated = MutationAttempt.run(
+            lambda: self.service.assign_task(
                 actor=_actor_from_request(request),
                 task=task,
                 user_id=user_id,
@@ -338,9 +316,8 @@ class TaskViewSet(
                 # `assign_task` writes both columns and an omitted one
                 # is an instruction to clear it.
                 agent_slug=task.assignee_agent_slug,
-            )
-        except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+            ),
+        )
         return Response(TaskSerializer(updated, context=self.get_serializer_context()).data)
 
     @extend_schema(

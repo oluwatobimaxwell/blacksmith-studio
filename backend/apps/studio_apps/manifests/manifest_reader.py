@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.manifests.items_reader import ItemsReader
 from apps.studio_apps.manifests.manifest import Manifest
+from apps.studio_apps.manifests.permissions_reader import PermissionsReader
 from apps.studio_apps.manifests.profile_reader import ProfileReader
 
 __all__ = ['ManifestReader']
@@ -22,7 +24,7 @@ class ManifestReader:
     VERSION: ClassVar[re.Pattern[str]] = re.compile(r'^\d{1,4}\.\d{1,4}\.\d{1,4}$')
     HOST: ClassVar[re.Pattern[str]] = re.compile(r'^(?=.{1,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$')
 
-    def read(self, raw: Any, files: dict[str, bytes]) -> Manifest:
+    def read(self, raw: Any, files: Collection[str]) -> Manifest:
         if not isinstance(raw, dict):
             raise AppRefused('manifest.json must hold one JSON object.')
         app_id = self._text(raw, 'id')
@@ -40,6 +42,7 @@ class ManifestReader:
         self._shows(raw.get('shows'))
         self._tab_ui(raw.get('adds'), files)
         ItemsReader().read(raw.get('adds'))
+        PermissionsReader().read(raw.get('permissions'))
         self._connect(raw.get('network'))
         ProfileReader().read(raw, files)
         return Manifest.of(raw)
@@ -65,7 +68,7 @@ class ManifestReader:
             raise AppRefused(f'The manifest\'s "shows.in" must list where it shows: {", ".join(self.SHOWS_IN)}.')
 
     @staticmethod
-    def _tab_ui(adds: Any, files: dict[str, bytes]) -> None:
+    def _tab_ui(adds: Any, files: Collection[str]) -> None:
         tab = adds.get('tab') if isinstance(adds, dict) else None
         ui = tab.get('ui') if isinstance(tab, dict) else None
         if not isinstance(ui, str) or not ui.startswith('ui/') or not ui.endswith('.html'):

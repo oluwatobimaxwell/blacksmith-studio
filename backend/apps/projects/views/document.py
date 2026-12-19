@@ -7,7 +7,6 @@ them by their id (`AgentDocuments`).
 
 from __future__ import annotations
 
-from django.db import transaction
 from django.db.models import F, Prefetch
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -39,7 +38,7 @@ from apps.projects.serializers import (
     UploadDocumentsInputSerializer,
 )
 from apps.projects.filters import ProjectDocumentFilter
-from apps.projects.services import DocumentUploads
+from apps.projects.services import DocumentUploads, DocumentWriter
 from apps.sprints.services.chats.artifact_chats import ArtifactChats
 
 
@@ -134,32 +133,10 @@ class ProjectDocumentViewSet(ModelViewSet):
             if UuidText.is_valid(requested) and not ProjectDocument.objects.filter(pk=requested).exists()
             else {}
         )
-        self._save_read_by_writer(
-            serializer,
-            project=project,
-            created_by_user=self.request.user,
-            created_by_agent_slug='',
-            **chosen,
-        )
+        DocumentWriter.create(serializer, self.request.user, project=project, **chosen)
 
     def perform_update(self, serializer):
-        # Editing a doc makes the editor its author. `kind` is immutable
-        # on edit: changing it could collide with another canonical slot.
-        # `format` too: its content is in that type's shape.
-        self._save_read_by_writer(
-            serializer,
-            kind=serializer.instance.kind,
-            format=serializer.instance.format,
-            created_by_user=self.request.user,
-            created_by_agent_slug='',
-        )
-
-    def _save_read_by_writer(self, serializer, **fields) -> None:
-        """Saves the doc read by whoever wrote it, in one step, so the news of the save goes out with it read and their
-        page does not read it again as unread."""
-        with transaction.atomic():
-            serializer.save(**fields)
-            serializer.instance.mark_read(self.request.user)
+        DocumentWriter.update(serializer, self.request.user)
 
     @extend_schema(
         request=None,

@@ -3,6 +3,7 @@ import { formatBytes } from '@blacksmith/ui-kit'
 import pluralize from 'pluralize'
 import type { AppInstallation, OutsideApp } from '@blacksmith/api'
 import type { UploadedAppRow } from '../app-rows'
+import { reachText } from '../reach-text'
 import type { AppDetail, AppInfoRow } from './app-detail'
 import { appNotice } from './app-notice'
 import { showsInText } from './shows-in-text'
@@ -27,7 +28,7 @@ export function uploadedDetail(installation: AppInstallation, outside: OutsideAp
     { label: 'Added here', value: added },
     { label: 'Shows in', value: showsInText(outside.shows_in) },
     { label: 'Projects', value: projects },
-    { label: 'Reaches', value: outside.connect.length ? outside.connect.join(', ') : 'Only its own files' },
+    { label: 'Reaches', value: reachText(outside.connect) },
     { label: 'Size', value: formatBytes(outside.size) },
     { label: 'License', value: profile.license },
     { label: 'Studio API', value: outside.studio_api },

@@ -24,3 +24,7 @@ class TaskMutationError(Refusal, RuntimeError):
     """Tried to mutate a task in a way the service won't allow —
     typically a status change on a non-active sprint without
     `force=True`, or deleting a task that's already past `todo`."""
+
+    def detail(self) -> dict[str, str]:
+        """The 400 body a view answers with."""
+        return {'detail': self.said}

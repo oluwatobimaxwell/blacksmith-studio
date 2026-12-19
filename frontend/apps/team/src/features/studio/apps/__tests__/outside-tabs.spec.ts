@@ -10,6 +10,7 @@ const roadmap: ProjectApp = {
     name: 'Roadmap',
     version: '1.0.0',
     is_reviewed: false,
+    permissions: [],
     group: { label: 'Roadmap', hint: 'Plan the quarter', section: 'Ship', icon: 'unknown-icon' },
     shows_in: ['chat', 'task'],
     screen_url: 'http://abc.apps.localhost/1.0.0/index.html',

@@ -50,16 +50,14 @@ export function useProjectBrand(currentProject: Project | undefined, switchTo: P
   const p = useBuildPath()
   const { workspaceId } = useCurrentWorkspace()
   const create = useCreateProject()
-  const projectsQuery = useProjects('active')
+  const projectsQuery = useProjects('active', { workspaceId: workspaceId || undefined })
   const { projectId, project } = useCurrentProject()
   const status = useGithubStatus(projectId, { project })
   const work = useWorkOverview(workspaceId)
 
   const others = useMemo<Project[]>(() => {
-    const all = projectsQuery.data?.results ?? []
-    const scoped = workspaceId ? all.filter((pr) => pr.organization === workspaceId) : all
-    return scoped.filter((pr) => pr.id !== currentProject?.id)
-  }, [projectsQuery.data, workspaceId, currentProject?.id])
+    return (projectsQuery.data?.results ?? []).filter((pr) => pr.id !== currentProject?.id)
+  }, [projectsQuery.data, currentProject?.id])
 
   const items = useMemo<SwitcherItem[]>(() => {
     const rows = work.data?.projects ?? []

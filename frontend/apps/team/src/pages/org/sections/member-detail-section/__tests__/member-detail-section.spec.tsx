@@ -135,19 +135,15 @@ describe('MemberDetailSection', () => {
     mockDetailReads()
     const added = vi.fn()
     server.use(
-      http.get(`${API}/api/projects/`, () =>
-        HttpResponse.json({
-          count: 3,
-          total_pages: 1,
-          page: 1,
-          page_size: 200,
-          results: [
-            { id: 'proj-ledger', name: 'Ledger', organization: WORKSPACE },
-            { id: 'proj-atlas', name: 'Atlas', organization: WORKSPACE },
-            { id: 'proj-elsewhere', name: 'Elsewhere', organization: 'ws-other' },
-          ],
-        }),
-      ),
+      http.get(`${API}/api/projects/`, ({ request }) => {
+        const workspace = new URL(request.url).searchParams.get('organization')
+        const results = [
+          { id: 'proj-ledger', name: 'Ledger', organization: WORKSPACE },
+          { id: 'proj-atlas', name: 'Atlas', organization: WORKSPACE },
+          { id: 'proj-elsewhere', name: 'Elsewhere', organization: 'ws-other' },
+        ].filter((project) => !workspace || project.organization === workspace)
+        return HttpResponse.json({ count: results.length, total_pages: 1, page: 1, page_size: 200, results })
+      }),
       http.post(`${API}/api/projects/:projectId/members/`, async ({ params, request }) => {
         added(params.projectId, await request.json())
         return HttpResponse.json({}, { status: 201 })
