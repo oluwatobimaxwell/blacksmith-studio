@@ -4,11 +4,11 @@ import { useCurrentUserId } from '@blacksmith/common/org'
 import { useCurrentProject } from '@/shared/hooks'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
-import type { AppHostContext } from '../utils/app-bridge'
+import type { HostContext } from '@blacksmith/apps-sdk/protocol'
 
 /** Where an app's screen is open, as it is told: the page's colours, and the workspace, project, chat, branch and
  *  person. */
-export function useAppHostContext(subject: StudioSubject, work: StudioBranch | null): AppHostContext {
+export function useAppHostContext(subject: StudioSubject, work: StudioBranch | null): HostContext {
   const { colorMode } = useColorMode()
   const { workspaceId, projectId } = useCurrentProject()
   const personId = useCurrentUserId()

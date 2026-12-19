@@ -1,0 +1,81 @@
+import type { ApiRequest, ToolCall } from '../protocol/bridge-calls.js'
+import { BRIDGE_PROTOCOL, BridgeMethod } from '../protocol/bridge-method.js'
+import type { HostCapabilities, HostContext, HostInitialized } from '../protocol/host-context.js'
+import type { ToolResult } from '../protocol/tool-result.js'
+import { RpcChannel, type BridgeWindows } from './rpc-channel.js'
+
+/** Studio's answer to one API call: its status and its JSON. */
+export interface ApiAnswer<T = unknown> {
+  status: number
+  body: T
+}
+
+/** A screen's line to Studio, from `StudioScreen.connect()`: where it is open, the view it saved last time, and
+ *  the calls Studio offers it. A call Studio does not offer here rejects with `StudioRefused`. */
+export class StudioScreen<State = unknown> {
+  private current: HostContext
+
+  private constructor(
+    private readonly channel: RpcChannel,
+    started: HostInitialized,
+  ) {
+    this.current = started.hostContext
+    this.capabilities = started.hostCapabilities
+    this.savedState = started.studio.state as State | null
+    channel.on(BridgeMethod.ContextChanged, (context) => (this.current = context as HostContext))
+  }
+
+  readonly capabilities: HostCapabilities
+  /** The view this screen saved in this chat last time, or null. */
+  readonly savedState: State | null
+
+  /** Starts the bridge with Studio's page. */
+  static async connect<State = unknown>(windows: BridgeWindows = { self: window, parent: window.parent }) {
+    const channel = new RpcChannel(windows)
+    const started = await channel.request<HostInitialized>(BridgeMethod.Initialize, {
+      protocolVersion: BRIDGE_PROTOCOL,
+      appCapabilities: {},
+    })
+    channel.notify(BridgeMethod.Initialized)
+    return new StudioScreen<State>(channel, started)
+  }
+
+  get context(): HostContext {
+    return this.current
+  }
+
+  /** Calls `listener` whenever where the screen is open changes, as when the page turns dark. */
+  onContextChange(listener: (context: HostContext) => void) {
+    return this.channel.on(BridgeMethod.ContextChanged, (context) => listener(context as HostContext))
+  }
+
+  /** Calls Studio's API as the person using the screen, at a path under the app's dated API, such as "tickets/" or
+   *  "server/hello" for the app's own backend. */
+  request<T = unknown>(method: ApiRequest['method'], path: string, body?: unknown) {
+    return this.channel.request<ApiAnswer<T>>(BridgeMethod.Request, { method, path, body } satisfies ApiRequest)
+  }
+
+  /** Calls one of the app's own tools that screens may call. */
+  callTool(name: string, args: Record<string, unknown> = {}) {
+    return this.channel.request<ToolResult>(BridgeMethod.CallTool, { name, arguments: args } satisfies ToolCall)
+  }
+
+  /** Writes a message into the chat's box, for the person to read and send. */
+  writeMessage(text: string) {
+    return this.channel.request<object>(BridgeMethod.Message, { role: 'user', content: [{ type: 'text', text }] })
+  }
+
+  /** Keeps the screen's view, as JSON, to be given back as `savedState` when it starts again in this chat. */
+  saveState(state: State) {
+    return this.channel.request<object>(BridgeMethod.SaveState, { state })
+  }
+
+  /** In a card's picker: hands back what was picked, a title for its chip and the text the agent reads. */
+  pickCard(title: string, text: string) {
+    return this.channel.request<object>(BridgeMethod.PickCard, { title, text })
+  }
+
+  close() {
+    this.channel.close()
+  }
+}

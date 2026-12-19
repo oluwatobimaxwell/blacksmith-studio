@@ -1,10 +1,7 @@
+import { RpcErrorCode, rpcFailure, rpcResult } from '@blacksmith/apps-sdk/protocol'
 import type { AppCard, ProjectApp } from '@blacksmith/api'
 import type { AppApiTarget } from './app-api-request'
-import { rpcFailure, rpcResult } from './app-bridge'
 import type { BridgeAnswer } from './bridge-answer'
-
-/** The bridge method a card's picker hands back what was picked with. */
-export const APP_CARD_METHOD = 'studio/card'
 
 const LONGEST_TITLE = 120
 const LONGEST_TEXT = 8000
@@ -78,7 +75,7 @@ export const appCardAnswer =
   (onCard: (picked: PickedCard) => void): BridgeAnswer =>
   (id, params) => {
     const picked = pickedCardOf(params)
-    if (!picked) return rpcFailure(id, -32602, BAD_CARD)
+    if (!picked) return rpcFailure(id, RpcErrorCode.InvalidParams, BAD_CARD)
     onCard(picked)
     return rpcResult(id, {})
   }

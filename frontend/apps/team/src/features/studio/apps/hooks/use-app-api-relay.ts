@@ -1,9 +1,15 @@
+import {
+  apiRequestOf,
+  RpcErrorCode,
+  rpcFailure,
+  rpcResult,
+  toolCallOf,
+  type ApiRequest,
+} from '@blacksmith/apps-sdk/protocol'
 import { useMemo } from 'react'
 import { API_URL, getErrorMessage } from '@blacksmith/api'
 import { useAppTokens } from '@/api/hooks/apps'
-import { appApiRequestOf, appApiUrl, type AppApiRequest, type AppApiTarget } from '../utils/app-api-request'
-import { rpcFailure, rpcResult } from '../utils/app-bridge'
-import { appToolCallOf } from '../utils/app-tool-call'
+import { appApiUrl, type AppApiTarget } from '../utils/app-api-request'
 import { callAppApi, type AppApiAnswer } from '../utils/call-app-api'
 
 const BAD_REQUEST =
@@ -17,32 +23,34 @@ export function useAppApiRelay(target: AppApiTarget, projectId: string) {
   const tokens = useAppTokens()
   return useMemo(() => {
     /** Makes one call, answering the screen with what `answered` makes of Studio's answer. */
-    const call = async (id: string | number, request: AppApiRequest, answered: (answer: AppApiAnswer) => object) => {
+    const call = async (id: string | number, request: ApiRequest, answered: (answer: AppApiAnswer) => object) => {
       const url = appApiUrl(API_URL, target.studioApi, request.path)
-      if (!url) return rpcFailure(id, -32602, BAD_REQUEST)
+      if (!url) return rpcFailure(id, RpcErrorCode.InvalidParams, BAD_REQUEST)
       try {
         const token = await tokens.tokenFor(projectId, target.installationId)
         const answer = await callAppApi(url, token, request)
         if (answer.status === 401) tokens.drop(projectId, target.installationId)
         return answered(answer)
       } catch (error) {
-        return rpcFailure(id, -32000, getErrorMessage(error))
+        return rpcFailure(id, RpcErrorCode.Failed, getErrorMessage(error))
       }
     }
     return {
       request: async (id: string | number, params: unknown) => {
-        if (!projectId) return rpcFailure(id, -32601, NOT_HERE)
-        const request = appApiRequestOf(params)
-        if (!request) return rpcFailure(id, -32602, BAD_REQUEST)
+        if (!projectId) return rpcFailure(id, RpcErrorCode.MethodNotFound, NOT_HERE)
+        const request = apiRequestOf(params)
+        if (!request) return rpcFailure(id, RpcErrorCode.InvalidParams, BAD_REQUEST)
         return call(id, request, (answer) => rpcResult(id, answer))
       },
       /** The tool's own result, as the agent gets it. */
       callTool: async (id: string | number, params: unknown) => {
-        if (!projectId) return rpcFailure(id, -32601, NOT_HERE)
-        const tool = appToolCallOf(params)
-        if (!tool) return rpcFailure(id, -32602, BAD_TOOL_CALL)
+        if (!projectId) return rpcFailure(id, RpcErrorCode.MethodNotFound, NOT_HERE)
+        const tool = toolCallOf(params)
+        if (!tool) return rpcFailure(id, RpcErrorCode.InvalidParams, BAD_TOOL_CALL)
         return call(id, { method: 'POST', path: 'tools/call/', body: tool }, (answer) =>
-          answer.status === 200 ? rpcResult(id, answer.body) : rpcFailure(id, -32000, getErrorMessage(answer.body)),
+          answer.status === 200
+            ? rpcResult(id, answer.body)
+            : rpcFailure(id, RpcErrorCode.Failed, getErrorMessage(answer.body)),
         )
       },
     }

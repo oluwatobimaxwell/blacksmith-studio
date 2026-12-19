@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { APP_BRIDGE_PROTOCOL, contextChanged, rpcMessageOf, type AppHostContext } from '../utils/app-bridge'
+import { BRIDGE_PROTOCOL, type HostContext } from '@blacksmith/apps-sdk/protocol'
+import { contextChanged, isRpcMessage } from '../utils/app-bridge'
 import { appCardAnswer } from '../utils/app-card'
 import { bridgeAnswer } from '../utils/bridge-answer'
 
-const context: AppHostContext = {
+const context: HostContext = {
   theme: 'dark',
   styles: { variables: { '--canvas-bg': '#000' } },
   studio: {
@@ -24,10 +25,10 @@ const tools = { context, state, answers }
 
 describe('app bridge', () => {
   it('should read only JSON-RPC messages that name a method', () => {
-    expect(rpcMessageOf({ jsonrpc: '2.0', id: 1, method: 'ui/initialize' })).not.toBeNull()
-    expect(rpcMessageOf({ type: 'canvas:height' })).toBeNull()
-    expect(rpcMessageOf({ jsonrpc: '2.0', id: 1, result: {} })).toBeNull()
-    expect(rpcMessageOf('hello')).toBeNull()
+    expect(isRpcMessage({ jsonrpc: '2.0', id: 1, method: 'ui/initialize' })).toBe(true)
+    expect(isRpcMessage({ type: 'canvas:height' })).toBe(false)
+    expect(isRpcMessage({ jsonrpc: '2.0', id: 1, result: {} })).toBe(false)
+    expect(isRpcMessage('hello')).toBe(false)
   })
 
   it('should answer initialize with the protocol and where the screen is open', async () => {
@@ -37,7 +38,7 @@ describe('app bridge', () => {
       jsonrpc: '2.0',
       id: 3,
       result: {
-        protocolVersion: APP_BRIDGE_PROTOCOL,
+        protocolVersion: BRIDGE_PROTOCOL,
         hostContext: context,
         hostCapabilities: { serverTools: {}, message: {}, studio: { request: true, state: true, card: false } },
         studio: { state: { tab: 'roadmap' } },

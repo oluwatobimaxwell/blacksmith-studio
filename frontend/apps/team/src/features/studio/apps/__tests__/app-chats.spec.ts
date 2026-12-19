@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appCardRefOf, appCardsMessage, pickedCardOf, type ComposerAppCard } from '../utils/app-card'
 import { appMessageOf, chatCallOf, draftWithMessage } from '../utils/app-message'
-import { appToolCallOf } from '../utils/app-tool-call'
 
 const offered: ComposerAppCard = {
   card: { kind: 'milestone', label: 'Milestone', icon: 'flag', url: 'https://r.apps.test/1.0.0/pick.html' },
@@ -28,17 +27,6 @@ describe('app messages', () => {
 
   it('should name a plain chat apart from code chats', () => {
     expect([chatCallOf('chat'), chatCallOf('session'), chatCallOf('task')]).toEqual(['chat', 'session', 'session'])
-  })
-})
-
-describe('app tool calls', () => {
-  it('should read the tool and its arguments, with none given as empty', () => {
-    expect(appToolCallOf({ name: 'move_plan', arguments: { to: 'Q2' } })).toEqual({
-      name: 'move_plan',
-      arguments: { to: 'Q2' },
-    })
-    expect(appToolCallOf({ name: 'list_plans', arguments: [1] })).toEqual({ name: 'list_plans', arguments: {} })
-    expect(appToolCallOf({ arguments: {} })).toBeNull()
   })
 })
 

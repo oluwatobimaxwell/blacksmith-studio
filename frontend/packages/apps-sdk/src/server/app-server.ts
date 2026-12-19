@@ -1,0 +1,71 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { rpcMessageOf } from '../protocol/rpc.js'
+import type { AppEvent } from './app-event.js'
+import type { AppTool } from './app-tool.js'
+import { StudioBackend } from './studio-backend.js'
+import { StudioRequest } from './studio-request.js'
+import { appToolsOf, mcpAnswer, readJson, sendJson, type AppTools } from './utils/index.js'
+
+export interface AppServerOptions {
+  /** The API date the manifest names, as `studioApi`. */
+  studioApi: string
+  /** The tools the manifest lists, which Studio calls for the agent or a screen. */
+  tools?: AppTool[]
+  /** Each event Studio sends; until it settles, Studio is not told the event arrived. A throw has it sent again. */
+  onEvent?: (event: AppEvent, backend: StudioBackend) => unknown
+  /** Every other request: a screen's call to `server/<path>`. */
+  handle?: (request: StudioRequest, response: ServerResponse, backend: StudioBackend) => unknown
+  /** Defaults to the one Studio's environment gives. */
+  backend?: StudioBackend
+}
+
+/** An app's backend, as Studio runs it: Studio's tool calls come to `/studio/mcp` and its events to
+ *  `/studio/events`; everything else goes to `handle`, with who asked. A request that did not come through Studio
+ *  is refused. */
+export class AppServer {
+  static readonly MCP_PATH = '/studio/mcp'
+  static readonly EVENTS_PATH = '/studio/events'
+
+  readonly backend: StudioBackend
+  private readonly tools: AppTools
+
+  constructor(private readonly options: AppServerOptions) {
+    this.backend = options.backend ?? StudioBackend.fromEnv(options.studioApi)
+    this.tools = appToolsOf(options.tools ?? [])
+  }
+
+  /** Starts listening on the port Studio gives in PORT. */
+  listen(port = Number(process.env.PORT ?? 8080)): Server {
+    return createServer(this.handler).listen(port)
+  }
+
+  /** The Node request handler, for a server of the app's own. */
+  readonly handler = (incoming: IncomingMessage, response: ServerResponse) => {
+    this.answer(incoming, response).catch((error) => {
+      console.error(error)
+      if (!response.headersSent) sendJson(response, 500, { detail: 'The app failed to answer.' })
+    })
+  }
+
+  private async answer(incoming: IncomingMessage, response: ServerResponse) {
+    const path = new URL(incoming.url ?? '/', 'http://app').pathname
+    if (incoming.method === 'POST' && path === AppServer.EVENTS_PATH) return this.event(incoming, response)
+    const request = StudioRequest.of(incoming, path, this.backend)
+    if (!request) return sendJson(response, 401, { detail: 'Only Studio calls this backend.' })
+    if (incoming.method === 'POST' && path === AppServer.MCP_PATH) return this.mcp(request, response)
+    if (!this.options.handle) return sendJson(response, 404, { detail: 'The app has no such page.' })
+    await this.options.handle(request, response, this.backend)
+  }
+
+  private async mcp(request: StudioRequest, response: ServerResponse) {
+    const message = rpcMessageOf(await readJson(request.incoming))
+    if (!message) return sendJson(response, 400, { detail: 'Not a JSON-RPC message.' })
+    sendJson(response, 200, await mcpAnswer(message, this.tools, request))
+  }
+
+  private async event(incoming: IncomingMessage, response: ServerResponse) {
+    const event = (await readJson(incoming)) as AppEvent
+    await this.options.onEvent?.(event, this.backend)
+    sendJson(response, 200, { ok: true })
+  }
+}

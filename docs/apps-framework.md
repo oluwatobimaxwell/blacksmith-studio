@@ -362,9 +362,17 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
 ### Developers and self-hosting
 
 - **Dev installs:** a developer installs their own app into their own workspace without review, marked "In
-  development", with a tunnel to code running on their machine. *(Forge tunnel, `shopify app dev`.)*
-- **SDK and CLI:** the SDK (the bridge, tokens, storage), the UI kit as a package, and a CLI to create, run, test and
-  upload an app.
+  development". Its screens load from the developer's local dev server; for its backend, the CLI opens a websocket
+  out to Studio, which sends the app's requests and events down it to the local server. *(Forge tunnel,
+  `shopify app dev`.)*
+- **SDK and CLI:** the SDK (`packages/apps-sdk`): `/screen` speaks the bridge from a tab or picker, `/server` answers
+  Studio's tool calls and events and gives the backend its storage, files, AI and Studio's API as the person, and
+  `/protocol` holds the bridge's names, which Studio's own host code imports too. A CLI creates, checks, bundles and
+  uploads an app; it signs in by browser approval (a short code, approved in Studio) and gets a key that only manages
+  apps. Both are built in the repo and published to npm by hand, under a name chosen then. The UI kit as a package
+  comes later.
+- **The bucket:** a backend always reaches Studio's own bucket through the egress proxy, where its signed file links
+  point, besides the hosts its manifest lists.
 - **The apps domain.** Outside apps run only where an apps domain is set: a second registrable domain for their
   origins. A server with one domain runs built-ins only, and the Apps page says why. Local development uses
   `*.localhost`, which browsers treat as separate sites.
@@ -436,7 +444,8 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    - **5c. The AI gateway for apps,** with every call it makes named in the usage record by its app, version and
      installation (5c-1), and then the audit of every call an app makes (5c-2). Limits come later, as a feature of
      their own.
-6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
+6. **Developer tools,** in three parts. **6a:** the SDK. **6b:** the CLI and its sign-in, and a release workflow run
+   by hand. **6c:** dev installs and the tunnel.
 7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
 8. **Self-hosted installs** from a file or URL, and the block list.
 

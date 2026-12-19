@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
+from urllib.parse import urlparse
 
 import requests
 from django.core.files.storage import default_storage
@@ -34,6 +36,9 @@ class Bucket:
     storage's own client, so the endpoint, region and credentials are the
     ones every `FileField` already uses."""
 
+    #: Each storage setup's link hosts, kept for the process.
+    _HOSTS: ClassVar[dict[tuple, frozenset[str]]] = {}
+
     def __init__(self, storage=None) -> None:
         self._storage = storage or default_storage
 
@@ -58,6 +63,15 @@ class Bucket:
         """A URL a browser may read `key` from for a while: the storage's own signed link, the same one each time
         while it lasts, so the browser keeps its copy."""
         return self._storage.url(key)
+
+    def hosts(self) -> frozenset[str]:
+        """The hosts its signed links point to, for putting and for reading: learnt by signing a link of each, which
+        asks the bucket nothing, once per storage setup."""
+        setup = tuple(getattr(self._storage, name, None) for name in ('bucket_name', 'endpoint_url', 'custom_domain'))
+        if setup not in self._HOSTS:
+            links = (self.put_url('_', content_type='application/octet-stream', size=1), self.get_url('_'))
+            self._HOSTS[setup] = frozenset(host for host in (urlparse(link).hostname for link in links) if host)
+        return self._HOSTS[setup]
 
     def lets_upload_from(self, origin: str) -> bool:
         """Whether a browser on `origin` may PUT to a signed link, asked as the browser asks: some storage, such as

@@ -2,9 +2,6 @@ import { formatBytes } from '@blacksmith/ui-kit'
 import { studioActions } from '@/stores'
 import type { OutsidePage } from '../../screen/utils/studio-pages'
 
-/** The bridge method a screen saves its own view with, to be given it back when it starts again. */
-export const APP_STATE_METHOD = 'studio/state/set'
-
 /** The most a screen may keep of its view, as JSON: where it was, not its data. */
 export const APP_STATE_BYTES = 16 * 1024
 

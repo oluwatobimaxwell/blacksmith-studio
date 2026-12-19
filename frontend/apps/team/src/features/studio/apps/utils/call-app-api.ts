@@ -1,4 +1,4 @@
-import type { AppApiRequest } from './app-api-request'
+import type { ApiRequest } from '@blacksmith/apps-sdk/protocol'
 
 /** What Studio's API answered: its status, and its JSON (or text, where it sent none). */
 export interface AppApiAnswer {
@@ -15,7 +15,7 @@ const bodyOf = (text: string): unknown => {
 }
 
 /** Calls Studio's API for an app at `url`, with the person's app token. */
-export async function callAppApi(url: string, token: string, request: AppApiRequest): Promise<AppApiAnswer> {
+export async function callAppApi(url: string, token: string, request: ApiRequest): Promise<AppApiAnswer> {
   const hasBody = request.body !== undefined
   const response = await fetch(url, {
     method: request.method,

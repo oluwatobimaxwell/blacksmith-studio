@@ -1,0 +1,15 @@
+/** An answer from Studio other than success: its status, and the body it gave, which says why. */
+export class StudioError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(`Studio answered ${status}: ${StudioError.reasonOf(body)}`)
+    this.name = 'StudioError'
+  }
+
+  private static reasonOf(body: unknown): string {
+    const detail = (body as { detail?: unknown } | null)?.detail
+    return typeof detail === 'string' ? detail : JSON.stringify(body)
+  }
+}

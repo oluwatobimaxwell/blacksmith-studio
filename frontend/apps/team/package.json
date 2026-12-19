@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@blacksmith/api": "*",
+    "@blacksmith/apps-sdk": "*",
     "@blacksmith/auth": "*",
     "@blacksmith/common": "*",
     "@blacksmith/snip-agent": "*",

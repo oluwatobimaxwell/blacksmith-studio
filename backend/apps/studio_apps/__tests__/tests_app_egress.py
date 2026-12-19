@@ -3,6 +3,8 @@ manifest lists a host it asks to reach."""
 
 from __future__ import annotations
 
+from unittest import mock
+
 from django.test import override_settings
 from rest_framework.test import APIClient
 
@@ -19,6 +21,9 @@ class AppEgressCheckTests(AppBackendTestCase):
         super().setUp()
         self.runner.bring_up(self.installation)
         self.backend_id, self.secret = AppBackend.split(self.launcher.created[-1].sidecar_token)
+        no_bucket = mock.patch('apps.uploads.services.bucket.Bucket.configured', return_value=False)
+        no_bucket.start()
+        self.addCleanup(no_bucket.stop)
 
     def _ask(self, key: str = KEY, **asked):
         return APIClient().post('/api/apps/egress/check/', asked, HTTP_X_EGRESS_KEY=key)
@@ -34,6 +39,15 @@ class AppEgressCheckTests(AppBackendTestCase):
         unlisted = self._ask(backend=self.backend_id, host='evil.example.com')
 
         self.assertEqual((listed.status_code, unlisted.status_code), (204, 403))
+
+    def test_should_let_it_reach_studios_bucket_for_its_files(self) -> None:
+        with (
+            mock.patch('apps.uploads.services.bucket.Bucket.configured', return_value=True),
+            mock.patch('apps.uploads.services.bucket.Bucket.hosts', return_value=frozenset({'bucket.studio.dev'})),
+        ):
+            bucket = self._ask(backend=self.backend_id, host='bucket.studio.dev')
+
+        self.assertEqual(bucket.status_code, 204)
 
     def test_should_refuse_a_suspended_apps_backend(self) -> None:
         AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
