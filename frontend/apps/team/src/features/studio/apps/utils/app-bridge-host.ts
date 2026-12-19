@@ -1,5 +1,5 @@
 import type { AppApiTarget } from './app-api-request'
-import type { AppHostContext } from './app-bridge'
+import type { HostContext } from '@blacksmith/apps-sdk/protocol'
 import type { PickedCard } from './app-card'
 import type { AppStateSlot } from './app-view-state'
 
@@ -12,7 +12,7 @@ export interface AppWrites {
 /** What Studio gives a screen's frame: what it is told and the app it is; where its view is kept, where its messages
  *  go and who takes the card it picks, each only where it may. */
 export interface AppBridgeHost {
-  context: AppHostContext
+  context: HostContext
   api: AppApiTarget
   state?: AppStateSlot
   /** Only where its manifest's `calls` let it write in this kind of chat. */

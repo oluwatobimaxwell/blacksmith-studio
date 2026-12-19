@@ -1,8 +1,5 @@
 import type { StudioKind } from '../types'
 
-/** The bridge method a screen writes a message for the chat with, as MCP Apps names it. */
-export const APP_MESSAGE_METHOD = 'ui/message'
-
 /** The longest message a screen may write. */
 export const APP_MESSAGE_LONGEST = 8000
 

@@ -1,11 +1,9 @@
+import { BridgeMethod, type RpcMessage } from '@blacksmith/apps-sdk/protocol'
 import { useEffect, useRef, type RefObject } from 'react'
 import { useFrameChannel } from '@blacksmith/ui-kit'
-import { APP_API_METHOD } from '../utils/app-api-request'
-import { contextChanged, isRpcMessage, type RpcMessage } from '../utils/app-bridge'
+import { contextChanged, isRpcMessage } from '../utils/app-bridge'
 import type { AppBridgeHost } from '../utils/app-bridge-host'
-import { APP_CARD_METHOD, appCardAnswer } from '../utils/app-card'
-import { APP_MESSAGE_METHOD } from '../utils/app-message'
-import { APP_TOOL_METHOD } from '../utils/app-tool-call'
+import { appCardAnswer } from '../utils/app-card'
 import { bridgeAnswer } from '../utils/bridge-answer'
 import { useAppApiRelay } from './use-app-api-relay'
 import { useAppMessage } from './use-app-message'
@@ -26,10 +24,10 @@ export function useAppBridge(frame: RefObject<HTMLIFrameElement | null>, origin:
 
   useFrameChannel(frame, { matches: isRpcMessage, origin }, (data: unknown) => {
     const answers = {
-      [APP_API_METHOD]: relay.request,
-      [APP_TOOL_METHOD]: relay.callTool,
-      [APP_MESSAGE_METHOD]: message,
-      [APP_CARD_METHOD]: onCard && appCardAnswer(onCard),
+      [BridgeMethod.Request]: relay.request,
+      [BridgeMethod.CallTool]: relay.callTool,
+      [BridgeMethod.Message]: message,
+      [BridgeMethod.PickCard]: onCard && appCardAnswer(onCard),
     }
     void bridgeAnswer(data as RpcMessage, { context: latest.current, state, answers }).then(post)
   })

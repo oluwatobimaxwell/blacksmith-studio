@@ -1,0 +1,53 @@
+{
+  "name": "@blacksmith/apps-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Talk to Blacksmith Studio from an app's screens and its backend.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./protocol": {
+      "types": "./src/protocol/index.ts",
+      "default": "./src/protocol/index.ts"
+    },
+    "./screen": {
+      "types": "./src/screen/index.ts",
+      "default": "./src/screen/index.ts"
+    },
+    "./server": {
+      "types": "./src/server/index.ts",
+      "default": "./src/server/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      "./protocol": {
+        "types": "./dist/protocol/index.d.ts",
+        "default": "./dist/protocol/index.js"
+      },
+      "./screen": {
+        "types": "./dist/screen/index.d.ts",
+        "default": "./dist/screen/index.js"
+      },
+      "./server": {
+        "types": "./dist/server/index.d.ts",
+        "default": "./dist/server/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "vitest": "^4.1.12"
+  }
+}
