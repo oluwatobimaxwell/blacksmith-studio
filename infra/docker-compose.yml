@@ -357,6 +357,8 @@ services:
       AGENT_SANDBOX_NETWORK: blacksmith-experience-sandbox
       AGENT_SANDBOX_IMAGE: blacksmith-experience-claude-code
       SECURITY_SCANNER_IMAGE: blacksmith-experience-security-scanner
+      APP_SERVER_IMAGE: blacksmith-studio-app-server
+      APP_SERVER_STUDIO_URL: http://backend:8000
       SANDBOX_EGRESS_PROXY: http://egress:8888
       # The git gate; and the explorer, which serves the container
       # end-to-end tests their repository.
@@ -399,6 +401,14 @@ services:
   security-scanner:
     build:
       context: ../backend/services/security_scanner
+    entrypoint: ["true"]
+    restart: "no"
+
+  # An outside app's backend (backend/services/app_server). Built here so the launcher can start one per
+  # installation; it exits straight away, as the scanner does.
+  app-server:
+    build:
+      context: ../backend/services/app_server
     entrypoint: ["true"]
     restart: "no"
 
