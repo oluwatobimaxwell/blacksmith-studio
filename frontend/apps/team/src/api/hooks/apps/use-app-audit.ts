@@ -1,25 +1,38 @@
+import { useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { organizationsAppsAuditListInfiniteOptions, type AppAuditEntry } from '@blacksmith/api'
 import { nextPage } from '@blacksmith/common'
 
-/** An installed app's audit log, newest first, as one list that grows a page at a time. */
-export function useAppAudit(workspaceId: string, installationId: string) {
+export type AppAuditView = 'all' | 'changes' | 'api-calls'
+
+const NO_ENTRIES: AppAuditEntry[] = []
+
+/** An installed app's audit log, newest first, growing one page at a time for the selected view. */
+export function useAppAudit(workspaceId: string, installationId: string, view: AppAuditView, enabled = true) {
   const query = useInfiniteQuery({
     ...organizationsAppsAuditListInfiniteOptions({
       path: { org_id: workspaceId, installation_id: installationId },
+      query: view === 'changes' ? { changes_only: true } : view === 'api-calls' ? { action: 'api_call' } : undefined,
     }),
-    enabled: Boolean(workspaceId && installationId),
+    enabled: Boolean(enabled && workspaceId && installationId),
     initialPageParam: 1,
     getNextPageParam: nextPage,
   })
+  const pages = query.data?.pages
   return {
-    entries: query.data?.pages.flatMap((page) => page.results) ?? ([] as AppAuditEntry[]),
-    count: query.data?.pages[0]?.count ?? 0,
+    entries: useMemo(() => pages?.flatMap((page) => page.results) ?? NO_ENTRIES, [pages]),
+    count: pages?.[0]?.count,
     isLoading: query.isLoading,
-    hasMore: query.hasNextPage,
-    isLoadingMore: query.isFetchingNextPage,
+    isError: query.isError,
+    isLoadMoreError: query.isFetchNextPageError,
+    hasMore: query.hasNextPage && !query.isError,
+    isLoadingMore: query.hasNextPage && query.isFetching,
     loadMore: () => {
-      void query.fetchNextPage()
+      if (!query.isFetching && query.hasNextPage) void query.fetchNextPage()
+    },
+    retry: () => {
+      if (query.isFetchNextPageError) void query.fetchNextPage()
+      else void query.refetch()
     },
   }
 }

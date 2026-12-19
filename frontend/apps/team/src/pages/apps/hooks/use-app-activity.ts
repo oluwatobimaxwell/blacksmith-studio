@@ -1,23 +1,18 @@
 import { useMemo } from 'react'
-import { useAppAudit, useAppAuditExport } from '@/api/hooks/apps'
+import { useAppAudit, type AppAuditView } from '@/api/hooks/apps'
 import { useCurrentWorkspace } from '@/shared/hooks'
-import { auditLineOf } from '../utils'
+import { auditHighlightOf } from '../utils/audit/audit-line'
+import { groupAuditEntries } from '../utils/audit/group-audit-entries'
 
-/** An installed app's Activity: its audit log as lines, more of it on asking, and the whole of it saved as a file. */
-export function useAppActivity(installationId: string, appKey: string) {
+export function useAppActivity(installationId: string, view: AppAuditView, isOpen: boolean) {
   const workspaceId = useCurrentWorkspace().workspaceId ?? ''
-  const audit = useAppAudit(workspaceId, installationId)
-  const exporting = useAppAuditExport(workspaceId, installationId, `${appKey}-audit.csv`)
+  const changes = useAppAudit(workspaceId, installationId, 'changes')
+  const history = useAppAudit(workspaceId, installationId, view, isOpen && view !== 'changes')
+  const selected = view === 'changes' ? changes : history
   return {
-    lines: useMemo(() => audit.entries.map(auditLineOf), [audit.entries]),
-    count: audit.count,
-    isLoading: audit.isLoading,
-    hasMore: audit.hasMore,
-    isLoadingMore: audit.isLoadingMore,
-    loadMore: audit.loadMore,
-    exportLog: () => {
-      if (!exporting.isPending) exporting.mutate()
-    },
-    isExporting: exporting.isPending,
+    changes,
+    highlights: useMemo(() => changes.entries.slice(0, 2).map(auditHighlightOf), [changes.entries]),
+    history: selected,
+    groups: useMemo(() => (isOpen ? groupAuditEntries(selected.entries) : []), [isOpen, selected.entries]),
   }
 }

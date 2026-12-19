@@ -89,6 +89,18 @@ class AppAuditTests(AppApiTestCase):
         )
         self.assertEqual([entry['target'] for entry in refused], [f'PATCH tickets/{self.ticket.pk}/'])
 
+    def test_should_find_changes_before_paginating_even_when_newer_calls_fill_the_first_page(self) -> None:
+        for action in (AppAuditAction.API_CALL, AppAuditAction.TOOL_CALL, AppAuditAction.AI_CALL):
+            AppAuditEntry.objects.create(installation=self.installation, action=action)
+
+        changes = self.client.get(f'{self.audit}?changes_only=true&page_size=1').data
+        unfiltered = self.client.get(f'{self.audit}?changes_only=false&page_size=1').data
+
+        self.assertEqual(changes['count'], 1)
+        self.assertEqual([entry['action'] for entry in changes['results']], ['installed'])
+        self.assertEqual(unfiltered['count'], 4)
+        self.assertEqual([entry['action'] for entry in unfiltered['results']], ['ai_call'])
+
     def test_should_show_the_log_to_the_workspaces_admins_only(self) -> None:
         self.client.force_authenticate(make_user('outsider@example.com'))
 

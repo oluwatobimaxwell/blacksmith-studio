@@ -6,6 +6,7 @@ import { auditSummary } from './audit-summary'
 /** One line of an app's Activity. */
 export interface AuditLine {
   id: string
+  action: AppAuditEntry['action']
   title: string
   /** What it called, such as `GET tickets/` or a tool's name; '' for a change made to the app. */
   target: string
@@ -26,10 +27,18 @@ export function auditLineOf(entry: AppAuditEntry): AuditLine {
   const meta = [entry.user, entry.project, entry.version && `v${entry.version}`, auditSummary(entry.details)]
   return {
     id: entry.id,
+    action: entry.action,
     title: AUDIT_TITLES[entry.action],
     target: entry.target,
     meta: meta.filter(Boolean).join(' · '),
     at: entry.created_at,
     outcome: OUTCOMES[entry.outcome],
   }
+}
+
+export function auditHighlightOf(entry: AppAuditEntry): AuditLine {
+  const line = auditLineOf(entry)
+  return entry.action === 'updated' && entry.version
+    ? { ...line, title: `Updated to v${entry.version}`, meta: '' }
+    : line
 }

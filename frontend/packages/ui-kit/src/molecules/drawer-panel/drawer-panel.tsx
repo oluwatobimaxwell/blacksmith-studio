@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { DrawerBody as DrawerBodyType } from '@chakra-ui/react'
 import {
   Drawer,
@@ -28,6 +27,8 @@ const SIZE_TO_MAX_W: Record<DrawerPanelSize, string> = {
 export interface DrawerPanelProps {
   isOpen: boolean
   onClose: () => void
+  /** Runs once the drawer has finished closing. */
+  onCloseComplete?: () => void
   /** Title rendered in the drawer header. Skip to render only the
    *  close button + body — useful when the body has its own heading
    *  treatment (e.g. a `Markdown` doc with `## Heading` at the top). */
@@ -91,6 +92,7 @@ export interface DrawerPanelProps {
 export function DrawerPanel({
   isOpen,
   onClose,
+  onCloseComplete,
   title,
   eyebrow,
   subtitle,
@@ -107,7 +109,14 @@ export function DrawerPanel({
   const width = maxW ?? SIZE_TO_MAX_W[size]
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} placement={placement} autoFocus returnFocusOnClose>
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      placement={placement}
+      autoFocus
+      returnFocusOnClose
+      onCloseComplete={onCloseComplete}
+    >
       <DrawerOverlay bg="blackAlpha.400" />
       <DrawerContent maxW={{ base: 'full', md: width }}>
         {!hideCloseButton && <DrawerCloseButton top="md" right="md" color="ink.muted" />}
