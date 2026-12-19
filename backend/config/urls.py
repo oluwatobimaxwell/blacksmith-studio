@@ -50,6 +50,7 @@ urlpatterns = [
     path('api/webhooks/', include('apps.github.webhook_urls')),
     # A sandbox's only way to GitHub. Git's own protocol, not the API.
     path('git-gate/', include('studio.agent.session.urls')),
+    path('git-gate/', include('apps.studio_apps.urls.agent')),
     path('git-gate/', include('apps.sandboxes.urls')),
     # And its only way to the model, with a credential it never holds.
     path('model-gate/', include('apps.sandboxes.model_gate_urls')),

@@ -12,7 +12,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 
-from apps.studio_apps.bundles import Bundle
+from apps.studio_apps.bundles import Bundle, OpenedBundle
 from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
@@ -66,7 +66,7 @@ class BundlePublisher:
             previous_status = installation.status if installation else None
             previous_grant = list(installation.granted) if installation else []
             previous_projects = AppEventFanout.projects_of(installation) if installation else {}
-            version = uploaded or self._new_version(app, manifest, opened.bundle, upload.key, user)
+            version = uploaded or self._new_version(app, opened, upload.key, user)
             installed = self._install(installation, organization, app, version, granted, user)
             if project_selection is not None:
                 AppInstallationService().set_projects(installed, project_selection, projects)
@@ -92,12 +92,14 @@ class BundlePublisher:
                 default_storage.save(key, ContentFile(content))
 
     @staticmethod
-    def _new_version(app: App, manifest: Manifest, bundle: Bundle, bundle_key: str, user: Any) -> AppVersion:
+    def _new_version(app: App, opened: OpenedBundle, bundle_key: str, user: Any) -> AppVersion:
+        bundle = opened.bundle
         return AppVersion.objects.create(
             app=app,
-            version=manifest.version,
+            version=opened.manifest.version,
             manifest=bundle.manifest,
             files={path: hashlib.sha256(content).hexdigest() for path, content in bundle.files.items()},
+            skills=opened.skills,
             bundle_key=bundle_key,
             size=sum(len(content) for content in bundle.files.values()),
             uploaded_by=user,

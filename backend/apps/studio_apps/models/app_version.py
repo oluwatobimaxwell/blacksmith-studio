@@ -23,6 +23,8 @@ class AppVersion(BaseModel):
     manifest = models.JSONField()
     #: Every file of the bundle, by its path in it, with its SHA-256.
     files = models.JSONField(default=dict)
+    #: The skills it teaches the agent, each's Markdown by its name.
+    skills = models.JSONField(default=dict)
     #: Where the bundle as uploaded is kept.
     bundle_key = models.CharField(max_length=512)
     #: The bundle's files together, in bytes.

@@ -13,6 +13,8 @@ from apps.studio_apps.manifests import ManifestReader
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 
 FILES = {'ui/index.html': b'<h1>Roadmap</h1>'}
+SERVER = {'runtime': 'node22', 'entry': 'server/index.js'}
+WITH_ITEMS = {**FILES, 'server/index.js': b'', 'skills/plan-quarter.md': b'# Plan'}
 
 
 class BundleReaderTests(SimpleTestCase):
@@ -105,16 +107,21 @@ class ManifestReaderTests(SimpleTestCase):
     def test_should_read_the_tools_and_skills_an_app_adds(self) -> None:
         adds = {
             'tab': {'ui': 'ui/index.html'},
-            'tools': [{'name': 'create_roadmap', 'description': 'Makes a roadmap. '}],
-            'skills': [{'name': 'plan-quarter', 'description': 'Plans a quarter.'}],
+            'tools': [
+                {'name': 'create_roadmap', 'description': 'Makes a roadmap. '},
+                {'name': 'move_ticket', 'description': 'Moves a ticket.', 'callers': ['screen']},
+            ],
+            'skills': [{'name': 'plan-quarter', 'description': 'Plans a quarter.', 'file': 'skills/plan-quarter.md'}],
         }
 
-        read = ManifestReader().read(manifest(adds=adds), FILES)
+        read = ManifestReader().read(manifest(adds=adds, server=SERVER), WITH_ITEMS)
 
         self.assertEqual(
-            [(item.name, item.description) for item in read.tools], [('create_roadmap', 'Makes a roadmap.')]
+            [(item.name, item.description, item.callers) for item in read.tools],
+            [('create_roadmap', 'Makes a roadmap.', ('agent',)), ('move_ticket', 'Moves a ticket.', ('screen',))],
         )
-        self.assertEqual([item.name for item in read.skills], ['plan-quarter'])
+        self.assertEqual([tool.name for tool in read.tools_for('agent')], ['create_roadmap'])
+        self.assertEqual([(item.name, item.file) for item in read.skills], [('plan-quarter', 'skills/plan-quarter.md')])
         self.assertEqual(ManifestReader().read(manifest(), FILES).tools, ())
 
     def test_should_say_what_to_fix_in_the_tools_and_skills(self) -> None:
@@ -135,10 +142,29 @@ class ManifestReaderTests(SimpleTestCase):
                 'tab': tab,
                 'tools': [{'name': 'create_roadmap', 'description': ''}],
             },
+            '"read_skill" is Studio\'s own tool': {'tab': tab, 'tools': [{'name': 'read_skill', 'description': 'x'}]},
+            '"callers" of "create_roadmap" must list who may call it': {
+                'tab': tab,
+                'tools': [{**tool, 'callers': ['everyone']}],
+            },
+            '"plan-quarter" in "adds.skills" needs a "file": Markdown under "skills/"': {
+                'tab': tab,
+                'skills': [{'name': 'plan-quarter', 'description': 'x', 'file': 'ui/plan.md'}],
+            },
+            'The bundle has no "skills/other.md"': {
+                'tab': tab,
+                'skills': [{'name': 'plan-quarter', 'description': 'x', 'file': 'skills/other.md'}],
+            },
         }
         for said, adds in cases.items():
             with self.subTest(said=said), self.assertRaisesMessage(AppRefused, said):
-                ManifestReader().read(manifest(adds=adds), FILES)
+                ManifestReader().read(manifest(adds=adds, server=SERVER), WITH_ITEMS)
+
+    def test_should_ask_for_a_server_to_give_tools(self) -> None:
+        adds = {'tab': {'ui': 'ui/index.html'}, 'tools': [{'name': 'create_roadmap', 'description': 'x'}]}
+
+        with self.assertRaisesMessage(AppRefused, '"adds.tools" are given by the app\'s backend: add a "server"'):
+            ManifestReader().read(manifest(adds=adds), FILES)
 
     def test_should_say_what_to_fix(self) -> None:
         cases = {

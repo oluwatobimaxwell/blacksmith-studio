@@ -7,6 +7,7 @@ from .data_area import DataArea
 from .installation_status import InstallationStatus
 from .project_selection import ProjectSelection
 from .review_status import ReviewStatus
+from .tool_caller import ToolCaller
 
 __all__ = [
     'AppEventKind',
@@ -18,4 +19,5 @@ __all__ = [
     'InstallationStatus',
     'ProjectSelection',
     'ReviewStatus',
+    'ToolCaller',
 ]

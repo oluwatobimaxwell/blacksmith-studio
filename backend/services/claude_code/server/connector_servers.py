@@ -33,17 +33,21 @@ PROMPT = (
 
 
 class ConnectorServers:
+    #: Where under the run's tools address the backend lists them, and under what.
+    PATH = 'connectors'
+    PROMPT = PROMPT
+
     def __init__(self, agent_tools_url: str) -> None:
-        self._url = f"{agent_tools_url.rstrip('/')}/connectors"
+        self._url = f"{agent_tools_url.rstrip('/')}/{self.PATH}"
         self._connectors: list[dict[str, str]] = []
         self._labels: dict[str, dict[str, str]] = {}
 
     def load(self) -> 'ConnectorServers':
         try:
             with urllib.request.urlopen(urllib.request.Request(self._url), timeout=10) as response:
-                found = json.loads(response.read()).get('connectors') or []
+                found = json.loads(response.read()).get(self.PATH) or []
         except (urllib.error.URLError, OSError, ValueError, AttributeError):
-            logger.warning('connectors: could not list the project\'s connectors', exc_info=True)
+            logger.warning('%s: could not list the project\'s', self.PATH, exc_info=True)
             found = []
         self._connectors = [
             each for each in found
@@ -80,4 +84,6 @@ class ConnectorServers:
     def prompt(self) -> str:
         if not self._connectors:
             return ''
-        return PROMPT.format(names=', '.join(f"{each.get('title') or each['name']} (`{each['name']}`)" for each in self._connectors))
+        return self.PROMPT.format(
+            names=', '.join(f"{each.get('title') or each['name']} (`{each['name']}`)" for each in self._connectors)
+        )

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.core.files.storage import default_storage
 
-from apps.studio_apps.bundles import BundleReader, OpenedBundle
+from apps.studio_apps.bundles import BundleReader, BundleSkills, OpenedBundle
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.manifests import Manifest, ManifestReader
 from apps.studio_apps.services.app_hosting import AppHosting
@@ -48,7 +48,8 @@ class BundleOpener:
     def open(self, upload: Upload) -> OpenedBundle:
         """Every file unpacked, to add it."""
         bundle = BundleReader().read(self._bytes(upload))
-        return OpenedBundle(bundle=bundle, manifest=ManifestReader().read(bundle.manifest, bundle.files))
+        manifest = ManifestReader().read(bundle.manifest, bundle.files)
+        return OpenedBundle(bundle=bundle, manifest=manifest, skills=BundleSkills().texts(manifest, bundle))
 
     def manifest(self, upload: Upload) -> Manifest:
         """Only its manifest, checked against its files' names, to review it."""

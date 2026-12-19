@@ -50,6 +50,13 @@ class AppBackend(BaseModel):
         self.secret_hash = self._hash(secret)
         return f'{self.pk.hex}-{secret}'
 
+    @classmethod
+    def serving(cls, installation) -> AppBackend | None:
+        """The installation's backend while it runs the version installed."""
+        return cls.objects.filter(
+            installation=installation, version=installation.version, state=BackendState.RUNNING
+        ).first()
+
     @staticmethod
     def split(token: str) -> tuple[str, str]:
         """The backend's id and the secret, from a container's token: the id's hex has no dash."""

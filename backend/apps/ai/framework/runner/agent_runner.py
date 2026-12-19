@@ -74,19 +74,21 @@ class AgentRunner:
         # faked.
         self._provider_override = provider
 
+        own = [
+            tool
+            for tool in agent.tools_for(
+                ctx.channel,
+                conversation_kind=(
+                    ctx.conversation.kind if ctx.conversation else None
+                ),
+                project_mode=ctx.mode,
+                can_direct=ctx.can_direct,
+            )
+            if tool.is_offered(ctx)
+        ]
+        taken = {tool.name for tool in own}
         self._dispatcher = ToolDispatcher(
-            [
-                tool
-                for tool in agent.tools_for(
-                    ctx.channel,
-                    conversation_kind=(
-                        ctx.conversation.kind if ctx.conversation else None
-                    ),
-                    project_mode=ctx.mode,
-                    can_direct=ctx.can_direct,
-                )
-                if tool.is_offered(ctx)
-            ],
+            [*own, *(tool for tool in agent.turn_tools(ctx) if tool.name not in taken)],
             ctx,
         )
         self._serializer = HistorySerializer(self._conversation, self._run)
