@@ -102,6 +102,8 @@ REDIS_CHANNEL_LAYERS = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # An outside app's origin is answered by its screens alone, never the API.
+    'apps.studio_apps.middleware.AppScreensMiddleware',
     # WhiteNoise serves /static/ in every env. Production reads from
     # collected STATIC_ROOT with a manifest; development sets
     # WHITENOISE_USE_FINDERS so we don't have to run collectstatic on

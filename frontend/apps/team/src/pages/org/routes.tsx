@@ -8,7 +8,6 @@ import { WorkspaceRedirect } from './components/workspace-redirect'
 import { WorkspaceSettingsModal } from './components/workspace-settings-modal'
 import { OrgBillingProvider } from './sections/billing-section'
 
-const AppsSection = lazy(() => import('./sections/apps-section'))
 const BillingSection = lazy(() => import('./sections/billing-section'))
 const BudgetsSection = lazy(() => import('./sections/budgets-section'))
 const TeamProjectDetailPage = lazy(() => import('./team-project-detail/team-project-detail'))
@@ -60,14 +59,6 @@ export const orgRoutes: RouteObject[] = [
         element: (
           <OrgSectionGate slug="settings-connectors">
             <ConnectorsSection />
-          </OrgSectionGate>
-        ),
-      },
-      {
-        path: 'apps',
-        element: (
-          <OrgSectionGate slug="settings-apps">
-            <AppsSection />
           </OrgSectionGate>
         ),
       },

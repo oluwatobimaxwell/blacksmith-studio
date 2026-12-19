@@ -19,8 +19,8 @@ export interface OrgSection {
   label: string
   icon: LucideIcon
   path: Path
-  /** Where it is listed: the sidebar's Workspace group, or the settings modal's Settings (its people among them) or
-   *  Billing. */
+  /** Where it is listed: the sidebar's Workspace group, the account menu's full-screen pages, or the settings modal's
+   *  Settings (its people among them) or Billing. */
   group: string
   /** The capability the caller needs to see and reach this section.
    *  Undefined: open to everyone in the workspace. */
@@ -31,6 +31,8 @@ export interface OrgSection {
 export const WORKSPACE_GROUP = 'Workspace'
 /** Its settings and its people, one row in the account menu and tabs on each other in the settings modal. */
 export const SETTINGS_GROUP = 'Settings'
+/** Full-screen pages of the workspace, opened from the account menu over the page the reader is on. */
+export const MENU_GROUP = 'Menu'
 /** What it costs, in the account menu. */
 export const BILLING_GROUP = 'Billing'
 
@@ -64,6 +66,15 @@ export const ORG_SECTIONS: OrgSection[] = [
     path: Path.Projects,
     group: WORKSPACE_GROUP,
   },
+  {
+    // What the studio has and what the workspace added; for those who manage its apps.
+    slug: 'apps',
+    label: 'Apps',
+    icon: LayoutGrid,
+    path: Path.Apps,
+    group: MENU_GROUP,
+    capability: 'can_manage_apps',
+  },
 
   // ── Settings ─────────────────────────────────────────────────────
   {
@@ -89,14 +100,6 @@ export const ORG_SECTIONS: OrgSection[] = [
     path: Path.OrgSettingsConnectors,
     group: SETTINGS_GROUP,
     capability: 'can_manage_org_settings',
-  },
-  {
-    slug: 'settings-apps',
-    label: 'Apps',
-    icon: LayoutGrid,
-    path: Path.OrgSettingsApps,
-    group: SETTINGS_GROUP,
-    capability: 'can_manage_apps',
   },
   {
     slug: 'permissions',

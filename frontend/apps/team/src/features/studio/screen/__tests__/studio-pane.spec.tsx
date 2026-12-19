@@ -9,8 +9,8 @@ import type { StudioTabsState } from '../hooks/use-studio-tabs'
 const tabs = {
   open: [],
   order: { keys: [], onMove: () => {} },
-  addMenu: { pages: [] },
-  launcher: [],
+  addMenu: { pages: [], apps: [] },
+  launcher: { studio: [], apps: [] },
 } as unknown as StudioTabsState
 
 function show(side: StudioSideState['side']) {

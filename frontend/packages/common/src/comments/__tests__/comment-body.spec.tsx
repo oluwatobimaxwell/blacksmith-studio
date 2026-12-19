@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@blacksmith/test-utils'
 import { CommentBody } from '../components/comment-body'
-import { COLLAPSED_HEIGHT } from '../hooks'
+import { COLLAPSED_HEIGHT } from '../../hooks/use-collapsed-body'
 
 /** jsdom lays nothing out, so every element measures zero. This is
  *  the one measurement the component asks for. */

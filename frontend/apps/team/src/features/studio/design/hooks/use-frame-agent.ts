@@ -7,7 +7,8 @@ import {
   type SnipArea,
   type SnipAbility,
 } from '@blacksmith/snip-agent/protocol'
-import { originOf, type FramePick } from '../utils/snip'
+import { originOf } from '../../utils/origin-of'
+import type { FramePick } from '../utils/snip'
 
 /** How long a snip may take before the studio stops waiting for the page. */
 const SNIP_TIMEOUT_MS = 20_000

@@ -2,9 +2,15 @@ import { useCallbackRef } from '@chakra-ui/react'
 import { useEffect, useRef, type RefObject } from 'react'
 import { CANVAS_MESSAGE_BUDGET, CANVAS_MESSAGE_WINDOW_MS } from './constants'
 
-interface Subscriber {
+/** Which messages from a frame a listener takes: those `matches` accepts, and, for a frame with an origin of its own,
+ *  only those from `origin`. */
+interface FrameChannel {
+  matches: (data: object) => boolean
+  origin?: string
+}
+
+interface Subscriber extends FrameChannel {
   frameRef: RefObject<HTMLIFrameElement | null>
-  type: string
   deliver: (data: unknown) => void
   /** Messages passed on in the current window, and when it opened. */
   seen: number
@@ -31,11 +37,10 @@ function dispatch(event: MessageEvent) {
   if (!source) return
   const data = event.data
   if (!data || typeof data !== 'object') return
-  const type = (data as { type?: unknown }).type
-  if (typeof type !== 'string') return
 
   for (const subscriber of subscribers) {
-    if (subscriber.type !== type) continue
+    if (!subscriber.matches(data)) continue
+    if (subscriber.origin !== undefined && event.origin !== subscriber.origin) continue
     const frame = subscriber.frameRef.current
     if (!frame || source !== frame.contentWindow) continue
 
@@ -103,16 +108,28 @@ export function useFrameMessage<T extends { type: string }>(
   type: T['type'],
   onMessage: ((data: T) => void) | undefined,
 ): void {
+  useFrameChannel(frameRef, { matches: (data) => (data as { type?: unknown }).type === type }, onMessage)
+}
+
+/** The same validated channel, for messages that are not told apart by a `type`, such as the JSON-RPC an app's screen
+ *  speaks, and for frames with an origin of their own, whose messages must come from it. */
+export function useFrameChannel<T>(
+  frameRef: RefObject<HTMLIFrameElement | null>,
+  { matches, origin }: FrameChannel,
+  onMessage: ((data: T) => void) | undefined,
+): void {
   const handler = useCallbackRef(onMessage)
   const subscriber = useRef<Subscriber>({
     frameRef,
-    type,
+    matches,
+    origin,
     deliver: (data) => handler(data as T),
     seen: 0,
     windowStart: 0,
   })
   subscriber.current.frameRef = frameRef
-  subscriber.current.type = type
+  subscriber.current.matches = matches
+  subscriber.current.origin = origin
 
   useEffect(() => subscribe(subscriber.current), [])
 }

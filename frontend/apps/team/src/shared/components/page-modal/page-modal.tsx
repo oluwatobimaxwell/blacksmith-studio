@@ -32,12 +32,16 @@ interface Props {
  * it, their headers level with the bar, rather than behind it in the studio's.
  */
 export function PageModal({ title, heading, onClose, actions, aside, children }: Props) {
-  // The way out takes the focus as it opens, whatever is first in it, such as a panel down its left.
-  const closeRef = useRef<HTMLButtonElement>(null)
+  // Its bar takes the focus as it opens, whatever is first in it, such as a panel down its left. Not the way out
+  // itself: a focused button shows its tooltip, which would then stand open over the page.
+  const barRef = useRef<HTMLDivElement>(null)
   const page = (
     <Flex direction="column" h="full" minH={0} flex={1} bg="surface.canvas">
       <Flex
         as="header"
+        ref={barRef}
+        tabIndex={-1}
+        outline="none"
         h={BAR_HEIGHT}
         flexShrink={0}
         align="center"
@@ -48,7 +52,6 @@ export function PageModal({ title, heading, onClose, actions, aside, children }:
       >
         <Tooltip label="Close" openDelay={300}>
           <IconButton
-            ref={closeRef}
             aria-label="Close"
             icon={<X size={17} aria-hidden />}
             variant="ghost"
@@ -71,7 +74,7 @@ export function PageModal({ title, heading, onClose, actions, aside, children }:
     </Flex>
   )
   return (
-    <ModalShell isOpen onClose={onClose} isFullScreen hideCloseButton initialFocusRef={closeRef}>
+    <ModalShell isOpen onClose={onClose} isFullScreen hideCloseButton initialFocusRef={barRef}>
       <PanelHost headerHeight={BAR_HEIGHT}>
         {aside ? (
           <SplitScreen h="full" placement="left" rightHeaderHeight={BAR_HEIGHT} {...aside}>

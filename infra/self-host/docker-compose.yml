@@ -37,6 +37,8 @@ x-django: &django
 x-django-env: &django-env
   DJANGO_ENV: production
   TEAM_APP_URL: ${SITE_URL:?run install.sh first}
+  # A second domain for outside apps' screens, each on its own subdomain. Unset: only built-in apps run.
+  APPS_DOMAIN: ${APPS_DOMAIN:-}
   CSRF_TRUSTED_ORIGINS: ${SITE_URL}
   CORS_ALLOWED_ORIGINS: ${SITE_URL}
   BILLING_MODE: usage

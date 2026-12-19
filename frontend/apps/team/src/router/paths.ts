@@ -18,6 +18,8 @@ export enum Path {
   // overview; every other page of it sits beside its projects.
   Overview = '/:workspaceId',
   Projects = '/:workspaceId/projects',
+  Apps = '/:workspaceId/apps',
+  AppDetail = '/:workspaceId/apps/:appId',
   // A project you are not on, its roster and daily updates over the list.
   ProjectRoster = '/:workspaceId/projects/roster/:orgProjectId',
   Setup = '/:workspaceId/setup',
@@ -85,7 +87,6 @@ export enum Path {
   // Remote MCP servers the workspace's agents can call; each project turns them on for itself.
   OrgSettingsConnectors = '/:workspaceId/settings/connectors',
   // What the studio's tabs and artifact types come from: the apps installed in the workspace.
-  OrgSettingsApps = '/:workspaceId/settings/apps',
   OrgSettingsBilling = '/:workspaceId/settings/billing',
   OrgSettingsBudgets = '/:workspaceId/settings/budgets',
   OrgPermissions = '/:workspaceId/settings/permissions',

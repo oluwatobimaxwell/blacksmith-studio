@@ -16,7 +16,8 @@ export interface DescriptionListProps extends Omit<BoxProps, 'children'> {
   direction?: DescriptionListDirection
   divider?: boolean
   labelWidth?: BoxProps['width']
-  /** Vertical only. `sm`: compact, for a card: a muted label in sentence case over a smaller value, closer together. */
+  /** `sm`: compact: a muted label in sentence case, beside or over a smaller value, closer together, and side by side
+   *  without the rules between rows. */
   size?: 'md' | 'sm'
 }
 
@@ -57,9 +58,20 @@ export function DescriptionList({
       {items.map((item, i) => (
         <Fragment key={i}>
           {divider && i > 0 && <Divider variant="subtle" />}
-          <HStack align="baseline" py="10px" spacing="md" sx={{ '& dt, & dd': { m: 0 }, ...row }}>
+          <HStack
+            align="baseline"
+            py={size === 'sm' ? '6px' : '10px'}
+            spacing="md"
+            sx={{ '& dt, & dd': { m: 0 }, ...(size === 'sm' ? {} : row) }}
+          >
             <Box as="dt" w={labelWidth} flexShrink={0}>
-              <Text variant="eyebrow">{item.label}</Text>
+              {size === 'sm' ? (
+                <Text as="span" fontSize="13px" color="ink.muted">
+                  {item.label}
+                </Text>
+              ) : (
+                <Text variant="eyebrow">{item.label}</Text>
+              )}
             </Box>
             <Box as="dd" fontSize="13px" color="ink" lineHeight="normal" flex={1} minW={0}>
               {item.value}

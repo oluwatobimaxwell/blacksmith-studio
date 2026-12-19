@@ -1,9 +1,10 @@
 import { Box, Center, SimpleGrid, VStack, Wrap, WrapItem } from '@chakra-ui/react'
 import { Divider, Flex, Heading, Text } from '@blacksmith/ui-kit'
-import type { StudioAddMenu, StudioLauncherItem } from '../../hooks/use-studio-tabs'
+import type { StudioAddMenu, StudioTabsState } from '../../hooks/use-studio-tabs'
 import { useAddTabPicks } from '../../hooks/use-add-tab-picks'
 import { launcherGroups, pagesFitOneRow } from '../../utils/launcher-groups'
 import { hasRecentPicks } from '../../utils/recent-picks'
+import { LauncherAppsSection } from './launcher/launcher-apps-section'
 import { LauncherHeading } from './launcher/launcher-heading'
 import { LauncherNewCard } from './launcher/launcher-new-card'
 import { LauncherPageLink } from './launcher/launcher-page-link'
@@ -11,7 +12,7 @@ import { LauncherPageChip } from './launcher/launcher-page-chip'
 import { LauncherRecentList } from './launcher/launcher-recent-list'
 
 interface Props {
-  items: readonly StudioLauncherItem[]
+  items: StudioTabsState['launcher']
   menu: StudioAddMenu
 }
 
@@ -19,8 +20,8 @@ const noop = () => {}
 
 /** With no tab open: a new artifact of each type, what is worth going back to, then every page the studio can open
  *  beside the chat: one row of tiles when there are few, else a column for each part of the work (doing it, checking
- *  it, shipping it). */
-export function StudioLauncher({ items, menu }: Props) {
+ *  it, shipping it), then the workspace's apps apart. */
+export function StudioLauncher({ items: { studio: items, apps }, menu }: Props) {
   const picks = useAddTabPicks(menu.target, noop)
   const hasRecent = hasRecentPicks(picks)
   return (
@@ -86,6 +87,11 @@ export function StudioLauncher({ items, menu }: Props) {
               </Box>
             ))}
           </SimpleGrid>
+        )}
+        {apps.length > 0 && (
+          <Box mx="sm">
+            <LauncherAppsSection apps={apps} columns={3} />
+          </Box>
         )}
       </VStack>
     </Center>

@@ -4147,6 +4147,7 @@ export type PullRequestStatusEnum = typeof PullRequestStatusEnum[keyof typeof Pu
  * * `project_doc` - A file kept with a project's docs
  * * `artifact` - The file an artifact keeps, such as a page's HTML
  * * `whiteboard_image` - A picture on a whiteboard
+ * * `app_bundle` - An app's code, uploaded into a workspace
  */
 export const PurposeEnum = {
     QA_EVIDENCE: 'qa_evidence',
@@ -4160,7 +4161,8 @@ export const PurposeEnum = {
     PROFILE_CV: 'profile_cv',
     PROJECT_DOC: 'project_doc',
     ARTIFACT: 'artifact',
-    WHITEBOARD_IMAGE: 'whiteboard_image'
+    WHITEBOARD_IMAGE: 'whiteboard_image',
+    APP_BUNDLE: 'app_bundle'
 } as const;
 
 /**
@@ -4176,6 +4178,7 @@ export const PurposeEnum = {
  * * `project_doc` - A file kept with a project's docs
  * * `artifact` - The file an artifact keeps, such as a page's HTML
  * * `whiteboard_image` - A picture on a whiteboard
+ * * `app_bundle` - An app's code, uploaded into a workspace
  */
 export type PurposeEnum = typeof PurposeEnum[keyof typeof PurposeEnum];
 
@@ -18685,6 +18688,13 @@ export type AppInstallation = {
      * The projects it is on for, when it is on for selected ones.
      */
     readonly projects: Array<string>;
+    readonly outside: OutsideApp | null;
+    readonly added_at: string;
+    /**
+     * Who added it, by name; '' for a built-in, or once they are gone.
+     */
+    readonly added_by: string;
+    readonly versions: Array<AppVersionEntry>;
 };
 
 /**
@@ -18847,3 +18857,133 @@ export const BuiltInAppEnum = {
  * * `studio.design-system` - Design system
  */
 export type BuiltInAppEnum = typeof BuiltInAppEnum[keyof typeof BuiltInAppEnum];
+
+export type AppBundleInputRequest = {
+    upload: string;
+};
+
+export type AppGroup = {
+    label: string;
+    hint: string;
+    section: string;
+    icon: string;
+};
+
+export type AppHosting = {
+    available: boolean;
+    reason: string;
+};
+
+export type OrganizationsAppsBundlesCreateData = {
+    body: AppBundleInputRequest;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/bundles/';
+};
+
+export type OrganizationsAppsBundlesCreateResponse = OrganizationsAppsBundlesCreateResponses[keyof OrganizationsAppsBundlesCreateResponses];
+
+export type OrganizationsAppsBundlesCreateResponses = {
+    201: AppInstallation;
+};
+
+export type OrganizationsAppsHostingRetrieveData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/hosting/';
+};
+
+export type OrganizationsAppsHostingRetrieveResponse = OrganizationsAppsHostingRetrieveResponses[keyof OrganizationsAppsHostingRetrieveResponses];
+
+export type OrganizationsAppsHostingRetrieveResponses = {
+    200: AppHosting;
+};
+
+export type OutsideApp = {
+    readonly name: string;
+    readonly version: string;
+    readonly is_reviewed: boolean;
+    readonly group: AppGroup;
+    readonly shows_in: Array<string>;
+    /**
+     * The page its tab opens, on its own origin.
+     */
+    readonly screen_url: string;
+    readonly profile: AppProfile;
+    readonly released_at: string;
+    readonly size: number;
+    readonly connect: Array<string>;
+    readonly studio_api: string;
+    readonly tools: Array<AppItem>;
+    readonly skills: Array<AppItem>;
+};
+
+export type ProjectApp = {
+    readonly id: string;
+    readonly app: string;
+    readonly outside: OutsideApp;
+};
+
+export type ProjectsAppsListData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/apps/';
+};
+
+export type ProjectsAppsListResponse = ProjectsAppsListResponses[keyof ProjectsAppsListResponses];
+
+export type ProjectsAppsListResponses = {
+    200: Array<ProjectApp>;
+};
+
+/**
+ * Read from a version: every part '' or empty where its manifest leaves it out.
+ */
+export type AppProfile = {
+    readonly description: string;
+    readonly release_notes: string;
+    readonly author_name: string;
+    readonly author_url: string;
+    /**
+     * Its author's logo on its own origin; '' when it has none.
+     */
+    readonly author_logo_url: string;
+    /**
+     * Its logo on its own origin; '' when it has none.
+     */
+    readonly logo_url: string;
+    readonly screenshots: Array<AppScreenshot>;
+    readonly category: string;
+    readonly license: string;
+    readonly website: string;
+    readonly support: string;
+    readonly privacy: string;
+    readonly terms: string;
+};
+
+export type AppScreenshot = {
+    readonly url: string;
+    readonly caption: string;
+};
+
+export type AppVersionEntry = {
+    readonly version: string;
+    readonly uploaded_at: string;
+    /**
+     * Who uploaded it, by name; '' once they are gone.
+     */
+    readonly uploaded_by: string;
+};
+
+export type AppItem = {
+    readonly name: string;
+    readonly description: string;
+};

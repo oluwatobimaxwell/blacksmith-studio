@@ -29,6 +29,7 @@ import { ProjectHomeRedirect } from '@blacksmith/common/project-home-redirect'
 import { SearchLayer } from '@/shared/search'
 import { helpRoutes } from '@/pages/help'
 import { organizationRoutes } from '@/pages/organization'
+import { appsRoutes } from '@/pages/apps'
 import { projectsListingRoute } from '@/pages/projects'
 import { settingsRoutes } from '@/pages/settings'
 import { setupRoutes } from '@/pages/setup'
@@ -89,6 +90,7 @@ const appRoutes: RouteObject[] = [
               ...orgRoutes,
               // A project the reader is not on opens its roster over the list.
               { ...projectsListingRoute, children: projectRosterRoutes },
+              ...appsRoutes,
             ],
           },
           ...setupRoutes,

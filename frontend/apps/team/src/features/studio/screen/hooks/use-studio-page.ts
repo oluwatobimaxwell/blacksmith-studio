@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
 import { useStableCallback } from '@/shared/hooks'
 import { studioActions, useStudioView } from '@/stores'
 import { openTabsOf } from '../utils/open-tabs'
+import { useOutsideTabs } from '../../apps/hooks/use-outside-tabs'
 import type { StudioPage } from '../utils/studio-pages'
 import { subjectId, type StudioSubject } from '../utils/studio-subject'
 import { tabPageOf } from '../utils/tab-keys'
@@ -9,15 +9,16 @@ import { closeTab, moveTab, openCode, openCodeSearch, openNewTab, openTab, showT
 
 /** Which tab beside the chat is shown, which others are open, by key, and opening, showing and closing them, in the
  *  studio on a chat. Artifacts and Tickets may each be open in more than one tab. A file pointed at in the chat opens
- *  on the Code tab, and so does the code search, in its explorer. */
+ *  on the Code tab, and so does the code search, in its explorer. A tab of an outside app the project no longer has, or
+ *  that does not show in this kind of chat, is left out. */
 export function useStudioPage(subject: StudioSubject) {
   const id = subjectId(subject)
   const shownKey = useStudioView(id, 'page')
   const listed = useStudioView(id, 'tabs')
-  const tabs = useMemo(() => openTabsOf(listed, shownKey), [listed, shownKey])
+  const tabs = openTabsOf(listed, shownKey, useOutsideTabs(subject.kind).has)
   return {
     /** The page shown; none for the chat alone. */
-    page: tabPageOf(shownKey),
+    page: tabs.includes(shownKey) ? tabPageOf(shownKey) : null,
     /** The key of the tab shown; '' for the chat alone. */
     shownKey: tabs.includes(shownKey) ? shownKey : '',
     tabs,

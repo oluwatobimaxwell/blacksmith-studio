@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Button, Markdown } from '@blacksmith/ui-kit'
-import { useCollapsedBody } from '../hooks'
+import { useCollapsedBody } from '../../hooks/use-collapsed-body'
 
 interface CommentBodyProps {
   body: string

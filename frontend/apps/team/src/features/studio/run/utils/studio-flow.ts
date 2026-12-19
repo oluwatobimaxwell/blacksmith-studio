@@ -3,7 +3,7 @@ import type { PipelineStepState } from '@blacksmith/common'
 import { ARTIFACT_WORDS } from '@blacksmith/common/docs-screen'
 import { qaStageValue } from '@/shared/components/qa-checklist/utils'
 import { designReviewValue } from '@/shared/utils'
-import type { StudioPage } from '../../screen/utils/studio-pages'
+import type { CorePage } from '../../screen/utils/studio-pages'
 import { LIVE_RUN_STATES } from '../../conversation/utils/live-run-states'
 
 /** Whose move a stage is waiting on. */
@@ -22,7 +22,7 @@ export interface FlowStep {
   hint: string
   holder: FlowHolder
   /** The studio page where this stage is done or read, when there is one. */
-  page: StudioPage | null
+  page: CorePage | null
   /** What to search the composer's quick actions for, to offer the ones that move this stage on; null when none do. */
   actionQuery: string | null
   /** Where it lives on GitHub. */
@@ -39,7 +39,7 @@ export interface StudioFlowInput {
   reviewBlockedReason: string
 }
 
-const PAGE_NAME: Record<StudioPage, string> = {
+const PAGE_NAME: Record<CorePage, string> = {
   review: 'the review comments',
   reviewer: 'the code review',
   changes: 'the changes',
@@ -72,7 +72,7 @@ export const FLOW_HOLDER_LABEL: Record<FlowHolder, string> = {
 }
 
 /** The page a stage is done on, as a button names it: "the test cases". */
-export function flowPageName(page: StudioPage): string {
+export function flowPageName(page: CorePage): string {
   return PAGE_NAME[page]
 }
 

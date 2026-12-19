@@ -4,10 +4,19 @@ import { BUILT_IN_APPS } from '../../apps/manifests'
 import type { BuiltInPage, StudioKind } from '../../apps/types'
 import { appTabsOf, type AppTab } from '../../apps/utils/app-tabs'
 
-/** A page the studio opens as a tab: an app's, or the chat this one started from, which stays core. */
-export type StudioPage = BuiltInPage | 'origin'
+/** An outside app's tab, by its app's id: `acme.roadmap`. Built-in pages never have a dot. */
+export type OutsidePage = `${string}.${string}`
 
-type StudioPageEntry = Omit<AppTab, 'value'> & { value: StudioPage }
+/** A page Studio itself has: a built-in app's, or the chat this one started from, which stays core. */
+export type CorePage = BuiltInPage | 'origin'
+
+/** A page the studio opens as a tab: one Studio has, or an outside app's. */
+export type StudioPage = CorePage | OutsidePage
+
+export type StudioPageEntry = Omit<AppTab, 'value'> & { value: StudioPage }
+
+/** Whether a page is an outside app's, which the workspace installed, rather than one Studio has. */
+export const isOutsidePage = (page: string | null | undefined): page is OutsidePage => Boolean(page?.includes('.'))
 
 const ORIGIN: StudioPageEntry = {
   value: 'origin',
@@ -26,6 +35,7 @@ export const STUDIO_PAGES: readonly StudioPageEntry[] = [ORIGIN, ...BUILT_IN_APP
 
 /** The page a chat's view names; none for the chat alone, or one the studio does not have. */
 export function studioPageOf(view: string | undefined): StudioPage | null {
+  if (isOutsidePage(view)) return view
   return STUDIO_PAGES.find((page) => page.value === view)?.value ?? null
 }
 

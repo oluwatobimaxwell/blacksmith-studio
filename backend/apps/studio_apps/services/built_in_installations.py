@@ -21,7 +21,9 @@ class BuiltInInstallations:
         if not Workspace(organization).is_team:
             return
         keys = BuiltInApp.values
-        App.objects.bulk_create([App(key=key, is_built_in=True) for key in keys], ignore_conflicts=True)
+        App.objects.bulk_create(
+            [App(key=key, is_built_in=True, origin_label=App.label_for(key)) for key in keys], ignore_conflicts=True
+        )
         AppInstallation.objects.bulk_create(
             [AppInstallation(organization=organization, app=app) for app in App.objects.filter(key__in=keys)],
             ignore_conflicts=True,

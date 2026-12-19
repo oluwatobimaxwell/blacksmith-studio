@@ -11,6 +11,12 @@ describe('openTabsOf', () => {
 })
 
 describe('tabAfterClosing', () => {
+  it("should leave out an outside app's tab once the project no longer has the app", () => {
+    const has = (page: string) => page === 'acme.roadmap'
+
+    expect(openTabsOf(['tickets', 'acme.roadmap', 'gone.app'], 'gone.app', has)).toEqual(['tickets', 'acme.roadmap'])
+  })
+
   it('should keep the shown tab, or show the one before the closed one, else the one after', () => {
     expect(tabAfterClosing(['changes', 'code'], 'changes', 'code')).toBe('changes')
     expect(tabAfterClosing(['changes', 'code', 'tests'], 'code', 'code')).toBe('changes')
