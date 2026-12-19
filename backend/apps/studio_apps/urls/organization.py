@@ -11,6 +11,9 @@ from apps.studio_apps.views import (
     AppHostingView,
     AppInstallationDetailView,
     AppInstallationListView,
+    AppSourceDownloadView,
+    AppSourceListView,
+    AppSourceRestoreView,
 )
 
 urlpatterns = [
@@ -25,5 +28,16 @@ urlpatterns = [
         '<uuid:org_id>/apps/<uuid:installation_id>/audit/export/',
         AppAuditExportView.as_view(),
         name='organization-app-audit-export',
+    ),
+    path('<uuid:org_id>/apps/sources/<uuid:app_id>/', AppSourceListView.as_view(), name='organization-app-sources'),
+    path(
+        '<uuid:org_id>/apps/sources/<uuid:app_id>/<uuid:source_id>/restore/',
+        AppSourceRestoreView.as_view(),
+        name='organization-app-source-restore',
+    ),
+    path(
+        '<uuid:org_id>/apps/sources/<uuid:app_id>/<uuid:source_id>/download/',
+        AppSourceDownloadView.as_view(),
+        name='organization-app-source-download',
     ),
 ]

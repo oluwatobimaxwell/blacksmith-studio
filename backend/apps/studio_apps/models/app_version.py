@@ -31,6 +31,10 @@ class AppVersion(BaseModel):
     size = models.BigIntegerField(default=0)
     review_status = models.CharField(max_length=16, choices=ReviewStatus.choices, default=ReviewStatus.NOT_REVIEWED)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
+    #: The saved source it was published from, for an app built in Studio: kept for as long as the version is.
+    source = models.ForeignKey(
+        'studio_apps.AppSource', null=True, blank=True, on_delete=models.PROTECT, related_name='versions'
+    )
 
     class Meta:
         ordering = ['-created_at']
