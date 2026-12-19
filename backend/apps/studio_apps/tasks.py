@@ -1,10 +1,11 @@
-"""Hosted backends: started, stopped and kept running on the worker that holds the launcher's address."""
+"""Hosted backends, started, stopped and kept running on the worker that holds the launcher's address, and what they
+kept, deleted once nothing will ask for it again."""
 
 from __future__ import annotations
 
 from celery import shared_task
 
-__all__ = ['bring_up_backend', 'reconcile_backends']
+__all__ = ['bring_up_backend', 'purge_app_data', 'reconcile_backends']
 
 
 @shared_task(name='studio_apps.bring_up_backend', queue='codebase', soft_time_limit=300, time_limit=360)
@@ -30,3 +31,11 @@ def reconcile_backends() -> dict:
     if not AppBackendRunner.is_available():
         return {'ok': True, 'reason': 'no launcher'}
     return {'ok': True, **AppBackendReconciler().run()}
+
+
+@shared_task(name='studio_apps.purge_app_data', soft_time_limit=600, time_limit=660)
+def purge_app_data() -> dict:
+    """The data of apps removed 30 days ago, and files granted a day ago and never put."""
+    from apps.studio_apps.storage import AppDataPurger
+
+    return {'ok': True, **AppDataPurger().run()}

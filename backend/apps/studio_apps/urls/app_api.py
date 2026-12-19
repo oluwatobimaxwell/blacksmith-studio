@@ -3,7 +3,6 @@
 from django.urls import include, path
 
 from apps.studio_apps.manifests import ManifestReader
-from apps.studio_apps.views.app_backend_boot import AppBackendBootView
 from apps.studio_apps.views.api import (
     AppArtifactDetailView,
     AppArtifactListView,
@@ -23,5 +22,5 @@ _dated = [
 ]
 
 urlpatterns = [
-    path('backend/boot/', AppBackendBootView.as_view(), name='app-backend-boot'),
+    path('backend/', include('apps.studio_apps.urls.backend')),
 ] + [path(f'{studio_api}/', include(_dated), {'studio_api': studio_api}) for studio_api in ManifestReader.STUDIO_APIS]
