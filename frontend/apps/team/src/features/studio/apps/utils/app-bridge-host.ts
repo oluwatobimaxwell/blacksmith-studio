@@ -1,0 +1,22 @@
+import type { AppApiTarget } from './app-api-request'
+import type { AppHostContext } from './app-bridge'
+import type { PickedCard } from './app-card'
+import type { AppStateSlot } from './app-view-state'
+
+/** Where an app's messages go: the chat's draft. */
+export interface AppWrites {
+  appName: string
+  draftId: string
+}
+
+/** What Studio gives a screen's frame: what it is told and the app it is; where its view is kept, where its messages
+ *  go and who takes the card it picks, each only where it may. */
+export interface AppBridgeHost {
+  context: AppHostContext
+  api: AppApiTarget
+  state?: AppStateSlot
+  /** Only where its manifest's `calls` let it write in this kind of chat. */
+  writes?: AppWrites
+  /** Only for a card's picker. */
+  onCard?: (picked: PickedCard) => void
+}

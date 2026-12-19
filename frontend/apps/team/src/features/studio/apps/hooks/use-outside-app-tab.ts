@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import type { StudioBranch } from '../../utils/studio-branch'
-import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
+import { subjectDraftId, subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 import type { OutsidePage } from '../../screen/utils/studio-pages'
 import { appIdentityOf } from '../utils/app-identity'
+import { chatCallOf } from '../utils/app-message'
 import { appStateSlot } from '../utils/app-view-state'
 import { useAppHostContext } from './use-app-host-context'
 import { useOutsideTabs } from './use-outside-tabs'
@@ -18,6 +19,14 @@ export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work
   const api = useMemo(() => ({ installationId, studioApi }), [installationId, studioApi])
   const chatId = subjectId(subject)
   const state = useMemo(() => appStateSlot(chatId, page), [chatId, page])
-  const screen = app && { src: app.outside.screen_url, title: app.outside.group.label, context, api, state }
+  const writes =
+    app && app.outside.calls.includes(chatCallOf(subject.kind))
+      ? { appName: app.outside.name, draftId: subjectDraftId(subject) }
+      : undefined
+  const screen = app && {
+    src: app.outside.screen_url,
+    title: app.outside.group.label,
+    host: { context, api, state, writes },
+  }
   return { screen, identity: app && appIdentityOf(app.outside), isLoading: outside.isLoading }
 }

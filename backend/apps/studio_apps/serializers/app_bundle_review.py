@@ -26,6 +26,7 @@ class AppBundleReviewSerializer(serializers.Serializer):
     tools = AppItemSerializer(source='manifest.tools', many=True)
     skills = AppItemSerializer(source='manifest.skills', many=True)
     connect = serializers.ListField(child=serializers.CharField(), source='manifest.connect')
+    calls = serializers.ListField(child=serializers.CharField(), source='manifest.calls')
     permissions = serializers.SerializerMethodField()
     installed = InstalledAppSerializer(allow_null=True)
 

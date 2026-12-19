@@ -3,9 +3,11 @@ screen is."""
 
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.studio_apps.models import AppVersion, ReviewStatus
+from apps.studio_apps.serializers.app_card import AppCardSerializer
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
 from apps.studio_apps.serializers.app_item import AppItemSerializer
 from apps.studio_apps.serializers.app_permission import AppPermissionSerializer
@@ -28,6 +30,8 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     tools = AppItemSerializer(source='declared.tools', many=True, read_only=True)
     skills = AppItemSerializer(source='declared.skills', many=True, read_only=True)
     permissions = AppPermissionSerializer(source='declared.permissions', many=True, read_only=True)
+    calls = serializers.ListField(child=serializers.CharField(), source='declared.calls', read_only=True)
+    composer_cards = serializers.SerializerMethodField()
 
     class Meta:
         model = AppVersion
@@ -46,11 +50,17 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             'tools',
             'skills',
             'permissions',
+            'calls',
+            'composer_cards',
         ]
         read_only_fields = fields
 
     def get_is_reviewed(self, obj: AppVersion) -> bool:
         return obj.review_status == ReviewStatus.REVIEWED
+
+    @extend_schema_field(AppCardSerializer(many=True))
+    def get_composer_cards(self, obj: AppVersion) -> list[dict]:
+        return AppCardSerializer(obj.declared.cards, many=True, context={'version': obj}).data
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""

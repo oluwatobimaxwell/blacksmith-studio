@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from apps.studio_apps.manifests.app_card import AppCard
 from apps.studio_apps.manifests.app_skill import AppSkill
 from apps.studio_apps.manifests.app_tool import AppTool
 from apps.studio_apps.manifests.app_permission import AppPermission
@@ -34,6 +35,10 @@ class Manifest:
     #: The tools its backend gives the agent, and the skills it teaches it.
     tools: tuple[AppTool, ...]
     skills: tuple[AppSkill, ...]
+    #: The chats its screens may write a message in, for the person to send (`AppChatCall`).
+    calls: tuple[str, ...]
+    #: The cards it adds to the composer.
+    cards: tuple[AppCard, ...]
     #: What it asks to reach of the workspace's data, required first.
     permissions: tuple[AppPermission, ...]
     #: The dated Studio API it is built for.
@@ -55,6 +60,8 @@ class Manifest:
             studio_api=raw['studioApi'],
             tools=cls._tools(raw['adds'].get('tools')),
             skills=cls._skills(raw['adds'].get('skills')),
+            calls=tuple(raw.get('calls') or []),
+            cards=cls._cards(raw['adds'].get('composerCards')),
             permissions=cls.permissions_of(raw.get('permissions') or {}),
             group={field: raw['group'][field] for field in ('label', 'hint', 'section', 'icon')},
             shows_in=tuple(raw['shows']['in']),
@@ -98,6 +105,13 @@ class Manifest:
                 callers=tuple(item.get('callers') or [ToolCaller.AGENT]),
             )
             for item in raw or []
+        )
+
+    @staticmethod
+    def _cards(raw: list[dict[str, Any]] | None) -> tuple[AppCard, ...]:
+        return tuple(
+            AppCard(kind=card['kind'], label=card['label'].strip(), icon=card['icon'].strip(), ui=card['ui'])
+            for card in raw or []
         )
 
     @staticmethod

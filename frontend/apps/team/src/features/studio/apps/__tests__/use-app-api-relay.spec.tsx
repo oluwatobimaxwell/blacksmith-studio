@@ -12,12 +12,19 @@ const relayFor = () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return renderHook(() => useAppApiRelay(target, 'p1'), { wrapper }).result.current
+  return renderHook(() => useAppApiRelay(target, 'p1'), { wrapper }).result.current.request
+}
+
+const toolsFor = () => {
+  const client = new QueryClient()
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
+  return renderHook(() => useAppApiRelay(target, 'p1'), { wrapper }).result.current.callTool
 }
 
 const target = { installationId: 'i1', studioApi: '2026-12' }
-const answered = (status: number, body: unknown) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }))
+const answered = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 describe('useAppApiRelay', () => {
   const fetch = vi.fn()
@@ -34,7 +41,7 @@ describe('useAppApiRelay', () => {
     fetch.mockReturnValue(answered(200, { results: [] }))
     const relay = relayFor()
 
-    const reply = await relay(1, ({ method: 'GET', path: 'tickets/' }))
+    const reply = await relay(1, { method: 'GET', path: 'tickets/' })
 
     expect(issueAppToken).toHaveBeenCalledWith('p1', 'i1')
     const [url, init] = fetch.mock.calls[0] ?? []
@@ -44,14 +51,17 @@ describe('useAppApiRelay', () => {
   })
 
   it('should keep its token between calls, and ask again once one is refused', async () => {
-    fetch.mockReturnValueOnce(answered(200, {})).mockReturnValueOnce(answered(401, {})).mockReturnValue(answered(200, {}))
+    fetch
+      .mockReturnValueOnce(answered(200, {}))
+      .mockReturnValueOnce(answered(401, {}))
+      .mockReturnValue(answered(200, {}))
     const relay = relayFor()
 
-    await relay(1, ({ method: 'GET', path: 'tickets/' }))
-    await relay(1, ({ method: 'GET', path: 'tickets/' }))
+    await relay(1, { method: 'GET', path: 'tickets/' })
+    await relay(1, { method: 'GET', path: 'tickets/' })
     expect(issueAppToken).toHaveBeenCalledTimes(1)
 
-    await relay(1, ({ method: 'GET', path: 'tickets/' }))
+    await relay(1, { method: 'GET', path: 'tickets/' })
     expect(issueAppToken).toHaveBeenCalledTimes(2)
   })
 
@@ -67,10 +77,27 @@ describe('useAppApiRelay', () => {
   it('should refuse a request outside the API without calling it', async () => {
     const relay = relayFor()
 
-    const reply = await relay(1, ({ method: 'GET', path: '%2e%2e/users/' }))
+    const reply = await relay(1, { method: 'GET', path: '%2e%2e/users/' })
 
     expect(reply).toMatchObject({ error: { code: -32602 } })
     expect(fetch).not.toHaveBeenCalled()
     expect(issueAppToken).not.toHaveBeenCalled()
+  })
+
+  it("should call the app's own tool through Studio and answer with the tool's result", async () => {
+    const result = { content: [{ type: 'text', text: 'moved' }], isError: false }
+    fetch.mockReturnValue(answered(200, result))
+
+    const reply = await toolsFor()(3, { name: 'move_plan', arguments: { to: 'Q2' } })
+
+    const [url, init] = fetch.mock.calls[0] ?? []
+    expect(String(url)).toMatch(/\/api\/apps\/2026-12\/tools\/call\/$/)
+    expect(JSON.parse(init.body)).toEqual({ name: 'move_plan', arguments: { to: 'Q2' } })
+    expect(reply).toEqual({ jsonrpc: '2.0', id: 3, result })
+  })
+
+  it('should refuse a tool call that names no tool without calling it', async () => {
+    expect(await toolsFor()(4, { arguments: {} })).toMatchObject({ error: { code: -32602 } })
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

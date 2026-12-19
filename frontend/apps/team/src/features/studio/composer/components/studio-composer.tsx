@@ -83,6 +83,8 @@ export function StudioComposer({
               onRemoveDoc={composer.removeDoc}
               logs={composer.logs}
               onRemoveLog={composer.removeLog}
+              appCards={composer.appCards}
+              onRemoveAppCard={composer.removeAppCard}
               ticket={composer.ticket}
               onRemoveTicket={composer.removeTicket}
             />
@@ -105,6 +107,7 @@ export function StudioComposer({
         renderAttach={(attach) => (
           <ComposerPlusMenu
             projectId={projectId}
+            target={target}
             composer={composer}
             attach={attach}
             source={codebaseSourceOf(work)}

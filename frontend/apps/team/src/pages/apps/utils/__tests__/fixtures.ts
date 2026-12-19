@@ -55,6 +55,8 @@ export const uploaded = (app: string, status: AppInstallation['status'] = 'activ
     studio_api: '2026-12',
     tools: [{ name: 'create_roadmap', description: 'Makes a roadmap from the backlog.' }],
     skills: [],
+    calls: [],
+    composer_cards: [],
   },
   added_at: '2026-11-03T10:00:00Z',
   added_by: 'Ada',

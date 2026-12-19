@@ -4,6 +4,8 @@ import type { ComposerAttach } from '@blacksmith/ui-kit'
 import { Divider } from '@blacksmith/ui-kit'
 import { CountPill } from '@/shared/components/count-pill'
 import type { WorkingStyleOption } from '../../screen/utils/working-styles'
+import { outsideAppIcon } from '../../apps/utils/app-icon'
+import type { ComposerAppCard } from '../../apps/utils/app-card'
 import type { PlusMenu } from '../hooks/use-plus-menu'
 import { PlusMenuRow } from './plus-menu-row'
 
@@ -15,11 +17,24 @@ interface Props {
   artifactCount: number
   reviewCount: number
   workingStyle: WorkingStyleOption
+  /** The cards the project's apps add, each picked on its app's screen. */
+  appCards: readonly ComposerAppCard[]
+  onPickAppCard: (offered: ComposerAppCard) => void
 }
 
-/** The `+` menu's list: files from your computer, then what the project holds, then how the agent works. A line with
+/** The `+` menu's list: files from your computer, then what the project holds, then the cards its apps add, then how
+ *  the agent works. A line with
  *  a picker opens it beside the list when pointed at or picked. */
-export function PlusMenuList({ menu, attach, ticketCount, artifactCount, reviewCount, workingStyle }: Props) {
+export function PlusMenuList({
+  menu,
+  attach,
+  ticketCount,
+  artifactCount,
+  reviewCount,
+  workingStyle,
+  appCards,
+  onPickAppCard,
+}: Props) {
   const StyleIcon = workingStyle.icon
   return (
     <Box p="xs" role="menu" aria-label="Add to your message">
@@ -68,6 +83,16 @@ export function PlusMenuList({ menu, attach, ticketCount, artifactCount, reviewC
           onClick={() => menu.show('review')}
         />
       )}
+      {appCards.length > 0 && <Divider my="xs" borderColor="border.subtle" />}
+      {appCards.map((offered) => (
+        <PlusMenuRow
+          key={`${offered.api.installationId}:${offered.card.kind}`}
+          icon={outsideAppIcon(offered.card.icon)}
+          label={offered.card.label}
+          detail={offered.appName}
+          onClick={() => onPickAppCard(offered)}
+        />
+      ))}
       <Divider my="xs" borderColor="border.subtle" />
       <PlusMenuRow
         icon={<Zap size={15} aria-hidden />}

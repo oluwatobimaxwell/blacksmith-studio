@@ -35,6 +35,8 @@ const roadmap: ProjectApp = {
     studio_api: '2026-12',
     tools: [],
     skills: [],
+    calls: [],
+    composer_cards: [],
   },
 }
 

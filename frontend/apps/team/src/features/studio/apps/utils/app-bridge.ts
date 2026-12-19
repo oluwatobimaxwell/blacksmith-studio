@@ -37,11 +37,11 @@ export const isRpcMessage = (data: object) => rpcMessageOf(data) !== null
 
 /** Studio's answer to `ui/initialize`: who it is, what it offers, the screen's context, and the view it last saved
  *  in this chat (null for none). */
-export const initialized = (id: string | number, context: AppHostContext, state: unknown) =>
+export const initialized = (id: string | number, context: AppHostContext, state: unknown, capabilities: object) =>
   rpcResult(id, {
     protocolVersion: APP_BRIDGE_PROTOCOL,
     hostInfo: { name: 'Blacksmith Studio', version: '1' },
-    hostCapabilities: { studio: { request: true, state: true } },
+    hostCapabilities: capabilities,
     hostContext: context,
     studio: { state },
   })
