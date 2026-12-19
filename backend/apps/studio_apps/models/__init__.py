@@ -5,6 +5,7 @@ from .app_event import AppEvent
 from .app_file import AppFile
 from .app_installation import AppInstallation
 from .app_installation_project import AppInstallationProject
+from .app_source import AppSource
 from .app_storage_entry import AppStorageEntry
 from .app_version import AppVersion
 from .developer_key import DeveloperKey
@@ -40,6 +41,7 @@ __all__ = [
     'AppFileState',
     'AppInstallation',
     'AppInstallationProject',
+    'AppSource',
     'AppStorageEntry',
     'AppVersion',
     'BackendState',

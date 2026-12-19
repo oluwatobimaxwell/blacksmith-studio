@@ -7,6 +7,9 @@ from .app_hosting import AppHostingView
 from .app_installation_detail import AppInstallationDetailView
 from .app_installation_list import AppInstallationListView
 from .app_screen_file import AppScreenFileView
+from .app_source_download import AppSourceDownloadView
+from .app_source_list import AppSourceListView
+from .app_source_restore import AppSourceRestoreView
 from .app_token import AppTokenView
 from .project_app_list import ProjectAppListView
 
@@ -20,6 +23,9 @@ __all__ = [
     'AppInstallationDetailView',
     'AppInstallationListView',
     'AppScreenFileView',
+    'AppSourceDownloadView',
+    'AppSourceListView',
+    'AppSourceRestoreView',
     'AppTokenView',
     'ProjectAppListView',
 ]

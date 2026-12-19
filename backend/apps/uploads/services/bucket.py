@@ -59,10 +59,14 @@ class Bucket:
             ExpiresIn=PUT_SECONDS,
         )
 
-    def get_url(self, key: str) -> str:
+    def get_url(self, key: str, *, download_as: str = '') -> str:
         """A URL a browser may read `key` from for a while: the storage's own signed link, the same one each time
-        while it lasts, so the browser keeps its copy."""
-        return self._storage.url(key)
+        while it lasts, so the browser keeps its copy. With `download_as`, the browser saves it under that name."""
+        if not download_as:
+            return self._storage.url(key)
+        return self._storage.url(
+            key, parameters={'ResponseContentDisposition': f'attachment; filename="{download_as}"'}
+        )
 
     def hosts(self) -> frozenset[str]:
         """The hosts its signed links point to, for putting and for reading: learnt by signing a link of each, which
