@@ -16,6 +16,7 @@ from apps.studio_apps.bundles import Bundle
 from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
+from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 from apps.studio_apps.services.app_installation_service import AppInstallationService
 from apps.studio_apps.services.bundle_opener import BundleOpener
 from apps.studio_apps.services.bundle_rules import BundleRules
@@ -65,6 +66,7 @@ class BundlePublisher:
             installed = self._install(installation, organization, app, version, granted, user)
             if project_selection is not None:
                 AppInstallationService().choose_projects(installed, project_selection, projects)
+            AppBackendRunner.schedule(installed)
             return installed
 
     @staticmethod

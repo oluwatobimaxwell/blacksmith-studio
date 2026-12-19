@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import AppInstallation, AppInstallationProject, InstallationStatus, ProjectSelection
+from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 
 __all__ = ['AppInstallationService']
 
@@ -38,6 +39,7 @@ class AppInstallationService:
         if status == InstallationStatus.REMOVED:
             installation.removed_at = timezone.now()
         installation.save(update_fields=['status', 'removed_at', 'updated_at'])
+        AppBackendRunner.schedule(installation)
 
     @staticmethod
     def _chosen(installation: AppInstallation, project_ids: Iterable[UUID]) -> list:

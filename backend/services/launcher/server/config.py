@@ -26,6 +26,10 @@ IMAGES = {
     'scanner': os.environ.get(
         'SECURITY_SCANNER_IMAGE', 'blacksmith-experience-security-scanner',
     ),
+    # An outside app's backend: a slim Node runtime with a starter that
+    # fetches the app's own server code from Studio and runs it. It holds
+    # only its installation's secret.
+    'app-server': os.environ.get('APP_SERVER_IMAGE', 'blacksmith-experience-app-server'),
 }
 
 
@@ -60,6 +64,12 @@ class Config:
     #: anything without it is not this service's business.
     OWNER_LABEL = 'blacksmith.sandbox'
     OWNER_VALUE = 'agent-run'
+    #: What an outside app's backend is marked with instead: started here
+    #: too, but owned by its app's installation rather than a sandbox
+    #: row, so what sweeps and counts sandboxes never sees it.
+    APP_OWNER_VALUE = 'app-server'
+    #: The roles whose containers are apps' backends.
+    APP_ROLES = frozenset({'app-server'})
     #: Which row a container or volume belongs to.
     ID_LABEL = 'blacksmith.sandbox.id'
     #: The role a container was started as, so a newer image for it is known.
@@ -85,6 +95,13 @@ class Config:
     #: Enough for a test runner's workers and a dev server; a fork bomb
     #: hits it long before it starves the node.
     PIDS_LIMIT = int(os.environ.get('SANDBOX_PIDS_LIMIT', '1024'))
+    #: An app's backend runs all the time, one per installation, so it
+    #: gets a small share: it serves requests, it builds nothing.
+    APP_SERVER_CPUS = float(os.environ.get('APP_SERVER_CPUS', '0.5'))
+    APP_SERVER_MEMORY_MB = int(os.environ.get('APP_SERVER_MEMORY_MB', '512'))
+    APP_SERVER_PIDS_LIMIT = int(os.environ.get('APP_SERVER_PIDS_LIMIT', '128'))
+    #: Where an app's backend reaches Studio, for its code and its storage.
+    APP_SERVER_STUDIO_URL = os.environ.get('APP_SERVER_STUDIO_URL', 'http://backend:8000')
     #: A cap on the container's writable layer, such as `20G`. Empty by
     #: default: Docker honours `size` only on overlay2 over xfs mounted
     #: with `pquota` (or devicemapper, btrfs, zfs), and on any other node
@@ -163,27 +180,35 @@ class Config:
     def name_for(self, ref: str) -> str:
         return f'{self.NAME_PREFIX}{ref}'
 
-    def labels_for(self, ref: str) -> dict[str, str]:
-        """What marks a container or volume as a row's sandbox's."""
-        return {self.OWNER_LABEL: self.OWNER_VALUE, self.ID_LABEL: ref}
+    def labels_for(self, ref: str, role: str = 'agent') -> dict[str, str]:
+        """What marks a container or volume as a row's: a sandbox's, or an
+        app backend's."""
+        owner = self.APP_OWNER_VALUE if role in self.APP_ROLES else self.OWNER_VALUE
+        return {self.OWNER_LABEL: owner, self.ID_LABEL: ref}
 
     def owns(self, labels: dict | None) -> bool:
         """Whether something carrying `labels` is ours to reach or remove."""
-        return (labels or {}).get(self.OWNER_LABEL) == self.OWNER_VALUE
+        return (labels or {}).get(self.OWNER_LABEL) in (self.OWNER_VALUE, self.APP_OWNER_VALUE)
 
     def volume_for(self, ref: str) -> str:
         """The volume a row's sandbox works on. Derived like its name,
         so a caller cannot reach a volume that is not a sandbox's."""
         return f'{self.name_for(ref)[:58]}-work'
 
-    def env_for(self) -> dict[str, str]:
+    def env_for(self, role: str = 'agent') -> dict[str, str]:
         # No credential: the agent may run anything, so a sandbox holds
         # nothing worth printing. It reaches the model through the model
         # gate, which holds the key.
         #
         # Tells the sidecar it holds one project's tree and nothing else:
         # its agent gets the code graph, and a writing run the whole shell.
-        env = {'SANDBOXED': '1', 'MISE_SHARED_INSTALL_DIRS': f'{self.TOOLCHAINS_DIR}/installs'}
+        #
+        # An app's backend is told only where Studio is.
+        env = (
+            {'STUDIO_URL': self.APP_SERVER_STUDIO_URL, 'PORT': '8766'}
+            if role == 'app-server'
+            else {'SANDBOXED': '1', 'MISE_SHARED_INSTALL_DIRS': f'{self.TOOLCHAINS_DIR}/installs'}
+        )
         if self.EGRESS_PROXY:
             # Both spellings, because tools disagree on which they read.
             for name in ('HTTPS_PROXY', 'HTTP_PROXY'):
