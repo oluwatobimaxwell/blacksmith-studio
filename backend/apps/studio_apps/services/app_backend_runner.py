@@ -13,6 +13,7 @@ from services.developer.container.launcher_engine import URL_VAR
 from services.developer.container.ref import ID_LABEL, ROLE_LABEL
 
 from apps.studio_apps.models import AppBackend, AppInstallation, BackendState, InstallationStatus
+from apps.studio_apps.services.app_event_delivery import AppEventDelivery
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ class AppBackendRunner:
         backend = AppBackend.objects.filter(installation=installation).first()
         if not self.wants_backend(installation):
             if backend:
-                self.stop(backend)
+                self._retire(backend)
             return None
         if backend and self._is_up(backend, installation):
             return backend
@@ -62,6 +63,11 @@ class AppBackendRunner:
         backend.state = BackendState.STOPPED
         backend.container_id = backend.endpoint = backend.secret_hash = ''
         backend.save(update_fields=['state', 'container_id', 'endpoint', 'secret_hash', 'updated_at'])
+
+    def _retire(self, backend: AppBackend) -> None:
+        """Stopped for good, after it is sent what is waiting, such as its app's removal."""
+        AppEventDelivery().deliver(backend.installation_id)
+        self.stop(backend)
 
     @staticmethod
     def wants_backend(installation: AppInstallation) -> bool:

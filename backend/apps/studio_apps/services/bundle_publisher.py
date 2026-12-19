@@ -17,6 +17,7 @@ from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
+from apps.studio_apps.services.app_event_fanout import AppEventFanout
 from apps.studio_apps.services.app_installation_service import AppInstallationService
 from apps.studio_apps.services.bundle_opener import BundleOpener
 from apps.studio_apps.services.bundle_rules import BundleRules
@@ -62,10 +63,14 @@ class BundlePublisher:
             app = self._app(manifest, organization, known)
             installation = AppInstallation.objects.filter(organization=organization, app=app).first()
             BundleRules.check_version(uploaded, installation, manifest)
+            previous_status = installation.status if installation else None
+            previous_grant = list(installation.granted) if installation else []
+            previous_projects = AppEventFanout.projects_of(installation) if installation else {}
             version = uploaded or self._new_version(app, manifest, opened.bundle, upload.key, user)
             installed = self._install(installation, organization, app, version, granted, user)
             if project_selection is not None:
-                AppInstallationService().choose_projects(installed, project_selection, projects)
+                AppInstallationService().set_projects(installed, project_selection, projects)
+            AppEventFanout().published(installed, previous_status, previous_grant, previous_projects)
             AppBackendRunner.schedule(installed)
             return installed
 

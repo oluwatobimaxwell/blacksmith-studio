@@ -39,6 +39,10 @@ class AppBackend(BaseModel):
         """What its container is named after."""
         return f'app-{self.pk}'
 
+    def url(self, path: str) -> str:
+        """A path on its server, where Studio reaches it."""
+        return f'{self.endpoint.rstrip("/")}/{path}'
+
     def new_token(self) -> str:
         """What the container about to start shows Studio: this backend's id and a secret no earlier container
         shares. Letters, digits and dashes only, as the launcher takes. Saved by the caller."""

@@ -296,8 +296,21 @@ One file, versioned with the app. Illustrative:
 ### Events to apps
 
 Installed, removed, suspended, resumed, permissions approved, projects added or removed (with the selection), and the
-data areas the app subscribed to (a ticket moved, a pull request opened) over Studio's realtime channels, within its
-permissions. No polling. *(GitHub `installation` and `installation_repositories` events.)*
+data areas the app subscribed to (a ticket moved, a pull request opened), within its permissions. No polling. *(GitHub
+`installation` and `installation_repositories` events.)*
+
+- **What is sent:** every app with a backend is sent what happens to it (`app.installed`, `app.suspended`,
+  `app.resumed`, `app.removed`, `app.permissions_approved`, `app.projects_changed`). The manifest's `events` lists the
+  data areas it is also sent changes of, for the projects it is on for: today `tickets` and `artifacts`
+  (`ticket.created`, `ticket.updated`, `ticket.deleted`, and the same for artifacts). Each area listed needs a
+  permission to read it, and is sent only while that is granted. A suspended or removed app is sent none.
+- **How:** Studio posts each event as JSON to the backend's `/studio/events`, with `X-Studio-Event` (its type) and
+  `X-Studio-Delivery` (its id): `id`, `type`, `occurred_at`, `installation_id`, `workspace_id`, `project_id`, and
+  `data`, the ticket or artifact as Studio's API gives it, or only its `id` once deleted. Oldest first, at least once;
+  a 2xx answer takes it. Studio keeps the event in the same save as the change, tries it for a day, then gives up.
+  A backend about to stop is sent what is waiting first, so it hears of its removal.
+- **Read-only for now:** an event carries no token. A backend acts on Studio's data only through a person's screen,
+  until the app token (step 5) lets it act as the app.
 
 ### Audit
 

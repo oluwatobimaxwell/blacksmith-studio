@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import AppInstallation, AppInstallationProject, InstallationStatus, ProjectSelection
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
+from apps.studio_apps.services.app_event_fanout import AppEventFanout
 
 __all__ = ['AppInstallationService']
 
@@ -20,7 +21,13 @@ class AppInstallationService:
 
     def choose_projects(self, installation: AppInstallation, selection: str, project_ids: Iterable[UUID] = ()) -> None:
         """On for every project, those made later included, or only for the projects given, which must be the
-        workspace's own."""
+        workspace's own; its backend is told."""
+        with transaction.atomic():
+            self.set_projects(installation, selection, project_ids)
+            AppEventFanout().projects_changed(installation)
+
+    def set_projects(self, installation: AppInstallation, selection: str, project_ids: Iterable[UUID] = ()) -> None:
+        """As `choose_projects`, telling no one: for installing, which tells its backend itself."""
         self._check_changeable(installation)
         projects = self._chosen(installation, project_ids) if selection == ProjectSelection.SELECTED else []
         with transaction.atomic():
@@ -35,10 +42,14 @@ class AppInstallationService:
         """Suspends it, resumes it, or removes it at once; a removed installation stays for 30 days, so installing the
         app again brings its data back."""
         self._check_changeable(installation)
+        changed = installation.status != status
         installation.status = status
         if status == InstallationStatus.REMOVED:
             installation.removed_at = timezone.now()
-        installation.save(update_fields=['status', 'removed_at', 'updated_at'])
+        with transaction.atomic():
+            installation.save(update_fields=['status', 'removed_at', 'updated_at'])
+            if changed:
+                AppEventFanout().status_changed(installation)
         AppBackendRunner.schedule(installation)
 
     @staticmethod

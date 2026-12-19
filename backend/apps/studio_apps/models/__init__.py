@@ -1,11 +1,13 @@
 from .app import App
 from .app_backend import AppBackend
+from .app_event import AppEvent
 from .app_file import AppFile
 from .app_installation import AppInstallation
 from .app_installation_project import AppInstallationProject
 from .app_storage_entry import AppStorageEntry
 from .app_version import AppVersion
 from .enums import (
+    AppEventKind,
     AppFileState,
     BackendState,
     BuiltInApp,
@@ -19,6 +21,8 @@ from .enums import (
 __all__ = [
     'App',
     'AppBackend',
+    'AppEvent',
+    'AppEventKind',
     'AppFile',
     'AppFileState',
     'AppInstallation',
