@@ -15,6 +15,7 @@ const SCREEN_PACKAGES = {
   'framer-motion': '^11.0.0',
   react: '^19.1.0',
   'react-dom': '^19.1.0',
+  'react-router-dom': '^7.18.8',
 }
 const TYPE_PACKAGES = { '@types/react': '^19.1.0', '@types/react-dom': '^19.1.0', typescript: '^5.6.0' }
 

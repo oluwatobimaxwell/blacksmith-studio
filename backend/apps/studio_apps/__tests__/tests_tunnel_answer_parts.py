@@ -22,8 +22,10 @@ class TunnelAnswerPartsTests(SimpleTestCase):
         self.assertEqual(joined['body'], 'aGVsbG8=')
         self.assertEqual(parts.bodies, {})
 
-    def test_should_drop_an_answer_in_too_many_parts(self) -> None:
+    def test_should_answer_too_big_for_an_answer_in_too_many_parts(self) -> None:
         parts = TunnelAnswerParts()
 
-        self.assertIsNone(parts.joined({'id': 'r1', 'body': 'x', 'parts': TunnelAnswerParts.MOST + 1}))
+        joined = parts.joined({'id': 'r1', 'status': 200, 'body': 'x', 'parts': TunnelAnswerParts.MOST + 1})
+
+        self.assertEqual((joined['id'], joined['status']), ('r1', 413))
         self.assertEqual(parts.bodies, {})

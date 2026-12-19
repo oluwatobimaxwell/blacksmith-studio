@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
 import { CliError } from '../core/cli-error.js'
-import { ASSET_LOADERS, inlineCssPlugin } from './inline-css-plugin.js'
+import { ASSET_LOADERS } from './asset-loaders.js'
+import { inlineCssPlugin } from './inline-css-plugin.js'
 
 export type ScriptTarget = 'browser-module' | 'browser-classic' | 'node'
 
