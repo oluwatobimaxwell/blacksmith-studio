@@ -7,6 +7,8 @@ from .app_installation import AppInstallation
 from .app_installation_project import AppInstallationProject
 from .app_storage_entry import AppStorageEntry
 from .app_version import AppVersion
+from .developer_key import DeveloperKey
+from .developer_sign_in import DeveloperSignIn
 from .enums import (
     AppAuditAction,
     AppAuditOutcome,
@@ -17,6 +19,7 @@ from .enums import (
     BuiltInApp,
     DataAccess,
     DataArea,
+    DeveloperSignInState,
     InstallationStatus,
     ProjectSelection,
     ReviewStatus,
@@ -42,6 +45,9 @@ __all__ = [
     'BuiltInApp',
     'DataAccess',
     'DataArea',
+    'DeveloperKey',
+    'DeveloperSignIn',
+    'DeveloperSignInState',
     'InstallationStatus',
     'ProjectSelection',
     'ReviewStatus',

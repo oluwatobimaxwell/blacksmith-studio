@@ -19286,3 +19286,265 @@ export type AppPermissionWritable = {
     reason: string;
     is_optional: boolean;
 };
+
+export type AppBundleGrantRequest = {
+    name: string;
+    size: number;
+};
+
+export type DeveloperKey = {
+    readonly id: string;
+    readonly name: string;
+    readonly workspace: DeveloperWorkspace;
+    readonly created_at: string;
+    readonly last_used_at: string | null;
+};
+
+export type DeveloperMe = {
+    readonly person: string;
+    readonly workspace: DeveloperWorkspace;
+    /**
+     * The key's name: the computer it was made on.
+     */
+    readonly key: string;
+};
+
+export type DeveloperSignIn = {
+    readonly code: string;
+    readonly name: string;
+    readonly expires_at: string;
+    readonly workspaces: Array<DeveloperWorkspace>;
+};
+
+export type DeveloperSignInApproveRequest = {
+    workspace: string;
+};
+
+export type DeveloperSignInBeginRequest = {
+    name: string;
+};
+
+export type DeveloperSignInBegun = {
+    /**
+     * Only the CLI holds this; it polls with it.
+     */
+    readonly device_code: string;
+    /**
+     * The code the person sees, "BCDF-GHJK".
+     */
+    readonly user_code: string;
+    /**
+     * Where the person approves, code filled in.
+     */
+    readonly verification_url: string;
+    /**
+     * Seconds.
+     */
+    readonly expires_in: number;
+    /**
+     * Seconds to wait between polls.
+     */
+    readonly interval: number;
+};
+
+export type DeveloperSignInCollectRequest = {
+    device_code: string;
+};
+
+export type DeveloperSignInCollected = {
+    /**
+     * pending, approved, denied or expired.
+     */
+    readonly state: string;
+    /**
+     * Only when approved, and only this once.
+     */
+    readonly key: string;
+    readonly workspace: DeveloperWorkspace | null;
+};
+
+export type DeveloperWorkspace = {
+    readonly id: string;
+    readonly name: string;
+};
+
+export type PaginatedDeveloperKeyList = {
+    count: number;
+    total_pages: number;
+    page: number;
+    page_size: number;
+    next?: string;
+    previous?: string;
+    results: Array<DeveloperKey>;
+};
+
+export type PaginatedDeveloperKeyListWritable = {
+    count: number;
+    total_pages: number;
+    page: number;
+    page_size: number;
+    next?: string;
+    previous?: string;
+    results: Array<unknown>;
+};
+
+export type AppsDeveloperKeysListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/apps/developer/keys/';
+};
+
+export type AppsDeveloperKeysListResponses = {
+    200: PaginatedDeveloperKeyList;
+};
+
+export type AppsDeveloperKeysListResponse = AppsDeveloperKeysListResponses[keyof AppsDeveloperKeysListResponses];
+
+export type AppsDeveloperKeysDestroyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/apps/developer/keys/{id}/';
+};
+
+export type AppsDeveloperKeysDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type AppsDeveloperKeysDestroyResponse = AppsDeveloperKeysDestroyResponses[keyof AppsDeveloperKeysDestroyResponses];
+
+export type AppsDeveloperMeDestroyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/apps/developer/me/';
+};
+
+export type AppsDeveloperMeDestroyResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type AppsDeveloperMeDestroyResponse = AppsDeveloperMeDestroyResponses[keyof AppsDeveloperMeDestroyResponses];
+
+export type AppsDeveloperMeRetrieveData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/apps/developer/me/';
+};
+
+export type AppsDeveloperMeRetrieveResponses = {
+    200: DeveloperMe;
+};
+
+export type AppsDeveloperMeRetrieveResponse = AppsDeveloperMeRetrieveResponses[keyof AppsDeveloperMeRetrieveResponses];
+
+export type AppsDeveloperSignInsCreateData = {
+    body: DeveloperSignInBeginRequest;
+    path?: never;
+    query?: never;
+    url: '/api/apps/developer/sign-ins/';
+};
+
+export type AppsDeveloperSignInsCreateResponses = {
+    201: DeveloperSignInBegun;
+};
+
+export type AppsDeveloperSignInsCreateResponse = AppsDeveloperSignInsCreateResponses[keyof AppsDeveloperSignInsCreateResponses];
+
+export type AppsDeveloperSignInsRetrieveData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/api/apps/developer/sign-ins/{code}/';
+};
+
+export type AppsDeveloperSignInsRetrieveResponses = {
+    200: DeveloperSignIn;
+};
+
+export type AppsDeveloperSignInsRetrieveResponse = AppsDeveloperSignInsRetrieveResponses[keyof AppsDeveloperSignInsRetrieveResponses];
+
+export type AppsDeveloperSignInsApproveCreateData = {
+    body: DeveloperSignInApproveRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/api/apps/developer/sign-ins/{code}/approve/';
+};
+
+export type AppsDeveloperSignInsApproveCreateResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type AppsDeveloperSignInsApproveCreateResponse = AppsDeveloperSignInsApproveCreateResponses[keyof AppsDeveloperSignInsApproveCreateResponses];
+
+export type AppsDeveloperSignInsDenyCreateData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/api/apps/developer/sign-ins/{code}/deny/';
+};
+
+export type AppsDeveloperSignInsDenyCreateResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type AppsDeveloperSignInsDenyCreateResponse = AppsDeveloperSignInsDenyCreateResponses[keyof AppsDeveloperSignInsDenyCreateResponses];
+
+export type AppsDeveloperSignInsCollectCreateData = {
+    body: DeveloperSignInCollectRequest;
+    path?: never;
+    query?: never;
+    url: '/api/apps/developer/sign-ins/collect/';
+};
+
+export type AppsDeveloperSignInsCollectCreateResponses = {
+    200: DeveloperSignInCollected;
+};
+
+export type AppsDeveloperSignInsCollectCreateResponse = AppsDeveloperSignInsCollectCreateResponses[keyof AppsDeveloperSignInsCollectCreateResponses];
+
+export type OrganizationsAppsBundlesUploadCreateData = {
+    body: AppBundleGrantRequest;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/bundles/upload/';
+};
+
+export type OrganizationsAppsBundlesUploadCreateResponses = {
+    201: UploadGrant;
+};
+
+export type OrganizationsAppsBundlesUploadCreateResponse = OrganizationsAppsBundlesUploadCreateResponses[keyof OrganizationsAppsBundlesUploadCreateResponses];

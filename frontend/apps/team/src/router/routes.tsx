@@ -35,6 +35,7 @@ import { settingsRoutes } from '@/pages/settings'
 import { setupRoutes } from '@/pages/setup'
 import { projectJoinRoutes } from '@/pages/project-join'
 import { connectorCallbackRoutes } from '@/pages/connector-callback'
+import { developerSignInRoutes } from '@/pages/developer-sign-in'
 import { githubCallbackRoutes } from '@/pages/github-callback'
 import { projectRoutes } from '@/pages/project'
 import { projectSettingsRoutes } from '@/pages/project-settings'
@@ -120,6 +121,8 @@ const appRoutes: RouteObject[] = [
   // GitHub OAuth callback — rendered headless inside a popup.
   ...githubCallbackRoutes,
   ...connectorCallbackRoutes,
+  // /developer/sign-in?code= — approving the apps CLI's sign-in.
+  ...developerSignInRoutes,
   // /enrollments/invite/:token — anonymous-allowed landing for the
   // academy enrollment email. No backend preview; the page is
   // generic on purpose.

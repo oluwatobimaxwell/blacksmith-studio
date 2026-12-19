@@ -23,8 +23,13 @@ class UploadGrantView(APIView):
     def post(self, request: Request) -> Response:
         data = GrantUploadInputSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        return self.granted(request, **data.validated_data)
+
+    @staticmethod
+    def granted(request: Request, **asked) -> Response:
+        """The grant for what was asked, or the refusal as a 400 with its sentence."""
         try:
-            granted = UploadGrants().grant(user=request.user, **data.validated_data)
+            granted = UploadGrants().grant(user=request.user, **asked)
         except UploadRefused as exc:
             raise ValidationError({'detail': exc.said}) from exc
         return Response(UploadGrantSerializer(granted).data, status=201)

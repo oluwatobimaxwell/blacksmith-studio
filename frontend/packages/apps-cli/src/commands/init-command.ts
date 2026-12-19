@@ -1,0 +1,38 @@
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { basename, dirname, join, resolve } from 'node:path'
+import type { Args } from '../args/args.js'
+import { CliError } from '../cli-error.js'
+import { StarterFiles } from '../scaffold/starter-files.js'
+import type { Command } from './command.js'
+import { Output } from './output.js'
+
+/** The server's own rule for an app's id (`ManifestReader.ID`). */
+const ID = /^[a-z0-9][a-z0-9-]{1,38}\.[a-z0-9][a-z0-9-]{1,48}$/
+
+export class InitCommand implements Command {
+  readonly name = 'init'
+  readonly usage = 'init <folder> [--id <you.app-name>] [--name <name>]'
+  readonly summary = 'Start a new app in an empty folder.'
+
+  constructor(private readonly out = new Output()) {}
+
+  async run(args: Args): Promise<void> {
+    const folder = args.positionals[0]
+    if (!folder) throw new CliError('Name the folder to make the app in: `blacksmith-apps init my-app`.')
+    const dir = resolve(folder)
+    const slug =
+      basename(dir)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'app'
+    const id = args.flag('id') ?? `me.${slug}`
+    if (!ID.test(id)) throw new CliError(`"${id}" can't be an app id: use lower-case words like acme.roadmap.`)
+    if ((await readdir(dir).catch(() => [])).length > 0) throw new CliError(`${dir} is not empty.`)
+    for (const [path, text] of Object.entries(StarterFiles.of(id, args.flag('name') ?? slug))) {
+      await mkdir(dirname(join(dir, path)), { recursive: true })
+      await writeFile(join(dir, path), text)
+    }
+    this.out.line(`Made ${id} in ${dir}.`)
+    this.out.line('Next: install its packages, then `blacksmith-apps check` in that folder.')
+  }
+}

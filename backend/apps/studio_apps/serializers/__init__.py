@@ -1,4 +1,5 @@
 from .app_audit_entry import AppAuditEntrySerializer
+from .app_bundle_grant import AppBundleGrantSerializer
 from .app_bundle_input import AppBundleInputSerializer
 from .app_bundle_review import AppBundleReviewSerializer
 from .app_bundle_upload import AppBundleUploadSerializer
@@ -11,6 +12,7 @@ from .project_app import ProjectAppSerializer
 
 __all__ = [
     'AppAuditEntrySerializer',
+    'AppBundleGrantSerializer',
     'AppBundleInputSerializer',
     'AppBundleReviewSerializer',
     'AppBundleUploadSerializer',

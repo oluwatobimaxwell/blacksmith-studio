@@ -5,23 +5,18 @@ from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.organizations.models import Organization
-from apps.organizations.permissions import CanManageAppsPermission
-
 from apps.studio_apps.models import AppInstallation
 from apps.studio_apps.serializers import AppBundleInputSerializer, AppInstallationSerializer
 from apps.studio_apps.services import BundlePublisher
-from apps.studio_apps.views.app_refusal_view import AppRefusalView
+from apps.studio_apps.views.developer_key_view import DeveloperKeyView
 
 __all__ = ['AppBundleView']
 
 
-class AppBundleView(AppRefusalView):
-    permission_classes = [IsAuthenticated, CanManageAppsPermission]
-
+class AppBundleView(DeveloperKeyView):
     @extend_schema(request=AppBundleInputSerializer, responses={201: AppInstallationSerializer})
     def post(self, request, org_id):
         given = AppBundleInputSerializer(data=request.data)

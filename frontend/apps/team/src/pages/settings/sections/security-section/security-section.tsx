@@ -1,8 +1,9 @@
-import { Flex, Page, PasswordField, SettingsSaveBar } from '@blacksmith/ui-kit'
+import { Divider, Flex, Page, PasswordField, SettingsSaveBar } from '@blacksmith/ui-kit'
+import { DeveloperKeys } from './components/developer-keys'
 import { usePasswordForm } from './hooks/use-password-form'
 
 const TITLE = 'Security'
-const DESCRIPTION = 'Update the password you use to sign in. Eight characters or more.'
+const DESCRIPTION = 'Your password, and where the apps CLI is signed in as you.'
 
 export default function SecuritySection() {
   const form = usePasswordForm()
@@ -54,6 +55,8 @@ export default function SecuritySection() {
           {...form.register('confirm_password')}
         />
       </Flex>
+      <Divider my="xl" />
+      <DeveloperKeys />
     </Page>
   )
 }
