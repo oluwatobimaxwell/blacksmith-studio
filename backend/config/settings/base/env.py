@@ -46,6 +46,9 @@ INSTANCE_APPS = text('INSTANCE_APPS', 'team')
 APPS_DOMAIN = text('APPS_DOMAIN').strip().lower()
 # Every outside app's own origin, which the server answers for.
 APPS_ALLOWED_HOSTS = [f'.{APPS_DOMAIN.split(":")[0]}'] if APPS_DOMAIN else []
+# Shared with the apps' egress proxy (`infra/egress`, `EGRESS_APPS`), which asks Studio whether an app's backend may
+# reach a host. Empty: no backend reaches outside.
+APP_EGRESS_KEY = text('APP_EGRESS_KEY', '')
 # The names this server's environment sets, read once at start: each wins
 # over what the setup wizard saved (`utils.instance.InstanceValues`). Tests
 # run as if the environment set none.

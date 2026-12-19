@@ -26,6 +26,7 @@ x-django: &django
   DATABASE_URL: postgresql://${POSTGRES_USER:-blacksmith}:${POSTGRES_PASSWORD:-blacksmith}@postgres:5432/${POSTGRES_DB:-blacksmith}
   RENDERER_URL: http://renderer:8090
   RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+  APP_EGRESS_KEY: ${APP_EGRESS_KEY:-local-app-egress}
 
 services:
   postgres:
@@ -360,6 +361,7 @@ services:
       APP_SERVER_IMAGE: blacksmith-studio-app-server
       APP_SERVER_STUDIO_URL: http://backend:8000
       SANDBOX_EGRESS_PROXY: http://egress:8888
+      APP_EGRESS_PROXY: http://app-egress:8888
       # The git gate; and the explorer, which serves the container
       # end-to-end tests their repository.
       SANDBOX_NO_PROXY: backend,codebase-explorer
@@ -381,6 +383,20 @@ services:
       # Only with a list: the storage host when it is not the default's,
       # where sessions write their transcripts straight from the sandbox.
       EGRESS_ALLOW_EXTRA: ${EGRESS_ALLOW_EXTRA:-}
+    networks:
+      - default
+      - sandbox
+    restart: unless-stopped
+
+  # Apps' backends' way out: the same image, each backend signed in with its
+  # secret and let reach only the hosts its manifest lists, as Studio answers.
+  app-egress:
+    build:
+      context: ./egress
+    environment:
+      EGRESS_APPS: '1'
+      STUDIO_URL: http://backend:8000
+      APP_EGRESS_KEY: ${APP_EGRESS_KEY:-local-app-egress}
     networks:
       - default
       - sandbox

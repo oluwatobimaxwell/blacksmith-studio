@@ -284,6 +284,8 @@ write_env() {
     fi
     # Written before the renderer: the token it answers to.
     grep -q '^RENDERER_TOKEN=' "$env" || printf 'RENDERER_TOKEN=%s\n' "$(random_key 30)" >>"$env"
+    # Written before apps' backends had a proxy of their own: the key it shares with Studio.
+    grep -q '^APP_EGRESS_KEY=' "$env" || printf 'APP_EGRESS_KEY=%s\n' "$(random_key 30)" >>"$env"
     # Written before Studio's own database had a pooler in front.
     if grep -q '^DATABASE_URL=.*@postgres:5432/' "$env"; then
       sed -i 's#@postgres:5432/#@pgbouncer:5432/#' "$env"
@@ -321,6 +323,7 @@ DJANGO_SECRET_KEY=$(random_key 48)
 FIELD_ENCRYPTION_KEY=$(random_key 32)
 LAUNCHER_TOKEN=$(random_key 30)
 RENDERER_TOKEN=$(random_key 30)
+APP_EGRESS_KEY=$(random_key 30)
 
 # How big an AI agent's sandbox may grow.
 SANDBOX_CPUS=2

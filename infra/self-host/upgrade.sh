@@ -16,6 +16,7 @@ done
 chmod +x backup.sh
 # Settings a newer release needs that this install was written without.
 grep -q '^RENDERER_TOKEN=' .env || printf 'RENDERER_TOKEN=%s\n' "$(head -c 30 /dev/urandom | base64 | tr -d '\n' | tr '+/' '-_')" >>.env
+grep -q '^APP_EGRESS_KEY=' .env || printf 'APP_EGRESS_KEY=%s\n' "$(head -c 30 /dev/urandom | base64 | tr -d '\n' | tr '+/' '-_')" >>.env
 # The images the launcher starts from, and the database's when it is Studio's own.
 COMPOSE_PROFILES="images,$(grep '^COMPOSE_PROFILES=' .env | cut -d= -f2-)" docker compose pull --quiet
 docker compose up -d --remove-orphans --wait --wait-timeout 600
