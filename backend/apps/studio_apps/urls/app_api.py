@@ -3,6 +3,7 @@
 from django.urls import include, path
 
 from apps.studio_apps.manifests import ManifestReader
+from apps.studio_apps.views.egress import AppEgressCheckView
 from apps.studio_apps.views.api import (
     AppArtifactDetailView,
     AppArtifactListView,
@@ -23,4 +24,5 @@ _dated = [
 
 urlpatterns = [
     path('backend/', include('apps.studio_apps.urls.backend')),
+    path('egress/check/', AppEgressCheckView.as_view(), name='app-egress-check'),
 ] + [path(f'{studio_api}/', include(_dated), {'studio_api': studio_api}) for studio_api in ManifestReader.STUDIO_APIS]

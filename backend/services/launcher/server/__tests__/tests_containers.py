@@ -169,12 +169,16 @@ class SandboxShapeTests(SimpleTestCase):
             all=True, filters={'label': [config.OWNER_LABEL, f'{config.ID_LABEL}=app-1']}
         )
 
-    def test_should_tell_an_apps_backend_only_where_studio_is(self) -> None:
+    def test_should_tell_an_apps_backend_only_where_studio_and_its_proxy_are(self) -> None:
         from services.launcher.server.config import Config
 
-        env = Config().env_for('app-server')
+        with mock.patch.object(Config, 'APP_EGRESS_PROXY', 'http://app-egress:8888'):
+            env = Config().env_for('app-server')
 
-        self.assertEqual((env['STUDIO_URL'], env['PORT']), (Config.APP_SERVER_STUDIO_URL, '8766'))
+        self.assertEqual(
+            (env['STUDIO_URL'], env['PORT'], env['APP_EGRESS_PROXY']),
+            (Config.APP_SERVER_STUDIO_URL, '8766', 'http://app-egress:8888'),
+        )
         self.assertNotIn('SANDBOXED', env)
 
     def test_should_bound_its_disk_only_where_the_node_can(self) -> None:

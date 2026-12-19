@@ -114,6 +114,9 @@ class Config:
     #: sandbox clones through the gate.
     EGRESS_PROXY = os.environ.get('SANDBOX_EGRESS_PROXY', '')
     NO_PROXY = os.environ.get('SANDBOX_NO_PROXY', '')
+    #: The proxy an app's own backend reaches outside through, which lets it reach only the hosts its manifest
+    #: lists. Empty: an app's backend reaches nothing outside.
+    APP_EGRESS_PROXY = os.environ.get('APP_EGRESS_PROXY', '')
 
     #: The network a sandbox joins, which has to be one its caller can
     #: resolve names on.
@@ -203,9 +206,9 @@ class Config:
         # Tells the sidecar it holds one project's tree and nothing else:
         # its agent gets the code graph, and a writing run the whole shell.
         #
-        # An app's backend is told only where Studio is.
+        # An app's backend is told where Studio is, and the proxy its app reaches outside through.
         env = (
-            {'STUDIO_URL': self.APP_SERVER_STUDIO_URL, 'PORT': '8766'}
+            {'STUDIO_URL': self.APP_SERVER_STUDIO_URL, 'PORT': '8766', 'APP_EGRESS_PROXY': self.APP_EGRESS_PROXY}
             if role == 'app-server'
             else {'SANDBOXED': '1', 'MISE_SHARED_INSTALL_DIRS': f'{self.TOOLCHAINS_DIR}/installs'}
         )

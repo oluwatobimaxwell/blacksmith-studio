@@ -1,5 +1,7 @@
 // Starts an outside app's backend: asks Studio which code this installation runs, fetches it, and runs its entry on
 // PORT. The secret comes from the launcher as SIDECAR_TOKEN and reaches the app as STUDIO_APP_TOKEN, for its storage.
+// The starter fetches the code through the sandboxes' egress proxy; the app reaches outside only through the apps'
+// proxy (APP_EGRESS_PROXY), signed in with the same secret, which lets it reach only the hosts its manifest lists.
 import { execFileSync, spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -38,6 +40,16 @@ try {
 
 const env = { ...process.env, STUDIO_APP_TOKEN: SECRET }
 delete env.SIDECAR_TOKEN
+delete env.APP_EGRESS_PROXY
+for (const name of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy']) delete env[name]
+if (process.env.APP_EGRESS_PROXY) {
+  // The secret is the backend's id and a secret, split at the first dash, as the proxy's user and password.
+  const at = SECRET.indexOf('-')
+  const proxy = new URL(process.env.APP_EGRESS_PROXY)
+  proxy.username = SECRET.slice(0, at)
+  proxy.password = SECRET.slice(at + 1)
+  for (const name of ['HTTPS_PROXY', 'HTTP_PROXY']) env[name] = env[name.toLowerCase()] = proxy.href
+}
 const app = spawn('node', [join(HOME, boot.entry)], { cwd: HOME, env, stdio: 'inherit' })
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => app.kill(signal))
 app.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))

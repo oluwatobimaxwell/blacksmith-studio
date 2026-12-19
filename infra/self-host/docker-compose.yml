@@ -206,6 +206,7 @@ services:
       APP_SERVER_IMAGE: *app-server-image
       AGENT_SANDBOX_NETWORK: blacksmith-studio-sandbox
       SANDBOX_EGRESS_PROXY: http://egress:8888
+      APP_EGRESS_PROXY: http://app-egress:8888
       SANDBOX_NO_PROXY: backend,codebase
       SANDBOX_CPUS: ${SANDBOX_CPUS:-2}
       SANDBOX_MEMORY_MB: ${SANDBOX_MEMORY_MB:-4096}
@@ -225,6 +226,17 @@ services:
     image: ${BLACKSMITH_IMAGES}/blacksmith-egress:${BLACKSMITH_VERSION}
     environment:
       EGRESS_ALLOW: ${EGRESS_ALLOW:-*}
+    networks: [default, sandbox]
+    restart: unless-stopped
+
+  # Apps' backends' way out: each signed in with its secret, and let reach
+  # only the hosts its manifest lists, as Studio answers.
+  app-egress:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-egress:${BLACKSMITH_VERSION}
+    environment:
+      EGRESS_APPS: "1"
+      STUDIO_URL: http://backend:8000
+      APP_EGRESS_KEY: ${APP_EGRESS_KEY:?run install.sh again to add APP_EGRESS_KEY}
     networks: [default, sandbox]
     restart: unless-stopped
 

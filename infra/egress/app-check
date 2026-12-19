@@ -1,0 +1,19 @@
+#!/bin/sh
+# Squid's helper for apps' backends, in one of two modes, asking Studio for each line it is given and answering OK or
+# ERR. `auth`: "<backend id> <secret>", whether a running app's backend is signing in. `host`: "<backend id> <host>",
+# whether that backend's manifest lists the host. Squid keeps the answers a while, so Studio is asked rarely.
+set -u
+. /etc/squid/app-check.env
+MODE="$1"
+# Squid adds its own fields after these (an acl's arguments, `-` when none): read and left alone.
+while read -r BACKEND VALUE _; do
+    if [ "$MODE" = auth ]; then FIELD=secret; else FIELD=host; fi
+    if wget -q -Y off -T 5 -O /dev/null \
+        --header "X-Egress-Key: $APP_EGRESS_KEY" \
+        --post-data "backend=$BACKEND&$FIELD=$VALUE" \
+        "$STUDIO_URL/api/apps/egress/check/" 2>/dev/null; then
+        echo OK
+    else
+        echo ERR
+    fi
+done

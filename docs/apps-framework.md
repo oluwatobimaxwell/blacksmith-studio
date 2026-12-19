@@ -203,7 +203,8 @@ One file, versioned with the app. Illustrative:
   - Agent tools may be served by the hosted backend (`"tools": { "server": "hosted" }`) or by a remote MCP server at a
     listed address; both go through Studio's MCP gateway.
 - **Events** (see Events to apps) are delivered to the hosted backend when it has one, otherwise to the screens.
-- **Limits:** CPU, memory and running time per installation, on top of the AI limits.
+- **Limits:** CPU, memory and processes per installation (half a CPU, 512 MB, 128 processes), each call from a screen
+  cut off at 5 MB or 30 seconds, and storage within the workspace's limits; on top of the AI limits.
 
 ### Running apps
 
@@ -216,7 +217,12 @@ One file, versioned with the app. Illustrative:
 - **The frame's CSP comes from the manifest:** `connect-src 'none'` unless addresses are listed, no popups, no top
   navigation.
 - **The backend's outside calls go through Studio's egress proxy**, which refuses hosts the manifest does not list, as
-  the sandboxes' `egress` does today. *(Forge `fetch.backend`.)*
+  the sandboxes' `egress` does today. *(Forge `fetch.backend`.)* It is a proxy of its own (`app-egress`, the egress
+  image with `EGRESS_APPS`), so the sandboxes' list never applies to apps: the starter gives the app `HTTPS_PROXY`
+  signed in with its backend's id and secret, squid asks Studio (`POST /api/apps/egress/check/`, with the key both
+  share, `APP_EGRESS_KEY`) whether that backend is a running, active app's and whether its version lists the host in
+  `network.connect`, matched whole, and keeps each answer a minute. HTTPS to port 443 only, never a private address.
+  With no apps' proxy set up, an app's backend reaches nothing outside.
 - **The bridge is MCP Apps,** JSON-RPC over `postMessage`, so apps already built for MCP hosts work with little change:
   - `ui/initialize`, tool input and results, `ui/message`, `ui/update-model-context`.
   - Messages are accepted only from the app's own frame window (or its `MessageChannel` port), never by origin alone,
