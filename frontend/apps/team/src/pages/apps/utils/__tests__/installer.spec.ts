@@ -87,4 +87,8 @@ describe('installer utils', () => {
     expect(installerHeading('review', review({ installed }), '').description).toBe('1.1.0 to 1.2.0, by Acme Tools')
     expect(installerHeading('done', review({ installed }), '').title).toBe('Roadmap is updated')
   })
+
+  it('should leave out the author when the app names none', () => {
+    expect(installerHeading('review', review({ author: '' }), '').description).toBe('Version 1.2.0')
+  })
 })
