@@ -18900,6 +18900,145 @@ export type OrganizationsAppsBundlesCreateResponses = {
     201: AppInstallation;
 };
 
+export type AppAuditEntry = {
+    readonly id: string;
+    readonly created_at: string;
+    readonly action: AppAuditEntryActionEnum;
+    readonly outcome: AppAuditEntryOutcomeEnum;
+    readonly target: string;
+    readonly details: unknown;
+    readonly version: string | null;
+    readonly user: string | null;
+    readonly project: string | null;
+};
+
+/**
+ * * `api_call` - API call
+ * * `tool_call` - Tool call
+ * * `ai_call` - AI call
+ * * `installed` - Installed
+ * * `updated` - Updated
+ * * `permissions_changed` - Permissions changed
+ * * `projects_changed` - Projects changed
+ * * `suspended` - Suspended
+ * * `resumed` - Resumed
+ * * `removed` - Removed
+ */
+export const AppAuditEntryActionEnum = {
+    API_CALL: 'api_call',
+    TOOL_CALL: 'tool_call',
+    AI_CALL: 'ai_call',
+    INSTALLED: 'installed',
+    UPDATED: 'updated',
+    PERMISSIONS_CHANGED: 'permissions_changed',
+    PROJECTS_CHANGED: 'projects_changed',
+    SUSPENDED: 'suspended',
+    RESUMED: 'resumed',
+    REMOVED: 'removed'
+} as const;
+
+/**
+ * * `api_call` - API call
+ * * `tool_call` - Tool call
+ * * `ai_call` - AI call
+ * * `installed` - Installed
+ * * `updated` - Updated
+ * * `permissions_changed` - Permissions changed
+ * * `projects_changed` - Projects changed
+ * * `suspended` - Suspended
+ * * `resumed` - Resumed
+ * * `removed` - Removed
+ */
+export type AppAuditEntryActionEnum = typeof AppAuditEntryActionEnum[keyof typeof AppAuditEntryActionEnum];
+
+/**
+ * * `done` - Done
+ * * `refused` - Refused
+ * * `failed` - Failed
+ */
+export const AppAuditEntryOutcomeEnum = {
+    DONE: 'done',
+    REFUSED: 'refused',
+    FAILED: 'failed'
+} as const;
+
+/**
+ * * `done` - Done
+ * * `refused` - Refused
+ * * `failed` - Failed
+ */
+export type AppAuditEntryOutcomeEnum = typeof AppAuditEntryOutcomeEnum[keyof typeof AppAuditEntryOutcomeEnum];
+
+export type PaginatedAppAuditEntryList = {
+    count: number;
+    total_pages: number;
+    page: number;
+    page_size: number;
+    next?: string;
+    previous?: string;
+    results: Array<AppAuditEntry>;
+};
+
+export type OrganizationsAppsAuditListData = {
+    body?: never;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: {
+        /**
+         * * `api_call` - API call
+         * * `tool_call` - Tool call
+         * * `ai_call` - AI call
+         * * `installed` - Installed
+         * * `updated` - Updated
+         * * `permissions_changed` - Permissions changed
+         * * `projects_changed` - Projects changed
+         * * `suspended` - Suspended
+         * * `resumed` - Resumed
+         * * `removed` - Removed
+         */
+        action?: 'ai_call' | 'api_call' | 'installed' | 'permissions_changed' | 'projects_changed' | 'removed' | 'resumed' | 'suspended' | 'tool_call' | 'updated';
+        /**
+         * * `done` - Done
+         * * `refused` - Refused
+         * * `failed` - Failed
+         */
+        outcome?: 'done' | 'failed' | 'refused';
+        /**
+         * A page number within the paginated result set.
+         */
+        page?: number;
+        /**
+         * Number of results to return per page.
+         */
+        page_size?: number;
+    };
+    url: '/api/organizations/{org_id}/apps/{installation_id}/audit/';
+};
+
+export type OrganizationsAppsAuditListResponses = {
+    200: PaginatedAppAuditEntryList;
+};
+
+export type OrganizationsAppsAuditListResponse = OrganizationsAppsAuditListResponses[keyof OrganizationsAppsAuditListResponses];
+
+export type OrganizationsAppsAuditExportRetrieveData = {
+    body?: never;
+    path: {
+        installation_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/{installation_id}/audit/export/';
+};
+
+export type OrganizationsAppsAuditExportRetrieveResponses = {
+    200: string;
+};
+
+export type OrganizationsAppsAuditExportRetrieveResponse = OrganizationsAppsAuditExportRetrieveResponses[keyof OrganizationsAppsAuditExportRetrieveResponses];
+
 export type OrganizationsAppsHostingRetrieveData = {
     body?: never;
     path: {

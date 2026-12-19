@@ -1,3 +1,5 @@
+from .app_audit_export import AppAuditExportView
+from .app_audit_list import AppAuditListView
 from .app_bundle import AppBundleView
 from .app_bundle_review import AppBundleReviewView
 from .app_hosting import AppHostingView
@@ -8,6 +10,8 @@ from .app_token import AppTokenView
 from .project_app_list import ProjectAppListView
 
 __all__ = [
+    'AppAuditExportView',
+    'AppAuditListView',
     'AppBundleReviewView',
     'AppBundleView',
     'AppHostingView',

@@ -1,3 +1,5 @@
+from .app_audit_action import AppAuditAction
+from .app_audit_outcome import AppAuditOutcome
 from .app_chat_call import AppChatCall
 from .app_event_kind import AppEventKind
 from .app_file_state import AppFileState
@@ -11,6 +13,8 @@ from .review_status import ReviewStatus
 from .tool_caller import ToolCaller
 
 __all__ = [
+    'AppAuditAction',
+    'AppAuditOutcome',
     'AppChatCall',
     'AppEventKind',
     'AppFileState',

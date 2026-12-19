@@ -3,6 +3,8 @@
 from django.urls import path
 
 from apps.studio_apps.views import (
+    AppAuditExportView,
+    AppAuditListView,
     AppBundleReviewView,
     AppBundleView,
     AppHostingView,
@@ -16,4 +18,10 @@ urlpatterns = [
     path('<uuid:org_id>/apps/bundles/', AppBundleView.as_view(), name='organization-apps-bundles'),
     path('<uuid:org_id>/apps/bundles/review/', AppBundleReviewView.as_view(), name='organization-apps-bundles-review'),
     path('<uuid:org_id>/apps/<uuid:installation_id>/', AppInstallationDetailView.as_view(), name='organization-app'),
+    path('<uuid:org_id>/apps/<uuid:installation_id>/audit/', AppAuditListView.as_view(), name='organization-app-audit'),
+    path(
+        '<uuid:org_id>/apps/<uuid:installation_id>/audit/export/',
+        AppAuditExportView.as_view(),
+        name='organization-app-audit-export',
+    ),
 ]

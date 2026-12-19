@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 from uuid import UUID
 
 from django.db import transaction
@@ -11,7 +12,7 @@ from django.utils import timezone
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import AppInstallation, AppInstallationProject, InstallationStatus, ProjectSelection
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
-from apps.studio_apps.services.app_event_fanout import AppEventFanout
+from apps.studio_apps.services.app_lifecycle import AppLifecycle
 
 __all__ = ['AppInstallationService']
 
@@ -19,12 +20,14 @@ __all__ = ['AppInstallationService']
 class AppInstallationService:
     """A built-in app is always on, for every project, and is never changed here."""
 
-    def choose_projects(self, installation: AppInstallation, selection: str, project_ids: Iterable[UUID] = ()) -> None:
+    def choose_projects(
+        self, installation: AppInstallation, selection: str, project_ids: Iterable[UUID] = (), *, by: Any
+    ) -> None:
         """On for every project, those made later included, or only for the projects given, which must be the
-        workspace's own; its backend is told."""
+        workspace's own; its backend is told, and its audit log names `by`, the admin."""
         with transaction.atomic():
             self.set_projects(installation, selection, project_ids)
-            AppEventFanout().projects_changed(installation)
+            AppLifecycle().projects_changed(installation, by)
 
     def set_projects(self, installation: AppInstallation, selection: str, project_ids: Iterable[UUID] = ()) -> None:
         """As `choose_projects`, telling no one: for installing, which tells its backend itself."""
@@ -38,7 +41,7 @@ class AppInstallationService:
                 [AppInstallationProject(installation=installation, project=project) for project in projects]
             )
 
-    def set_status(self, installation: AppInstallation, status: str) -> None:
+    def set_status(self, installation: AppInstallation, status: str, *, by: Any) -> None:
         """Suspends it, resumes it, or removes it at once; a removed installation stays for 30 days, so installing the
         app again brings its data back."""
         self._check_changeable(installation)
@@ -49,7 +52,7 @@ class AppInstallationService:
         with transaction.atomic():
             installation.save(update_fields=['status', 'removed_at', 'updated_at'])
             if changed:
-                AppEventFanout().status_changed(installation)
+                AppLifecycle().status_changed(installation, by)
         AppBackendRunner.schedule(installation)
 
     @staticmethod

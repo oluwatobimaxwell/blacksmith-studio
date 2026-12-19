@@ -18,7 +18,7 @@ from apps.studio_apps.__tests__._app_api_test_case import GRANTED
 from apps.studio_apps.__tests__._app_backend_test_case import FILES, SERVER, AppBackendTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.agent_tools import AppToolbox, AppToolGateway
-from apps.studio_apps.models import AppInstallation, InstallationStatus
+from apps.studio_apps.models import AppAuditAction, AppAuditEntry, AppInstallation, InstallationStatus
 from apps.studio_apps.proxying import AppServerAnswer
 from apps.studio_apps.services.app_installation_service import AppInstallationService
 from apps.studio_apps.tokens import AppTokenIssuer
@@ -108,6 +108,11 @@ class AppToolsTests(AppBackendTestCase):
         )
         message, caller = self.backend.asked[-1]
         self.assertEqual((message['method'], caller.user, caller.project), ('tools/call', self.member, self.project))
+        entry = AppAuditEntry.objects.get(action=AppAuditAction.TOOL_CALL)
+        self.assertEqual(
+            (entry.target, entry.outcome, entry.details, entry.user),
+            ('list_plans', 'done', {'by': 'agent', 'arguments': ['q']}, self.member),
+        )
 
     def test_should_refuse_a_tool_not_declared_for_the_agent_without_asking_the_backend(self) -> None:
         for name in ('move_plan', 'drop_everything'):
@@ -116,6 +121,8 @@ class AppToolsTests(AppBackendTestCase):
 
                 self.assertTrue(result['isError'])
         self.assertEqual(self.backend.asked, [])
+        outcomes = AppAuditEntry.objects.filter(action=AppAuditAction.TOOL_CALL).values_list('target', 'outcome')
+        self.assertEqual(sorted(outcomes), [('drop_everything', 'refused'), ('move_plan', 'refused')])
 
     def test_should_read_a_skill_from_the_version(self) -> None:
         read = self._rpc('tools/call', name='read_skill', arguments={'name': 'plan-quarter'})['result']
@@ -172,7 +179,7 @@ class AppToolsTests(AppBackendTestCase):
         self.assertEqual([tool['name'] for tool in tools], ['list_plans'])
 
     def test_should_give_no_tools_of_an_app_that_is_off(self) -> None:
-        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
 
         self.assertEqual(AppToolbox().gateways(user=self.member, project=self.project), [])
 

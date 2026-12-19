@@ -17,10 +17,11 @@ from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
-from apps.studio_apps.services.app_event_fanout import AppEventFanout
 from apps.studio_apps.services.app_installation_service import AppInstallationService
+from apps.studio_apps.services.app_lifecycle import AppLifecycle
 from apps.studio_apps.services.bundle_opener import BundleOpener
 from apps.studio_apps.services.bundle_rules import BundleRules
+from apps.studio_apps.services.installation_snapshot import InstallationSnapshot
 
 if TYPE_CHECKING:
     from apps.organizations.models import Organization
@@ -63,14 +64,12 @@ class BundlePublisher:
             app = self._app(manifest, organization, known)
             installation = AppInstallation.objects.filter(organization=organization, app=app).first()
             BundleRules.check_version(uploaded, installation, manifest)
-            previous_status = installation.status if installation else None
-            previous_grant = list(installation.granted) if installation else []
-            previous_projects = AppEventFanout.projects_of(installation) if installation else {}
+            before = InstallationSnapshot.of(installation)
             version = uploaded or self._new_version(app, opened, upload.key, user)
             installed = self._install(installation, organization, app, version, granted, user)
             if project_selection is not None:
                 AppInstallationService().set_projects(installed, project_selection, projects)
-            AppEventFanout().published(installed, previous_status, previous_grant, previous_projects)
+            AppLifecycle().published(installed, user, before)
             AppBackendRunner.schedule(installed)
             return installed
 

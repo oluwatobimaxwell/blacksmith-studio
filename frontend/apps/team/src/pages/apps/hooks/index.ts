@@ -1,4 +1,5 @@
 export type { AppActions } from './use-app-actions'
+export { useAppActivity } from './use-app-activity'
 export { useAppDetailPage } from './use-app-detail-page'
 export { useAppInstaller, type AppInstaller } from './use-app-installer'
 export { useAppLink } from './use-app-link'

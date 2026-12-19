@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.request import Request
 
 from apps.studio_apps.authentication import AppTokenAuthentication
+from apps.studio_apps.models import AppAuditAction
 from apps.studio_apps.permissions import AppGrantPermission
+from apps.studio_apps.services.app_audit import AppAudit
+from apps.studio_apps.services.app_call_summary import AppCallSummary
 from apps.studio_apps.tokens import AppCaller
 
 __all__ = ['AppApiView']
@@ -22,6 +26,8 @@ class AppApiView:
     data_area: ClassVar[str]
     #: How the view's `queryset` reaches its project.
     project_field: ClassVar[str] = 'project'
+    #: What its audit log calls the call; none for a view whose service writes its own entry.
+    audit_action: ClassVar[str | None] = AppAuditAction.API_CALL
 
     @property
     def caller(self) -> AppCaller:
@@ -40,3 +46,16 @@ class AppApiView:
         if getattr(self, 'swagger_fake_view', False):
             return queryset.none()
         return queryset.filter(**{self.project_field: self.caller.project})
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        """Every call made with an app's token is kept in its audit log, allowed or not."""
+        response = super().finalize_response(request, response, *args, **kwargs)
+        if self.audit_action and isinstance(request.auth, AppCaller):
+            dated = f"/{kwargs.get('studio_api')}/"
+            target = f'{request.method} {request.path.partition(dated)[2]}'
+            outcome = AppAudit.outcome_of(response.status_code)
+            AppAudit().called(request.auth, self.audit_action, target, outcome, self.audit_details(request, response))
+        return response
+
+    def audit_details(self, request: Request, response: Any) -> dict[str, Any]:
+        return AppCallSummary().of(request, response)

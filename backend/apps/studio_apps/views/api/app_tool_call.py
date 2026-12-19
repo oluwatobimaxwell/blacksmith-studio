@@ -21,6 +21,8 @@ class AppToolCallView(AppApiView, APIView):
 
     #: Whatever its grant: the backend reaches the workspace's data only through Studio's API, which checks it.
     permission_classes = [AppCallerPermission]
+    #: `AppToolGateway` keeps the call, as it does the agent's.
+    audit_action = None
 
     def post(self, request, **kwargs) -> Response:
         asked = AppToolCallSerializer(data=request.data)

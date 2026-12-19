@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Text } from '@blacksmith/ui-kit'
 import type { AppDetail } from '../../utils'
 import { AppBanner } from './app-banner'
+import { AppActivity } from './app-activity'
 import { AppDescription } from './app-description'
 import { AppHeader } from './app-header'
 import { AppInformation } from './app-information'
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** An app's page in one column: who made it, its picture, what it does, the tools and skills it adds, its information,
- *  and a note on who made it. A part it says nothing of is left out. */
+ *  what it has done here, and a note on who made it. A part it says nothing of is left out. */
 export function AppDetailBody({ app, actions }: Props) {
   return (
     <VStack align="stretch" spacing="xxl">
@@ -28,6 +29,7 @@ export function AppDetailBody({ app, actions }: Props) {
       {app.tools.length > 0 && <AppItemList title="Tools" items={app.tools} icon={<Wrench size={14} />} />}
       {app.skills.length > 0 && <AppItemList title="Skills" items={app.skills} icon={<Sparkles size={14} />} />}
       <AppInformation rows={app.information} />
+      <AppActivity installationId={app.outside.installationId} appKey={app.key} />
       <Text fontSize="12.5px" color="ink.muted" lineHeight="1.6">
         {app.notice}
       </Text>
