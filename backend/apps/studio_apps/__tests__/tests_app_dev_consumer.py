@@ -54,6 +54,24 @@ class AppDevConsumerTests(TransactionTestCase):
         self.assertEqual((answer['status'], answer['body']), (200, 'aGk='))
         await cli.disconnect()
 
+    def test_should_join_an_answer_the_cli_sends_in_parts(self) -> None:
+        async_to_sync(self._answered_in_parts)()
+
+    async def _answered_in_parts(self) -> None:
+        cli = WebsocketCommunicator(AppDevConsumer.as_asgi(), '/ws/apps/dev/')
+        await cli.connect()
+        await cli.send_json_to(self._hello(self.shown))
+        await cli.receive_json_from(timeout=5)
+        backend = await database_sync_to_async(AppBackend.objects.get)()
+
+        asked = asyncio.ensure_future(DevTunnel()._ask(backend.endpoint, {'to': 'screen', 'path': 'ui/app.js'}, 5))
+        request = await cli.receive_json_from(timeout=5)
+        for body in ('aGVs', 'bG8='):
+            await cli.send_json_to({'type': 'answer', 'id': request['id'], 'status': 200, 'body': body, 'parts': 2})
+        answer = await asked
+        self.assertEqual((answer['status'], answer['body']), (200, 'aGVsbG8='))
+        await cli.disconnect()
+
     def test_should_refuse_a_cli_that_is_signed_out(self) -> None:
         async_to_sync(self._refused)()
 

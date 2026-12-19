@@ -1,4 +1,4 @@
-import type { ProbeMode } from './forced-color-mode'
+import type { ColorMode as ProbeMode } from '@ui-kit/theme'
 import { isPersonKey, type PersonKey } from './ledger/people'
 
 /** What the address asks the probe for: which page, in which mode, signed in as whom, and the scene it plays. */

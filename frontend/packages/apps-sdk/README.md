@@ -1,6 +1,7 @@
 # Blacksmith Studio apps SDK
 
-Talk to Studio from an app's screens and from its backend.
+Talk to Studio from an app's screens and from its backend. For a screen in React, use `@blacksmith/apps-react`,
+which mounts it and gives every call below as a hook too.
 
 - `@blacksmith/apps-sdk/screen`, in a tab or a card picker: `StudioScreen.connect()` speaks the MCP Apps bridge, and
   gives the screen where it is open, Studio's API as the person using it, its own tools, chat messages, its saved view

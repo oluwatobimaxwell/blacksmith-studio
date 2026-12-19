@@ -2,7 +2,8 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import type { Args } from '../../core/args.js'
 import { CliError } from '../../core/cli-error.js'
-import { StarterFiles } from '../../scaffold/starter-files.js'
+import { PlainStarter } from '../../scaffold/plain-starter.js'
+import { ReactStarter } from '../../scaffold/react-starter.js'
 import type { Command } from '../command.js'
 import { Output } from '../../core/output.js'
 
@@ -11,8 +12,8 @@ const ID = /^[a-z0-9][a-z0-9-]{1,38}\.[a-z0-9][a-z0-9-]{1,48}$/
 
 export class InitCommand implements Command {
   readonly name = 'init'
-  readonly usage = 'init <folder> [--id <you.app-name>] [--name <name>]'
-  readonly summary = 'Start a new app in an empty folder.'
+  readonly usage = 'init <folder> [--id <you.app-name>] [--name <name>] [--plain]'
+  readonly summary = 'Start a new app in an empty folder, in React; --plain for HTML and JavaScript.'
 
   constructor(private readonly out = new Output()) {}
 
@@ -28,7 +29,8 @@ export class InitCommand implements Command {
     const id = args.flag('id') ?? `me.${slug}`
     if (!ID.test(id)) throw new CliError(`"${id}" can't be an app id: use lower-case words like acme.roadmap.`)
     if ((await readdir(dir).catch(() => [])).length > 0) throw new CliError(`${dir} is not empty.`)
-    for (const [path, text] of Object.entries(StarterFiles.of(id, args.flag('name') ?? slug))) {
+    const starter = args.has('plain') ? PlainStarter : ReactStarter
+    for (const [path, text] of Object.entries(starter.files(id, args.flag('name') ?? slug))) {
       await mkdir(dirname(join(dir, path)), { recursive: true })
       await writeFile(join(dir, path), text)
     }

@@ -16,6 +16,7 @@ from apps.studio_apps.services.app_dev_installs import AppDevInstalls
 from apps.studio_apps.services.developer_keys import DeveloperKeys
 from apps.studio_apps.tunnel.dev_lease import DevLease
 from apps.studio_apps.tunnel.dev_tunnel import DevTunnel
+from apps.studio_apps.tunnel.tunnel_answer_parts import TunnelAnswerParts
 
 __all__ = ['AppDevConsumer']
 
@@ -23,10 +24,10 @@ __all__ = ['AppDevConsumer']
 class AppDevConsumer(AsyncJsonWebsocketConsumer):
     """The CLI dials out, so nothing on the developer's machine is opened. Its first message is `hello`, with its key,
     the manifest, the app's file paths and its skills' text; Studio answers `ready`, or `refused` and closes. After
-    that Studio sends `request`s, each with an id the CLI's `answer` gives back, and the CLI says `changed` when the
-    app's screen files do, so open tabs reload. A newer connection of the same dev install takes over, and this one is
-    closed. While open it renews its tunnel's lease. Requests whose askers stopped waiting are let go, and only so
-    many wait at once: past that one is answered busy, not passed on."""
+    that Studio sends `request`s, each with an id the CLI's `answer` gives back (a big one in `parts`), and the CLI
+    says `changed` when the app's screen files do, so open tabs reload. A newer connection of the same dev install
+    takes over, and this one is closed. While open it renews its tunnel's lease. Requests whose askers stopped waiting
+    are let go, and only so many wait at once: past that one is answered busy, not passed on."""
 
     REFUSED: ClassVar[int] = 4400
     REPLACED: ClassVar[int] = 4409
@@ -38,6 +39,7 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self) -> None:
         #: Each request's id: where its answer goes, and when its asker stops waiting for it.
         self.waiting: dict[str, tuple[str, float]] = {}
+        self.parts = TunnelAnswerParts()
         self.renewing: asyncio.Task | None = None
         await self.accept()
 
@@ -87,9 +89,15 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
         }
 
     async def _answer(self, content: dict[str, Any]) -> None:
-        answer_on, _ = self.waiting.pop(str(content.get('id') or ''), ('', 0.0))
-        if answer_on:
-            await self.channel_layer.send(answer_on, {**content, 'type': DevTunnel.ANSWER})
+        request_id = str(content.get('id') or '')
+        if request_id not in self.waiting:
+            self.parts.forget(request_id)
+            return
+        answer = self.parts.joined(content)
+        if answer is None:
+            return
+        answer_on, _ = self.waiting.pop(request_id)
+        await self.channel_layer.send(answer_on, {**answer, 'type': DevTunnel.ANSWER})
 
     async def tunnel_request(self, event: dict[str, Any]) -> None:
         now = time.time()

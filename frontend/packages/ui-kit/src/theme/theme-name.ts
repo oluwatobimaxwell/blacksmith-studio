@@ -10,9 +10,12 @@ export function resolveThemeName(flag: string | undefined): ThemeName {
 }
 
 /** `VITE_THEME=classic` falls back to the pre-forge theme; `sage` picks
- *  the green-tinted one. Optional chaining because the website builds with
- *  Next, where `import.meta.env` does not exist. */
-export const themeName: ThemeName = resolveThemeName(import.meta.env?.VITE_THEME)
+ *  the green-tinted one. Read without Vite's types, because the website
+ *  builds with Next and Studio apps with esbuild, where `import.meta.env`
+ *  does not exist. */
+export const themeName: ThemeName = resolveThemeName(
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_THEME,
+)
 
 /** Sage is forge repainted, so forge-shaped components treat it as forge. */
 export const isForgeBased = themeName !== 'classic'

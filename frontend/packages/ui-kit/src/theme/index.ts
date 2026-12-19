@@ -15,6 +15,7 @@ import { forgeShapedTheme } from './utils/forge-shaped-theme'
 export { gradients, ringPulse } from './gradients'
 export { HINT_PLACEHOLDER } from './utils/hint-placeholder'
 export { tokenAt, tokenVar } from './utils/token-var'
+export { forcedColorMode, type ColorMode } from './utils/forced-color-mode'
 
 /**
  * Dark by default, and only by default: `initialColorMode` is the

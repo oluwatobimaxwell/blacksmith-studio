@@ -1,4 +1,5 @@
-import { rm } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { DevScreens } from '../dev-screens.js'
 import { appFolder } from '../../../__tests__/app-folder.js'
 
@@ -36,6 +37,15 @@ describe('DevScreens', () => {
     expect(script.status).toBe(200)
     expect(script.content_type).toContain('javascript')
     expect(text(script.body)).toContain('Roadmap')
+  })
+
+  it('should answer a script that fails to bundle with why, not throw', async () => {
+    await writeFile(join(dir, 'ui/app.ts'), "import { gone } from './missing'\ndocument.title = gone")
+
+    const script = await screens.answer('ui/app.js')
+
+    expect(script.status).toBe(500)
+    expect(text(script.body)).toContain('could not be bundled')
   })
 
   it('should serve other files as they are', async () => {

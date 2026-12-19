@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import { CliError } from '../core/cli-error.js'
+import { ASSET_LOADERS, inlineCssPlugin } from './inline-css-plugin.js'
 
 export type ScriptTarget = 'browser-module' | 'browser-classic' | 'node'
 
@@ -14,12 +15,18 @@ export class ScriptBundler {
         entryPoints: [entry],
         bundle: true,
         write: false,
+        // Minified in dev too: a screen's script travels the dev websocket whole, and an unminified React screen is
+        // too big for one message.
         minify: true,
         legalComments: 'none',
         logLevel: 'silent',
         platform: target === 'node' ? 'node' : 'browser',
         format: target === 'browser-classic' ? 'iife' : 'esm',
         target: target === 'node' ? 'node22' : 'es2022',
+        jsx: 'automatic',
+        // Fonts and images go inside the script as data URLs, which a screen's CSP allows.
+        loader: ASSET_LOADERS,
+        plugins: target === 'node' ? [] : [inlineCssPlugin],
       })
       return built.outputFiles[0]?.text ?? ''
     } catch (error) {

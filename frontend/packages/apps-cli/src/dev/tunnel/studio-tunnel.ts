@@ -1,4 +1,5 @@
 import type { Hello } from '../session/dev-hello.js'
+import { answerParts } from './answer-parts.js'
 import type { FromStudio, TunnelAnswer, TunnelReady, TunnelRequest } from './tunnel-messages.js'
 
 /** What Studio closes the socket with when it will not take the CLI back on its own. */
@@ -76,7 +77,7 @@ export class StudioTunnel {
       this.readied = true
     } else if (message.type === 'request') {
       const answer = await this.handlers.request(message)
-      this.send({ type: 'answer', id: message.id, ...answer })
+      for (const part of answerParts(message.id, answer)) this.send(part)
     } else if (message.type === 'refused') {
       this.stopped = true
       this.handlers.ended(message.detail)
