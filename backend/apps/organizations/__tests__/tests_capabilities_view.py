@@ -105,5 +105,5 @@ class OrganizationCapabilitiesViewTests(APITestCase):
         entry = self.client.get(self.url).data['capabilities']['can_manage_members']
         self.assertFalse(entry['state'])
         self.assertNotEqual(entry['reason'], '')
-        self.assertEqual(entry['label'], 'Members')
+        self.assertEqual(entry['label'], 'Manage members')
         self.assertEqual(entry['description'], "Invite, remove, and re-assign the org's members.")

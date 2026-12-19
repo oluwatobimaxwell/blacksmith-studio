@@ -10,7 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageOrgSettings(OrgCapability):
     slug = 'can_manage_org_settings'
-    label = 'General settings'
+    label = 'Edit workspace settings'
     description = "Edit the org's general settings (name, slug, identity)."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})

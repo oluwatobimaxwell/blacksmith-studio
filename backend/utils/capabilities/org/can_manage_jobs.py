@@ -11,7 +11,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageJobs(OrgCapability):
     slug = 'can_manage_jobs'
-    label = 'Jobs'
+    label = 'Manage jobs'
     description = 'Post jobs and manage who applies to them.'
 
     ALLOWED_ROLES = frozenset({'owner', 'admin', 'instructor'})

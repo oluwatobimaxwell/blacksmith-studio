@@ -10,7 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageOrgDanger(OrgCapability):
     slug = 'can_manage_org_danger'
-    label = 'Danger zone'
+    label = 'Rename, transfer, or delete workspace'
     description = "Rename the slug, transfer ownership, delete the org."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})
