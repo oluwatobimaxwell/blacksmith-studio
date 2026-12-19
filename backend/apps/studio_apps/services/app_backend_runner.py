@@ -24,6 +24,7 @@ class AppBackendRunner:
     installation whose version has a server keeps one running on that version; any other has none. Run on the worker
     that holds the launcher's address."""
 
+    #: The launcher's name for it: it marks these apart from sandboxes, so nothing that sweeps sandboxes takes them.
     ROLE = 'app-server'
 
     def __init__(self, engine: LauncherEngine | None = None) -> None:

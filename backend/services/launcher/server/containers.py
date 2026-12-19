@@ -94,10 +94,7 @@ class Containers:
         try:
             found = self.client.containers.list(
                 all=True,
-                filters={'label': [
-                    f'{config.OWNER_LABEL}={config.OWNER_VALUE}',
-                    f'{label}={value}',
-                ]},
+                filters={'label': [config.OWNER_LABEL, f'{label}={value}']},
             )
         except Exception as exc:
             logger.warning('launcher: could not list — %s', self.reason(exc))
@@ -108,6 +105,7 @@ class Containers:
              'labels': dict(one.labels or {}),
              'outdated': freshness.is_outdated(one)}
             for one in found
+            if config.owns(one.labels)
         ]
 
     def remove(self, container_id: str) -> None:
@@ -189,7 +187,7 @@ class Containers:
         through untouched; the rest is this service's decision."""
         options: dict[str, Any] = {
             'name': name,
-            'labels': {**config.labels_for(ref), config.ROLE_LABEL: role},
+            'labels': {**config.labels_for(ref, role), config.ROLE_LABEL: role},
             # The one value the caller supplies, and the agent inside's
             # own: what it answers to, so no other sandbox can drive it.
             'environment': {**config.env_for(role), **({'SIDECAR_TOKEN': token} if token else {})},

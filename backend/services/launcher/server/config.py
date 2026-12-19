@@ -64,6 +64,12 @@ class Config:
     #: anything without it is not this service's business.
     OWNER_LABEL = 'blacksmith.sandbox'
     OWNER_VALUE = 'agent-run'
+    #: What an outside app's backend is marked with instead: started here
+    #: too, but owned by its app's installation rather than a sandbox
+    #: row, so what sweeps and counts sandboxes never sees it.
+    APP_OWNER_VALUE = 'app-server'
+    #: The roles whose containers are apps' backends.
+    APP_ROLES = frozenset({'app-server'})
     #: Which row a container or volume belongs to.
     ID_LABEL = 'blacksmith.sandbox.id'
     #: The role a container was started as, so a newer image for it is known.
@@ -174,13 +180,15 @@ class Config:
     def name_for(self, ref: str) -> str:
         return f'{self.NAME_PREFIX}{ref}'
 
-    def labels_for(self, ref: str) -> dict[str, str]:
-        """What marks a container or volume as a row's sandbox's."""
-        return {self.OWNER_LABEL: self.OWNER_VALUE, self.ID_LABEL: ref}
+    def labels_for(self, ref: str, role: str = 'agent') -> dict[str, str]:
+        """What marks a container or volume as a row's: a sandbox's, or an
+        app backend's."""
+        owner = self.APP_OWNER_VALUE if role in self.APP_ROLES else self.OWNER_VALUE
+        return {self.OWNER_LABEL: owner, self.ID_LABEL: ref}
 
     def owns(self, labels: dict | None) -> bool:
         """Whether something carrying `labels` is ours to reach or remove."""
-        return (labels or {}).get(self.OWNER_LABEL) == self.OWNER_VALUE
+        return (labels or {}).get(self.OWNER_LABEL) in (self.OWNER_VALUE, self.APP_OWNER_VALUE)
 
     def volume_for(self, ref: str) -> str:
         """The volume a row's sandbox works on. Derived like its name,

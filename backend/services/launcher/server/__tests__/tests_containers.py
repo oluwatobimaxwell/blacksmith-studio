@@ -138,6 +138,37 @@ class SandboxShapeTests(SimpleTestCase):
         self.assertNotIn('volumes', options)
         self.assertNotIn('restart_policy', Containers._options('bsx-1', '1', 'agent'))
 
+    def test_should_mark_an_apps_backend_apart_from_sandboxes(self) -> None:
+        """So what sweeps and counts sandboxes, which asks for the sandboxes' owner value, never takes it."""
+        from services.launcher.server.config import config
+        from services.launcher.server.containers import Containers
+
+        app = Containers._options('bsx-app-1', 'app-1', 'app-server')['labels']
+        sandbox = Containers._options('bsx-1', '1', 'agent')['labels']
+
+        self.assertEqual(
+            (app[config.OWNER_LABEL], sandbox[config.OWNER_LABEL]), (config.APP_OWNER_VALUE, config.OWNER_VALUE)
+        )
+        self.assertTrue(config.owns(app) and config.owns(sandbox))
+        self.assertFalse(config.owns({config.OWNER_LABEL: 'someone-else'}))
+
+    def test_should_find_only_its_own_whatever_their_owner_value(self) -> None:
+        from services.launcher.server.config import config
+        from services.launcher.server.containers import Containers
+
+        client = mock.Mock()
+        client.containers.list.return_value = [
+            mock.Mock(id='ours', labels={config.OWNER_LABEL: config.APP_OWNER_VALUE}, attrs={}),
+            mock.Mock(id='theirs', labels={config.OWNER_LABEL: 'someone-else'}, attrs={}),
+        ]
+        with mock.patch('services.launcher.server.containers.ImageFreshness'):
+            found = Containers(client=client).find(config.ID_LABEL, 'app-1')
+
+        self.assertEqual([one['id'] for one in found], ['ours'])
+        client.containers.list.assert_called_once_with(
+            all=True, filters={'label': [config.OWNER_LABEL, f'{config.ID_LABEL}=app-1']}
+        )
+
     def test_should_tell_an_apps_backend_only_where_studio_is(self) -> None:
         from services.launcher.server.config import Config
 
