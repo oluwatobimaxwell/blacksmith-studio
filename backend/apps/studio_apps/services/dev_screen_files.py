@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from apps.studio_apps.models import AppBackend, AppVersion, BackendState, TunnelTarget
+from apps.studio_apps.models import AppBackend, AppVersion, TunnelTarget
 from apps.studio_apps.proxying import (
     AppServerAnswer,
     AppServerTooLarge,
@@ -12,6 +12,7 @@ from apps.studio_apps.proxying import (
     BackendRequest,
     TunnelBackendLink,
 )
+from apps.studio_apps.tunnel.dev_lease import DevLease
 
 __all__ = ['DevScreenFiles']
 
@@ -21,7 +22,7 @@ class DevScreenFiles:
 
     def fetch(self, version: AppVersion, file: str) -> AppServerAnswer | None:
         """None while its CLI is not running, or does not answer."""
-        backend = AppBackend.objects.filter(version=version, state=BackendState.RUNNING).first()
+        backend = AppBackend.objects.filter(DevLease().live(), version=version).first()
         if backend is None:
             return None
         try:

@@ -6,7 +6,7 @@ from __future__ import annotations
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.studio_apps.models import AppVersion, BackendState, ReviewStatus
+from apps.studio_apps.models import AppVersion, ReviewStatus
 from apps.studio_apps.serializers.app_card import AppCardSerializer
 from apps.studio_apps.serializers.app_development import AppDevelopmentSerializer
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
@@ -14,6 +14,7 @@ from apps.studio_apps.serializers.app_item import AppItemSerializer
 from apps.studio_apps.serializers.app_permission import AppPermissionSerializer
 from apps.studio_apps.serializers.app_profile import AppProfileSerializer
 from apps.studio_apps.services.app_hosting import AppHosting
+from apps.studio_apps.tunnel.dev_lease import DevLease
 from apps.users.serializers._utils import user_display_name
 
 __all__ = ['OutsideAppSerializer']
@@ -74,7 +75,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             return None
         return {
             'developer': user_display_name(developer),
-            'is_running': obj.backends.filter(state=BackendState.RUNNING).exists(),
+            'is_running': obj.backends.filter(DevLease().live()).exists(),
         }
 
     def get_screen_url(self, obj: AppVersion) -> str:

@@ -4,6 +4,8 @@ requests passed to the CLI and its answers back, until it goes."""
 from __future__ import annotations
 
 import asyncio
+import time
+from unittest.mock import AsyncMock
 
 from asgiref.sync import async_to_sync
 from channels.db import database_sync_to_async
@@ -64,3 +66,23 @@ class AppDevConsumerTests(TransactionTestCase):
         self.assertIn('signed out', refused['detail'])
         closed = await cli.receive_output(timeout=5)
         self.assertEqual(closed, {'type': 'websocket.close', 'code': AppDevConsumer.REFUSED})
+
+    def test_should_let_go_of_requests_no_one_waits_for_and_answer_busy_past_its_limit(self) -> None:
+        async_to_sync(self._bounded)()
+
+    async def _bounded(self) -> None:
+        consumer = AppDevConsumer()
+        consumer.send_json = AsyncMock()
+        consumer.channel_layer = AsyncMock()
+        consumer.waiting = {'gone': ('answer-gone', time.time() - 1)}
+        later = time.time() + 30
+        message = {'to': 'server', 'path': 'hello'}
+
+        for n in range(AppDevConsumer.MAX_WAITING):
+            await consumer.tunnel_request({'answer_on': f'answer-{n}', 'message': message, 'expires_at': later})
+        await consumer.tunnel_request({'answer_on': 'answer-busy', 'message': message, 'expires_at': later})
+
+        self.assertNotIn('gone', consumer.waiting)
+        self.assertEqual(len(consumer.waiting), AppDevConsumer.MAX_WAITING)
+        channel, answer = consumer.channel_layer.send.call_args.args
+        self.assertEqual((channel, answer['status']), ('answer-busy', 503))

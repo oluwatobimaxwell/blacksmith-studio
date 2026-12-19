@@ -14,10 +14,17 @@ from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
 from apps.studio_apps.__tests__._bundles import PERMISSIONS, bundle_zip, manifest
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import App, AppBackend, AppInstallation, BackendState, InstallationStatus
-from apps.studio_apps.proxying import BackendLinks, HttpBackendLink, TunnelBackendLink
+from apps.studio_apps.proxying import (
+    AppServerUnreached,
+    BackendLinks,
+    BackendRequest,
+    HttpBackendLink,
+    TunnelBackendLink,
+)
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 from apps.studio_apps.services.app_dev_installs import AppDevInstalls
 from apps.studio_apps.services.developer_keys import DeveloperKeys
+from apps.studio_apps.tunnel import DevLease
 
 FILES = ['ui/index.html', 'ui/app.js']
 
@@ -56,6 +63,35 @@ class AppDevInstallTests(AppUploadTestCase):
         version = second.installation.app.versions.get()
         self.assertEqual((version.version, version.manifest['name']), ('1.1.0', 'Roadmap next'))
         self.assertEqual(AppBackend.objects.get(installation=second.installation).endpoint, 'cli-2')
+
+    def test_should_stay_suspended_when_its_cli_connects_again(self) -> None:
+        first = self._connect('cli-1').installation
+        AppInstallation.objects.filter(pk=first.pk).update(status=InstallationStatus.SUSPENDED)
+
+        again = self._connect('cli-2').installation
+
+        self.assertEqual(again.status, InstallationStatus.SUSPENDED)
+        AppInstallation.objects.filter(pk=first.pk).update(status=InstallationStatus.REMOVED, removed_at=timezone.now())
+        self.assertEqual(self._connect('cli-3').installation.status, InstallationStatus.ACTIVE)
+
+    def test_should_take_a_tunnel_whose_lease_lapsed_as_gone_and_a_renewed_one_as_live(self) -> None:
+        self._connect()
+        AppBackend.objects.update(updated_at=timezone.now() - DevLease.HOLDS - timedelta(seconds=1))
+        backend = AppBackend.objects.get()
+
+        self.assertFalse(self._development()['is_running'])
+        with patch('apps.studio_apps.proxying.tunnel_backend_link.DevTunnel.ask') as ask:
+            with self.assertRaises(AppServerUnreached):
+                TunnelBackendLink().send(backend, BackendRequest(method='GET', path='hello', timeout=5))
+        ask.assert_not_called()
+        AppDevInstalls.renewed('cli-1')
+        self.assertTrue(self._development()['is_running'])
+
+    def test_should_sweep_one_still_marked_running_whose_tunnel_died_two_weeks_ago(self) -> None:
+        self._connect()
+        AppBackend.objects.update(updated_at=timezone.now() - timedelta(days=15))
+
+        self.assertEqual(AppDevInstalls().sweep(), 1)
 
     def test_should_refuse_someone_who_no_longer_manages_the_workspaces_apps(self) -> None:
         self.key.user = make_user('member@example.com')

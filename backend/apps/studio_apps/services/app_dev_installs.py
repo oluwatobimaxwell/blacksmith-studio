@@ -31,10 +31,10 @@ __all__ = ['AppDevInstalls']
 
 class AppDevInstalls:
     """One per developer, workspace and app id, next to any uploaded version of the app, which it never touches. It is
-    not reviewed and is granted everything it asks for: only someone who manages the workspace's apps runs one. Its
-    one version is the manifest the CLI last sent, changed in place. While the CLI is connected its backend runs, with
-    the connection's channel as its endpoint; when the CLI goes the install stays, not running, until removed or
-    unused for `UNUSED`."""
+    granted everything it asks for, as only someone who manages the workspace's apps runs one. An admin's suspension
+    outlasts reconnects: only Resume lifts it. Its one version is the manifest the CLI last sent, changed in place.
+    While the CLI is connected its backend runs, with the connection's channel as its endpoint; when the CLI goes the
+    install stays, not running, until removed or unused for `UNUSED`."""
 
     UNUSED: ClassVar[timedelta] = timedelta(days=14)
 
@@ -57,17 +57,13 @@ class AppDevInstalls:
             version.version, version.manifest, version.skills = manifest.version, raw, texts
             version.files = {path: '' for path in files}
             version.save()
-            installation, _ = AppInstallation.objects.update_or_create(
-                organization=organization,
-                app=app,
-                defaults={
-                    'version': version,
-                    'granted': AppGrant.chosen(manifest, manifest.optional),
-                    'status': InstallationStatus.ACTIVE,
-                    'removed_at': None,
-                    'added_by': user,
-                },
-            )
+            installation = AppInstallation.objects.filter(organization=organization, app=app).first()
+            installation = installation or AppInstallation(organization=organization, app=app, added_by=user)
+            installation.version = version
+            installation.granted = AppGrant.chosen(manifest, manifest.optional)
+            if installation.status != InstallationStatus.SUSPENDED:
+                installation.status, installation.removed_at = InstallationStatus.ACTIVE, None
+            installation.save()
             backend = AppBackend.objects.filter(installation=installation).first() or AppBackend(
                 installation=installation
             )
@@ -78,6 +74,11 @@ class AppDevInstalls:
             backend.save()
         AppToolCatalog.forget(version.pk)
         return DevConnection(installation=installation, token=token, replaced=replaced)
+
+    @staticmethod
+    def renewed(channel: str) -> None:
+        """The connection is still there: its lease (`DevLease`) holds a while longer."""
+        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(updated_at=timezone.now())
 
     @staticmethod
     def disconnected(channel: str) -> None:
@@ -98,15 +99,13 @@ class AppDevInstalls:
         return True
 
     def sweep(self) -> int:
-        """Removes those whose CLI has not connected for `UNUSED`; how many."""
+        """Removes those whose CLI has not been connected for `UNUSED`; how many. A connected one renews its backend
+        every little while, so one marked running that has not renewed for that long lost its tunnel without a
+        disconnect, and goes too."""
         cutoff = timezone.now() - self.UNUSED
-        unused = (
-            App.objects.filter(developer__isnull=False)
-            .exclude(installations__backend__state=BackendState.RUNNING)
-            .filter(
-                Q(installations__backend__updated_at__lt=cutoff)
-                | Q(installations__backend__isnull=True, updated_at__lt=cutoff)
-            )
+        unused = App.objects.filter(developer__isnull=False).filter(
+            Q(installations__backend__updated_at__lt=cutoff)
+            | Q(installations__backend__isnull=True, updated_at__lt=cutoff)
         )
         deleted = 0
         for app in unused.distinct():

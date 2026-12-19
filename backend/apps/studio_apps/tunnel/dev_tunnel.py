@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any, ClassVar
 
 from asgiref.sync import async_to_sync
@@ -15,7 +16,8 @@ __all__ = ['DevTunnel']
 
 class DevTunnel:
     """The CLI's connection listens on its own channel, which its backend keeps as its endpoint. A request goes to that
-    channel with a channel of its own to answer on; the connection passes it to the CLI and the CLI's answer back.
+    channel with a channel of its own to answer on, and when its asker stops waiting; the connection passes it to the
+    CLI and the CLI's answer back.
     Works from a request or a worker, as both reach the channel layer."""
 
     REQUEST: ClassVar[str] = 'tunnel.request'
@@ -33,7 +35,10 @@ class DevTunnel:
         if layer is None:
             raise AppServerUnreached
         answer_on = await layer.new_channel()
-        await layer.send(channel, {'type': self.REQUEST, 'answer_on': answer_on, 'message': message})
+        await layer.send(
+            channel,
+            {'type': self.REQUEST, 'answer_on': answer_on, 'message': message, 'expires_at': time.time() + timeout},
+        )
         try:
             return await asyncio.wait_for(layer.receive(answer_on), timeout)
         except asyncio.TimeoutError as exc:
