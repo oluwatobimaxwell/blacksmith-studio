@@ -5,6 +5,7 @@ from django.urls import include, path
 from apps.studio_apps.manifests import ManifestReader
 from apps.studio_apps.views.egress import AppEgressCheckView
 from apps.studio_apps.views.api import (
+    AppAiMessagesView,
     AppArtifactDetailView,
     AppArtifactListView,
     AppServerView,
@@ -22,6 +23,7 @@ _dated = [
     path('artifacts/<uuid:pk>/', AppArtifactDetailView.as_view(), name='app-api-artifact'),
     path('server/<path:path>', AppServerView.as_view(), name='app-api-server'),
     path('tools/call/', AppToolCallView.as_view(), name='app-api-tool-call'),
+    path('ai/messages/', AppAiMessagesView.as_view(), name='app-api-ai-messages'),
 ]
 
 urlpatterns = [

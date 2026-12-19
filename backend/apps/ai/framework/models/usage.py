@@ -93,6 +93,9 @@ class TokenLedger:
             conversation=scope.conversation,
             agent_run=scope.agent_run,
             message=scope.message,
+            app_id=scope.app_version.app_id if scope.app_version else None,
+            app_version=scope.app_version,
+            app_installation=scope.app_installation,
         )
 
     def record_embedding(

@@ -39,6 +39,8 @@ class LLMUsageKind(models.TextChoices):
     TICKET_WRITING = 'ticket_writing', 'Ticket writing'
     CODEBASE_DESIGN = 'codebase_design', 'Codebase design'
     TICKET_COORDINATOR = 'ticket_coordinator', 'Ticket coordinator'
+    #: An installed app asking Studio's AI gateway for a model call.
+    APP_CALL = 'app_call', 'App call'
 
 
 class LLMUsage(BaseModel):
@@ -116,6 +118,29 @@ class LLMUsage(BaseModel):
         null=True,
         blank=True,
     )
+    # The app whose call this was, its version and its installation in the paying workspace; empty for a call no app
+    # made, such as the chat itself.
+    app = models.ForeignKey(
+        'studio_apps.App',
+        on_delete=models.SET_NULL,
+        related_name='llm_usages',
+        null=True,
+        blank=True,
+    )
+    app_version = models.ForeignKey(
+        'studio_apps.AppVersion',
+        on_delete=models.SET_NULL,
+        related_name='llm_usages',
+        null=True,
+        blank=True,
+    )
+    app_installation = models.ForeignKey(
+        'studio_apps.AppInstallation',
+        on_delete=models.SET_NULL,
+        related_name='llm_usages',
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ['-created_at']
@@ -124,6 +149,7 @@ class LLMUsage(BaseModel):
             models.Index(fields=['organization', '-created_at']),
             models.Index(fields=['conversation', '-created_at']),
             models.Index(fields=['project', '-created_at']),
+            models.Index(fields=['app_installation', '-created_at']),
             models.Index(fields=['kind']),
             models.Index(fields=['provider', 'model', '-created_at']),
         ]

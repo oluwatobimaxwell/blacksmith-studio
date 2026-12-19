@@ -272,13 +272,19 @@ One file, versioned with the app. Illustrative:
 
 ### AI and limits
 
-- **Every AI call goes through Studio's AI gateway.** Apps never hold model keys.
+- **Every AI call goes through Studio's AI gateway.** Apps never hold model keys. An app calls
+  `POST /api/apps/<date>/ai/messages/` with a person's token: an optional `system`, the `messages` so far (taking
+  turns, starting and ending with the person, at most 50) and `max_tokens` (at most 4096, 1024 when left out). Studio's
+  chat model answers, the one chats use; apps neither choose nor see it. The workspace pays in credits, as for a chat
+  turn, and an out-of-credits workspace gets the same 402. The answer is the text, why the model stopped, and the
+  tokens it used.
 - **Every AI call names the app it came from,** where one did: the app, its version, its group and the installation,
   with the person and the chat when there are any. This covers a call from an app's screen, a chat an app called, and
   an app's agent tool used in a chat. Built-ins are apps, so their calls carry it too (Security's triage, Artifacts'
   writing); a call no app made, such as the chat itself, carries none. The usage record, the limits and the audit all
-  read it, so spending and behaviour can be seen per app.
-- **Limits:** a credit cap per action (in the manifest), a credit limit per app per workspace (set by the admin), and a
+  read it, so spending and behaviour can be seen per app. The usage record (`LLMUsage`) holds the app, its version and
+  the installation, with the kind `app_call`; the gateway's calls fill them in.
+- **Limits, later:** not built yet, and a feature of its own: a credit cap per action (in the manifest), a credit limit per app per workspace (set by the admin), and a
   rate limit per installation that grows with the workspace. Studio answers with rate-limit headers and a wait hint.
   *(GitHub per-install rate limits, Forge per-minute LLM limits.)*
 
@@ -418,7 +424,8 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    - **5a. Agent tools and skills,** in plain chats and code chats, through Studio's MCP gateway.
    - **5b. Calling chats and composer cards:** a screen sends work to a plain chat or a code chat; a card is picked on
      the app's screen, which gives a title and the text the agent reads, carried in the message as other chips are.
-   - **5c. The AI gateway for apps,** credit limits per app, and the audit of every call an app makes.
+   - **5c. The AI gateway for apps,** with every call it makes named in the usage record by its app, version and
+     installation, and then the audit of every call an app makes. Limits come later, as a feature of their own.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
 7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
 8. **Self-hosted installs** from a file or URL, and the block list.

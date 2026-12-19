@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Callable
 if TYPE_CHECKING:
     from apps.organizations.models import Organization
     from apps.projects.models import Project
+    from apps.studio_apps.models import AppInstallation, AppVersion
     from apps.users.models import CustomUser
 
     from apps.ai.models import AgentRun, Conversation, LLMUsage, Message
@@ -37,3 +38,6 @@ class UsageScope:
     #: later by somebody else (the model gate's sweep), so its rows still
     #: land on that run.
     task_run_id: Any = None
+    #: The installed app whose call it is, at the version it runs; none for a call no app made. Its app is read off it.
+    app_installation: 'AppInstallation | None' = None
+    app_version: 'AppVersion | None' = None
