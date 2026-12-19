@@ -1,6 +1,6 @@
 import { PackagePlus } from 'lucide-react'
 import { FileDropPanel } from '@blacksmith/ui-kit'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 
 interface Props {
   onChoose: (file: File) => void

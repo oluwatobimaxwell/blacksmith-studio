@@ -35,13 +35,15 @@ export function rpcMessageOf(data: unknown): RpcMessage | null {
 /** Whether a frame's message is JSON-RPC, as the bridge speaks. */
 export const isRpcMessage = (data: object) => rpcMessageOf(data) !== null
 
-/** Studio's answer to `ui/initialize`: who it is, what it offers, and the screen's context. */
-export const initialized = (id: string | number, context: AppHostContext) =>
+/** Studio's answer to `ui/initialize`: who it is, what it offers, the screen's context, and the view it last saved
+ *  in this chat (null for none). */
+export const initialized = (id: string | number, context: AppHostContext, state: unknown) =>
   rpcResult(id, {
     protocolVersion: APP_BRIDGE_PROTOCOL,
     hostInfo: { name: 'Blacksmith Studio', version: '1' },
-    hostCapabilities: { studio: { request: true } },
+    hostCapabilities: { studio: { request: true, state: true } },
     hostContext: context,
+    studio: { state },
   })
 
 /** The notice a screen gets when its context changes, as when the page turns dark. */

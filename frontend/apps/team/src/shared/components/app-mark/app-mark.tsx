@@ -1,6 +1,6 @@
 import { Box, Image } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
-import { APP_MARK_SIZES, type AppMarkSize } from '../../utils/app-mark-sizes'
+import { APP_MARK_SIZES, type AppMarkSize } from './app-mark-sizes'
 
 interface Props {
   /** Its icon, shown on the brand's soft tile when it has no logo. */

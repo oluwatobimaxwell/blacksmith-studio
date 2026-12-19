@@ -1,6 +1,7 @@
 import { PlainChatThread } from '@/features/studio-panel'
 import { StepPanel } from '@/features/studio/side-panel/components/step-panel'
 import { OpenArtifactContext } from '@/features/studio/composer/components/open-artifact-context'
+import { KeptAppTabs } from '@/features/studio/apps/components/kept-app-tabs'
 import { StudioMain } from '@/features/studio/screen/components/studio-main'
 import type { ChatsSidebarState } from '../hooks/use-chats-sidebar'
 import { usePlainChatStudio } from '../hooks/use-plain-chat-studio'
@@ -49,6 +50,7 @@ export function StudioPlainChatBody({ projectId, chatId, sidebar, onLeave }: Pro
           studio.panel.selection && <StepPanel work={null} panel={studio.panel} selection={studio.panel.selection} />
         }
         tabs={studio.tabs}
+        kept={<KeptAppTabs key={chatId} page={studio.panel.selection ? null : page} subject={subject} work={null} />}
         page={
           page && (
             <StudioMain

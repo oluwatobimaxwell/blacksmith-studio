@@ -1,7 +1,7 @@
 import { VStack } from '@chakra-ui/react'
 import { CheckCircle2 } from 'lucide-react'
 import { Text } from '@blacksmith/ui-kit'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 
 interface Props {
   name: string

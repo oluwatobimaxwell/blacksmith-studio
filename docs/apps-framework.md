@@ -227,6 +227,11 @@ One file, versioned with the app. Illustrative:
   person) and Studio's theme as CSS variables (colours, fonts, light or dark), and sends a change whenever the theme
   changes. The UI kit is published as a package, but the variables are the contract. *(MCP Apps `hostContext` and
   `host-context-changed`, VS Code `--vscode-*` variables, Forge `view.theme.enable()`.)*
+- **A tab keeps its place.** An app's frame, once its tab is shown in a chat, stays loaded while the tab is open, hidden
+  behind whichever tab is shown, so going to another tab and back finds it as it was. For when it does load again (the
+  chat reopened, the page reloaded), a screen saves its view with `studio/state/set` (`{"state": …}`, JSON of up to
+  16 KB: where it was, not its data), kept per chat beside the built-in tabs' views, and gets it back on start as
+  `studio.state` in `ui/initialize`'s result. *(ChatGPT Apps SDK `setWidgetState` and `widgetState`.)*
 
 ### Artifact types
 

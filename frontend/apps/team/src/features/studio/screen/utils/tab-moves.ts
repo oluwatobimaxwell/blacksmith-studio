@@ -71,11 +71,14 @@ export function showTab(view: StudioView, key: string): Partial<StudioView> {
   return { ...shown(view, key, tabsOf(view)), side: '', step: '' }
 }
 
-/** `closing` shut, the one beside it shown when it was the one shown, and what it kept let go. */
+/** `closing` shut, the one beside it shown when it was the one shown, and what it kept let go, an app's saved view
+ *  with it. */
 export function closeTab(view: StudioView, closing: string): Partial<StudioView> {
   const tabs = tabsOf(view)
   const rest = tabs.filter((key) => key !== closing)
-  return { ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing), side: '' }
+  const { [closing]: _closed, ...appStates } = view.appStates
+  const states = closing in view.appStates ? { appStates } : {}
+  return { ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing), ...states, side: '' }
 }
 
 /** `moving` put where `target` is, the tabs between them shifting over; the tab shown stays shown. */

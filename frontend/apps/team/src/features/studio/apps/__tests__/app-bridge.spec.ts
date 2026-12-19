@@ -15,7 +15,8 @@ const context: AppHostContext = {
 }
 
 const relay = vi.fn(async (id: string | number) => ({ jsonrpc: '2.0', id, result: 'relayed' }))
-const tools = { context, relay }
+const state = { read: vi.fn(() => ({ tab: 'roadmap' })), save: vi.fn() }
+const tools = { context, relay, state }
 
 describe('app bridge', () => {
   it('should read only JSON-RPC messages that name a method', () => {
@@ -31,8 +32,30 @@ describe('app bridge', () => {
     expect(reply).toMatchObject({
       jsonrpc: '2.0',
       id: 3,
-      result: { protocolVersion: APP_BRIDGE_PROTOCOL, hostContext: context },
+      result: { protocolVersion: APP_BRIDGE_PROTOCOL, hostContext: context, studio: { state: { tab: 'roadmap' } } },
     })
+  })
+
+  it('should keep the view a screen saves, for its next start', async () => {
+    const params = { state: { tab: 'board', scroll: 120 } }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 5, method: 'studio/state/set', params }, tools)).toEqual({
+      jsonrpc: '2.0',
+      id: 5,
+      result: {},
+    })
+    expect(state.save).toHaveBeenCalledWith('{"tab":"board","scroll":120}')
+  })
+
+  it('should refuse a view past the size, keeping nothing', async () => {
+    state.save.mockClear()
+    const params = { state: { text: 'x'.repeat(17 * 1024) } }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 6, method: 'studio/state/set', params }, tools)).toMatchObject({
+      id: 6,
+      error: { code: -32602 },
+    })
+    expect(state.save).not.toHaveBeenCalled()
   })
 
   it("should make a screen's call to the API through the relay", async () => {

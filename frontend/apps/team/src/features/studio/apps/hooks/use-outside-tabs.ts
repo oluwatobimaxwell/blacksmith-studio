@@ -10,11 +10,13 @@ import { outsideTabsOf } from '../utils/outside-tabs'
 export function useOutsideTabs(kind: StudioKind) {
   const { projectId } = useCurrentProject()
   const listed = useProjectApps(projectId).data
+  const isLoading = listed === undefined
   const apps = (listed ?? []).filter((each) => each.outside.shows_in.includes(kind))
   const appOf = (page: OutsidePage) => apps.find((each) => each.app === page) ?? null
   return {
     tabs: outsideTabsOf(apps),
     appOf,
-    has: (page: OutsidePage) => listed === undefined || appOf(page) !== null,
+    has: (page: OutsidePage) => isLoading || appOf(page) !== null,
+    isLoading,
   }
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Text } from '@blacksmith/ui-kit'
 import { type AppActions, useAppLink } from '../../hooks'
 import type { UploadedAppRow as Row } from '../../utils'
-import { AppMark } from '../shared/app-mark'
+import { AppMark } from '@/shared/components/app-mark'
 import { AppCardMenu } from '../shared/app-card-menu'
 
 interface Props {

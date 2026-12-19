@@ -27,6 +27,8 @@ interface Props {
   page: ReactNode
   /** A step picked in the chat, in a tab of its own; none when none is. */
   step?: ReactNode
+  /** Outside apps' tabs, kept loaded under the page. */
+  kept?: ReactNode
   onDragStart?: DragEventHandler
   /** Dialogs and the like, outside the frame. */
   children?: ReactNode
@@ -44,6 +46,7 @@ export function StudioScreenShell({
   tabs,
   page,
   step = null,
+  kept = null,
   onDragStart,
   children,
 }: Props) {
@@ -73,6 +76,7 @@ export function StudioScreenShell({
           leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
           page={page}
           step={step}
+          kept={kept}
         />
       }
     >
