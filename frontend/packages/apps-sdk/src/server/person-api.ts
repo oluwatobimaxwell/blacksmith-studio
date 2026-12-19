@@ -1,30 +1,23 @@
+import { ApiCalls } from '../api/api-calls.js'
+import type { StudioCalls } from '../api/studio-calls.js'
 import type { AiAnswer, AiAsk } from './ai-types.js'
 import { StudioClient } from './studio-client.js'
 
-/** Studio's API as the person a request or tool call came from, under the app's dated API: their token reaches only
- *  what the app was granted, in the one project. */
+// Its typed calls (`getTickets` and the rest) are given to each in its constructor.
+export interface PersonApi extends StudioCalls {}
+
+/** Studio's API as the person a request or tool call came from, under the app's dated API, as typed calls
+ *  (`getTickets({ status: 'todo' })`): their token reaches only what the app was granted, in the one project. A
+ *  failure throws `StudioError`. */
 export class PersonApi {
   private readonly client: StudioClient
 
   constructor(studioUrl: string, studioApi: string, token: string) {
     this.client = new StudioClient(new URL(`/api/apps/${studioApi}/`, studioUrl).href, `AppToken ${token}`)
-  }
-
-  get<T = unknown>(path: string) {
-    return this.client.call<T>('GET', path)
-  }
-
-  post<T = unknown>(path: string, body: unknown) {
-    return this.client.call<T>('POST', path, body)
-  }
-
-  patch<T = unknown>(path: string, body: unknown) {
-    return this.client.call<T>('PATCH', path, body)
-  }
-
-  /** Every row of a list, such as "tickets/", across its pages. */
-  all<T = unknown>(path: string) {
-    return this.client.all<T>(path)
+    Object.assign(
+      this,
+      ApiCalls.of((method, path, body) => this.client.call(method, path, body)),
+    )
   }
 
   /** Asks Studio's model, charged to the workspace and named in its usage as this app. */

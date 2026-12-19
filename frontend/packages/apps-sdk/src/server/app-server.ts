@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { STUDIO_API } from '../api/generated/latest.js'
 import { rpcMessageOf } from '../protocol/rpc.js'
 import type { AppEvent } from './app-event.js'
 import type { AppTool } from './app-tool.js'
@@ -7,8 +8,8 @@ import { StudioRequest } from './studio-request.js'
 import { appToolsOf, mcpAnswer, readJson, sendJson, type AppTools } from './utils/index.js'
 
 export interface AppServerOptions {
-  /** The API date the manifest names, as `studioApi`. */
-  studioApi: string
+  /** The API date the manifest names, as `studioApi`; by default the one this SDK's typed calls speak. */
+  studioApi?: string
   /** The tools the manifest lists, which Studio calls for the agent or a screen. */
   tools?: AppTool[]
   /** Each event Studio sends; until it settles, Studio is not told the event arrived. A throw has it sent again. */
@@ -30,7 +31,7 @@ export class AppServer {
   private readonly tools: AppTools
 
   constructor(private readonly options: AppServerOptions) {
-    this.backend = options.backend ?? StudioBackend.fromEnv(options.studioApi)
+    this.backend = options.backend ?? StudioBackend.fromEnv(options.studioApi ?? STUDIO_API)
     this.tools = appToolsOf(options.tools ?? [])
   }
 

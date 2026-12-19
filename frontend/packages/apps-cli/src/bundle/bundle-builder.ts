@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 import JSZip from 'jszip'
-import { AppFiles } from './app-files.js'
-import type { AppProject } from './app-project.js'
+import { AppFiles } from '../project/app-files.js'
+import type { AppProject } from '../project/app-project.js'
 import type { BuiltBundle } from './built-bundle.js'
-import { PageScripts } from './page-scripts.js'
-import { ScriptBundler, type ScriptTarget } from './script-bundler.js'
+import { PageScripts } from '../project/page-scripts.js'
+import { ScriptBundler, type ScriptTarget } from '../project/script-bundler.js'
 
 /** The app's bundle: its manifest and files, with each screen's scripts and the backend's entry bundled so the SDK
  *  and anything else they import travel inside them. Scripts nothing loads are left out. */

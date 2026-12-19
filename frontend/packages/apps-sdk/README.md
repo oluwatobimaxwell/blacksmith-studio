@@ -8,21 +8,40 @@ Talk to Studio from an app's screens and from its backend.
 - `@blacksmith/apps-sdk/server`, in the app's `server/`: `AppServer` answers Studio's tool calls and events and passes
   every other request on with Studio's API as the person; `StudioBackend` holds the app's storage, files and AI.
 
-```js
-// ui/app.js
+```ts
+// ui/app.ts
 import { StudioScreen } from '@blacksmith/apps-sdk/screen'
 
 const studio = await StudioScreen.connect()
-const { body } = await studio.request('GET', 'tickets/')
+const tickets = await studio.getTickets({ status: 'todo' })
+const ticket = await studio.updateTicket({ id: tickets.results[0].id, title: 'Plan the quarter' })
+const greeting = await studio.server.get<string>('hello')
 ```
+
+Studio's API is typed calls, one per endpoint: `getTickets`, `getTicket`, `createTicket`, `updateTicket`,
+`getSprints`, `getArtifacts`, `getArtifact`, `createArtifact` and `updateArtifact`. Each takes one object with the
+call's path parameters, query and body together, and resolves with the answer's JSON; a failure throws
+`StudioError`, with Studio's status and reason. The types (`AppTicket`, `AppArtifact` and the rest) come from
+`@blacksmith/apps-sdk/api`. On a backend the same calls are on `request.studio`, as the person who asked.
+
+`studio.server` reaches the app's own backend: `server.get('hello')` is its `/hello`.
 
 ```js
 // server/index.js
 import { AppServer } from '@blacksmith/apps-sdk/server'
 
 new AppServer({
-  studioApi: '2026-12',
   tools: [{ name: 'greet', inputSchema: { type: 'object' }, run: ({ name }) => `Hello, ${name}.` }],
   onEvent: (event) => console.log(event.type),
 }).listen()
+```
+
+## Regenerating the typed calls
+
+The calls and their types are generated from Studio's schema, one folder per API date under `src/api/generated/`.
+With Studio's backend running:
+
+```sh
+npm run generate                # from the dev backend's schema
+npm run generate -- schema.json # or from a file
 ```

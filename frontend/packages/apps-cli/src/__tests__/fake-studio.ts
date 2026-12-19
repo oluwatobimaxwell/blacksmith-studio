@@ -1,4 +1,4 @@
-import type { Fetch } from '../studio/studio-api.js'
+import type { Fetch } from '../studio/api/studio-api.js'
 
 export interface Called {
   method: string

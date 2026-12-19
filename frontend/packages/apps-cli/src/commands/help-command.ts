@@ -1,5 +1,5 @@
 import type { Command } from './command.js'
-import { Output } from './output.js'
+import { Output } from '../core/output.js'
 
 export class HelpCommand implements Command {
   readonly name = 'help'

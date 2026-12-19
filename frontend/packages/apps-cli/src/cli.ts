@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { Args } from './args/args.js'
-import { CliError } from './cli-error.js'
+import { Args } from './core/args.js'
+import { CliError } from './core/cli-error.js'
 import { Commands } from './commands/commands.js'
 
 const SWITCHES = new Set(['no-browser', 'grant-optional', 'remove'])

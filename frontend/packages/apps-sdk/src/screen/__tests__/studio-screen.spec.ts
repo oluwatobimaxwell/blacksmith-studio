@@ -1,3 +1,5 @@
+import type { AppTicket, PaginatedAppTicketList } from '../../api'
+import { StudioError } from '../../protocol/studio-error'
 import { StudioRefused } from '../studio-refused'
 import { BRIDGE_PROTOCOL } from '../../protocol'
 import { CONTEXT, FakeStudioPage, connected } from './fake-studio-page'
@@ -14,18 +16,50 @@ describe('StudioScreen', () => {
     expect(screen.capabilities.studio.request).toBe(true)
   })
 
-  it('should call the API and resolve with Studio’s answer', async () => {
+  it('should make a typed call with its path, query and body and resolve with the JSON', async () => {
     const page = new FakeStudioPage()
     const screen = await connected(page)
 
-    const answer = screen.request('PATCH', 'tickets/t1/', { title: 'New' })
+    const updated = screen.updateTicket({ id: 't1', title: 'New' })
     expect(page.last).toMatchObject({
       method: 'studio/request',
       params: { method: 'PATCH', path: 'tickets/t1/', body: { title: 'New' } },
     })
     page.answerLast({ status: 200, body: { id: 't1' } })
+    await expect(updated).resolves.toEqual({ id: 't1' })
 
-    await expect(answer).resolves.toEqual({ status: 200, body: { id: 't1' } })
+    void screen.getTickets({ status: 'todo', is_open: true })
+    expect(page.last).toMatchObject({ params: { method: 'GET', path: 'tickets/?is_open=true&status=todo' } })
+  })
+
+  it('should type each call by the schema', async () => {
+    const screen = await connected(new FakeStudioPage())
+
+    expectTypeOf(screen.getTickets).returns.resolves.toEqualTypeOf<PaginatedAppTicketList>()
+    expectTypeOf(screen.getTicket).parameter(0).toEqualTypeOf<{ id: string }>()
+    expectTypeOf(screen.createTicket).returns.resolves.toEqualTypeOf<AppTicket>()
+    // @ts-expect-error a ticket's status is one Studio knows
+    expectTypeOf(screen.getTickets).toBeCallableWith({ status: 'someday' })
+  })
+
+  it('should throw StudioError when Studio answers a call with a failure', async () => {
+    const page = new FakeStudioPage()
+    const screen = await connected(page)
+
+    const ticket = screen.getTicket({ id: 'gone' })
+    page.answerLast({ status: 404, body: { detail: 'Not found.' } })
+
+    await expect(ticket).rejects.toBeInstanceOf(StudioError)
+    await expect(ticket).rejects.toMatchObject({ status: 404 })
+  })
+
+  it("should call the app's own backend under server/", async () => {
+    const page = new FakeStudioPage()
+    const screen = await connected(page)
+
+    void screen.server.post('/greet', { name: 'Ada' })
+
+    expect(page.last).toMatchObject({ params: { method: 'POST', path: 'server/greet', body: { name: 'Ada' } } })
   })
 
   it('should reject a call Studio refuses, with its reason', async () => {
@@ -73,7 +107,7 @@ describe('StudioScreen', () => {
     const page = new FakeStudioPage()
     const screen = await connected(page)
 
-    const waiting = screen.request('GET', 'tickets/')
+    const waiting = screen.getTickets()
     screen.close()
 
     await expect(waiting).rejects.toThrow('closed')

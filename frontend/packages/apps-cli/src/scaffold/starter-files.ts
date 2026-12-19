@@ -33,13 +33,12 @@ export class StarterFiles {
       'ui/app.js': `import { StudioScreen } from '@blacksmith/apps-sdk/screen'
 
 const studio = await StudioScreen.connect()
-const { body } = await studio.request('GET', 'tickets/')
-document.getElementById('status').textContent = \`This project has \${body.count} tickets.\`
+const tickets = await studio.getTickets()
+document.getElementById('status').textContent = \`This project has \${tickets.count} tickets.\`
 `,
       'server/index.js': `import { AppServer } from '@blacksmith/apps-sdk/server'
 
 new AppServer({
-  studioApi: '2026-12',
   tools: [
     {
       name: 'greet',
