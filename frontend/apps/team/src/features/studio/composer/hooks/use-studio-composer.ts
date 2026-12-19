@@ -17,6 +17,8 @@ import { useCodeReferences } from './use-code-references'
 import { useComposerCodeNotes } from './use-composer-code-notes'
 import { useComposerDesignNotes } from './use-composer-design-notes'
 import { useComposerDocs } from './use-composer-docs'
+import { appCardsMessage } from '../../apps/utils/app-card'
+import { useComposerAppCards } from './use-composer-app-cards'
 import { useComposerLogs } from './use-composer-logs'
 import { logMessageNow, logsMessage, type LogHandoff, type LogSnippet } from '@blacksmith/common/log-snippet'
 import { useComposerThreats } from './use-composer-threats'
@@ -60,6 +62,7 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
   const { threats, addThreats, removeThreat, clearThreats } = useComposerThreats(target)
   const { docs, addDoc, removeDoc, clearDocs } = useComposerDocs(target)
   const { logs, addLog, removeLog, clearLogs } = useComposerLogs(target)
+  const { appCards, addAppCard, removeAppCard, clearAppCards } = useComposerAppCards(target)
   const ticket = useComposerTicket(target, outbox.sendTicket)
   const reviewIssues = useReviewIssues({ target, added: [...codeNotes, ...designNotes], addCodeNotes, addDesignNotes })
   const isDisabled = !canChat || !hasTeammate
@@ -126,6 +129,9 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     docs,
     addDoc,
     removeDoc,
+    appCards,
+    addAppCard,
+    removeAppCard,
     logs,
     /** Log lines picked in the Infrastructures tab: added to the next message, or sent to the teammate now. */
     logHandoff,
@@ -147,13 +153,17 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
       threats.length > 0 ||
       docs.length > 0 ||
       logs.length > 0 ||
+      appCards.length > 0 ||
       ticket.ticket !== null,
     /** What the box sends: its words and files, with the code, design notes, review comments, threats and log lines
      *  waiting above it. */
     sendDraft: (text: string, files: File[]) => {
-      const said = logsMessage(
-        logs,
-        docsMessage(docs, threatsMessage(threats, codeNotesMessage(codeNotes, formatMessage(references, text)))),
+      const said = appCardsMessage(
+        appCards,
+        logsMessage(
+          logs,
+          docsMessage(docs, threatsMessage(threats, codeNotesMessage(codeNotes, formatMessage(references, text)))),
+        ),
       )
       if (ticket.ticket) {
         // The ticket's brief is the message; files follow it as one of their own.
@@ -172,6 +182,7 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
       clearThreats()
       clearDocs()
       clearLogs()
+      clearAppCards()
     },
     /** Lines commented on, sent there and then as a message of their own. */
     sendReference,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APP_BRIDGE_PROTOCOL, contextChanged, rpcMessageOf, type AppHostContext } from '../utils/app-bridge'
+import { appCardAnswer } from '../utils/app-card'
 import { bridgeAnswer } from '../utils/bridge-answer'
 
 const context: AppHostContext = {
@@ -16,7 +17,10 @@ const context: AppHostContext = {
 
 const relay = vi.fn(async (id: string | number) => ({ jsonrpc: '2.0', id, result: 'relayed' }))
 const state = { read: vi.fn(() => ({ tab: 'roadmap' })), save: vi.fn() }
-const tools = { context, relay, state }
+const callTool = vi.fn(async (id: string | number) => ({ jsonrpc: '2.0', id, result: 'called' }))
+const message = vi.fn((id: string | number) => ({ jsonrpc: '2.0', id, result: {} }))
+const answers = { 'studio/request': relay, 'tools/call': callTool, 'ui/message': message }
+const tools = { context, state, answers }
 
 describe('app bridge', () => {
   it('should read only JSON-RPC messages that name a method', () => {
@@ -32,7 +36,26 @@ describe('app bridge', () => {
     expect(reply).toMatchObject({
       jsonrpc: '2.0',
       id: 3,
-      result: { protocolVersion: APP_BRIDGE_PROTOCOL, hostContext: context, studio: { state: { tab: 'roadmap' } } },
+      result: {
+        protocolVersion: APP_BRIDGE_PROTOCOL,
+        hostContext: context,
+        hostCapabilities: { serverTools: {}, message: {}, studio: { request: true, state: true, card: false } },
+        studio: { state: { tab: 'roadmap' } },
+      },
+    })
+  })
+
+  it('should offer only what the host serves, and refuse the rest', async () => {
+    const bare = { context, answers: { 'studio/request': relay } }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 12, method: 'ui/initialize' }, bare)).toMatchObject({
+      result: { hostCapabilities: { studio: { request: true, state: false, card: false } }, studio: { state: null } },
+    })
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 13, method: 'ui/message', params: {} }, bare)).toMatchObject({
+      error: { code: -32601 },
+    })
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 14, method: 'studio/state/set', params: {} }, bare)).toMatchObject({
+      error: { code: -32601 },
     })
   })
 
@@ -69,8 +92,42 @@ describe('app bridge', () => {
     expect(relay).toHaveBeenCalledWith(4, params)
   })
 
+  it("should pass a screen's tool call and message on to Studio's handlers", async () => {
+    const call = { name: 'move_plan', arguments: {} }
+    const said = { role: 'user', content: [{ type: 'text', text: 'Plan Q2' }] }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: call }, tools)).toMatchObject({
+      result: 'called',
+    })
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 9, method: 'ui/message', params: said }, tools)).toMatchObject({
+      result: {},
+    })
+    expect(callTool).toHaveBeenCalledWith(8, call)
+    expect(message).toHaveBeenCalledWith(9, said)
+  })
+
+  it("should take a card only from a card's picker", async () => {
+    const onCard = vi.fn()
+    const picked = { title: 'Q2 launch', text: 'Ship by June.' }
+    const picker = { context, answers: { 'studio/card': appCardAnswer(onCard) } }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 10, method: 'studio/card', params: picked }, tools)).toMatchObject({
+      error: { code: -32601 },
+    })
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 11, method: 'studio/card', params: picked }, picker)).toMatchObject(
+      {
+        result: {},
+      },
+    )
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 12, method: 'studio/card', params: {} }, picker)).toMatchObject({
+      error: { code: -32602 },
+    })
+    expect(onCard).toHaveBeenCalledWith(picked)
+    expect(onCard).toHaveBeenCalledTimes(1)
+  })
+
   it('should say a request it does not serve is not found, and leave notifications unanswered', async () => {
-    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 'x', method: 'tools/call' }, tools)).toMatchObject({
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 'x', method: 'resources/read' }, tools)).toMatchObject({
       id: 'x',
       error: { code: -32601 },
     })

@@ -1,3 +1,4 @@
+from .app_chat_call import AppChatCall
 from .app_event_kind import AppEventKind
 from .app_file_state import AppFileState
 from .backend_state import BackendState
@@ -10,6 +11,7 @@ from .review_status import ReviewStatus
 from .tool_caller import ToolCaller
 
 __all__ = [
+    'AppChatCall',
     'AppEventKind',
     'AppFileState',
     'BackendState',

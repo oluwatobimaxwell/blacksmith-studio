@@ -7,6 +7,8 @@ from collections.abc import Collection
 from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.manifests.bundle_screen import BundleScreen
+from apps.studio_apps.manifests.chats_reader import ChatsReader
 from apps.studio_apps.manifests.events_reader import EventsReader
 from apps.studio_apps.manifests.items_reader import ItemsReader
 from apps.studio_apps.manifests.manifest import Manifest
@@ -44,6 +46,7 @@ class ManifestReader:
         self._shows(raw.get('shows'))
         self._tab_ui(raw.get('adds'), files)
         ItemsReader().read(raw, files)
+        ChatsReader().read(raw, files)
         PermissionsReader().read(raw.get('permissions'))
         self._connect(raw.get('network'))
         ServerReader().read(raw.get('server'), files)
@@ -75,12 +78,7 @@ class ManifestReader:
     def _tab_ui(adds: Any, files: Collection[str]) -> None:
         tab = adds.get('tab') if isinstance(adds, dict) else None
         ui = tab.get('ui') if isinstance(tab, dict) else None
-        if not isinstance(ui, str) or not ui.startswith('ui/') or not ui.endswith('.html'):
-            raise AppRefused(
-                'The manifest\'s "adds.tab.ui" must name the HTML file its tab opens, such as "ui/index.html".'
-            )
-        if ui not in files:
-            raise AppRefused(f'The bundle has no {ui}, which "adds.tab.ui" names.')
+        BundleScreen.check(ui, files, named='The manifest\'s "adds.tab.ui"')
 
     def _connect(self, network: Any) -> None:
         if network is None:

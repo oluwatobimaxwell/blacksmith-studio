@@ -11,12 +11,13 @@ import {
   ScanSearch,
   Server,
   ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react'
 import { ArtifactsIcon } from '@/features/docs/utils'
 import type { AppIcon } from '../types'
 
-const ICONS: Record<AppIcon, ComponentType<{ size?: number; 'aria-hidden'?: boolean }>> = {
-  artifacts: ArtifactsIcon,
+/** The icons a manifest may name, all from lucide. */
+const GLYPHS: Record<Exclude<AppIcon, 'artifacts'>, LucideIcon> = {
   code: Code2,
   'file-diff': FileDiff,
   flask: FlaskConical,
@@ -29,9 +30,17 @@ const ICONS: Record<AppIcon, ComponentType<{ size?: number; 'aria-hidden'?: bool
   'shield-check': ShieldCheck,
 }
 
+const ICONS: Record<AppIcon, ComponentType<{ size?: number; 'aria-hidden'?: boolean }>> = {
+  artifacts: ArtifactsIcon,
+  ...GLYPHS,
+}
+
 /** An app's icon, at the size its tab and launcher line draw it. */
 export const appIcon = (name: AppIcon): ReactElement => createElement(ICONS[name], { size: 15, 'aria-hidden': true })
 
-/** An outside app's icon: the one its manifest names when Studio has it, else a puzzle piece. */
+/** The glyph for an icon an outside app's manifest names: Studio's when it has it, else a puzzle piece. */
+export const outsideAppGlyph = (name: string): LucideIcon => GLYPHS[name as keyof typeof GLYPHS] ?? Puzzle
+
+/** An outside app's icon, at the size its tab and launcher line draw it. */
 export const outsideAppIcon = (name: string): ReactElement =>
-  createElement(ICONS[name as AppIcon] ?? Puzzle, { size: 15, 'aria-hidden': true })
+  createElement(outsideAppGlyph(name), { size: 15, 'aria-hidden': true })

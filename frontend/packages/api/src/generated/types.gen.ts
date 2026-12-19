@@ -18933,6 +18933,8 @@ export type OutsideApp = {
     readonly tools: Array<AppItem>;
     readonly skills: Array<AppItem>;
     readonly permissions: Array<AppPermission>;
+    readonly calls: Array<string>;
+    readonly composer_cards: Array<AppCard>;
 };
 
 export type ProjectApp = {
@@ -19000,6 +19002,13 @@ export type AppItem = {
     readonly description: string;
 };
 
+export type AppCard = {
+    readonly kind: string;
+    readonly label: string;
+    readonly icon: string;
+    readonly url: string;
+};
+
 export type AppBundleReview = {
     id: string;
     name: string;
@@ -19012,6 +19021,7 @@ export type AppBundleReview = {
     tools: Array<AppItem>;
     skills: Array<AppItem>;
     connect: Array<string>;
+    calls: Array<string>;
     readonly permissions: Array<ReviewedPermission>;
     installed: InstalledApp | null;
 };
@@ -19028,6 +19038,7 @@ export type AppBundleReviewWritable = {
     tools: Array<unknown>;
     skills: Array<unknown>;
     connect: Array<string>;
+    calls: Array<string>;
     installed: null;
 };
 

@@ -4,6 +4,7 @@ from .app_server import AppServerView
 from .app_sprint_list import AppSprintListView
 from .app_ticket_detail import AppTicketDetailView
 from .app_ticket_list import AppTicketListView
+from .app_tool_call import AppToolCallView
 
 __all__ = [
     'AppArtifactDetailView',
@@ -12,4 +13,5 @@ __all__ = [
     'AppSprintListView',
     'AppTicketDetailView',
     'AppTicketListView',
+    'AppToolCallView',
 ]

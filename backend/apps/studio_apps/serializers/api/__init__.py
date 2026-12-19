@@ -5,6 +5,7 @@ from .app_sprint import AppSprintSerializer
 from .app_ticket import AppTicketSerializer
 from .app_ticket_create import AppTicketCreateSerializer
 from .app_ticket_update import AppTicketUpdateSerializer
+from .app_tool_call import AppToolCallSerializer
 
 __all__ = [
     'AppArtifactSerializer',
@@ -14,4 +15,5 @@ __all__ = [
     'AppTicketCreateSerializer',
     'AppTicketSerializer',
     'AppTicketUpdateSerializer',
+    'AppToolCallSerializer',
 ]

@@ -71,7 +71,7 @@ One file, versioned with the app. Illustrative:
       "editor": "ui/editor.html", "viewer": "ui/viewer.html" }],
     "tools": [{ "name": "move_to_quarter", "description": "Moves tickets onto a quarter of the roadmap." }],
     "skills": [{ "name": "plan-quarter", "description": "Plans the next quarter from the open tickets." }],
-    "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag" }]
+    "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag", "ui": "ui/pick-milestone.html" }]
   },
   "permissions": {
     "required": [{ "scope": "tickets:read", "reason": "To place the project's tickets on the timeline." },
@@ -102,7 +102,13 @@ One file, versioned with the app. Illustrative:
   Tickets and Artifacts do.
 - **Which chat it can call (`calls`):** whether the app may send work to the agent in a plain chat, which reads and
   answers but changes no code, or in a code chat, which gets a sandbox and a branch and can change code. Calling a code
-  chat is its own permission, reviewed more closely and approved by the workspace.
+  chat is its own permission, reviewed more closely and approved by the workspace. A screen's message (`ui/message`)
+  never sends itself: it is put in that chat's box, after what the person had written, and they read it and send it.
+  Without `calls`, an app writes in no chat.
+- **Composer cards (`adds.composerCards`):** at most 10, each a lowercase `kind`, a `label`, an `icon` and a `ui`, the
+  screen under `ui/` where one is picked. Each is a line in a code chat's `+` menu (plain chats have no `+` menu yet);
+  picking it opens that screen in a dialog, in the app's sandbox, and the screen hands back `studio/card` with a
+  `title` for the chip and the `text` the agent reads. The text goes with the message, named by its app and kind.
 - **Permissions:** one per data area (tickets, artifacts, code, environments, members), each `read` or `change`.
   `change` includes `read`. *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
   may leave optional ones out, so an app reads its actual grant, never assumes its manifest's. *(Slack `is_optional`,
@@ -260,7 +266,9 @@ One file, versioned with the app. Illustrative:
   version. Studio adds a `read_skill` tool to the app's server, which answers with one; an app with skills and no
   backend has only that tool.
 - **Who may call a tool** is declared per tool (`callers`): the agent, the app's own screen, or both; the agent when
-  left out. Studio refuses a call from a screen to a tool not marked for it. *(MCP Apps `_meta.ui.visibility`.)*
+  left out. A screen calls one with the bridge's `tools/call`, which Studio makes for it
+  (`POST /api/apps/<date>/tools/call/`, with the person's token), and refuses a tool not marked for screens.
+  *(MCP Apps `_meta.ui.visibility`.)*
 
 ### AI and limits
 

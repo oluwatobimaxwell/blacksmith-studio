@@ -6,6 +6,8 @@ import { pathToOpen, referenceKey } from '../utils/code-references'
 import { useOpenThreat } from '../hooks/use-open-threat'
 import { useOpenCode } from '../../code/components/code-comments/open-code-context'
 import { ReferenceChip } from '../../code/components/code-comments/reference-chip'
+import type { AppCardRef } from '../../apps/utils/app-card'
+import { AppCardChip } from './app-card-chip'
 import { CodeNoteChip } from './code-note-chip'
 import { DesignNoteChip } from './design-note-chip'
 import { DocChip } from './doc-chip'
@@ -28,13 +30,16 @@ interface Props {
   onRemoveDoc: (key: string) => void
   logs: readonly LogSnippet[]
   onRemoveLog: (key: string) => void
+  /** Apps' cards picked for it. */
+  appCards: readonly AppCardRef[]
+  onRemoveAppCard: (key: string) => void
   /** The ticket the message hands to the chat to work, when one is picked. */
   ticket?: TicketRef | null
   onRemoveTicket?: () => void
 }
 
 /** What the next message brings, as chips above the box: the ticket it hands on, the code it points at, each one to
- *  open in the code or take off, and the design notes, review comments, threats, docs and log lines it passes on, each threat to
+ *  open in the code or take off, and the design notes, review comments, threats, docs, log lines and apps' cards it passes on, each threat to
  *  open in the Security center and each doc to open. */
 export function ComposerReferences({
   references,
@@ -49,6 +54,8 @@ export function ComposerReferences({
   onRemoveDoc,
   logs,
   onRemoveLog,
+  appCards,
+  onRemoveAppCard,
   ticket = null,
   onRemoveTicket,
 }: Props) {
@@ -87,6 +94,9 @@ export function ComposerReferences({
       ))}
       {logs.map((snippet) => (
         <LogChip key={snippet.key} snippet={snippet} onRemove={() => onRemoveLog(snippet.key)} />
+      ))}
+      {appCards.map((card) => (
+        <AppCardChip key={card.key} card={card} onRemove={() => onRemoveAppCard(card.key)} />
       ))}
     </>
   )

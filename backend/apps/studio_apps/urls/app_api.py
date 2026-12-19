@@ -11,6 +11,7 @@ from apps.studio_apps.views.api import (
     AppSprintListView,
     AppTicketDetailView,
     AppTicketListView,
+    AppToolCallView,
 )
 
 _dated = [
@@ -20,6 +21,7 @@ _dated = [
     path('artifacts/', AppArtifactListView.as_view(), name='app-api-artifacts'),
     path('artifacts/<uuid:pk>/', AppArtifactDetailView.as_view(), name='app-api-artifact'),
     path('server/<path:path>', AppServerView.as_view(), name='app-api-server'),
+    path('tools/call/', AppToolCallView.as_view(), name='app-api-tool-call'),
 ]
 
 urlpatterns = [

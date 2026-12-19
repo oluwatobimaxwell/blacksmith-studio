@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-
-/** How long the screen takes to fade in over its placeholder, after which the placeholder goes. */
-export const FRAME_FADE_MS = 200
+import { FRAME_FADE_MS } from '../utils/frame-fade'
 
 /** Where an app's frame is in loading: not yet, loaded and fading in over its placeholder, or settled with the
  *  placeholder gone. */
