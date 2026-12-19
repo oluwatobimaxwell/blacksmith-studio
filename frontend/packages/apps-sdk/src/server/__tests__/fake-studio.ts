@@ -14,8 +14,11 @@ type Answer = { status: number; body?: unknown }
 export class FakeStudio {
   readonly seen: Seen[] = []
   private server?: Server
+  private readonly answers: Map<string, Answer | ((url: string) => Answer)>
 
-  constructor(private readonly answers: Record<string, Answer | ((url: string) => Answer)>) {}
+  constructor(answers: Record<string, Answer | ((url: string) => Answer)>) {
+    this.answers = new Map(Object.entries(answers))
+  }
 
   async start(): Promise<string> {
     this.server = createServer(async (request, response) => {
@@ -28,7 +31,7 @@ export class FakeStudio {
         authorization: request.headers.authorization ?? '',
         body: request.headers['content-type'] === 'application/json' && text ? JSON.parse(text) : text || undefined,
       })
-      const found = this.answers[key] ?? { status: 404, body: { detail: 'Not found.' } }
+      const found = this.answers.get(key) ?? { status: 404, body: { detail: 'Not found.' } }
       const { status, body } = typeof found === 'function' ? found(this.url) : found
       response.writeHead(status, { 'Content-Type': 'application/json' })
       response.end(body === undefined ? '' : JSON.stringify(body))
