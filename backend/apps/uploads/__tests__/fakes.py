@@ -19,6 +19,9 @@ class FakeBucket:
     def put_url(self, key: str, *, content_type: str, size: int) -> str:
         return f'https://bucket.test/{key}?signed'
 
+    def get_url(self, key: str, *, download_as: str = '') -> str:
+        return f'https://bucket.test/{key}?read' + (f'&as={download_as}' if download_as else '')
+
     def arrive(self, key: str, *, size: int, content_type: str, text: str = '') -> None:
         """What the browser's PUT would have left."""
         self.objects[key] = StoredObject(size=size, content_type=media_type(content_type))

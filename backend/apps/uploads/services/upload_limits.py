@@ -83,6 +83,9 @@ class UploadLimits:
             per_request=1,
             types_said='a .zip bundle',
         ),
+        UploadPurpose.APP_SOURCE: UploadLimit(
+            types=('application/zip',), max_bytes=50 * MB, per_request=1, types_said="an app's source as a .zip"
+        ),
         UploadPurpose.BOARD_LOGO: UploadLimit(
             types=('image/jpeg', 'image/png', 'image/webp'),
             max_bytes=2 * MB,
