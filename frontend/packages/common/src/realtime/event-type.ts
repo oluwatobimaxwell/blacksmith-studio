@@ -46,6 +46,9 @@ export const EventType = {
   Security: 'security',
   Connector: 'connector',
   WorkspaceConnector: 'workspace_connector',
+  /** An outside app changed for a project: a dev install came or went (`apps_changed`), or its screens changed
+   *  (`screens_changed`, with the app's key). */
+  App: 'app',
 } as const
 
 export type EventType = (typeof EventType)[keyof typeof EventType]

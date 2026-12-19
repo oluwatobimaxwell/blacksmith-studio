@@ -5,6 +5,7 @@ export interface PageScript {
 }
 
 const SCRIPT = /<script\b([^>]*)>/gi
+const SCRIPT_FILE = /\.(?:[cm]?js|[cm]?ts|tsx|jsx)$/
 const SRC = /\bsrc\s*=\s*["']([^"']+)["']/i
 const MODULE = /\btype\s*=\s*["']module["']/i
 
@@ -23,6 +24,11 @@ export class PageScripts {
     return html.replace(SCRIPT, (tag) =>
       tag.replace(SRC, (attribute, src: string) => attribute.replace(src, PageScripts.js(src))),
     )
+  }
+
+  /** Whether a file is a script, in any language the bundler takes. */
+  static isScript(path: string): boolean {
+    return SCRIPT_FILE.test(path)
   }
 
   static js(path: string): string {

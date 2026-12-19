@@ -91,3 +91,6 @@ class EventType(StrEnum):
     #: One of a workspace's connectors was added, changed, removed, or signed in or out of. Its projects' connectors
     #: read again.
     WORKSPACE_CONNECTOR = 'workspace_connector'
+    #: An outside app changed for a project: a dev install's CLI came or went, so its app lists read again, or its
+    #: screen files changed, so its open tabs reload.
+    APP = 'app'

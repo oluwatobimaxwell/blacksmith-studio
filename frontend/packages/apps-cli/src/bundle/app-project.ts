@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { CliError } from '../cli-error.js'
+import { PageScripts } from './page-scripts.js'
 
 export interface Manifest {
   id: string
@@ -43,5 +44,20 @@ export class AppProject {
 
   get serverEntry(): string | undefined {
     return this.manifest.server?.entry
+  }
+
+  /** The manifest as the app's bundle carries it: its backend's entry pointed at the `.js` it is bundled into. */
+  bundledManifest(): Manifest {
+    const manifest = structuredClone(this.manifest)
+    const entry = this.serverEntry
+    if (entry) manifest.server = { ...manifest.server, entry: PageScripts.js(entry) }
+    return manifest
+  }
+
+  /** The Markdown files its skills name, as the manifest gives them. */
+  get skillFiles(): string[] {
+    const skills = (this.manifest.adds as { skills?: unknown } | undefined)?.skills
+    if (!Array.isArray(skills)) return []
+    return skills.flatMap((skill) => (typeof skill?.file === 'string' ? [skill.file as string] : []))
   }
 }

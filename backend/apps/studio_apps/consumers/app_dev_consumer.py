@@ -23,9 +23,10 @@ __all__ = ['AppDevConsumer']
 class AppDevConsumer(AsyncJsonWebsocketConsumer):
     """The CLI dials out, so nothing on the developer's machine is opened. Its first message is `hello`, with its key,
     the manifest, the app's file paths and its skills' text; Studio answers `ready`, or `refused` and closes. After
-    that Studio sends `request`s, each with an id the CLI's `answer` gives back. A newer connection of the same dev
-    install takes over, and this one is closed. While open it renews its tunnel's lease. Requests whose askers stopped
-    waiting are let go, and only so many wait at once: past that one is answered busy, not passed on."""
+    that Studio sends `request`s, each with an id the CLI's `answer` gives back, and the CLI says `changed` when the
+    app's screen files do, so open tabs reload. A newer connection of the same dev install takes over, and this one is
+    closed. While open it renews its tunnel's lease. Requests whose askers stopped waiting are let go, and only so
+    many wait at once: past that one is answered busy, not passed on."""
 
     REFUSED: ClassVar[int] = 4400
     REPLACED: ClassVar[int] = 4409
@@ -47,6 +48,8 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
             await self._hello(content)
         elif content.get('type') == 'answer' and self.installation_id:
             await self._answer(content)
+        elif content.get('type') == 'changed' and self.installation_id:
+            await database_sync_to_async(AppDevInstalls.screens_changed)(self.installation_id)
 
     async def _hello(self, content: dict[str, Any]) -> None:
         try:

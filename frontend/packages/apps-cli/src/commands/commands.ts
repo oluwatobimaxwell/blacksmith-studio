@@ -1,5 +1,6 @@
 import { BundleCommand } from './bundle-command.js'
 import { CheckCommand } from './check-command.js'
+import { DevCommand } from './dev-command.js'
 import type { Command } from './command.js'
 import { HelpCommand } from './help-command.js'
 import { InitCommand } from './init-command.js'
@@ -18,6 +19,7 @@ export class Commands {
     new BundleCommand(),
     new CheckCommand(),
     new UploadCommand(),
+    new DevCommand(),
     new HelpCommand(() => this.all),
   ]
 

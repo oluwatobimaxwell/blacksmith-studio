@@ -3,7 +3,7 @@ import { Args } from './args/args.js'
 import { CliError } from './cli-error.js'
 import { Commands } from './commands/commands.js'
 
-const SWITCHES = new Set(['no-browser', 'grant-optional'])
+const SWITCHES = new Set(['no-browser', 'grant-optional', 'remove'])
 
 try {
   const args = Args.parse(process.argv.slice(2), SWITCHES)
