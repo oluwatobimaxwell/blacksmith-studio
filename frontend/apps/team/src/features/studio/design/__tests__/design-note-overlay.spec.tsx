@@ -1,6 +1,6 @@
 import { taskTarget } from '@/api/hooks/chat'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { render } from '@blacksmith/test-utils'
 import { DesignNoteOverlay } from '../components/view/design-note-overlay'
@@ -127,7 +127,7 @@ describe('DesignNoteOverlay', () => {
     })
     expect(await screen.findByText('Draw on the screenshot')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await waitForElementToBeRemoved(() => screen.queryByText('Draw on the screenshot'))
+    await waitFor(() => expect(screen.queryByText('Draw on the screenshot')).not.toBeInTheDocument())
     expect(screen.getByRole('img', { name: 'Screenshot for this note' })).toBeInTheDocument()
 
     await userEvent.type(screen.getByRole('textbox'), 'Cut off.')
