@@ -8,7 +8,8 @@ from apps.studio_apps.agent_tools.app_mcp_client import AppMcpClient
 from apps.studio_apps.agent_tools.app_skill_tool import AppSkillTool
 from apps.studio_apps.agent_tools.app_tool_catalog import AppToolCatalog
 from apps.studio_apps.agent_tools.app_tool_unanswered import AppToolUnanswered
-from apps.studio_apps.models import AppBackend, ToolCaller
+from apps.studio_apps.models import AppAuditAction, AppAuditOutcome, AppBackend, ToolCaller
+from apps.studio_apps.services.app_audit import AppAudit
 from apps.studio_apps.tokens import AppCaller
 
 __all__ = ['AppToolGateway']
@@ -37,22 +38,30 @@ class AppToolGateway:
         return answers[0] if answers else None
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """One tool's MCP result."""
+        """One tool's MCP result, kept in the app's audit log with who called it and the arguments' names."""
+        result, outcome = self._called(name, arguments)
+        details = {'by': self._by, 'arguments': sorted(arguments)}
+        AppAudit().called(self.caller, AppAuditAction.TOOL_CALL, name, outcome, details)
+        return result
+
+    def _called(self, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], str]:
         installation = self.caller.installation
         declared = installation.version.declared
         if name == AppSkillTool.NAME and installation.version.skills:
-            return AppSkillTool().answer(installation.version, arguments)
+            return AppSkillTool().answer(installation.version, arguments), AppAuditOutcome.DONE
         if name not in {tool.name for tool in declared.tools_for(self._by)}:
-            return self._failed(self.NOT_ITS)
+            return self._failed(self.NOT_ITS), AppAuditOutcome.REFUSED
         backend = AppBackend.serving(installation)
         if backend is None:
-            return self._failed(self.NOT_RUNNING)
+            return self._failed(self.NOT_RUNNING), AppAuditOutcome.FAILED
         try:
             result = AppMcpClient().ask(backend, self.caller, 'tools/call', {'name': name, 'arguments': arguments})
         except AppToolUnanswered:
-            return self._failed(self.UNANSWERED)
+            return self._failed(self.UNANSWERED), AppAuditOutcome.FAILED
         content = result.get('content')
-        return {'content': content if isinstance(content, list) else [], 'isError': bool(result.get('isError'))}
+        failed = bool(result.get('isError'))
+        answered = {'content': content if isinstance(content, list) else [], 'isError': failed}
+        return answered, AppAuditOutcome.FAILED if failed else AppAuditOutcome.DONE
 
     def _answer(self, message: Any) -> dict[str, Any] | None:
         if not isinstance(message, dict) or 'id' not in message:

@@ -2,47 +2,34 @@
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.organizations.permissions import CanManageAppsPermission
-
-from apps.studio_apps.models import AppInstallation, InstallationStatus
+from apps.studio_apps.models import InstallationStatus
 from apps.studio_apps.serializers import AppInstallationSerializer, AppInstallationWriteSerializer
 from apps.studio_apps.services import AppInstallationService
-from apps.studio_apps.views.app_refusal_view import AppRefusalView
+from apps.studio_apps.views.workspace_installation_view import WorkspaceInstallationView
 
 __all__ = ['AppInstallationDetailView']
 
 
-class AppInstallationDetailView(AppRefusalView):
-    permission_classes = [IsAuthenticated, CanManageAppsPermission]
-
+class AppInstallationDetailView(WorkspaceInstallationView):
     @extend_schema(request=AppInstallationWriteSerializer, responses={200: AppInstallationSerializer})
     def patch(self, request, org_id, installation_id):
-        installation = self._installation(org_id, installation_id)
+        installation = self.installation()
         given = AppInstallationWriteSerializer(data=request.data)
         given.is_valid(raise_exception=True)
         data = given.validated_data
         service = AppInstallationService()
         if 'project_selection' in data:
-            service.choose_projects(installation, data['project_selection'], data['projects'])
+            service.choose_projects(installation, data['project_selection'], data['projects'], by=request.user)
         if 'status' in data:
-            service.set_status(installation, data['status'])
-        return Response(AppInstallationSerializer(self._installation(org_id, installation_id)).data)
+            service.set_status(installation, data['status'], by=request.user)
+        return Response(AppInstallationSerializer(self.installation()).data)
 
     @extend_schema(responses={204: None})
     def delete(self, request, org_id, installation_id):
-        AppInstallationService().set_status(self._installation(org_id, installation_id), InstallationStatus.REMOVED)
+        installation = self.installation()
+        AppInstallationService().set_status(installation, InstallationStatus.REMOVED, by=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-    @staticmethod
-    def _installation(org_id, installation_id) -> AppInstallation:
-        return get_object_or_404(
-            AppInstallation.objects.for_display(),
-            pk=installation_id,
-            organization_id=org_id,
-        )

@@ -36,7 +36,7 @@ class AppEgressCheckTests(AppBackendTestCase):
         self.assertEqual((listed.status_code, unlisted.status_code), (204, 403))
 
     def test_should_refuse_a_suspended_apps_backend(self) -> None:
-        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
 
         self.assertEqual(self._ask(backend=self.backend_id, host='api.acme.dev').status_code, 403)
 

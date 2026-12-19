@@ -11,6 +11,7 @@ from apps.ai.framework.models.usage_scope import UsageScope
 from apps.ai.models import LLMUsage, LLMUsageKind
 from apps.billing.exceptions import QuotaCheckResult, QuotaExceeded
 from apps.studio_apps.__tests__._app_api_test_case import AppApiTestCase
+from apps.studio_apps.models import AppAuditAction, AppAuditEntry
 
 ASKED = {
     'system': 'Plan the quarter.',
@@ -48,6 +49,11 @@ class AppAiGatewayTests(AppApiTestCase):
         self.assertEqual((called['system'], called['tools'], called['max_tokens']), ('Plan the quarter.', [], 300))
         self.assertEqual((called['user'], called['project']), (self.member, self.project))
         self.assertEqual(called['usage_kind'], LLMUsageKind.APP_CALL)
+        entry = AppAuditEntry.objects.get(action=AppAuditAction.AI_CALL)
+        self.assertEqual(
+            (entry.target, entry.outcome, entry.details, entry.user),
+            ('POST ai/messages/', 'done', {'input_tokens': 40, 'output_tokens': 12}, self.member),
+        )
         scope = called['usage_scope']
         self.assertEqual((scope.app_installation, scope.app_version), (self.installation, self.installation.version))
         self.assertEqual(scope.organization, self.installation.organization)

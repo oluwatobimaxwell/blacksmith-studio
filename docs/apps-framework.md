@@ -350,6 +350,15 @@ Every call an app makes is recorded with the app, its version, the installation,
 how it went. Reads are summarised per call, not stored. Installs, permission approvals and suspensions are recorded too.
 Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; Slack tags app actions with the app.)*
 
+- **What is kept.** Each call to Studio's API with an app's token, allowed or not, as its method and path; a read keeps
+  how many rows it was given, a change the names of the fields it sent, a model call its tokens, never the data. Each
+  tool call, from the agent or a screen, with the arguments' names. Installs, updates, permission and project changes,
+  suspending, resuming and removing, with the admin who did it. Outcomes are done, refused (not allowed, or asked
+  wrongly) or failed.
+- **Where.** The app's page has an Activity section, newest first and loaded as the admin scrolls, with Export CSV for
+  the whole 180 days. `GET /api/organizations/<org_id>/apps/<installation_id>/audit/` (filter by `action` or
+  `outcome`) and `.../audit/export/`. The nightly purge deletes older entries.
+
 ### Developers and self-hosting
 
 - **Dev installs:** a developer installs their own app into their own workspace without review, marked "In
@@ -425,7 +434,8 @@ On the frontend, `STUDIO_PAGES`, `PAGES_BY_KIND`, `StudioMain`'s chain of tabs, 
    - **5b. Calling chats and composer cards:** a screen sends work to a plain chat or a code chat; a card is picked on
      the app's screen, which gives a title and the text the agent reads, carried in the message as other chips are.
    - **5c. The AI gateway for apps,** with every call it makes named in the usage record by its app, version and
-     installation, and then the audit of every call an app makes. Limits come later, as a feature of their own.
+     installation (5c-1), and then the audit of every call an app makes (5c-2). Limits come later, as a feature of
+     their own.
 6. **Developer tools.** SDK, CLI, dev installs and the tunnel.
 7. **The Marketplace.** Upload, scanning, review, listing, updates, enforcement.
 8. **Self-hosted installs** from a file or URL, and the block list.

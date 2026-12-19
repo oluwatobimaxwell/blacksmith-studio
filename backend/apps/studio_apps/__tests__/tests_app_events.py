@@ -44,7 +44,7 @@ class EventsManifestTests(AppBackendTestCase):
 
 class LifecycleEventsTests(AppEventsTestCase):
     def test_should_tell_the_backend_it_was_installed_with_its_grant_and_projects(self) -> None:
-        AppInstallationService().set_status(self.installation, InstallationStatus.REMOVED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.REMOVED, by=None)
         AppEvent.objects.all().delete()
 
         self._publish(
@@ -77,14 +77,16 @@ class LifecycleEventsTests(AppEventsTestCase):
     def test_should_tell_it_it_was_suspended_and_resumed(self) -> None:
         service = AppInstallationService()
 
-        service.set_status(self.installation, InstallationStatus.SUSPENDED)
-        service.set_status(self.installation, InstallationStatus.SUSPENDED)
-        service.set_status(self.installation, InstallationStatus.ACTIVE)
+        service.set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
+        service.set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
+        service.set_status(self.installation, InstallationStatus.ACTIVE, by=None)
 
         self.assertEqual(self._kinds(), [AppEventKind.SUSPENDED, AppEventKind.RESUMED])
 
     def test_should_tell_it_its_projects_changed(self) -> None:
-        AppInstallationService().choose_projects(self.installation, ProjectSelection.SELECTED, [self.project.pk])
+        AppInstallationService().choose_projects(
+            self.installation, ProjectSelection.SELECTED, [self.project.pk], by=None
+        )
 
         event = AppEvent.objects.get()
         self.assertEqual(
@@ -97,7 +99,7 @@ class LifecycleEventsTests(AppEventsTestCase):
         self.installation.refresh_from_db()
         AppEvent.objects.all().delete()
 
-        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
 
         self.assertEqual(self._kinds(), [])
 
@@ -140,7 +142,7 @@ class DataEventsTests(AppEventsTestCase):
         elsewhere = seed_project(make_user('elsewhere@example.com'))
         elsewhere.organization = self.workspace
         elsewhere.save(update_fields=['organization'])
-        AppInstallationService().choose_projects(self.installation, ProjectSelection.SELECTED, [elsewhere.pk])
+        AppInstallationService().choose_projects(self.installation, ProjectSelection.SELECTED, [elsewhere.pk], by=None)
         AppEvent.objects.all().delete()
 
         self._new_ticket()
@@ -148,7 +150,7 @@ class DataEventsTests(AppEventsTestCase):
         self.assertEqual(self._kinds(), [])
 
     def test_should_send_none_once_suspended(self) -> None:
-        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
         AppEvent.objects.all().delete()
 
         self._new_ticket()
@@ -217,7 +219,7 @@ class AppEventDeliveryTests(AppEventsTestCase):
         self.assertEqual((waiting, self.post.call_count), (True, 0))
 
     def test_should_send_what_is_waiting_before_the_backend_stops(self) -> None:
-        AppInstallationService().set_status(self.installation, InstallationStatus.REMOVED)
+        AppInstallationService().set_status(self.installation, InstallationStatus.REMOVED, by=None)
 
         self.runner.bring_up(self.installation)
 

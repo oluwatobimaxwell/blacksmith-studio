@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from typing import Any, ClassVar
+from typing import Any
 from uuid import UUID
 
 from apps.projects.models import Project
 from apps.studio_apps.events.data_events import DataEvents
 from apps.studio_apps.grants import AppGrant
-from apps.studio_apps.models import AppEvent, AppEventKind, AppInstallation, DataAccess, InstallationStatus
+from apps.studio_apps.models import AppEvent, AppInstallation, DataAccess
 from apps.studio_apps.services.app_event_delivery import AppEventDelivery
 
 __all__ = ['AppEventFanout']
@@ -19,39 +18,6 @@ class AppEventFanout:
     """What happens to an installation is sent to its backend, if its version has one. A change to a data area is sent
     to every backend whose app is on for the project, lists the area in its manifest's `events` and is granted to read
     it. Events tell; they carry no token, so a backend acts on one only through a person's screen."""
-
-    STATUS_KINDS: ClassVar[dict[str, str]] = {
-        InstallationStatus.ACTIVE: AppEventKind.RESUMED,
-        InstallationStatus.SUSPENDED: AppEventKind.SUSPENDED,
-        InstallationStatus.REMOVED: AppEventKind.REMOVED,
-    }
-
-    def published(
-        self,
-        installation: AppInstallation,
-        previous_status: str | None,
-        previous_grant: Iterable[str],
-        previous_projects: dict[str, Any],
-    ) -> None:
-        """Installed for the first time or again, or updated with other permissions or projects."""
-        if previous_status in (None, InstallationStatus.REMOVED):
-            data = {
-                'version': installation.version.version,
-                **self._grant(installation),
-                **self.projects_of(installation),
-            }
-            self._lifecycle(installation, AppEventKind.INSTALLED, data)
-            return
-        if sorted(installation.granted) != sorted(previous_grant):
-            self._lifecycle(installation, AppEventKind.PERMISSIONS_APPROVED, self._grant(installation))
-        if self.projects_of(installation) != previous_projects:
-            self.projects_changed(installation)
-
-    def status_changed(self, installation: AppInstallation) -> None:
-        self._lifecycle(installation, self.STATUS_KINDS[installation.status], {})
-
-    def projects_changed(self, installation: AppInstallation) -> None:
-        self._lifecycle(installation, AppEventKind.PROJECTS_CHANGED, self.projects_of(installation))
 
     def data_saved(self, source: DataEvents, kind: str, pk: Any) -> None:
         """Run once the save is committed; costs one query when no app wants the area."""
@@ -67,13 +33,6 @@ class AppEventFanout:
 
     def data_deleted(self, source: DataEvents, project_id: UUID | None, pk: Any) -> None:
         self._fan_out(self._subscribed(source.area, project_id), source.deleted, project_id, {'id': str(pk)})
-
-    @staticmethod
-    def projects_of(installation: AppInstallation) -> dict[str, Any]:
-        return {
-            'project_selection': installation.project_selection,
-            'projects': sorted(str(pk) for pk in installation.project_links.values_list('project_id', flat=True)),
-        }
 
     @staticmethod
     def _subscribed(area: str, project_id: UUID | None) -> list[AppInstallation]:
@@ -93,11 +52,8 @@ class AppEventFanout:
             AppEventDelivery.schedule(each.pk)
 
     @staticmethod
-    def _lifecycle(installation: AppInstallation, kind: str, data: dict[str, Any]) -> None:
+    def lifecycle(installation: AppInstallation, kind: str, data: dict[str, Any]) -> None:
+        """What happened to the installation itself; `AppLifecycle` decides what."""
         if installation.version and installation.version.declared.server:
             AppEvent.objects.create(installation=installation, kind=kind, data=data)
             AppEventDelivery.schedule(installation.pk)
-
-    @staticmethod
-    def _grant(installation: AppInstallation) -> dict[str, Any]:
-        return {'granted': sorted(installation.granted)}

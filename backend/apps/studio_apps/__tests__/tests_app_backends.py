@@ -93,7 +93,7 @@ class AppBackendRunnerTests(AppBackendTestCase):
             mock.patch('apps.studio_apps.tasks.bring_up_backend.delay') as delay,
             self.captureOnCommitCallbacks(execute=True),
         ):
-            AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED)
+            AppInstallationService().set_status(self.installation, InstallationStatus.SUSPENDED, by=None)
 
         delay.assert_called_once_with(installation_id=str(self.installation.pk))
 

@@ -93,7 +93,8 @@ CELERY_BEAT_SCHEDULE: dict = {
         'task': 'studio_apps.reconcile_backends',
         'schedule': crontab(minute='*/5'),
     },
-    # What apps' backends kept, once their app was removed 30 days ago, and files they were granted and never put.
+    # What apps' backends kept, once their app was removed 30 days ago, files they were granted and never put, and
+    # their audit entries older than 180 days.
     'studio-apps-purge-data': {
         'task': 'studio_apps.purge_app_data',
         'schedule': crontab(hour=3, minute=41),
