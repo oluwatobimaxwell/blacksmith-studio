@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { envSignIn } from './env-sign-in.js'
 
 export interface Workspace {
   id: string
@@ -13,7 +14,8 @@ export interface SavedSignIn {
   workspace: Workspace
 }
 
-/** Where the CLI keeps its key between runs: a file only its owner can read. */
+/** Where the CLI keeps its key between runs: a file only its owner can read. A sign-in in the environment is used
+ *  first. */
 export class Credentials {
   constructor(private readonly path = Credentials.defaultPath()) {}
 
@@ -23,6 +25,8 @@ export class Credentials {
   }
 
   async load(): Promise<SavedSignIn | null> {
+    const fromEnv = envSignIn()
+    if (fromEnv) return fromEnv
     try {
       return JSON.parse(await readFile(this.path, 'utf8')) as SavedSignIn
     } catch {

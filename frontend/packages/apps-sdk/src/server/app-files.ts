@@ -21,7 +21,8 @@ export class AppFiles {
 
   /** Keeps `data` as a new file, and gives it once the bucket has it. */
   async put(name: string, contentType: string, data: string | Uint8Array): Promise<AppFile> {
-    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
+    // A copy, so its buffer is a plain ArrayBuffer, which is what `fetch` takes as a body.
+    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data)
     const granted = await this.client.call<FileLink>('POST', 'files/', {
       name,
       content_type: contentType,

@@ -36,7 +36,7 @@ jobs:
           - { name: blacksmith-backend, context: backend, file: backend/Dockerfile }
           - { name: blacksmith-launcher, context: backend/services/launcher, file: backend/services/launcher/Dockerfile }
           - { name: blacksmith-egress, context: infra/egress, file: infra/egress/Dockerfile }
-          - { name: blacksmith-claude-code, context: backend/services/claude_code, file: backend/services/claude_code/Dockerfile }
+          - { name: blacksmith-claude-code, context: backend/services/claude_code, file: backend/services/claude_code/Dockerfile, contexts: frontend=frontend }
           - { name: blacksmith-security-scanner, context: backend/services/security_scanner, file: backend/services/security_scanner/Dockerfile }
           - { name: blacksmith-app-server, context: backend/services/app_server, file: backend/services/app_server/Dockerfile }
           - { name: blacksmith-renderer, context: ., file: backend/services/renderer/Dockerfile }
@@ -55,6 +55,7 @@ jobs:
         with:
           context: ${{ matrix.image.context }}
           file: ${{ matrix.image.file }}
+          build-contexts: ${{ matrix.image.contexts }}
           # Links each package to this repo, so the repo lists it.
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           platforms: ${{ matrix.platform.name }}

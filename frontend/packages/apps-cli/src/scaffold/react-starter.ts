@@ -2,6 +2,8 @@ import { jsonFile } from './json-file.js'
 import { starterManifest } from './starter-manifest.js'
 import { starterPackage } from './starter-package.js'
 import { starterServer } from './starter-server.js'
+import { agentsGuide } from './agents-guide.js'
+import { STARTER_GITIGNORE } from './starter-gitignore.js'
 
 /** What a React app's screens import. */
 const SCREEN_PACKAGES = {
@@ -72,6 +74,8 @@ export function App() {
 }
 `,
       'server/index.ts': starterServer(),
+      'AGENTS.md': agentsGuide(name, 'react'),
+      '.gitignore': STARTER_GITIGNORE,
     }
   }
 }

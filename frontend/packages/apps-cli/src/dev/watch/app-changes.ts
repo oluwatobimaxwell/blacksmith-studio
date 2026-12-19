@@ -9,7 +9,7 @@ export type AppChange = 'app' | 'server' | 'ui'
 export function appChanges(paths: readonly string[], listChanged: boolean): Set<AppChange> {
   const changes = new Set<AppChange>(listChanged ? ['app'] : [])
   for (const path of paths) {
-    if (path.split('/').some((part) => AppFiles.isLeftOut(part))) continue
+    if (!AppFiles.isAppPath(path)) continue
     if (path === 'manifest.json' || path.startsWith('skills/')) changes.add('app')
     else if (path.startsWith('server/')) changes.add('server')
     else if (path.startsWith('ui/')) changes.add('ui')
