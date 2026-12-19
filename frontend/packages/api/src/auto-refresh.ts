@@ -8,8 +8,10 @@
  *
  *  - Single-flight: parallel 401s share one refresh promise.
  *  - The refresh endpoint itself is never retried — that would loop.
- *  - On refresh failure we clear tokens and return the original 401 so
- *    callers can show a sensible auth error / redirect to login.
+ *  - When Studio refuses the refresh token we clear tokens and return the
+ *    original 401 so callers can show a sensible auth error / redirect to
+ *    login. When Studio can't be reached (it is restarting, say) the tokens
+ *    are kept: being unreachable says nothing about them.
  *  - The replay is sent from a copy taken before the request went out:
  *    sending a request reads its body, and a read body can't be sent again.
  */
@@ -19,7 +21,11 @@ import { clearTokens, getRefreshToken, setTokens, type AuthTokens } from './toke
 
 const REFRESH_PATH = '/api/auth/refresh/'
 
-let pendingRefresh: Promise<AuthTokens | null> | null = null
+/** Studio could not be reached, or failed, so whether the refresh token is good is unknown. */
+const UNREACHABLE = 'unreachable'
+type Refreshed = AuthTokens | null | typeof UNREACHABLE
+
+let pendingRefresh: Promise<Refreshed> | null = null
 
 /** Each request in flight, with its unsent copy to replay. */
 const replays = new WeakMap<Request, Request>()
@@ -30,14 +36,21 @@ interface RefreshResponse {
   refresh: string
 }
 
-async function callRefresh(baseUrl: string): Promise<AuthTokens | null> {
+/** The rotated tokens; null when Studio refused the refresh token; UNREACHABLE when it gave no verdict. */
+async function callRefresh(baseUrl: string): Promise<Refreshed> {
   const refresh = getRefreshToken()
   if (!refresh) return null
-  const response = await fetch(`${baseUrl}${REFRESH_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  })
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}${REFRESH_PATH}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh }),
+    })
+  } catch {
+    return UNREACHABLE
+  }
+  if (response.status >= 500) return UNREACHABLE
   if (!response.ok) return null
   const data = (await response.json()) as RefreshResponse
   if (!data?.access || !data?.refresh) return null
@@ -70,10 +83,10 @@ export function installAutoRefresh(): void {
     if (!isUnauthorizedTokenError(response)) return response
     if (!request.headers.get('Authorization')) return response
 
-    pendingRefresh = pendingRefresh ?? callRefresh(getBaseUrl(request))
+    pendingRefresh = pendingRefresh ?? callRefresh(getBaseUrl(request)).finally(() => (pendingRefresh = null))
     const tokens = await pendingRefresh
-    pendingRefresh = null
 
+    if (tokens === UNREACHABLE) return response
     if (!tokens) {
       clearTokens()
       return response

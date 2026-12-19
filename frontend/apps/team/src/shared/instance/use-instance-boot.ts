@@ -9,7 +9,7 @@ export function useInstanceBoot() {
   const needsSetup = !!instance.data?.needs_setup
   const isSignUpInviteOnly = !!instance.data?.sign_up_invite_only
   const authAdapter = useMemo(
-    () => (instance.isLoading || needsSetup ? null : signInAdapter(instance.data)),
+    () => (!instance.data || needsSetup ? null : signInAdapter(instance.data)),
     [instance.isLoading, instance.data, needsSetup],
   )
   return { isLoading: instance.isLoading, needsSetup, authAdapter, isSignUpInviteOnly }
