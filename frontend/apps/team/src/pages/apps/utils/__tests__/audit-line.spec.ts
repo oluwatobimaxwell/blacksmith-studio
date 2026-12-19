@@ -18,6 +18,7 @@ describe('auditLineOf', () => {
   it('should say what the call was, for whom, where, at which version, and what it read', () => {
     expect(auditLineOf(ENTRY)).toEqual({
       id: 'e1',
+      action: 'api_call',
       title: 'Called Studio',
       target: 'GET tickets/',
       meta: 'Ada Lovelace · Lendkit · v1.0.0 · Read 3 rows',

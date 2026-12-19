@@ -1,50 +1,78 @@
-import { Download } from 'lucide-react'
-import { Button, RecordList, Spinner, Text } from '@blacksmith/ui-kit'
+import { useRef, useState } from 'react'
+import { HStack, useDisclosure } from '@chakra-ui/react'
+import { ChevronRight } from 'lucide-react'
+import { Button, RecordList, Text } from '@blacksmith/ui-kit'
+import type { AppAuditView } from '@/api/hooks/apps'
 import { useAppActivity } from '../../hooks'
 import { AppActivityLine } from './app-activity-line'
+import { AppAuditDrawer } from './app-audit-drawer'
 import { AppDetailSection } from './app-detail-section'
 
 interface Props {
   installationId: string
   appKey: string
+  appName: string
 }
 
-/** What the app did and what was done to it, newest first, kept 180 days, more of it as the reader scrolls, and the
- *  whole log to save as a file. Export spins rather than disables while it works: a disabled button drops focus, and
- *  the modal's focus trap would then jump to its top. */
-export function AppActivity({ installationId, appKey }: Props) {
-  const activity = useAppActivity(installationId, appKey)
+export function AppActivity({ installationId, appKey, appName }: Props) {
+  const drawer = useDisclosure()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [view, setView] = useState<AppAuditView>('all')
+  const { changes, highlights, history, groups } = useAppActivity(installationId, view, drawer.isOpen)
+
   return (
     <AppDetailSection
-      title="Activity"
-      count={activity.isLoading ? undefined : activity.count}
+      title="Recent changes"
       aside={
         <Button
-          variant="subtle"
+          ref={triggerRef}
           size="sm"
-          leftIcon={activity.isExporting ? <Spinner size="xs" /> : <Download size={14} />}
-          onClick={activity.exportLog}
-          isDisabled={!activity.count}
+          variant="subtle"
+          rightIcon={<ChevronRight size={14} />}
+          onClick={drawer.onOpen}
+          aria-haspopup="dialog"
         >
-          Export CSV
+          View audit log
         </Button>
       }
     >
       <RecordList
-        items={activity.lines}
+        items={highlights}
         getItemKey={(line) => line.id}
         renderItem={(line) => <AppActivityLine line={line} />}
-        isLoading={activity.isLoading}
-        isFrameless
+        isLoading={changes.isLoading}
+        skeletonRows={2}
         emptyState={
-          <Text variant="muted" fontSize="13px" pt="xs">
-            Nothing yet. Calls the app makes and changes made to it show here.
-          </Text>
+          changes.isError ? (
+            <HStack px="md" py="xs">
+              <Text variant="muted" fontSize="13px">
+                Couldn’t load recent changes.
+              </Text>
+              <Button size="sm" variant="subtle" onClick={changes.retry}>
+                Retry
+              </Button>
+            </HStack>
+          ) : (
+            <Text variant="muted" fontSize="13px" px="md" py="sm">
+              No app changes recorded yet.
+            </Text>
+          )
         }
-        paging="scroll"
-        hasMore={activity.hasMore}
-        isLoadingMore={activity.isLoadingMore}
-        onLoadMore={activity.loadMore}
+      />
+      <AppAuditDrawer
+        isOpen={drawer.isOpen}
+        installationId={installationId}
+        appKey={appKey}
+        appName={appName}
+        onClose={drawer.onClose}
+        onCloseComplete={() => {
+          // Apps already has a focus trap; let it resume before returning to the trigger.
+          requestAnimationFrame(() => triggerRef.current?.focus())
+        }}
+        view={view}
+        setView={setView}
+        history={history}
+        groups={groups}
       />
     </AppDetailSection>
   )

@@ -1,4 +1,4 @@
-export { useAppAudit } from './use-app-audit'
+export { useAppAudit, type AppAuditView } from './use-app-audit'
 export { useAppAuditExport } from './use-app-audit-export'
 export { useAppBundleReview } from './use-app-bundle-review'
 export { useAppHosting } from './use-app-hosting'

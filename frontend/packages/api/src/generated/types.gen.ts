@@ -18995,6 +18995,7 @@ export type OrganizationsAppsAuditListData = {
          * * `removed` - Removed
          */
         action?: 'ai_call' | 'api_call' | 'installed' | 'permissions_changed' | 'projects_changed' | 'removed' | 'resumed' | 'suspended' | 'tool_call' | 'updated';
+        changes_only?: boolean;
         /**
          * * `done` - Done
          * * `refused` - Refused

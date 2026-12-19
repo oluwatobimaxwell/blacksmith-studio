@@ -29,7 +29,12 @@ export function AppDetailBody({ app, actions }: Props) {
       {app.tools.length > 0 && <AppItemList title="Tools" items={app.tools} icon={<Wrench size={14} />} />}
       {app.skills.length > 0 && <AppItemList title="Skills" items={app.skills} icon={<Sparkles size={14} />} />}
       <AppInformation rows={app.information} />
-      <AppActivity installationId={app.outside.installationId} appKey={app.key} />
+      <AppActivity
+        key={app.outside.installationId}
+        installationId={app.outside.installationId}
+        appKey={app.key}
+        appName={app.name}
+      />
       <Text fontSize="12.5px" color="ink.muted" lineHeight="1.6">
         {app.notice}
       </Text>
