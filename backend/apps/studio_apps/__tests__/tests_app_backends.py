@@ -8,6 +8,7 @@ from unittest import mock
 from rest_framework.test import APIClient
 
 from apps.studio_apps.__tests__._app_api_test_case import GRANTED, AppApiTestCase
+from apps.studio_apps.__tests__._app_backend_test_case import FILES, SERVER, AppBackendTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.__tests__._fake_launcher import FakeLauncher
 from apps.studio_apps.models import AppBackend, AppInstallation, BackendState, InstallationStatus
@@ -15,20 +16,6 @@ from apps.studio_apps.proxying import AppServerAnswer
 from apps.studio_apps.services.app_backend_reconciler import AppBackendReconciler
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 from apps.studio_apps.services.app_installation_service import AppInstallationService
-
-SERVER = {'runtime': 'node22', 'entry': 'server/index.js'}
-FILES = {'ui/index.html': '<h1>Roadmap</h1>', 'server/index.js': 'console.log(1)'}
-
-
-class AppBackendTestCase(AppApiTestCase):
-    """The test case's app, published again as 1.1.0 with a backend."""
-
-    def setUp(self) -> None:
-        super().setUp()
-        self._publish(bundle_zip(manifest(version='1.1.0', permissions=GRANTED, server=SERVER), FILES))
-        self.installation = AppInstallation.objects.select_related('version').get(app__key='acme.roadmap')
-        self.launcher = FakeLauncher()
-        self.runner = AppBackendRunner(self.launcher)
 
 
 class ServerManifestTests(AppApiTestCase):
@@ -145,9 +132,7 @@ class AppBackendBootTests(AppBackendTestCase):
         self.assertEqual(self._boot(self.launcher.created[0].sidecar_token).status_code, 401)
 
     def _boot(self, token: str):
-        client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f'AppBackend {token}')
-        return client.get('/api/apps/backend/boot/')
+        return self._backend_client(token).get('/api/apps/backend/boot/')
 
 
 class AppServerTests(AppBackendTestCase):

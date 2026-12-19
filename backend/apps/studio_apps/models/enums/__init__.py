@@ -1,3 +1,4 @@
+from .app_file_state import AppFileState
 from .backend_state import BackendState
 from .built_in_app import BuiltInApp
 from .data_access import DataAccess
@@ -7,6 +8,7 @@ from .project_selection import ProjectSelection
 from .review_status import ReviewStatus
 
 __all__ = [
+    'AppFileState',
     'BackendState',
     'BuiltInApp',
     'DataAccess',

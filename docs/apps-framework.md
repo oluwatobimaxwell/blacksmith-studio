@@ -182,7 +182,15 @@ One file, versioned with the app. Illustrative:
   (`/api/apps/backend/boot/`) and, from 4c-2, its storage; the app reads it as `STUDIO_APP_TOKEN`.
 - **Storage:** the backend keeps its data in Studio, per installation: a key-value store (`AppStorage`) and files in the
   bucket, both counted against limits and removed with the installation on Removing's schedule. It has no database of
-  its own. *(Forge storage API.)*
+  its own. *(Forge storage API.)* Only the backend reaches them, with its container's token, under
+  `/api/apps/backend/`:
+  - **Keys:** `storage/` lists them (`?prefix=`); `storage/<key>` reads, sets (`PUT {"value": …}`) and deletes one. A
+    key is printable text of up to 200 characters, a value any JSON of up to 256 KB, 50 MB in all.
+  - **Files:** `POST files/` with the name, type and exact size grants a signed link to put it straight to the bucket;
+    `files/<id>/confirm/` counts it once the bucket holds what was granted; `files/<id>/` gives a link to read it, or
+    deletes it. 1 GB in all. Studio never carries the bytes; a file granted and never put is swept after a day.
+  - The sizes are settings (`APP_STORAGE_BYTES`, `APP_FILE_BYTES`). A removed installation's keys and files are deleted
+    30 days after its removal, by a daily task.
 - **Who talks to whom:**
   - The app's screens reach their own backend through Studio, with the person's user token; never directly. A screen
     calls `server/<path>` under the dated API over the bridge (`/api/apps/<date>/server/<path>`); Studio passes it on
@@ -340,7 +348,8 @@ A new Django app, `apps.studio_apps`:
 - `AppInstallationProject`: the projects of a `selected` installation.
 - `AppRequest`: who asked, for which app, the answer.
 - `AppAuditEntry`: as in Audit.
-- `AppStorage`: an app's own data, per installation.
+- `AppStorageEntry`: one key an app's backend keeps, per installation, with its JSON value and size.
+- `AppFile`: one file an app's backend keeps in the bucket, per installation: name, type, size, key, granted or stored.
 - `AppBackend`: an installation's hosted backend: its version, state (starting, running, failed, stopped), container,
   endpoint and the hash of its container's secret.
 - Studio's existing AI usage record gains the app, version and installation, empty for a call no app made.

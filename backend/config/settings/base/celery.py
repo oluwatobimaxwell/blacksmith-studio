@@ -93,6 +93,11 @@ CELERY_BEAT_SCHEDULE: dict = {
         'task': 'studio_apps.reconcile_backends',
         'schedule': crontab(minute='*/5'),
     },
+    # What apps' backends kept, once their app was removed 30 days ago, and files they were granted and never put.
+    'studio-apps-purge-data': {
+        'task': 'studio_apps.purge_app_data',
+        'schedule': crontab(hour=3, minute=41),
+    },
     # Ends runs whose worker died (a restart, a deploy, a crash), which
     # otherwise say "working" forever, and carries each on once. A run is
     # only taken for dead after ten silent minutes, so this every 2.
