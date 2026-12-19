@@ -6,13 +6,15 @@ from __future__ import annotations
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.studio_apps.models import AppVersion, ReviewStatus
+from apps.studio_apps.models import AppVersion, BackendState, ReviewStatus
 from apps.studio_apps.serializers.app_card import AppCardSerializer
+from apps.studio_apps.serializers.app_development import AppDevelopmentSerializer
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
 from apps.studio_apps.serializers.app_item import AppItemSerializer
 from apps.studio_apps.serializers.app_permission import AppPermissionSerializer
 from apps.studio_apps.serializers.app_profile import AppProfileSerializer
 from apps.studio_apps.services.app_hosting import AppHosting
+from apps.users.serializers._utils import user_display_name
 
 __all__ = ['OutsideAppSerializer']
 
@@ -32,6 +34,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     permissions = AppPermissionSerializer(source='declared.permissions', many=True, read_only=True)
     calls = serializers.ListField(child=serializers.CharField(), source='declared.calls', read_only=True)
     composer_cards = serializers.SerializerMethodField()
+    development = serializers.SerializerMethodField()
 
     class Meta:
         model = AppVersion
@@ -52,6 +55,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             'permissions',
             'calls',
             'composer_cards',
+            'development',
         ]
         read_only_fields = fields
 
@@ -61,6 +65,17 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     @extend_schema_field(AppCardSerializer(many=True))
     def get_composer_cards(self, obj: AppVersion) -> list[dict]:
         return AppCardSerializer(obj.declared.cards, many=True, context={'version': obj}).data
+
+    @extend_schema_field(AppDevelopmentSerializer(allow_null=True))
+    def get_development(self, obj: AppVersion) -> dict | None:
+        """For a dev install: whose machine runs it, and whether it runs there now. None for any other app."""
+        developer = obj.app.developer
+        if developer is None:
+            return None
+        return {
+            'developer': user_display_name(developer),
+            'is_running': obj.backends.filter(state=BackendState.RUNNING).exists(),
+        }
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""

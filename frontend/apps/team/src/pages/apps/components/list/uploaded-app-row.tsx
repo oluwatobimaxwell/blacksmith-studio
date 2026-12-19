@@ -36,6 +36,11 @@ export function UploadedAppRow({ app, actions }: Props) {
           <Text fontSize="14px" fontWeight={500} noOfLines={1}>
             {app.label}
           </Text>
+          {outside.isInDevelopment && (
+            <Text as="span" fontSize="12px" color="ink.faint" flexShrink={0}>
+              In development
+            </Text>
+          )}
           {outside.isSuspended && (
             <Text as="span" fontSize="12px" color="ink.faint" flexShrink={0}>
               Suspended

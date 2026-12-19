@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
+from django.conf import settings
 from django.db import models
 
 from utils.models import BaseModel
@@ -12,8 +13,8 @@ __all__ = ['App']
 
 
 class App(BaseModel):
-    #: Publisher and name, dotted: `studio.tickets`, `acme.roadmap`.
-    key = models.CharField(max_length=100, unique=True)
+    #: Publisher and name, dotted: `studio.tickets`, `acme.roadmap`; a dev install's adds `.dev-<digest>`.
+    key = models.CharField(max_length=120, unique=True)
     #: Ships with Studio: installed in every team workspace, on every project, and never turned off.
     is_built_in = models.BooleanField(default=False)
     #: What people see it called; a built-in's name is its manifest's, on the frontend.
@@ -21,6 +22,10 @@ class App(BaseModel):
     #: The workspace that uploaded it, while it is its own and not in the Marketplace; none for a built-in.
     publisher = models.ForeignKey(
         'organizations.Organization', null=True, blank=True, on_delete=models.CASCADE, related_name='published_apps'
+    )
+    #: Whose machine runs it, for a dev install (`blacksmith-apps dev`); none for an uploaded or built-in app.
+    developer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name='dev_apps'
     )
     #: The first label of its own origin on the apps domain: `<origin_label>.<apps domain>`.
     origin_label = models.CharField(max_length=24, unique=True)
@@ -32,9 +37,19 @@ class App(BaseModel):
         return self.key
 
     @property
+    def is_in_development(self) -> bool:
+        return self.developer_id is not None
+
+    @property
     def agent_name(self) -> str:
         """What the agent knows it by, in its tools' names: its key, dashed."""
         return self.key.replace('.', '-')
+
+    @staticmethod
+    def dev_key(app_id: str, organization_id, user_id) -> str:
+        """A dev install's key: its manifest's id and one per developer and workspace."""
+        digest = hashlib.sha256(f'{organization_id}:{user_id}'.encode()).hexdigest()[:10]
+        return f'{app_id}.dev-{digest}'
 
     @staticmethod
     def label_for(key: str) -> str:

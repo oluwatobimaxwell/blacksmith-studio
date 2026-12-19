@@ -57,6 +57,7 @@ export const uploaded = (app: string, status: AppInstallation['status'] = 'activ
     skills: [],
     calls: [],
     composer_cards: [],
+    development: null,
   },
   added_at: '2026-11-03T10:00:00Z',
   added_by: 'Ada',

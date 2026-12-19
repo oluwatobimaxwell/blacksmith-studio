@@ -1,16 +1,17 @@
-"""`AppEventDelivery` — sending an installation's waiting events to its hosted backend."""
+"""`AppEventDelivery` — sending an installation's waiting events to its backend."""
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import ClassVar
 from uuid import UUID
 
-import requests
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 
 from apps.studio_apps.models import AppBackend, AppEvent, BackendState
-from apps.studio_apps.proxying import SandboxSession
+from apps.studio_apps.proxying import AppServerTooLarge, AppServerUnreached, BackendLinks, BackendRequest
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +45,12 @@ class AppEventDelivery:
                 AppBackend.objects.select_for_update(skip_locked=True)
                 .filter(installation_id=installation_id, state=BackendState.RUNNING)
                 .exclude(endpoint='')
+                .select_related('installation__app')
                 .first()
             )
             if backend is not None:
-                session = SandboxSession()
                 for event in waiting[: self.BATCH]:
-                    if not self._send(session, backend, event):
+                    if not self._send(backend, event):
                         break
         return waiting.exists()
 
@@ -67,21 +68,28 @@ class AppEventDelivery:
             self.schedule(installation_id)
         return {'expired': expired, 'scheduled': len(installations)}
 
-    def _send(self, session: requests.Session, backend: AppBackend, event: AppEvent) -> bool:
+    def _send(self, backend: AppBackend, event: AppEvent) -> bool:
         """Whether to go on to the next event: it was taken, or refused by a backend that can be reached."""
         try:
-            answer = session.post(
-                backend.url(self.PATH),
-                json=event.body(),
-                headers={'X-Studio-Event': event.kind, 'X-Studio-Delivery': str(event.pk)},
-                timeout=self.TIMEOUT_SECONDS,
-                allow_redirects=False,
+            answer = BackendLinks.of(backend).send(
+                backend,
+                BackendRequest(
+                    method='POST',
+                    path=self.PATH,
+                    timeout=self.TIMEOUT_SECONDS,
+                    headers={
+                        'Content-Type': 'application/json',
+                        'X-Studio-Event': event.kind,
+                        'X-Studio-Delivery': str(event.pk),
+                    },
+                    body=json.dumps(event.body(), cls=DjangoJSONEncoder).encode(),
+                ),
             )
-        except requests.RequestException as exc:
+        except (AppServerUnreached, AppServerTooLarge) as exc:
             logger.info('app event %s: backend %s not reached: %s', event.pk, backend.pk, exc)
             return False
-        if 200 <= answer.status_code < 300:
+        if 200 <= answer.status < 300:
             event.delete()
         else:
-            logger.info('app event %s: backend %s answered %s', event.pk, backend.pk, answer.status_code)
+            logger.info('app event %s: backend %s answered %s', event.pk, backend.pk, answer.status)
         return True

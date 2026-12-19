@@ -1,0 +1,46 @@
+"""`DevTunnel` — Studio asking a dev install's CLI something, down its websocket, and waiting for the answer."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any, ClassVar
+
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+
+from apps.studio_apps.proxying.app_server_unreached import AppServerUnreached
+
+__all__ = ['DevTunnel']
+
+
+class DevTunnel:
+    """The CLI's connection listens on its own channel, which its backend keeps as its endpoint. A request goes to that
+    channel with a channel of its own to answer on; the connection passes it to the CLI and the CLI's answer back.
+    Works from a request or a worker, as both reach the channel layer."""
+
+    REQUEST: ClassVar[str] = 'tunnel.request'
+    ANSWER: ClassVar[str] = 'tunnel.answer'
+    REPLACED: ClassVar[str] = 'tunnel.replaced'
+
+    def ask(self, channel: str, message: dict[str, Any], *, timeout: int) -> dict[str, Any]:
+        """The CLI's answer; `AppServerUnreached` when none comes in time."""
+        if not channel:
+            raise AppServerUnreached
+        return async_to_sync(self._ask)(channel, message, timeout)
+
+    async def _ask(self, channel: str, message: dict[str, Any], timeout: int) -> dict[str, Any]:
+        layer = get_channel_layer()
+        if layer is None:
+            raise AppServerUnreached
+        answer_on = await layer.new_channel()
+        await layer.send(channel, {'type': self.REQUEST, 'answer_on': answer_on, 'message': message})
+        try:
+            return await asyncio.wait_for(layer.receive(answer_on), timeout)
+        except asyncio.TimeoutError as exc:
+            raise AppServerUnreached from exc
+
+    def replace(self, channel: str) -> None:
+        """Tells an older connection of the same dev install that a newer one took over, so it closes."""
+        layer = get_channel_layer()
+        if layer is not None and channel:
+            async_to_sync(layer.send)(channel, {'type': self.REPLACED})

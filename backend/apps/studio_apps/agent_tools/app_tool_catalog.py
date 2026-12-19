@@ -44,8 +44,17 @@ class AppToolCatalog:
             tools.append(AppSkillTool().definition(version))
         return tools
 
+    @staticmethod
+    def cache_key(version_id: Any) -> str:
+        return f'studio-apps:tools:{version_id}'
+
+    @classmethod
+    def forget(cls, version_id: Any) -> None:
+        """For a version whose tools changed in place, as a dev install's do when its CLI connects again."""
+        cache.delete(cls.cache_key(version_id))
+
     def _listed(self, caller: AppCaller) -> dict[str, dict[str, Any]]:
-        key = f'studio-apps:tools:{caller.installation.version_id}'
+        key = self.cache_key(caller.installation.version_id)
         kept = cache.get(key)
         if kept is not None:
             return kept

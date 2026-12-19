@@ -12,6 +12,7 @@ from .installation_status import InstallationStatus
 from .project_selection import ProjectSelection
 from .review_status import ReviewStatus
 from .tool_caller import ToolCaller
+from .tunnel_target import TunnelTarget
 
 __all__ = [
     'AppAuditAction',
@@ -28,4 +29,5 @@ __all__ = [
     'ProjectSelection',
     'ReviewStatus',
     'ToolCaller',
+    'TunnelTarget',
 ]
