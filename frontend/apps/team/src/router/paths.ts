@@ -59,6 +59,8 @@ export enum Path {
   GithubCallback = '/auth/github/callback',
   // Back from signing in to a connector's service (`ConnectorSignIn.redirect_uri` on the backend).
   ConnectorCallback = '/connectors/callback',
+  // The apps CLI's sign-in, approved here with the code it shows (`DeveloperSignInBeginView` on the backend).
+  DeveloperSignIn = '/developer/sign-in',
 
   // Org-project invite — landing page reached from an admin's email
   // invite. Public (anonymous-allowed) so an invitee can read the

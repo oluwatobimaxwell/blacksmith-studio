@@ -10,28 +10,23 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import secrets
 
 from apps.instance.models import InstanceSettings
+from utils.short_code import ShortCode
 
-ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-GROUPS = 3
-GROUP_LENGTH = 4
+CODE = ShortCode('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groups=3, group_length=4)
 
 
 class SetupCode:
     @staticmethod
     def hash(code: str) -> str:
         """SHA-256 of the code in capitals without dashes or spaces, in hex."""
-        normal = ''.join(code.split()).replace('-', '').upper()
-        return hashlib.sha256(normal.encode('utf-8')).hexdigest()
+        return hashlib.sha256(ShortCode.normal(code).encode('utf-8')).hexdigest()
 
     @classmethod
     def issue(cls) -> str:
         """A new code, replacing any before it. Only its hash is kept."""
-        code = '-'.join(
-            ''.join(secrets.choice(ALPHABET) for _ in range(GROUP_LENGTH)) for _ in range(GROUPS)
-        )
+        code = CODE.new()
         row = InstanceSettings.load()
         row.setup_code_hash = cls.hash(code)
         row.save(update_fields=['setup_code_hash', 'updated_at'])

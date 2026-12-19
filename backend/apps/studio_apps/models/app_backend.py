@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import secrets
-
 from django.db import models
 
-from utils.models import BaseModel
-
 from apps.studio_apps.models.enums.backend_state import BackendState
+from utils.models import BaseModel
+from utils.secret_token import SecretToken
 
 __all__ = ['AppBackend']
 
@@ -46,8 +42,7 @@ class AppBackend(BaseModel):
     def new_token(self) -> str:
         """What the container about to start shows Studio: this backend's id and a secret no earlier container
         shares. Letters, digits and dashes only, as the launcher takes. Saved by the caller."""
-        secret = secrets.token_urlsafe(32)
-        self.secret_hash = self._hash(secret)
+        secret, self.secret_hash = SecretToken.mint()
         return f'{self.pk.hex}-{secret}'
 
     @classmethod
@@ -64,8 +59,4 @@ class AppBackend(BaseModel):
         return backend_id, secret
 
     def answers_to(self, secret: str) -> bool:
-        return bool(self.secret_hash) and hmac.compare_digest(self.secret_hash, self._hash(secret))
-
-    @staticmethod
-    def _hash(secret: str) -> str:
-        return hashlib.sha256(secret.encode()).hexdigest()
+        return SecretToken.matches(self.secret_hash, secret)

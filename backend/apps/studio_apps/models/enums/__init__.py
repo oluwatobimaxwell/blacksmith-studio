@@ -7,6 +7,7 @@ from .backend_state import BackendState
 from .built_in_app import BuiltInApp
 from .data_access import DataAccess
 from .data_area import DataArea
+from .developer_sign_in_state import DeveloperSignInState
 from .installation_status import InstallationStatus
 from .project_selection import ProjectSelection
 from .review_status import ReviewStatus
@@ -22,6 +23,7 @@ __all__ = [
     'BuiltInApp',
     'DataAccess',
     'DataArea',
+    'DeveloperSignInState',
     'InstallationStatus',
     'ProjectSelection',
     'ReviewStatus',

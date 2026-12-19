@@ -371,6 +371,15 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
   uploads an app; it signs in by browser approval (a short code, approved in Studio) and gets a key that only manages
   apps. Both are built in the repo and published to npm by hand, under a name chosen then. The UI kit as a package
   comes later.
+- **The CLI (`packages/apps-cli`, `blacksmith-apps`):** `login`, `logout`, `whoami`, `init`, `bundle`, `check`,
+  `upload`. `login` begins a sign-in, prints the code and opens `/developer/sign-in?code=` in Studio; the person picks a
+  team workspace they manage apps in and approves, and the CLI, polling, takes its key once. The key
+  (`DeveloperKey bsk_…`) acts as its person, only on that workspace's bundle endpoints (upload grant, review, add) and
+  `/api/apps/developer/me/`; managing apps is still checked on every call. Keys are listed and revoked in Settings →
+  Security; `logout` deletes its own. `bundle` bundles each page's scripts and the backend's entry with esbuild, so the
+  SDK travels inside them, and leaves out the developer's files (`node_modules`, `dist`, dotfiles, lockfiles).
+  `upload` grants optional permissions only when named (`--grant`, `--grant-optional`). The publish workflow runs by
+  hand and refuses a package still marked private.
 - **The bucket:** a backend always reaches Studio's own bucket through the egress proxy, where its signed file links
   point, besides the hosts its manifest lists.
 - **The apps domain.** Outside apps run only where an apps domain is set: a second registrable domain for their

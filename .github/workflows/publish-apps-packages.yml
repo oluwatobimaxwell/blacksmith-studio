@@ -1,0 +1,46 @@
+name: Publish an apps package
+
+# Run by hand: tests, builds and publishes the apps SDK or the apps CLI to npm.
+# Both stay `private` until their npm name is chosen, and the run refuses a
+# private package, so nothing goes public by accident. Needs the NPM_TOKEN secret.
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Which package
+        required: true
+        type: choice
+        options: [apps-sdk, apps-cli]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - name: Install
+        working-directory: frontend
+        run: yarn install --frozen-lockfile
+      - name: Refuse a package still marked private
+        run: node -e "if (require('./package.json').private) { console.error('This package is still private: choose its npm name and drop \"private\" first.'); process.exit(1) }"
+      - name: Test
+        run: yarn test
+      - name: Build
+        run: yarn build
+      - name: Point the exports at the build
+        run: node -e "const fs=require('fs');const p=require('./package.json');if(p.publishConfig?.exports){p.exports=p.publishConfig.exports;delete p.publishConfig.exports}fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - name: Publish
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
