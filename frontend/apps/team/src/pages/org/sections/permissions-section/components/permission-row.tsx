@@ -1,17 +1,13 @@
 import { CheckCircle2 } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { RecordRow, Text } from '@blacksmith/ui-kit'
-import type { RoleCapabilitySlug } from '@/api/hooks/organizations'
-import { ORG_CAPABILITY_LABELS } from '@blacksmith/common/org'
-
 interface Props {
-  slug: RoleCapabilitySlug
+  label: string
+  description: string
 }
 
 /** One thing the caller may do, and what it covers. */
-export function PermissionRow({ slug }: Props) {
-  const { label, description } = ORG_CAPABILITY_LABELS[slug]
-
+export function PermissionRow({ label, description }: Props) {
   return (
     <RecordRow
       title={label}

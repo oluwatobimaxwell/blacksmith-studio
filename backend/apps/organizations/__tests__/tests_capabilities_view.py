@@ -10,22 +10,18 @@ from __future__ import annotations
 
 from rest_framework.test import APITestCase
 
+from apps.organizations.__tests__.factories import make_academy, make_manager, make_user
+from apps.organizations.enums import ManagerRole, ManagerStatus
 from utils.capabilities import Capabilities
 from utils.capabilities.org import OrgCapability
 from utils.capabilities.plan import PlanCapability
-
-from apps.organizations.enums import ManagerRole, ManagerStatus
-from apps.organizations.__tests__.factories import make_academy, make_manager, make_user
 
 
 def _org_capability_slugs() -> set[str]:
     """The slugs the org capabilities endpoint returns — every
     registered capability scoped to an org, role and plan alike. Filters
     project-scoped capabilities out of the expected set."""
-    return {
-        slug for slug, cls in Capabilities.registered().items()
-        if issubclass(cls, (OrgCapability, PlanCapability))
-    }
+    return {slug for slug, cls in Capabilities.registered().items() if issubclass(cls, (OrgCapability, PlanCapability))}
 
 
 class OrganizationCapabilitiesViewTests(APITestCase):
@@ -60,6 +56,9 @@ class OrganizationCapabilitiesViewTests(APITestCase):
                 msg=f'{slug!r} unexpectedly denied for owner.',
             )
             self.assertEqual(capabilities[slug]['reason'], '')
+            if not slug.startswith('plan.'):
+                self.assertNotEqual(capabilities[slug]['label'], slug)
+                self.assertTrue(capabilities[slug]['description'].strip(), msg=slug)
 
     def test_should_return_denials_with_reasons_for_a_non_manager(self) -> None:
         outsider = make_user(email='outsider@x.io')
@@ -95,5 +94,16 @@ class OrganizationCapabilitiesViewTests(APITestCase):
         self.client.force_authenticate(self.owner)
         response = self.client.get(self.url)
         self.assertEqual(list(response.data.keys()), ['capabilities'])
-        for value in response.data['capabilities'].values():
-            self.assertEqual(set(value.keys()), {'state', 'reason'})
+        for slug, value in response.data['capabilities'].items():
+            expected = {'state', 'reason'}
+            if not slug.startswith('plan.'):
+                expected |= {'label', 'description'}
+            self.assertEqual(set(value), expected, msg=slug)
+
+    def test_should_return_display_text_even_when_role_capability_is_denied(self) -> None:
+        self.client.force_authenticate(make_user(email='outsider@x.io'))
+        entry = self.client.get(self.url).data['capabilities']['can_manage_members']
+        self.assertFalse(entry['state'])
+        self.assertNotEqual(entry['reason'], '')
+        self.assertEqual(entry['label'], 'Manage members')
+        self.assertEqual(entry['description'], "Invite, remove, and re-assign the org's members.")

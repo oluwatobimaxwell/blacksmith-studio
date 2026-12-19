@@ -10,6 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageBilling(OrgCapability):
     slug = 'can_manage_billing'
+    label = 'Manage billing'
     description = "View and edit the org's plan, seats, and invoices."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin', 'billing'})

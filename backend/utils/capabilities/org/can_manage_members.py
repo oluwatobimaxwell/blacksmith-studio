@@ -9,6 +9,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageMembers(OrgCapability):
     slug = 'can_manage_members'
+    label = 'Manage members'
     description = "Invite, remove, and re-assign the org's members."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin', 'instructor'})

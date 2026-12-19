@@ -1,29 +1,36 @@
 import { useMemo } from 'react'
-import { useOrgCapabilities, type RoleCapabilitySlug } from '@/api/hooks/organizations'
-import { ORG_CAPABILITY_LABELS } from '@blacksmith/common/org'
+import type { OrgRoleCapabilityResult } from '@blacksmith/api'
+import { useOrgCapabilities, type OrgCapabilitySlug } from '@/api/hooks/organizations'
+
+export type AllowedCapability = Pick<OrgRoleCapabilityResult, 'label' | 'description'> & {
+  slug: OrgCapabilitySlug
+}
 
 export interface AllowedCapabilities {
-  allowed: RoleCapabilitySlug[]
+  allowed: AllowedCapability[]
   isLoading: boolean
-  /** The caller can do some of it, but not all — worth telling them
-   *  how to ask for the rest. */
   missingSome: boolean
 }
 
-/** What this caller may do here, in the order the labels declare. */
 export function useAllowedCapabilities(workspaceId: string | undefined): AllowedCapabilities {
-  const caps = useOrgCapabilities(workspaceId)
-  const capabilities = caps.capabilities
+  const { capabilities, isLoading } = useOrgCapabilities(workspaceId)
 
-  const allowed = useMemo<RoleCapabilitySlug[]>(() => {
-    if (!capabilities) return []
-    const slugs = Object.keys(ORG_CAPABILITY_LABELS) as RoleCapabilitySlug[]
-    return slugs.filter((slug) => capabilities[slug]?.state)
+  const summary = useMemo(() => {
+    const allowed: AllowedCapability[] = []
+    let missingSome = false
+    if (capabilities) {
+      for (const slug of Object.keys(capabilities) as OrgCapabilitySlug[]) {
+        const capability = capabilities[slug]
+        if (!capability || !('label' in capability)) continue
+        if (capability.state) {
+          allowed.push({ slug, label: capability.label, description: capability.description })
+        } else {
+          missingSome = true
+        }
+      }
+    }
+    return { allowed, missingSome }
   }, [capabilities])
 
-  return {
-    allowed,
-    isLoading: caps.isLoading && !capabilities,
-    missingSome: capabilities !== undefined && allowed.length < Object.keys(ORG_CAPABILITY_LABELS).length,
-  }
+  return { ...summary, isLoading: isLoading && !capabilities }
 }

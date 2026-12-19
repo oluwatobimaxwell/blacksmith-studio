@@ -2254,71 +2254,51 @@ export type OrgCapabilitiesMap = {
     /**
      * Start a project in this workspace, or move one into it.
      */
-    can_add_projects: CapabilityResult;
-    /**
-     * View and edit the org's plan, seats, and invoices.
-     */
-    can_manage_billing: CapabilityResult;
+    can_add_projects: OrgRoleCapabilityResult;
     /**
      * Install, change, suspend and remove the apps of the workspace.
      */
-    can_manage_apps: CapabilityResult;
+    can_manage_apps: OrgRoleCapabilityResult;
+    /**
+     * Post jobs and manage who applies to them.
+     */
+    can_manage_jobs: OrgRoleCapabilityResult;
+    /**
+     * Link, rename and remove the machines the workspace's previews run on.
+     */
+    can_manage_machines: OrgRoleCapabilityResult;
+    /**
+     * View and edit the org's plan, seats, and invoices.
+     */
+    can_manage_billing: OrgRoleCapabilityResult;
     /**
      * Invite and remove admins, instructors, and billing contacts.
      */
-    can_manage_managers: CapabilityResult;
+    can_manage_managers: OrgRoleCapabilityResult;
     /**
      * Invite, remove, and re-assign the org's members.
      */
-    can_manage_members: CapabilityResult;
+    can_manage_members: OrgRoleCapabilityResult;
     /**
      * Rename the slug, transfer ownership, delete the org.
      */
-    can_manage_org_danger: CapabilityResult;
+    can_manage_org_danger: OrgRoleCapabilityResult;
     /**
      * Edit the org's general settings (name, slug, identity).
      */
-    can_manage_org_settings: CapabilityResult;
+    can_manage_org_settings: OrgRoleCapabilityResult;
     /**
      * Create and run cohorts and work trials.
      */
-    can_manage_programs: CapabilityResult;
+    can_manage_programs: OrgRoleCapabilityResult;
     /**
      * Create, link, and unlink the org's team projects.
      */
-    can_manage_team_projects: CapabilityResult;
+    can_manage_team_projects: OrgRoleCapabilityResult;
     /**
      * Start new work: the trial has not ended and payment is not overdue.
      */
     'plan.can_create': CapabilityResult;
-    /**
-     * Archive one of this project's channels, or delete every message and file in it.
-     */
-    can_manage_conversation: CapabilityResult;
-    /**
-     * Rename, archive, delete the project, change its mode, change its linked repo, reset setup, and manage the roster.
-     */
-    can_manage_project: CapabilityResult;
-    /**
-     * Read this project's roster, activity feed, and other member insight — the read-only counterpart to can_manage_project.
-     */
-    can_view_project: CapabilityResult;
-    /**
-     * Add and remove the people on this project.
-     */
-    can_manage_project_members: CapabilityResult;
-    /**
-     * Plan this project's sprints: open, edit and commit them in the Sprint Studio.
-     */
-    can_manage_sprints: CapabilityResult;
-    /**
-     * Post jobs and manage who applies to them.
-     */
-    can_manage_jobs: CapabilityResult;
-    /**
-     * Link, rename and remove the servers the workspace's previews run on.
-     */
-    can_manage_machines: CapabilityResult;
 };
 
 export type OrgProjectMember = {
@@ -2370,6 +2350,22 @@ export type OrgProjectSprintDetail = {
     brief: string;
     brief_set_at: string | null;
     started_at: string | null;
+};
+
+/**
+ * The decision and display text for a workspace role capability.
+ */
+export type OrgRoleCapabilityResult = {
+    /**
+     * True when the caller may perform this action.
+     */
+    state: boolean;
+    /**
+     * Short user-facing explanation when `state` is False. Empty string on allow.
+     */
+    reason: string;
+    label: string;
+    description: string;
 };
 
 /**
