@@ -152,6 +152,7 @@ jobs:
         with:
           context: backend/services/claude_code
           file: backend/services/claude_code/Dockerfile
+          build-contexts: frontend=frontend
           push: false
           cache-from: type=gha,scope=claude-code
           cache-to: type=gha,scope=claude-code,mode=max

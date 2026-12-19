@@ -432,6 +432,9 @@ services:
     build:
       context: ../backend/services/claude_code
       dockerfile: Dockerfile
+      # The apps packages the image carries for building Studio apps.
+      additional_contexts:
+        frontend: ../frontend
     volumes:
       # Every apprentice's checkout, read-only — this container runs an
       # agent over repository content we do not control, and one

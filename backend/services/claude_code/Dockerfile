@@ -3,6 +3,37 @@
 # the API credential and the Node CLI, and it can reach neither GitHub
 # nor our database, so the container that writes files is never the
 # one that could push them anywhere.
+# Studio's apps packages and UI kit, installed from the frontend's lockfile, for building Studio apps in a chat's
+# sandbox. The app being built sits in `app/` inside the kit, so its packages resolve from the kit's `node_modules`
+# and nothing unpublished comes from npm. Built as the renderer's page is, from the `frontend` build context.
+FROM node:22-slim AS apps-kit-prune
+WORKDIR /frontend
+COPY --from=frontend . .
+RUN npx --yes turbo@2.9.18 prune @blacksmith/apps-cli @blacksmith/apps-react --docker
+
+FROM node:22-slim AS apps-kit
+WORKDIR /opt/blacksmith-apps
+COPY --from=apps-kit-prune /frontend/out/json/ .
+COPY --from=apps-kit-prune /frontend/out/yarn.lock ./yarn.lock
+RUN yarn install --frozen-lockfile --network-timeout 600000 && yarn cache clean
+COPY --from=apps-kit-prune /frontend/out/full/ .
+COPY --from=frontend tsconfig.base.json ./
+RUN yarn workspace @blacksmith/apps-cli build \
+    && chmod +x packages/apps-cli/dist/cli.js \
+    && find packages -path '*/__tests__' -prune -exec rm -rf {} +
+# Apps never need the test tools, nor the editors and viewers the kit keeps out of what apps import (Monaco,
+# BlockNote, the office and chart renderers). Then a new app must still bundle and typecheck here, so a removal
+# that an app does need fails this build.
+RUN cd node_modules \
+    && rm -rf vitest @vitest jsdom @testing-library prettier turbo turbo-* \
+        monaco-editor @monaco-editor @blocknote @tiptap tiptap-markdown prosemirror-* @aiden0z echarts zrender \
+        docx-preview xlsx apexcharts react-apexcharts \
+    && cd .. && mkdir smoke && cd smoke \
+    && node ../packages/apps-cli/dist/cli.js init . --id smoke.check --name Smoke > /dev/null \
+    && node ../packages/apps-cli/dist/cli.js bundle . --out /tmp/smoke.zip > /dev/null \
+    && ../node_modules/.bin/tsc --noEmit -p . \
+    && cd .. && rm -rf smoke /tmp/smoke.zip
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -102,6 +133,11 @@ RUN ln -s "$(python -c 'import claude_agent_sdk, os; print(os.path.dirname(claud
 
 # Last of the root steps, so a change to mise's settings rebuilds only this.
 COPY mise.toml /etc/mise/config.toml
+
+# After the rest, so a change to the apps packages rebuilds only this.
+COPY --from=apps-kit /opt/blacksmith-apps /opt/blacksmith-apps
+RUN ln -s /opt/blacksmith-apps/packages/apps-cli/dist/cli.js /usr/local/bin/blacksmith-apps \
+    && install -d -o app -g app /opt/blacksmith-apps/app
 
 USER app
 

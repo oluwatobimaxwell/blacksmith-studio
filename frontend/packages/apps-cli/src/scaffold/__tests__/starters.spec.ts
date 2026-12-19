@@ -6,6 +6,8 @@ describe('starters', () => {
     const files = ReactStarter.files('acme.roadmap', 'Roadmap')
 
     expect(Object.keys(files).sort()).toEqual([
+      '.gitignore',
+      'AGENTS.md',
       'manifest.json',
       'package.json',
       'server/index.ts',
@@ -25,5 +27,16 @@ describe('starters', () => {
 
     expect(files['ui/app.js']).toContain('studio.getTickets()')
     expect(JSON.parse(files['package.json']!).dependencies).toEqual({ '@blacksmith/apps-sdk': '^0.1.0' })
+  })
+
+  it('should tell the agent building it how a Studio app is put together, and keep packages out of git', () => {
+    const files = ReactStarter.files('acme.roadmap', 'Roadmap')
+
+    expect(files['AGENTS.md']).toContain('# Roadmap: a Blacksmith Studio app')
+    expect(files['AGENTS.md']).toContain('@blacksmith/apps-react/README.md')
+    expect(files['.gitignore']).toBe('node_modules/\n')
+    const plain = PlainStarter.files('acme.roadmap', 'Roadmap')['AGENTS.md']
+    expect(plain).toContain('StudioScreen.connect()')
+    expect(plain).not.toContain('apps-ui')
   })
 })

@@ -18,6 +18,10 @@ const FILES: Record<string, string> = {
   'node_modules/left/index.js': 'nope',
   '.env': 'SECRET=1',
   'package.json': '{}',
+  'tsconfig.json': '{}',
+  'AGENTS.md': '# Roadmap',
+  'docs/notes.md': 'mine',
+  'ui/node_modules/x.js': 'nope',
 }
 
 describe('BundleBuilder', () => {

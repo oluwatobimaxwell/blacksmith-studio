@@ -1,6 +1,8 @@
 import { starterManifest } from './starter-manifest.js'
 import { starterPackage } from './starter-package.js'
 import { starterServer } from './starter-server.js'
+import { agentsGuide } from './agents-guide.js'
+import { STARTER_GITIGNORE } from './starter-gitignore.js'
 
 /** `init --plain`: a new app in plain HTML and JavaScript, with no framework. */
 export class PlainStarter {
@@ -27,6 +29,8 @@ const tickets = await studio.getTickets()
 document.getElementById('status').textContent = \`This project has \${tickets.count} tickets.\`
 `,
       'server/index.js': starterServer(),
+      'AGENTS.md': agentsGuide(name, 'plain'),
+      '.gitignore': STARTER_GITIGNORE,
     }
   }
 }

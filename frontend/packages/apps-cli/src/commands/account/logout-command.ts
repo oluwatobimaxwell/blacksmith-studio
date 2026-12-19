@@ -1,4 +1,5 @@
 import { Credentials } from '../../studio/api/credentials.js'
+import { envSignIn } from '../../studio/api/env-sign-in.js'
 import { StudioApi } from '../../studio/api/studio-api.js'
 import type { Command } from '../command.js'
 import { Output } from '../../core/output.js'
@@ -14,6 +15,10 @@ export class LogoutCommand implements Command {
   ) {}
 
   async run(): Promise<void> {
+    if (envSignIn()) {
+      this.out.line('Studio signed this machine in itself, so there is nothing to sign out of here.')
+      return
+    }
     const saved = await this.credentials.load()
     if (!saved) {
       this.out.line('You are not signed in.')
