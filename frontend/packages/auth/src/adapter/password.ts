@@ -23,11 +23,14 @@ const SIGNED_IN: AuthUser = {
   providerId: 'password',
 }
 
+const UNAUTHORIZED = 401
+const SESSION_RETRY_MS = 2000
+
 type Outcome = { success: true } | { success: false; error: AuthError }
 
 /**
  * Signing in with the accounts Studio keeps itself: an email and a password, no Firebase. Its tokens are the only
- * session, so a page that loads with them is signed in. Treat it as a singleton, made once at app boot.
+ * session, so a page that loads with them is signed in once Studio agrees. Treat it as a singleton, made once at app boot.
  */
 export function createPasswordAuthAdapter(): AuthAdapter {
   let currentUser: AuthUser | null = null
@@ -53,11 +56,21 @@ export function createPasswordAuthAdapter(): AuthAdapter {
     return error ? { success: false, error: apiAuthError(error) } : { success: true }
   }
 
+  /** Only Studio saying the tokens are no good signs the page out. Studio being unreachable, as while it restarts,
+   *  is waited out: the check runs again until Studio answers. */
+  async function checkSession(): Promise<void> {
+    try {
+      const { data, response } = await authMeRetrieve()
+      if (data) return notify(accountUser(data, SIGNED_IN))
+      if (response?.status === UNAUTHORIZED) return notify(null)
+    } catch {
+      // Studio did not answer; try again below.
+    }
+    setTimeout(checkSession, SESSION_RETRY_MS)
+  }
+
   if (getAccessToken()) {
-    authMeRetrieve().then(
-      ({ data }) => notify(data ? accountUser(data, SIGNED_IN) : null),
-      () => notify(null),
-    )
+    checkSession()
   } else {
     notify(null)
   }

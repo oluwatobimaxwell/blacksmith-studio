@@ -86,6 +86,31 @@ describe('createPasswordAuthAdapter', () => {
     await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@acme.dev' })))
   })
 
+  it('should sign the page out when Studio says its tokens are no good', async () => {
+    api.getAccessToken.mockReturnValue('a')
+    api.authMeRetrieve.mockResolvedValue({ data: undefined, response: { status: 401 } })
+    const seen = vi.fn()
+    createPasswordAuthAdapter().onAuthStateChanged(seen)
+
+    await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(null))
+  })
+
+  it('should wait for Studio while it cannot be reached, then stay signed in', async () => {
+    vi.useFakeTimers()
+    api.getAccessToken.mockReturnValue('a')
+    api.authMeRetrieve
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ data: undefined, response: { status: 502 } })
+    const seen = vi.fn()
+    createPasswordAuthAdapter().onAuthStateChanged(seen)
+
+    await vi.advanceTimersByTimeAsync(4000)
+
+    expect(seen).not.toHaveBeenCalledWith(null)
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@acme.dev' }))
+    vi.useRealTimers()
+  })
+
   it('should sign out by forgetting its tokens', async () => {
     const adapter = createPasswordAuthAdapter()
     const seen = vi.fn()
