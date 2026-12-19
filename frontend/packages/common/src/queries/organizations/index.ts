@@ -1,9 +1,4 @@
-export {
-  useOrgCapabilities,
-  type OrgCapabilitySlug,
-  type RoleCapabilitySlug,
-  type UseOrgCapabilitiesResult,
-} from './use-org-capabilities'
+export { useOrgCapabilities, type OrgCapabilitySlug, type UseOrgCapabilitiesResult } from './use-org-capabilities'
 export { useCreateWorkspace } from './use-create-workspace'
 export { useOrganization } from './use-organization'
 export {

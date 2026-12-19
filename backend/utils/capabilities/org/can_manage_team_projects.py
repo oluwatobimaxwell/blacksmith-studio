@@ -10,6 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageTeamProjects(OrgCapability):
     slug = 'can_manage_team_projects'
+    label = 'Projects'
     description = "Create, link, and unlink the org's team projects."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})

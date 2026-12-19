@@ -9,6 +9,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageMachines(OrgCapability):
     slug = 'can_manage_machines'
+    label = 'Machines'
     description = "Link, rename and remove the machines the workspace's previews run on."
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})

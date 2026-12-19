@@ -1,46 +1,37 @@
-"""Response shapes for the `/api/organizations/<id>/capabilities/`
-endpoint.
-
-The capability map is built as a Serializer with one named field per
-registered slug (rather than a generic `DictField`) so drf-spectacular
-emits a typed schema where each capability shows up by name — the
-frontend sees `capabilities.can_manage_members` in the generated
-types instead of an unnamed `prop1`. Adding a new capability to the
-registry surfaces it in the schema automatically on the next
-`blacksmith sync`."""
+"""Response shapes for the workspace capabilities endpoint."""
 
 from __future__ import annotations
 
 from rest_framework import serializers
 
-# Importing `Capabilities` triggers `utils/capabilities/__init__.py`,
-# which pulls the `org` submodule so every concrete capability
-# registers itself before we build the schema below.
 from utils.capabilities import Capabilities
-from utils.capabilities.serializers import (
-    CapabilityResultSerializer,
-    capability_map_serializer,
-)
+from utils.capabilities.org import OrgCapability
+from utils.capabilities.plan import PlanCapability
+from utils.capabilities.serializers import CapabilityResultSerializer
 
-# Re-exported: this module was the original home, and the org
-# serializers barrel still names it.
-__all__ = [
-    'CapabilityResultSerializer',
+
+class OrgRoleCapabilityResultSerializer(CapabilityResultSerializer):
+    """The decision and display text for a workspace role capability."""
+
+    label = serializers.CharField()
+    description = serializers.CharField()
+
+
+ORGANIZATION_CAPABILITIES = {
+    slug: capability
+    for slug, capability in Capabilities.registered().items()
+    if issubclass(capability, (OrgCapability, PlanCapability))
+}
+
+# A named field per slug lets the client use its generated type for lookups.
+OrgCapabilitiesMapSerializer = type(
     'OrgCapabilitiesMapSerializer',
-    'OrganizationCapabilitiesSerializer',
-]
-
-
-# Every registered slug, keyed by itself — this endpoint reports the
-# whole registry rather than one resource's named affordances. Built at
-# import time; the registry is populated by the time `utils.capabilities`
-# finishes importing above.
-OrgCapabilitiesMapSerializer = capability_map_serializer(
-    'OrgCapabilitiesMapSerializer',
+    (serializers.Serializer,),
     {
-        slug: slug
-        for slug in Capabilities.registered()
-        if not slug.startswith('admin.')
+        slug: (
+            OrgRoleCapabilityResultSerializer if issubclass(capability, OrgCapability) else CapabilityResultSerializer
+        )(help_text=capability.description or slug)
+        for slug, capability in ORGANIZATION_CAPABILITIES.items()
     },
 )
 
@@ -49,8 +40,5 @@ class OrganizationCapabilitiesSerializer(serializers.Serializer):
     """The endpoint's top-level payload: a slug → result map."""
 
     capabilities = OrgCapabilitiesMapSerializer(
-        help_text=(
-            "Every registered org capability's outcome for the caller "
-            'on this organisation.'
-        ),
+        help_text=("Every registered org capability's outcome for the caller on this organisation."),
     )

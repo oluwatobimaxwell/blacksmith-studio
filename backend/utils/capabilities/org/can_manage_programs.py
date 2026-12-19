@@ -10,6 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManagePrograms(OrgCapability):
     slug = 'can_manage_programs'
+    label = 'Cohorts and work trials'
     description = 'Create and run cohorts and work trials.'
 
     ALLOWED_ROLES = frozenset({'owner', 'admin', 'instructor'})

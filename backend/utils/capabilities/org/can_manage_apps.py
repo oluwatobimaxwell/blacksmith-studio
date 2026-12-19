@@ -9,6 +9,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanManageApps(OrgCapability):
     slug = 'can_manage_apps'
+    label = 'Apps'
     description = 'Install, change, suspend and remove the apps of the workspace.'
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})

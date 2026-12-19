@@ -10,6 +10,7 @@ from utils.capabilities.org.base import OrgCapability
 @Capabilities.register
 class CanAddProjects(OrgCapability):
     slug = 'can_add_projects'
+    label = 'Add projects'
     description = 'Start a project in this workspace, or move one into it.'
 
     ALLOWED_ROLES = frozenset({'owner', 'admin'})

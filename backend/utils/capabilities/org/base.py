@@ -15,19 +15,22 @@ Two escape hatches for richer needs:
   - Override `evaluate` when the capability needs the full scope
     (e.g. checking a target member alongside the org).
 
-Typical subclass is declarative — two class-vars, done."""
+Typical subclasses declare their display text and allowed roles."""
 
 from __future__ import annotations
 
 from typing import Any, ClassVar
 
 from utils.capabilities.base import Capability
+from utils.capabilities.org._helpers import active_manager
 from utils.capabilities.result import CapabilityResult
 from utils.capabilities.workspace_members import deny_without_members
-from utils.capabilities.org._helpers import active_manager
 
 
 class OrgCapability(Capability):
+    #: Short name shown in the workspace Permissions screen.
+    label: ClassVar[str] = ''
+
     #: Manager roles the capability allows. Empty by default — a
     #: subclass that doesn't set this denies everyone.
     ALLOWED_ROLES: ClassVar[frozenset[str]] = frozenset()

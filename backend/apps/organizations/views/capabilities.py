@@ -1,16 +1,8 @@
 """`GET /api/organizations/<org_id>/capabilities/` — what the caller
 can do on this organisation.
 
-Returns the full org-capability payload for the current user, the
-plan's features (`plan.*`) included:
-
-    {
-      "capabilities": {
-        "can_manage_members":       {"state": true,  "reason": ""},
-        "can_manage_team_projects": {"state": false, "reason": "..."},
-        ...
-      }
-    }
+Returns the caller's workspace role and plan decisions. Role entries also
+include display text for the Permissions screen.
 
 Any authenticated user can call this — the response describes their
 own permissions, so a non-manager just gets every capability denied
@@ -26,23 +18,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.organizations.models import Organization
+from apps.organizations.serializers.capabilities import (
+    ORGANIZATION_CAPABILITIES,
+    OrganizationCapabilitiesSerializer,
+)
 from utils.capabilities import Capabilities
 from utils.capabilities.org import OrgCapability
-from utils.capabilities.plan import PlanCapability
-
-from apps.organizations.models import Organization
-from apps.organizations.serializers import OrganizationCapabilitiesSerializer
-
-
-def _org_capability_slugs() -> list[str]:
-    """Every registered capability scoped to an organization: the
-    caller's role on it (`OrgCapability`) and what its plan includes
-    (`PlanCapability`). Project-scoped slugs stay out, so this endpoint
-    stays a clean answer to "what can this user do on this org?"."""
-    return [
-        slug for slug, cls in Capabilities.registered().items()
-        if issubclass(cls, (OrgCapability, PlanCapability))
-    ]
 
 
 class OrganizationCapabilitiesView(APIView):
@@ -54,14 +36,18 @@ class OrganizationCapabilitiesView(APIView):
         # returning nothing for them, which in turn hides the org from
         # every capability-gated surface.
         organization = get_object_or_404(
-            Organization.objects.active(), pk=org_id,
+            Organization.objects.active(),
+            pk=org_id,
         )
         results = Capabilities(request).subset(
-            _org_capability_slugs(), organization=organization,
+            list(ORGANIZATION_CAPABILITIES),
+            organization=organization,
         )
-        payload = {
-            'capabilities': {
-                slug: result.to_dict() for slug, result in results.items()
-            },
-        }
-        return Response(payload)
+        capabilities = {}
+        for slug, result in results.items():
+            entry = result.to_dict()
+            capability = ORGANIZATION_CAPABILITIES[slug]
+            if issubclass(capability, OrgCapability):
+                entry.update(label=capability.label or slug, description=capability.description)
+            capabilities[slug] = entry
+        return Response({'capabilities': capabilities})

@@ -14,12 +14,6 @@ import {
  */
 export type OrgCapabilitySlug = keyof OrgCapabilitiesMap
 
-/** What the workspace's plan includes (`plan.*`), whoever is asking. */
-type PlanCapabilitySlug = Extract<OrgCapabilitySlug, `plan.${string}`>
-
-/** What the caller's role on the workspace lets them do. */
-export type RoleCapabilitySlug = Exclude<OrgCapabilitySlug, PlanCapabilitySlug>
-
 export interface UseOrgCapabilitiesResult {
   /** The full capability payload keyed by slug. Undefined while the
    *  query is pending or when `workspaceId` is empty. */
