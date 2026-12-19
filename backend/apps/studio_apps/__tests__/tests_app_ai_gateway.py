@@ -49,6 +49,7 @@ class AppAiGatewayTests(AppApiTestCase):
         self.assertEqual((called['system'], called['tools'], called['max_tokens']), ('Plan the quarter.', [], 300))
         self.assertEqual((called['user'], called['project']), (self.member, self.project))
         self.assertEqual(called['usage_kind'], LLMUsageKind.APP_CALL)
+        self.assertFalse(called['reasoning'])
         entry = AppAuditEntry.objects.get(action=AppAuditAction.AI_CALL)
         self.assertEqual(
             (entry.target, entry.outcome, entry.details, entry.user),

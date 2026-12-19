@@ -15,7 +15,8 @@ __all__ = ['AppAiGateway']
 class AppAiGateway:
     """Studio's chat model answers, as the person the app acts for, in their project: the workspace pays in credits,
     and the usage record names the app, its version and its installation. Out of credits, the call is refused as a
-    chat turn would be (`QuotaExceeded`)."""
+    chat turn would be (`QuotaExceeded`). Reasoning is off: the app's `max_tokens` is its budget for the answer, and
+    a reasoning model would spend it thinking and return no text."""
 
     def __init__(self, caller: AppCaller) -> None:
         self._caller = caller
@@ -41,6 +42,7 @@ class AppAiGateway:
                     app_version=installation.version,
                 ),
                 usage_kind=LLMUsageKind.APP_CALL,
+                reasoning=False,
             )
         )
         return AppAiAnswer(

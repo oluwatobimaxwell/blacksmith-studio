@@ -319,6 +319,7 @@ class AIModel:
         ledger: 'TokenLedger | None' = None,
         user: 'CustomUser | None' = None,
         project=None,
+        reasoning: bool = True,
     ) -> 'ProviderResponse':
         """Single-shot metered call. Inside a `metered_turn` use the
         yielded provider's `.generate(...)` to avoid double charging.
@@ -337,6 +338,7 @@ class AIModel:
             tool_choice=tool_choice,
             usage_scope=usage_scope,
             usage_kind=usage_kind,
+            reasoning=reasoning,
         )
         if self._has_payer(user, project):
             self._charge_chat(
