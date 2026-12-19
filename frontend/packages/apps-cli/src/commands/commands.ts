@@ -1,13 +1,13 @@
-import { BundleCommand } from './bundle-command.js'
-import { CheckCommand } from './check-command.js'
-import { DevCommand } from './dev-command.js'
+import { BundleCommand } from './app/bundle-command.js'
+import { CheckCommand } from './app/check-command.js'
+import { DevCommand } from './app/dev-command.js'
 import type { Command } from './command.js'
 import { HelpCommand } from './help-command.js'
-import { InitCommand } from './init-command.js'
-import { LoginCommand } from './login-command.js'
-import { LogoutCommand } from './logout-command.js'
-import { UploadCommand } from './upload-command.js'
-import { WhoamiCommand } from './whoami-command.js'
+import { InitCommand } from './app/init-command.js'
+import { LoginCommand } from './account/login-command.js'
+import { LogoutCommand } from './account/logout-command.js'
+import { UploadCommand } from './app/upload-command.js'
+import { WhoamiCommand } from './account/whoami-command.js'
 
 /** Every command, by name. */
 export class Commands {

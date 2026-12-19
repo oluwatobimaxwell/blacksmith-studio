@@ -1,6 +1,9 @@
-/** A screen's call to Studio's API: a method and a path under the app's dated API. */
+import type { HttpMethod } from './http-method.js'
+
+/** A screen's call to Studio's API: a method and a path under the app's dated API. Studio takes GET, POST and
+ *  PATCH. */
 export interface ApiRequest {
-  method: 'GET' | 'POST' | 'PATCH'
+  method: HttpMethod
   /** Under the app's dated API, such as "tickets/", "tickets/<id>/" or "artifacts/?format=doc". */
   path: string
   body?: unknown

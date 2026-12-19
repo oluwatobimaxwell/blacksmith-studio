@@ -1,17 +1,20 @@
-import type { ApiRequest, ToolCall } from '../protocol/bridge-calls.js'
+import { ApiCalls } from '../api/api-calls.js'
+import type { StudioCalls } from '../api/studio-calls.js'
+import type { ToolCall } from '../protocol/bridge-calls.js'
 import { BRIDGE_PROTOCOL, BridgeMethod } from '../protocol/bridge-method.js'
 import type { HostCapabilities, HostContext, HostInitialized } from '../protocol/host-context.js'
 import type { ToolResult } from '../protocol/tool-result.js'
+import { bridgeTransport } from './bridge-transport.js'
 import { RpcChannel, type BridgeWindows } from './rpc-channel.js'
+import { ServerCalls } from './server-calls.js'
 
-/** Studio's answer to one API call: its status and its JSON. */
-export interface ApiAnswer<T = unknown> {
-  status: number
-  body: T
-}
+// Its typed calls (`getTickets` and the rest) are given to each screen in its constructor.
+export interface StudioScreen<State = unknown> extends StudioCalls {}
 
-/** A screen's line to Studio, from `StudioScreen.connect()`: where it is open, the view it saved last time, and
- *  the calls Studio offers it. A call Studio does not offer here rejects with `StudioRefused`. */
+/** A screen's line to Studio, from `StudioScreen.connect()`: where it is open, the view it saved last time, Studio's
+ *  API as typed calls (`getTickets({ status: 'todo' })`), the app's own backend (`server.get('hello')`), and the
+ *  other calls Studio offers it. A call Studio does not offer here rejects with `StudioRefused`; one Studio's API
+ *  answers with a failure throws `StudioError`. */
 export class StudioScreen<State = unknown> {
   private current: HostContext
 
@@ -23,7 +26,13 @@ export class StudioScreen<State = unknown> {
     this.capabilities = started.hostCapabilities
     this.savedState = started.studio.state as State | null
     channel.on(BridgeMethod.ContextChanged, (context) => (this.current = context as HostContext))
+    const send = bridgeTransport(channel)
+    Object.assign(this, ApiCalls.of(send))
+    this.server = new ServerCalls(send)
   }
+
+  /** The app's own backend, through Studio. */
+  readonly server: ServerCalls
 
   readonly capabilities: HostCapabilities
   /** The view this screen saved in this chat last time, or null. */
@@ -47,12 +56,6 @@ export class StudioScreen<State = unknown> {
   /** Calls `listener` whenever where the screen is open changes, as when the page turns dark. */
   onContextChange(listener: (context: HostContext) => void) {
     return this.channel.on(BridgeMethod.ContextChanged, (context) => listener(context as HostContext))
-  }
-
-  /** Calls Studio's API as the person using the screen, at a path under the app's dated API, such as "tickets/" or
-   *  "server/hello" for the app's own backend. */
-  request<T = unknown>(method: ApiRequest['method'], path: string, body?: unknown) {
-    return this.channel.request<ApiAnswer<T>>(BridgeMethod.Request, { method, path, body } satisfies ApiRequest)
   }
 
   /** Calls one of the app's own tools that screens may call. */

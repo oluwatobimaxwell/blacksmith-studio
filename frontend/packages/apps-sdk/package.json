@@ -6,6 +6,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./api": {
+      "types": "./src/api/index.ts",
+      "default": "./src/api/index.ts"
+    },
     "./protocol": {
       "types": "./src/protocol/index.ts",
       "default": "./src/protocol/index.ts"
@@ -21,6 +25,10 @@
   },
   "publishConfig": {
     "exports": {
+      "./api": {
+        "types": "./dist/api/index.d.ts",
+        "default": "./dist/api/index.js"
+      },
       "./protocol": {
         "types": "./dist/protocol/index.d.ts",
         "default": "./dist/protocol/index.js"
@@ -44,9 +52,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "generate": "node scripts/generate-api.mjs && prettier --write src/api/generated"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "^0.97.3",
     "@types/node": "^22.0.0",
     "vitest": "^4.1.12"
   }

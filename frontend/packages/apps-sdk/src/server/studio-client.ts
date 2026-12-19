@@ -1,4 +1,4 @@
-import { StudioError } from './studio-error.js'
+import { StudioError } from '../protocol/studio-error.js'
 
 /** Calls to one part of Studio's API, all signed the same way: as a person (`AppToken`), or as the app's backend
  *  (`AppBackend`). A path is under `root`; a full URL, such as a list's next page, is taken as it is. */

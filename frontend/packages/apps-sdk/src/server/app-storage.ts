@@ -1,5 +1,5 @@
 import { StudioClient } from './studio-client.js'
-import { StudioError } from './studio-error.js'
+import { StudioError } from '../protocol/studio-error.js'
 
 export interface StorageEntry<T = unknown> {
   key: string

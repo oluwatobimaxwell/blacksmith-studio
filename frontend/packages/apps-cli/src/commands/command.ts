@@ -1,4 +1,4 @@
-import type { Args } from '../args/args.js'
+import type { Args } from '../core/args.js'
 
 export interface Command {
   readonly name: string

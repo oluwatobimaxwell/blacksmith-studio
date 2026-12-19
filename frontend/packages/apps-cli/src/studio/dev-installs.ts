@@ -1,4 +1,4 @@
-import type { StudioApi } from './studio-api.js'
+import type { StudioApi } from './api/studio-api.js'
 
 /** The signed-in developer's dev installs in the key's workspace. */
 export class DevInstalls {
