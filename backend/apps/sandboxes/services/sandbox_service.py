@@ -427,7 +427,7 @@ class SandboxService:
         notices and corrects.
         """
         box = self.attach(record, engine=engine)
-        self._save_app(record, box)
+        self.save_apps(record, box)
         self._suspended(record, box)
 
     def _suspended(self, record: Sandbox, box: 'AgentSandbox') -> None:
@@ -464,10 +464,11 @@ class SandboxService:
         reconciler will notice and correct.
         """
         box = box or self.attach(record, engine=engine)
-        if not self._save_app(record, box):
-            # The apps' unsaved changes are the only copy: kept on the suspended volume, saved when it next wakes.
-            logger.warning('sandboxes: %s suspended, not discarded: an app it works on is not saved', record.pk)
-            self._suspended(record, box)
+        if not self.save_apps(record, box):
+            # The apps' unsaved changes are the only copy: kept, suspended when it still runs, until a save has them.
+            logger.warning('sandboxes: %s kept, not discarded: an app it works on is not saved', record.pk)
+            if record.endpoint:
+                self._suspended(record, box)
             return
         box.discard()
         if record.archive_secret:
@@ -483,16 +484,23 @@ class SandboxService:
         self._freed(record)
         self.changed(record)
 
-    @staticmethod
-    def _save_app(record: Sandbox, box: 'AgentSandbox') -> bool:
-        """The apps a chat works on saved before its sandbox sleeps or goes, while its container still answers:
-        False when a change is left unsaved."""
-        if record.session_id is None or not record.endpoint:
+    def save_apps(self, record: Sandbox, box: 'AgentSandbox', *, saved: bool | None = None) -> bool:
+        """The apps a chat works on saved, while its container still answers, or `saved` as a run already found it:
+        False when a change is left unsaved, which the row keeps until a later save has it. One that no longer runs
+        is as its row says."""
+        if record.session_id is None:
             return True
-        from apps.studio_apps.builds.app_chat_work import AppChatWork
+        if saved is None:
+            if not record.endpoint:
+                return not record.holds_unsaved_apps
+            from apps.studio_apps.builds.app_chat_work import AppChatWork
 
-        work = AppChatWork.of_owner(record.session)
-        return work is None or work.save(box)
+            work = AppChatWork.of_owner(record.session)
+            saved = work is None or work.save(box)
+        if record.holds_unsaved_apps == saved:
+            record.holds_unsaved_apps = not saved
+            record.save(update_fields=['holds_unsaved_apps', 'updated_at'])
+        return saved
 
     @staticmethod
     def changed(record: Sandbox) -> None:

@@ -74,8 +74,8 @@ class AppFolder:
         if clashes:
             told += (
                 f' Another chat saved {self._app.name} since this chat last did, and its changes clash with this '
-                "chat's: the clashing files have git conflict markers. Settle them first; the folder is not saved "
-                'while any remain.'
+                "chat's. Run `git status` in the folder to see the clashing files, settle each one and `git add` it (or "
+                '`git rm` it) before anything else: the folder is not saved while git has any unresolved.'
             )
         return told
 
@@ -114,7 +114,7 @@ class AppFolder:
             return True
         packed = box.save_app(self._folder, PACKED, author=self._author, email=self._email, since=since)
         if packed is None:
-            say(f"{self._app.name} isn't saved while its conflict markers remain.")
+            say(f"{self._app.name} isn't saved while it has clashes to settle.")
             return False
         head, size = packed
         if size is None:

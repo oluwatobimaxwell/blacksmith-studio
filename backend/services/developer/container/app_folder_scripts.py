@@ -12,11 +12,20 @@ __all__ = ['APPS_KIT', 'MERGE_SAVE', 'PUT_FILE', 'READ_MARK', 'REMOVE_APP', 'SAV
 #: nothing from npm.
 APPS_KIT = '/opt/blacksmith-apps'
 
-_COMMIT_ALL = 'git add --all; git -c user.name="$A" -c user.email="$E" commit -q --no-verify -m "Saved in Studio" >/dev/null 2>&1 || true; '
+#: What changed committed, when anything did; a commit that fails fails the script, so nothing is taken as saved.
+_COMMIT_ALL = (
+    'git add --all; if ! git diff --cached --quiet; then '
+    'git -c user.name="$A" -c user.email="$E" commit -q --no-verify -m "Saved in Studio" >/dev/null; fi; '
+)
+#: Whether git still has a file unresolved: only `git add` or `git rm` settles one, never what is in the file.
+_UNRESOLVED = '[ -n "$(git ls-files -u)" ]'
 _MARK = 'printf "%s %s" "$S" "$(git rev-parse HEAD)" > .git/studio-save'
 
-#: `$0` the folder. Its mark, then ` clash` while a merge waits to be settled; nothing when there is no folder.
-READ_MARK = 'cat "$0/.git/studio-save" 2>/dev/null || true; if [ -f "$0/.git/MERGE_HEAD" ]; then printf " clash"; fi'
+#: `$0` the folder. Its mark, then ` clash` while git has a file unresolved; nothing when there is no folder.
+READ_MARK = (
+    'cat "$0/.git/studio-save" 2>/dev/null || true; '
+    f'if [ -d "$0/.git" ] && (cd "$0" && {_UNRESOLVED}); then printf " clash"; fi'
+)
 
 #: `$0` the folder, `$1` a link to the zip or '' for an app not saved yet, `$2` the kit, `$3` the save's id. Made anew:
 #: a repository of its own over an empty first commit, standing where a clone's default branch would so a read of the
@@ -34,11 +43,10 @@ UNPACK_APP = (
 
 #: `$0` the folder, `$1` the author, `$2` their email, `$3` where the zip goes, `$4` the mark's commit. What changed is
 #: committed: `head <sha>`, then, only when that is past the mark's commit, what is committed packed: `size <bytes>`.
-#: Only `unsettled` while a clashing file still has conflict markers.
+#: Only `unsettled`, with nothing staged or committed, while git has a file unresolved.
 SAVE_APP = (
     'set -e; cd "$0"; A="$1"; E="$2"; '
-    'if [ -f .git/MERGE_HEAD ] && git diff --name-only --diff-filter=U | xargs -r grep -l "^<<<<<<< " >/dev/null 2>&1; '
-    'then echo unsettled; exit 0; fi; ' + _COMMIT_ALL + 'H=$(git rev-parse HEAD); echo "head $H"; '
+    f'if {_UNRESOLVED}; then echo unsettled; exit 0; fi; ' + _COMMIT_ALL + 'H=$(git rev-parse HEAD); echo "head $H"; '
     'if [ "$H" != "$4" ]; then git archive --format=zip -o "$3" HEAD; echo "size $(stat -c %s "$3")"; fi'
 )
 

@@ -156,7 +156,7 @@ class SandboxRunner(AgentRunner):
             return RunHandoff(pushed_sha=sha, summary=summary)
         finally:
             if self._app_work is not None:
-                self._app_work.save(box, say=self._say)
+                self._service.save_apps(operation.sandbox, box, saved=self._app_work.save(box, say=self._say))
             if grant is not None:
                 self._grants.revoke(grant.grant)
             # Kept rather than discarded: this is an implementation,

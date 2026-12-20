@@ -236,7 +236,7 @@ class AppChatWorkTests(_AppChatTestCase):
         still = work.save(box, say=said.append)
 
         self.assertEqual((unsaved, still, box.sent), (False, False, []))
-        self.assertIn('conflict markers', told)
+        self.assertIn('`git add` it', told)
         self.assertEqual(self.app.sources.first(), newer)
         self.assertIn('saved in another chat meanwhile', said[0])
 
@@ -292,7 +292,22 @@ class AppChatWorkTests(_AppChatTestCase):
 
         record.refresh_from_db()
         attach.return_value.discard.assert_not_called()
-        self.assertEqual(record.state, SandboxState.SUSPENDED)
+        self.assertEqual((record.state, record.holds_unsaved_apps), (SandboxState.SUSPENDED, True))
+
+    def test_should_keep_a_sandbox_holding_unsaved_app_changes_from_cleanup_until_a_save_has_them(self) -> None:
+        record = self._chat(self.admin, app=self.app).sandboxes.get()
+        record.state, record.holds_unsaved_apps = SandboxState.ARCHIVED, True
+        record.save(update_fields=['state', 'holds_unsaved_apps'])
+
+        with patch.object(SandboxService, 'attach') as attach:
+            SandboxService().discard(record)
+            kept = (record.state, attach.return_value.discard.called)
+            SandboxService().save_apps(record, attach.return_value, saved=True)
+            SandboxService().discard(record)
+
+        record.refresh_from_db()
+        self.assertEqual(kept, (SandboxState.ARCHIVED, False))
+        self.assertEqual((record.state, record.holds_unsaved_apps), (SandboxState.FINISHED, False))
 
     def test_should_save_nothing_of_an_app_never_brought_into_the_sandbox(self) -> None:
         box = _Box(self.bucket)
