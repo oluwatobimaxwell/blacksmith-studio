@@ -54,7 +54,10 @@ class AppDevInChatsTests(_AppChatTestCase):
     def test_should_start_no_dev_for_a_chat_on_no_apps(self) -> None:
         session = self._chat(self.admin)
 
-        self.assertIsNone(self._work(session))
+        self._work(session).ready(self.box, say=lambda line: None)
+
+        self.assertEqual(self.box.devs, [])
+        self.assertFalse(DeveloperKey.objects.filter(session=session).exists())
 
     def test_should_connect_the_chats_dev_for_an_app_it_works_on_and_note_the_chat(self) -> None:
         session = self._chat(self.admin, app=self.app)
