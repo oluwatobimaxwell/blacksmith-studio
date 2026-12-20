@@ -19681,3 +19681,37 @@ export type ProjectSessionsAppsFileRetrieveResponses = {
 };
 
 export type ProjectSessionsAppsFileRetrieveResponse = ProjectSessionsAppsFileRetrieveResponses[keyof ProjectSessionsAppsFileRetrieveResponses];
+
+export type ChatCodebase = {
+    id: string | null;
+    kind: ChatCodebaseKindEnum;
+    name: string;
+    on_chat: boolean;
+};
+
+/**
+ * * `repository` - Repository
+ * * `app` - Studio app
+ */
+export const ChatCodebaseKindEnum = { REPOSITORY: 'repository', APP: 'app' } as const;
+
+/**
+ * * `repository` - Repository
+ * * `app` - Studio app
+ */
+export type ChatCodebaseKindEnum = typeof ChatCodebaseKindEnum[keyof typeof ChatCodebaseKindEnum];
+
+export type ProjectSessionsCodebasesListData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/project-sessions/{id}/codebases/';
+};
+
+export type ProjectSessionsCodebasesListResponses = {
+    200: Array<ChatCodebase>;
+};
+
+export type ProjectSessionsCodebasesListResponse = ProjectSessionsCodebasesListResponses[keyof ProjectSessionsCodebasesListResponses];

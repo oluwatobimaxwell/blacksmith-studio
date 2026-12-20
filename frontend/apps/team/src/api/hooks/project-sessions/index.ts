@@ -1,6 +1,7 @@
 export type { SessionKind } from './session-kind'
 export { useCurrentProjectSession } from './use-current-project-session'
 export { useChatAppsChange } from './use-chat-apps-change'
+export { useChatCodebases } from './use-chat-codebases'
 export { useDeleteProjectSession } from './use-delete-project-session'
 export { useProjectSessions } from './use-project-sessions'
 export { useStartProjectSession } from './use-start-project-session'
