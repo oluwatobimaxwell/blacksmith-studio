@@ -10,5 +10,5 @@ export interface AppTool<Args = Record<string, unknown>> {
   inputSchema?: object
   /** It changes nothing, so Studio may run it without asking. */
   readOnly?: boolean
-  run: (args: Args, request: StudioRequest) => string | ToolResult | Promise<string | ToolResult>
+  run(args: Args, request: StudioRequest): string | ToolResult | Promise<string | ToolResult>
 }

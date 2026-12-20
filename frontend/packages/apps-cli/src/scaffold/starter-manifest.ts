@@ -10,7 +10,7 @@ export function starterManifest(id: string, name: string, serverEntry: string): 
     description: `${name} opens as a tab in Studio.`,
     group: { label: name, hint: 'Opens in its own tab', section: 'Work', icon: 'code' },
     shows: { in: ['chat', 'session', 'task'] },
-    adds: { tab: { ui: 'ui/index.html' }, tools: [{ name: 'greet', description: 'Greets someone by name.' }] },
+    adds: { tab: { ui: 'ui/tab/index.html' }, tools: [{ name: 'greet', description: 'Greets someone by name.' }] },
     permissions: { required: [{ scope: 'tickets:read', reason: "To count the project's tickets." }] },
     server: { runtime: 'node22', entry: serverEntry },
   }

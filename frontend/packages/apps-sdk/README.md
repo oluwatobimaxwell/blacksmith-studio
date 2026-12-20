@@ -27,14 +27,33 @@ call's path parameters, query and body together, and resolves with the answer's 
 
 `studio.server` reaches the app's own backend: `server.get('hello')` is its `/hello`.
 
-```js
-// server/index.js
+```ts
+// server/index.ts
 import { AppServer } from '@blacksmith/apps-sdk/server'
+import { routes } from './routes'
+import { tools } from './tools'
 
-new AppServer({
-  tools: [{ name: 'greet', inputSchema: { type: 'object' }, run: ({ name }) => `Hello, ${name}.` }],
-  onEvent: (event) => console.log(event.type),
-}).listen()
+new AppServer({ routes, tools, onEvent: (event) => console.log(event.type) }).listen()
+```
+
+A route is one of the app's own calls, each in its own file under `server/routes/`: `{ method, path, run }`, with
+`:name` parts in its path. `run` gets `{ request, params, body }` and what it returns is answered as JSON, or 204 for
+nothing; throwing `RouteRefusal(status, reason)` answers that status with `{ detail: reason }`. A request no route
+matches goes to `handle`, when there is one. The app's storage, files and AI are on `request.backend`.
+
+```ts
+// server/routes/add-note.ts
+import { RouteRefusal, type AppRoute } from '@blacksmith/apps-sdk/server'
+import { Notes } from '../services/notes'
+
+export const addNote: AppRoute<{ text?: string }> = {
+  method: 'POST',
+  path: '/notes',
+  run: ({ request, body }) => {
+    if (!body.text?.trim()) throw new RouteRefusal(400, 'Write a note first.')
+    return new Notes(request.backend).add(body.text)
+  },
+}
 ```
 
 ## Regenerating the typed calls

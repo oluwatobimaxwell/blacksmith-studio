@@ -18,7 +18,11 @@ repository.
    `blacksmith-apps init` command Studio gives, keeping the id.
 2. Read the app's `AGENTS.md` before changing anything, and follow it: it says how an app is put together, how screens
    call Studio and which components to use.
-3. Build what was asked.
+3. Build what was asked, in the layout `AGENTS.md` gives, and keep to it as the app grows:
+   - One of each per file: one component, hook, route, tool, event handler or class, its file named after it.
+   - Screens compose, components render, hooks think; on the server, routes and tools answer and services hold the
+     rules and the storage. `ui/<surface>/main.tsx` and `server/index.ts` only wire.
+   - A shape both sides use lives once, in `shared/`. Split a file past about 300 lines.
 4. Don't run `blacksmith-apps dev`, `bundle` or `upload`: Studio runs the app from this chat and shows it in its tab,
    updated on every save, keeps its code, and an admin publishes it. `upload` is refused here.
 5. Use only the packages the app already has. Ask before adding one: a chat's sandbox can't install packages that
