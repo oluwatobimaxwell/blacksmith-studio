@@ -55,7 +55,6 @@ class AppBuilds:
             if app is None:
                 return session
             session.apps.remove(app)
-            transaction.on_commit(lambda: AppDevInstalls.end_chat(session, app.key))
             machine = BranchSync.machine(session)
             if machine is not None:
                 transaction.on_commit(
@@ -63,6 +62,7 @@ class AppBuilds:
                         session_id=str(session.pk), app_id=str(app.pk), sandbox_id=str(machine.pk)
                     )
                 )
+            transaction.on_commit(lambda: AppDevInstalls.end_chat(session, app.key), robust=True)
         return session
 
     @staticmethod

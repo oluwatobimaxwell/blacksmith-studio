@@ -154,6 +154,35 @@ class AppDevInChatsTests(_AppChatTestCase):
         self.assertEqual(AppDevInstalls.renewed('cli-1'), 'This chat no longer works on acme.roadmap.')
         self.assertEqual(AppBackend.objects.get(endpoint='cli-1').state, BackendState.STOPPED)
 
+    def test_should_refuse_a_renewal_once_the_chats_owner_no_longer_manages_the_workspaces_apps(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        self.workspace.managers.filter(user=self.admin).delete()
+
+        self.assertIn('can no longer manage apps', AppDevInstalls.renewed('cli-1'))
+        self.assertEqual(AppBackend.objects.get(endpoint='cli-1').state, BackendState.STOPPED)
+
+    def test_should_refuse_a_renewal_once_the_chats_owner_is_deactivated(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        self.admin.is_active = False
+        self.admin.save(update_fields=['is_active'])
+
+        self.assertIn('can no longer manage apps', AppDevInstalls.renewed('cli-1'))
+
+    def test_should_stop_the_install_and_queue_the_sandbox_stop_when_the_close_notice_fails(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        machine = self._up(session)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        with patch('apps.studio_apps.tunnel.dev_tunnel.DevTunnel.revoke', side_effect=RuntimeError('no layer')):
+            stop = self._remove(session)
+
+        self.assertEqual(AppBackend.objects.get(endpoint='cli-1').state, BackendState.STOPPED)
+        stop.assert_called_once_with(session_id=str(session.pk), app_id=str(self.app.pk), sandbox_id=str(machine.pk))
+
     def test_should_revoke_the_chats_key_when_the_chat_is_deleted(self) -> None:
         session = self._chat(self.admin, app=self.app)
         shown = ChatDevKeys.issue(session)
