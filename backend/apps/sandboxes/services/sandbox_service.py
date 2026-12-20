@@ -426,7 +426,12 @@ class SandboxService:
         still `ready` over a removed container is one the reconciler
         notices and corrects.
         """
-        self.attach(record, engine=engine).suspend()
+        box = self.attach(record, engine=engine)
+        self.save_apps(record, box)
+        self._suspended(record, box)
+
+    def _suspended(self, record: Sandbox, box: 'AgentSandbox') -> None:
+        box.suspend()
         record.state = SandboxState.SUSPENDED
         record.container_id = ''
         record.endpoint = ''
@@ -458,7 +463,14 @@ class SandboxService:
         container removed with the row still `ready` is one the
         reconciler will notice and correct.
         """
-        (box or self.attach(record, engine=engine)).discard()
+        box = box or self.attach(record, engine=engine)
+        if not self.save_apps(record, box):
+            # The apps' unsaved changes are the only copy: kept, suspended when it still runs, until a save has them.
+            logger.warning('sandboxes: %s kept, not discarded: an app it works on is not saved', record.pk)
+            if record.endpoint:
+                self._suspended(record, box)
+            return
+        box.discard()
         if record.archive_secret:
             from apps.sandboxes.services.sandbox_archives import SandboxArchives
 
@@ -471,6 +483,24 @@ class SandboxService:
         ])
         self._freed(record)
         self.changed(record)
+
+    def save_apps(self, record: Sandbox, box: 'AgentSandbox', *, saved: bool | None = None) -> bool:
+        """The apps a chat works on saved, while its container still answers, or `saved` as a run already found it:
+        False when a change is left unsaved, which the row keeps until a later save has it. One that no longer runs
+        is as its row says."""
+        if record.session_id is None:
+            return True
+        if saved is None:
+            if not record.endpoint:
+                return not record.holds_unsaved_apps
+            from apps.studio_apps.builds.app_chat_work import AppChatWork
+
+            work = AppChatWork.of_owner(record.session)
+            saved = work is None or work.save(box)
+        if record.holds_unsaved_apps == saved:
+            record.holds_unsaved_apps = not saved
+            record.save(update_fields=['holds_unsaved_apps', 'updated_at'])
+        return saved
 
     @staticmethod
     def changed(record: Sandbox) -> None:

@@ -32,6 +32,7 @@ from .project_session import (
     SessionProjectSerializer,
     StartSessionSerializer,
     SessionTaskSerializer,
+    SessionAppPickSerializer,
     SessionTeammateSerializer,
     SessionWithTeammateSerializer,
 )
@@ -101,6 +102,7 @@ __all__ = [
     'SessionProjectSerializer',
     'StartSessionSerializer',
     'SessionTaskSerializer',
+    'SessionAppPickSerializer',
     'SessionTeammateSerializer',
     'SessionWithTeammateSerializer',
     'AssignTaskInputSerializer',

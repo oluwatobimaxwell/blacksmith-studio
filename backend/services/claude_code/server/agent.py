@@ -65,6 +65,7 @@ class ClaudeCodeAgent:
         github: GithubAccess | None = None,
         working_style: str = WorkingStyle.DEFAULT,
         turns: int | None = None,
+        more_dirs: list[Path] | None = None,
     ) -> Outcome:
         """The agent's final answer, every step handed to `sink` as it
         happens. Raises `TimeoutError` if the run overruns; the SDK's
@@ -126,7 +127,7 @@ class ClaudeCodeAgent:
                 prompt=prompt, cwd=cwd, sinks=sinks,
                 schema=schema, mode=mode, interactive=interactive or persistent, persistent=persistent,
                 agent_tools_url=agent_tools_url, agent_session=agent_session, model=model,
-                github=github, working_style=working_style,
+                github=github, working_style=working_style, more_dirs=more_dirs or [],
             ),
         )
 
@@ -145,6 +146,7 @@ class ClaudeCodeAgent:
         model: ModelEndpoint | None = None,
         github: GithubAccess | None = None,
         working_style: str = WorkingStyle.DEFAULT,
+        more_dirs: list[Path] | None = None,
     ) -> Outcome:
         from claude_agent_sdk import ClaudeAgentOptions, query
 
@@ -210,6 +212,8 @@ class ClaudeCodeAgent:
             permission_mode='default',
             can_use_tool=gate,
             cwd=str(cwd),
+            # Folders it works in beside `cwd`, as the app a chat works on: inside them as inside `cwd`.
+            add_dirs=[str(each) for each in more_dirs or []],
             max_turns=mode.max_turns,
             effort=mode.effort,
             include_partial_messages=True,

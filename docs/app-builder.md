@@ -21,20 +21,26 @@ dev install does. A repository is optional, connected when someone wants one.
   the bucket, never through Studio's server.
 - **History:** the last 20 saved archives, and the source of every published version, kept for good. Any saved archive
   can be restored as the latest.
-- **An app is built in a build chat, which belongs to the app,** opened from the Apps page, not from a project. It is a
-  kind of chat of its own: the same agent, sandbox and file editor as a code chat, working in the app's folder instead
-  of a branch. One build chat works on an app at a time; opening another while it works says who is building it.
-- **The sandbox has the source while it works.** When a build chat's sandbox starts or wakes, it unpacks the latest
-  archive into the app's folder. It packs the folder back into a new archive after each agent turn, after each hand
-  save, and before it sleeps, so a lost sandbox loses at most the last few seconds.
+- **An app is built in a code chat.** Any code chat can be set to work on any of the workspace's apps, as it is handed
+  a ticket; it keeps its tabs, branch and pull request for the project's code. Each app's folder sits in the chat's
+  sandbox beside the project's repository, never inside it, with a git history of its own, so the project's code and an
+  app's never mix: Changes, the branch and the pull request are the repository's alone. Nothing is locked: a chat works
+  on any number of apps, and any number of chats on one app. A save newer than a chat's folder, from another chat or a
+  restore, is merged into what the chat changed as its next turn starts or as it saves, never written over; clashes
+  are left in the files for the agent to settle, and the folder is not saved until they are. A folder the chat did not
+  change is never saved. Each turn checks again that the chat's owner may still change the app. Chats stay their
+  owner's.
+- **The sandbox has the source while it works.** As each turn of a chat on an app starts, the app's latest archive is
+  unpacked into its folder, unless the folder already is that save. It packs the folder back into a new archive after each
+  agent turn, after each hand save, and before it sleeps, so a lost sandbox loses at most the last few seconds.
 - **The sandbox is the CLI's computer.** Its image carries `blacksmith-apps` and the apps packages (SDK, React, UI kit
-  for apps), installed from the frontend's lockfile at `/opt/blacksmith-apps`. The app's folder is `app/` inside it,
-  so its packages resolve from there and nothing comes from npm. It reaches Studio on the sandbox network
+  for apps), installed from the frontend's lockfile at `/opt/blacksmith-apps`. The app's folder links the kit's
+  `node_modules`, so its packages resolve from there and nothing comes from npm. It reaches Studio on the sandbox network
   (`ws://backend:8000`).
-- **Studio signs the CLI in and keeps `dev` running.** Studio issues a developer key for the build chat, held by the
+- **Studio signs the CLI in and keeps `dev` running.** Studio issues a developer key for the chat on the app, held by the
   person who started it, passes it to the CLI in its environment, and revokes it when the chat ends. It starts `dev`
   with the sandbox and stops it with it; the agent never starts it. When the sandbox sleeps the app's tab says so and
-  links to the build chat, whose opening wakes it.
+  links to the chat, whose opening wakes it.
 - **Who sees it:** everyone in the workspace, marked "In development", as dev installs are now.
 - **Updates on save:** the app's tab reloads its screen on every save. Swapping changed React components in place,
   keeping what is on screen, comes later (step 8).
@@ -50,8 +56,8 @@ dev install does. A repository is optional, connected when someone wants one.
 
 ## Starting one
 
-- **From the Apps page:** "Build an app" asks for a name and what it should do, makes the app with `init` in a new build
-  chat's sandbox, and the agent builds from there.
+- **From the Apps page:** "Build an app" asks for a name, what it should do and which project to build it in, makes the
+  app with `init` in a new code chat there pointed at it, and the agent builds from there.
 - **From an app's page:** "Open in builder", for an app made in the builder. An app uploaded as a bundle has no source
   in Studio, so it can't be opened.
 
@@ -61,9 +67,11 @@ dev install does. A repository is optional, connected when someone wants one.
    the CLI takes its sign-in from the environment; `init` writes `AGENTS.md`; the `build-app` skill.
 2. **App source in the bucket.** The archive and its history, signed reads and writes, kept versions, restore and
    download.
-3. **Build chats.** The chat kind on an app; the sandbox unpacks the source and packs it back; the file editor on the
-   app's folder; one build at a time.
-4. **Studio runs `dev` in a build chat's sandbox.** The chat's key; `dev` started and stopped with the sandbox; the
+3. **A code chat on apps.** (a) Setting the apps a chat works on; each app's folder beside the repository, from its
+   latest save, saved back after each turn and before the sandbox sleeps. (b) The apps' folders in the Code tab, read
+   from the sandbox while it is up and the latest save while it is not, saved on each hand save; the chat marked with
+   its apps.
+4. **Studio runs `dev` in the sandbox of a chat on an app.** The chat's key; `dev` started and stopped with the sandbox; the
    sleeping notice linking to the chat.
 5. **"Build an app"** on the Apps page, and "Open in builder".
 6. **Publish from Studio.**
@@ -73,5 +81,4 @@ dev install does. A repository is optional, connected when someone wants one.
 ## Not in scope
 
 - Building an app uploaded only as a bundle.
-- Two build chats working on one app at the same time.
 - The Marketplace (deferred).

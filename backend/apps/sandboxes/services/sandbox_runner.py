@@ -69,6 +69,7 @@ class SandboxRunner(AgentRunner):
         email: str = COMMIT_EMAIL,
         github: Any = None,
         working_style: str = '',
+        app_work: Any = None,
     ) -> None:
         """`session` is the one the teammate keeps on the ticket. `merge_in`
         is a base branch to merge into the ticket's branch before the agent
@@ -77,7 +78,9 @@ class SandboxRunner(AgentRunner):
         and commits and pushes after every reply. `author` and `email` are
         who its commits are by. `github`, when given, is the developer's own
         GitHub access for the session's `gh` command. `working_style` is how they want the teammate to work with
-        them, set in the session's configuration."""
+        them, set in the session's configuration. `app_work`, when the chat works on a Studio app, is its folder
+        beside the tree: brought in before the agent starts, worked in with the tree, and saved after each reply and
+        at the end."""
         self._subject = subject
         self._author = author
         self._message = message
@@ -95,6 +98,7 @@ class SandboxRunner(AgentRunner):
         self._email = email
         self._github = github
         self._working_style = working_style
+        self._app_work = app_work
 
     def watch(self, *, prompt: str, target: Any = None) -> Iterator[dict[str, Any]]:
         branch = target.branch
@@ -119,6 +123,8 @@ class SandboxRunner(AgentRunner):
             # The agent may commit for itself, and its commits are the
             # teammate's like the ones made for it.
             box.sign_as(self._author, self._email)
+            if self._app_work is not None:
+                prompt = f'{prompt}{self._app_work.ready(box, say=self._say)}'
             # Anything past here is this run's: a merge, the agent's own
             # commits, or what is committed for it below.
             started = box.head_sha()
@@ -149,6 +155,8 @@ class SandboxRunner(AgentRunner):
             self._push(box, branch)
             return RunHandoff(pushed_sha=sha, summary=summary)
         finally:
+            if self._app_work is not None:
+                self._service.save_apps(operation.sandbox, box, saved=self._app_work.save(box, say=self._say))
             if grant is not None:
                 self._grants.revoke(grant.grant)
             # Kept rather than discarded: this is an implementation,
@@ -248,7 +256,10 @@ class SandboxRunner(AgentRunner):
         """What a reply changed, committed and pushed while the session waits
         for the next message. A push refused is said and the session goes on:
         the work stays in the sandbox and goes out with the next reply.
-        Answers with what is now pushed."""
+        Answers with what is now pushed. The app the chat works on is saved
+        first, whether the tree changed or not."""
+        if self._app_work is not None:
+            self._app_work.save(box, say=self._say)
         head = box.head_sha()
         try:
             head = self._commit(box) or head
@@ -315,7 +326,8 @@ class SandboxRunner(AgentRunner):
         for event in box.agent.watch(
             cwd=box.cwd, write=True, prompt=prompt, inbox=self._inbox, agent_tools_url=agent_tools_url,
             session=self._session, persistent=self._persistent, github=self._github,
-            working_style=self._working_style, **kwargs,
+            working_style=self._working_style,
+            more_dirs=self._app_work.dirs if self._app_work is not None else (), **kwargs,
         ):
             kind = event.get('kind')
             if kind == 'done':

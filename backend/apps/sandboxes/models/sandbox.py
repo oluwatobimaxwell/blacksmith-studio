@@ -107,6 +107,10 @@ class Sandbox(BaseModel):
     #: of somebody, because it ends up in a ticket thread.
     message = models.TextField(blank=True, default='')
 
+    #: Its volume, or its archive, holds changes to a Studio app that could not be saved: the only copy, so nothing
+    #: takes it away until a later save has them.
+    holds_unsaved_apps = models.BooleanField(default=False)
+
     #: The key its archive is sealed with, itself sealed with the
     #: instance's. Set while it is archived, forgotten when it comes back
     #: or is deleted: a leaked archive opens one box at most.

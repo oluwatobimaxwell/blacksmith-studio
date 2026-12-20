@@ -216,6 +216,9 @@ class TurnStep:
         read and why is still in its context, so it does not read it all
         again. Its commits carry the ticket owner's name and email."""
         if not settings.AGENT_SANDBOXES_ENABLED:
+            if on_progress is not None and run.session_id and run.session.apps.exists():
+                # Only a chat's own sandbox holds an app's folder: on the shared sidecar it is never brought in.
+                on_progress("This server runs chats without sandboxes, so this reply can't work on the chat's apps.")
             return None
 
         from apps.github.services.session_github import SessionGithub
@@ -223,6 +226,8 @@ class TurnStep:
         from apps.users.models import StudioSettings
         from services.developer.sessions import AgentSession
         from services.developer.spend import Spend
+
+        from apps.studio_apps.builds.app_chat_work import AppChatWork
 
         project, owner = StepContext.project(run), StepContext.owner(run)
         name, email = StepContext.identity_of(owner, fallback=author)
@@ -238,6 +243,8 @@ class TurnStep:
             github=SessionGithub().for_project(project),
             # How the owner wants the teammate to work with them in this workspace, set as the session opens.
             working_style=StudioSettings.for_member(owner, project.organization).working_style,
+            # The Studio apps the chat works on: each a folder beside the repository.
+            app_work=AppChatWork.of(run.session, author=name, email=email) if run.session_id else None,
             # Who pays for the agent's tokens. Without it the run is
             # recorded against nobody and billed to nobody.
             spend=Spend.on(project, user=owner, kind=Spend.IMPLEMENT, run=run),

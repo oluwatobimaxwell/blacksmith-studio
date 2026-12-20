@@ -8,7 +8,7 @@ from apps.sprints.models import ProjectSession, TaskRun
 from apps.sprints.utils.enums import ProjectSessionKind
 
 __all__ = [
-    'PostSessionMessageInputSerializer', 'ProjectSessionSerializer', 'SessionProjectSerializer', 'SessionTeammateSerializer',
+    'PostSessionMessageInputSerializer', 'ProjectSessionSerializer', 'SessionAppPickSerializer', 'SessionProjectSerializer', 'SessionTeammateSerializer',
     'SessionWithTeammateSerializer', 'StartSessionSerializer',
 ]
 
@@ -29,17 +29,26 @@ class SessionOriginSerializer(serializers.Serializer):
     title = serializers.CharField()
 
 
+class SessionAppSerializer(serializers.Serializer):
+    """The Studio app a chat works on."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
 class ProjectSessionSerializer(serializers.ModelSerializer):
     #: Its latest run, where the chat was listed with it; null for a chat with no run, or read alone.
     latest_run = serializers.SerializerMethodField()
     #: The plain chat it was started from; null for one started in the studio.
     origin_conversation = SessionOriginSerializer(read_only=True, allow_null=True)
+    #: The Studio apps the chat works on.
+    apps = SessionAppSerializer(many=True, read_only=True)
 
     class Meta:
         model = ProjectSession
         fields = [
             'id', 'project', 'kind', 'agent_slug', 'title', 'branch', 'base_branch', 'github_pr_number', 'github_pr_url',
-            'latest_run', 'origin_conversation', 'created_at', 'updated_at',
+            'latest_run', 'origin_conversation', 'apps', 'created_at', 'updated_at',
         ]
         read_only_fields = fields
 
@@ -59,6 +68,12 @@ class StartSessionSerializer(SessionProjectSerializer):
     """A new chat's body: its project and kind, and the plain chat it is started from, when it is."""
 
     origin_conversation = serializers.UUIDField(required=False, allow_null=True)
+
+
+class SessionAppPickSerializer(serializers.Serializer):
+    """A Studio app a chat is set to work on too."""
+
+    app = serializers.UUIDField()
 
 
 class SessionTaskSerializer(SessionProjectSerializer):

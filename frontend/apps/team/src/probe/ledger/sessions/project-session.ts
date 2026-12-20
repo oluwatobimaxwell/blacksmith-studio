@@ -25,6 +25,7 @@ export function projectSession({ id, kind, agent, title, branch, pr, updatedAt }
     github_pr_url: pr ? `https://github.com/ledger-team/ledger/pull/${pr}` : '',
     latest_run: null,
     origin_conversation: null,
+    apps: [],
     created_at: '2026-12-01T10:00:00Z',
     updated_at: updatedAt,
   }

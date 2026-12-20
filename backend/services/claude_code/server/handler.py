@@ -107,6 +107,11 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
             self._send(403, {'ok': False, 'reason': 'not_writable'})
             return
 
+        more_dirs = self._more_dirs(payload.get('more_paths', []), write=write)
+        if more_dirs is None:
+            self._send(400, {'ok': False, 'reason': 'bad_more_paths'})
+            return
+
         interactive = payload.get('interactive', False)
         if not isinstance(interactive, bool):
             self._send(400, {'ok': False, 'reason': 'bad_interactive'})
@@ -160,6 +165,7 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
             self._streamed(
                 prompt, cwd, where, schema, write, interactive, agent_tools_url, agent_session, model,
                 persistent=persistent, github=github, working_style=working_style, turns=turns,
+                more_dirs=more_dirs,
             )
         else:
             self._collected(prompt, cwd, where, schema, write, model, turns=turns)
@@ -303,6 +309,15 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
                 ok=False, reason='scaffold_failed', detail=self._detail(exc),
             )
 
+    @classmethod
+    def _more_dirs(cls, more: Any, *, write: bool) -> list[Path] | None:
+        """The folders a run works in beside its own, each held as its own is: in the workspace, and a throwaway tree
+        to be written. None when one is not."""
+        dirs = [cls._resolve(each) for each in more] if isinstance(more, list) else [None]
+        if None in dirs or (write and not all(cls._is_worktree(each) for each in dirs)):
+            return None
+        return dirs
+
     @staticmethod
     def _is_worktree(cwd: Path) -> bool:
         """Whether this path is one project's own throwaway tree.
@@ -385,7 +400,7 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
         write: bool = False, interactive: bool = False, agent_tools_url: str = '',
         agent_session: SessionGrant | None = None, model: ModelEndpoint | None = None,
         *, persistent: bool = False, github: GithubAccess | None = None, working_style: str = WorkingStyle.DEFAULT,
-        turns: int | None = None,
+        turns: int | None = None, more_dirs: list[Path] | None = None,
     ) -> None:
         """Events as they happen. No Content-Length: the body ends when
         the connection does, which is what HTTP/1.0 means by done."""
@@ -400,7 +415,7 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
                 prompt=prompt, cwd=cwd, sink=sink,
                 schema=schema, write=write, interactive=interactive, persistent=persistent,
                 agent_tools_url=agent_tools_url, agent_session=agent_session, model=model,
-                github=github, working_style=working_style, turns=turns,
+                github=github, working_style=working_style, turns=turns, more_dirs=more_dirs or [],
             )
         except TimeoutError:
             logger.warning('run timed out for path=%s', where)
