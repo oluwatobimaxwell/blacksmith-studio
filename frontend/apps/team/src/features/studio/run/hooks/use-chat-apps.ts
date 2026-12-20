@@ -1,6 +1,6 @@
 import type { ProjectSession } from '@blacksmith/api'
-import { useOrgCapabilities } from '@blacksmith/common/queries/organizations'
 import { useChatCodebases } from '@/api/hooks/project-sessions'
+import { useCanBuildApps } from '@/features/app-builder'
 import { useCurrentProject } from '@/shared/hooks'
 import { addableApps } from '../utils/addable-apps'
 import { useChatAppEdits } from './use-chat-app-edits'
@@ -9,7 +9,7 @@ import { useChatAppEdits } from './use-chat-app-edits'
  *  work on too, as the server lists them, with adding one and taking one off. */
 export function useChatApps(session: ProjectSession) {
   const { project } = useCurrentProject()
-  const canManage = useOrgCapabilities(project?.organization ?? '').can('can_manage_apps')
+  const canManage = useCanBuildApps(project?.organization ?? '')
   const { data: codebases } = useChatCodebases(canManage ? session.id : '')
   return {
     apps: session.apps,

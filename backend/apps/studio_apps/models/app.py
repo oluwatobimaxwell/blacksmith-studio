@@ -31,6 +31,10 @@ class App(BaseModel):
     dev_chat = models.ForeignKey(
         'sprints.ProjectSession', null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
     )
+    #: The project it was started in, for one made in Studio's builder.
+    made_in = models.ForeignKey(
+        'projects.Project', null=True, blank=True, on_delete=models.SET_NULL, related_name='made_apps'
+    )
     #: The first label of its own origin on the apps domain: `<origin_label>.<apps domain>`.
     origin_label = models.CharField(max_length=24, unique=True)
 

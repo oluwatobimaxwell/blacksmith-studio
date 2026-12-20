@@ -10,6 +10,7 @@ import { LauncherNewCard } from './launcher/launcher-new-card'
 import { LauncherPageLink } from './launcher/launcher-page-link'
 import { LauncherPageChip } from './launcher/launcher-page-chip'
 import { LauncherRecentList } from './launcher/launcher-recent-list'
+import { NewAppDialog, useNewApp } from '@/features/app-builder'
 
 interface Props {
   items: StudioTabsState['launcher']
@@ -24,6 +25,7 @@ const noop = () => {}
 export function StudioLauncher({ items: { studio: items, apps }, menu }: Props) {
   const picks = useAddTabPicks(menu.target, noop)
   const hasRecent = hasRecentPicks(picks)
+  const newApp = useNewApp()
   return (
     <Center flex={1} minH={0} px="lg" py="xxl" overflowY="auto">
       <VStack as="nav" aria-label="Open beside the chat" align="stretch" spacing="xl" w="full" maxW="680px" my="auto">
@@ -88,12 +90,11 @@ export function StudioLauncher({ items: { studio: items, apps }, menu }: Props) 
             ))}
           </SimpleGrid>
         )}
-        {apps.length > 0 && (
-          <Box mx="sm">
-            <LauncherAppsSection apps={apps} columns={3} />
-          </Box>
-        )}
+        <Box mx="sm">
+          <LauncherAppsSection apps={apps} columns={3} onNewApp={newApp.onNew} />
+        </Box>
       </VStack>
+      <NewAppDialog newApp={newApp} />
     </Center>
   )
 }

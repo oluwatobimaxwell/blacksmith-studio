@@ -25,23 +25,33 @@ class ManifestReader:
     SECTIONS: ClassVar[tuple[str, ...]] = ('Work', 'Check', 'Ship')
     SHOWS_IN: ClassVar[tuple[str, ...]] = ('chat', 'session', 'task')
     ID: ClassVar[re.Pattern[str]] = re.compile(r'^[a-z0-9][a-z0-9-]{1,38}\.[a-z0-9][a-z0-9-]{1,48}$')
+    #: The longest an app's name may be.
+    NAME_LONGEST: ClassVar[int] = 60
+    #: The longest the workspace's part and the app's part of an id may be, as `ID` takes them.
+    ID_WORKSPACE_LONGEST: ClassVar[int] = 39
+    ID_APP_LONGEST: ClassVar[int] = 49
     VERSION: ClassVar[re.Pattern[str]] = re.compile(r'^\d{1,4}\.\d{1,4}\.\d{1,4}$')
     HOST: ClassVar[re.Pattern[str]] = re.compile(r'^(?=.{1,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$')
+
+    @classmethod
+    def check_id(cls, app_id: str) -> None:
+        """Refused unless it is an id an app can have: the publisher's name and the app's, dotted and lowercase."""
+        if not cls.ID.match(app_id) or app_id.startswith('studio.'):
+            raise AppRefused(
+                'The manifest\'s "id" must be your name and the app\'s, dotted and lowercase: "acme.roadmap".'
+            )
 
     def read(self, raw: Any, files: Collection[str]) -> Manifest:
         if not isinstance(raw, dict):
             raise AppRefused('manifest.json must hold one JSON object.')
         app_id = self._text(raw, 'id')
-        if not self.ID.match(app_id) or app_id.startswith('studio.'):
-            raise AppRefused(
-                'The manifest\'s "id" must be your name and the app\'s, dotted and lowercase: "acme.roadmap".'
-            )
+        self.check_id(app_id)
         version = self._text(raw, 'version')
         if not self.VERSION.match(version):
             raise AppRefused('The manifest\'s "version" must be three numbers, such as "1.4.0".')
         if raw.get('studioApi') not in self.STUDIO_APIS:
             raise AppRefused(f'The manifest\'s "studioApi" must be one Studio supports: {", ".join(self.STUDIO_APIS)}.')
-        self._text(raw, 'name', longest=60)
+        self._text(raw, 'name', longest=self.NAME_LONGEST)
         self._group(raw.get('group'))
         self._shows(raw.get('shows'))
         self._tab_ui(raw.get('adds'), files)

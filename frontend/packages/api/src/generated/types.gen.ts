@@ -19715,3 +19715,78 @@ export type ProjectSessionsCodebasesListResponses = {
 };
 
 export type ProjectSessionsCodebasesListResponse = ProjectSessionsCodebasesListResponses[keyof ProjectSessionsCodebasesListResponses];
+
+export type AppBuild = {
+    readonly id: string;
+    readonly key: string;
+    readonly name: string;
+    readonly made_in: AppBuildMadeIn;
+    readonly has_code: boolean;
+    readonly created_at: string;
+};
+
+export type AppBuildMadeIn = {
+    id: string;
+    name: string;
+};
+
+export type AppBuildOpenRequest = {
+    project: string;
+};
+
+export type AppBuildStartRequest = {
+    name: string;
+    key: string;
+    project: string;
+    brief?: string;
+};
+
+export type AppBuildWritable = {
+    [key: string]: unknown;
+};
+
+export type OrganizationsAppsBuildsListData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/builds/';
+};
+
+export type OrganizationsAppsBuildsListResponses = {
+    200: Array<AppBuild>;
+};
+
+export type OrganizationsAppsBuildsListResponse = OrganizationsAppsBuildsListResponses[keyof OrganizationsAppsBuildsListResponses];
+
+export type OrganizationsAppsBuildsCreateData = {
+    body: AppBuildStartRequest;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/builds/';
+};
+
+export type OrganizationsAppsBuildsCreateResponses = {
+    201: ProjectSession;
+};
+
+export type OrganizationsAppsBuildsCreateResponse = OrganizationsAppsBuildsCreateResponses[keyof OrganizationsAppsBuildsCreateResponses];
+
+export type OrganizationsAppsBuildsChatsCreateData = {
+    body: AppBuildOpenRequest;
+    path: {
+        app_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/builds/{app_id}/chats/';
+};
+
+export type OrganizationsAppsBuildsChatsCreateResponses = {
+    201: ProjectSession;
+};
+
+export type OrganizationsAppsBuildsChatsCreateResponse = OrganizationsAppsBuildsChatsCreateResponses[keyof OrganizationsAppsBuildsChatsCreateResponses];

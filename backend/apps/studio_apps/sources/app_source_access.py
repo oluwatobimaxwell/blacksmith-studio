@@ -17,6 +17,11 @@ class AppSourceAccess:
         must manage that workspace's apps."""
         if app is None or app.is_built_in or app.publisher is None:
             return "This app's code is not kept in Studio."
-        if not DeveloperWorkspaces(user).manages(app.publisher):
+        if not AppSourceAccess.may_change(user, app.publisher):
             return "Only owners and admins can change an app's code."
         return None
+
+    @staticmethod
+    def may_change(user: Any, workspace: Any) -> bool:
+        """Whether `user` may change the code of `workspace`'s own apps: one of its owners or admins."""
+        return DeveloperWorkspaces(user).manages(workspace)

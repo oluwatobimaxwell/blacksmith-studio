@@ -20,11 +20,23 @@ from apps.sprints.utils.enums import ProjectSessionKind
 from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.builds import AppChatWork, AppFolder
+from apps.studio_apps.builds.app_chat_inbox import AppChatInbox
 from apps.studio_apps.exceptions import AppSourceMoved
 from apps.studio_apps.models import AppInstallation, AppSource
 from apps.studio_apps.sources import AppSourceHistory
+from services.developer.claude_code.inbox_message import InboxMessage
 from services.developer.container import ContainerError
 from services.developer.container.file_save import FileSave
+
+
+class _Inbox:
+    """A running chat's inbox, as far as the messages waiting in it."""
+
+    def __init__(self, messages) -> None:
+        self._messages = messages
+
+    def waiting(self):
+        return list(self._messages)
 
 
 class _Box:
@@ -51,10 +63,15 @@ class _Box:
         self.devs: list[tuple[Path, str, str, str]] = []
         self.stopped_devs: list[Path] = []
         self.dropped: list[str] = []
+        #: The id each folder's manifest.json gives, where it has one.
+        self.manifest_ids: dict[Path, str] = {}
 
     @property
     def marked(self) -> str:
         return next(iter(self.marks.values()), ('', ''))[0]
+
+    def app_manifest_id(self, folder: Path) -> str | None:
+        return self.manifest_ids.get(folder)
 
     def app_mark(self, folder: Path) -> tuple[str, str, bool]:
         save, since = self.marks.get(folder, ('', ''))
@@ -249,7 +266,28 @@ class AppPointingTests(_AppChatTestCase):
         self.assertIn('Only owners and admins', str(self._add(self._chat(member), self.app.pk).data['app']))
 
     def test_should_leave_a_chat_on_no_app_alone(self) -> None:
-        self.assertIsNone(AppChatWork.of(self._chat(self.admin), author='Ada', email='ada@example.com'))
+        box = _Box(self.bucket)
+        work = AppChatWork.of(self._chat(self.admin), author='Ada', email='ada@example.com')
+
+        self.assertEqual(work.ready(box, say=lambda line: None), '')
+        self.assertTrue(work.save(box))
+        self.assertEqual((box.unpacked, work.dirs), ([], ()))
+
+    def test_should_bring_in_an_app_added_while_the_run_goes_on_before_the_next_message(self) -> None:
+        box = _Box(self.bucket)
+        session = self._chat(self.admin)
+        work = AppChatWork.of(session, author='Ada', email='ada@example.com')
+        work.ready(box, say=lambda line: None)
+        session.apps.add(self.app)
+        inbox = _Inbox([InboxMessage(id='1', text='Build it')])
+
+        [message] = AppChatInbox(inbox, work, box, say=lambda line: None).waiting()
+
+        self.assertEqual(box.unpacked, [(Path('/workspace/.worktrees/apps/acme.roadmap'), '', 'none')])
+        self.assertTrue(message.text.startswith('Build it'))
+        self.assertIn('`/workspace/.worktrees/apps/acme.roadmap`', message.text)
+        self.assertEqual(message.said, 'Build it')
+        self.assertEqual(AppChatInbox(inbox, work, box, say=lambda line: None).waiting()[0].text, 'Build it')
 
 
 class AppChatWorkTests(_AppChatTestCase):

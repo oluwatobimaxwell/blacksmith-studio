@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from apps.studio_apps.builds.app_folder_lock import AppFolderLock
+from apps.studio_apps.builds.chat_app_notices import ChatAppNotices
 from apps.studio_apps.exceptions import AppSourceMoved
 from apps.studio_apps.models import App, AppSource
 from apps.studio_apps.sources.app_source_access import AppSourceAccess
@@ -80,6 +81,10 @@ class AppFolder:
         """Where the agent works on the app, once it is in."""
         return self._folder if self._is_in else None
 
+    @property
+    def app_id(self):
+        return self._app.pk
+
     def ready(self, box: AgentSandbox, *, say: Say) -> str:
         """The app's folder brought in for a chat whose owner may still change the app: made from the latest save, or
         with a newer save merged into it; what the agent is told of it, or '' when it is left out."""
@@ -92,7 +97,8 @@ class AppFolder:
             with self.holding() as won:
                 if not won:
                     raise ContainerError(BUSY)
-                clashes = self._brought_in(box, say)
+                latest = AppSourceHistory.latest(self._app)
+                clashes = self._brought_in(box, say, latest)
         except ContainerError:
             logger.warning('app chat: could not bring %s into %s', self._app.pk, self._session.pk, exc_info=True)
             say(f"{self._app.name}'s code couldn't be brought in, so this reply works without it.")
@@ -103,6 +109,11 @@ class AppFolder:
             'never part of it, so never copy it into the repository. Follow its AGENTS.md. Studio saves the folder '
             'after each reply.'
         )
+        if latest is None:
+            told += (
+                f' It has no code yet: make it in its folder with `blacksmith-apps init {self._folder} --id '
+                f'{self._app.key} --name "{self._app.name}"`, keeping that id.'
+            )
         if clashes:
             told += (
                 f' Another chat saved {self._app.name} since this chat last did, and its changes clash with this '
@@ -129,9 +140,8 @@ class AppFolder:
                 )
             return False
 
-    def _brought_in(self, box: AgentSandbox, say: Say) -> bool:
-        """Whether a newer save clashed with the chat's changes as it was merged in."""
-        latest = AppSourceHistory.latest(self._app)
+    def _brought_in(self, box: AgentSandbox, say: Say, latest: AppSource | None) -> bool:
+        """Whether a newer save than the folder's, `latest`, clashed with the chat's changes as it was merged in."""
         save = str(latest.pk) if latest is not None else NO_SAVE
         held, since, clashing = box.app_mark(self._folder)
         if held == save or clashing:
@@ -161,6 +171,13 @@ class AppFolder:
         head, size = packed
         if size is None:
             return True
+        said_id = box.app_manifest_id(self._folder)
+        if said_id is not None and said_id != self._app.key:
+            say(
+                f"{self._app.name} isn't saved: its manifest.json gives the id {said_id}, and this app's is "
+                f'{self._app.key}. Put its id back. For a new app, ask for one to be made, with its own folder.'
+            )
+            return False
         latest = AppSourceHistory.latest(self._app)
         if (str(latest.pk) if latest is not None else NO_SAVE) != held:
             return self._caught_up(box, say, latest, since, merged=merged)
@@ -184,20 +201,8 @@ class AppFolder:
         except AppSourceMoved as moved:
             return self._caught_up(box, say, moved.latest, since, merged=merged)
         box.saved_app_as(self._folder, str(saved.pk))
-        self._send_saved()
+        ChatAppNotices(self._session).saved(str(self._app.pk))
         return True
-
-    def _send_saved(self) -> None:
-        """Tell the chat's Code tab the app has a newer save, to read its files again."""
-        from apps.realtime_v2 import RealtimeBus
-        from apps.sprints.utils.subject_ids import live_of
-
-        try:
-            RealtimeBus.task_live.publish(
-                self._session.project_id, 'app_saved', app_id=str(self._app.pk), **live_of(self._session)
-            )
-        except Exception:
-            logger.warning('app chat: could not say %s was saved', self._app.pk, exc_info=True)
 
     def _caught_up(self, box: AgentSandbox, say: Say, latest: AppSource | None, since: str, *, merged: bool) -> bool:
         """A save newer than the folder's, made meanwhile, merged in and the folder saved over it, once; False with the

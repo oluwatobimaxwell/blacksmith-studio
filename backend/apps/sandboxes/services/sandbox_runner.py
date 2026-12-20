@@ -307,6 +307,14 @@ class SandboxRunner(AgentRunner):
 
     # ── the run ────────────────────────────────────────────────────
 
+    def _inbox_for(self, box: Any) -> Any:
+        """The run's inbox, handing each message on with any app added to the chat meanwhile brought in."""
+        if self._inbox is None or self._app_work is None:
+            return self._inbox
+        from apps.studio_apps.builds.app_chat_inbox import AppChatInbox
+
+        return AppChatInbox(self._inbox, self._app_work, box, say=self._say)
+
     def _steps(self, box: Any, prompt: str, *, agent_tools_url: str = '', base: str = '', branch: str = '') -> Any:
         """The agent's own steps, and what it said at the end.
 
@@ -324,7 +332,7 @@ class SandboxRunner(AgentRunner):
         kwargs = self._spend.kwargs if self._spend is not None else {}
         pushed = box.head_sha()
         for event in box.agent.watch(
-            cwd=box.cwd, write=True, prompt=prompt, inbox=self._inbox, agent_tools_url=agent_tools_url,
+            cwd=box.cwd, write=True, prompt=prompt, inbox=self._inbox_for(box), agent_tools_url=agent_tools_url,
             session=self._session, persistent=self._persistent, github=self._github,
             working_style=self._working_style,
             more_dirs=self._app_work.dirs if self._app_work is not None else (), **kwargs,
