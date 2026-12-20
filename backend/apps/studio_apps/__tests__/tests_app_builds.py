@@ -143,7 +143,7 @@ class AppPointingTests(_AppChatTestCase):
 
     def test_should_not_take_an_app_off_a_chat_while_a_run_holds_its_sandbox(self) -> None:
         session = self._chat(self.admin, app=self.app)
-        lease = self._lease(session)
+        self._lease(session)
 
         refused = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/')
 
