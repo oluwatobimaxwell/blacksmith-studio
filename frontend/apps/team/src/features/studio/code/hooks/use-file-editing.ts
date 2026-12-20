@@ -115,6 +115,9 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
     keepMine: () => theirs && save(theirs.sha),
     /** Drop the draft for the machine's copy, which the file shows once its tree is read again. */
     takeTheirs: drop,
+    /** Back to the editor with the draft kept, when no other copy can be shown: the next save checks the file as any
+     *  save does. */
+    backToEditing: () => key && update(key, { conflictSha: undefined }),
   }
 }
 

@@ -237,6 +237,33 @@ describe('Editing a file in the studio', () => {
     expect(screen.getByText(/Your changes are kept/)).toBeInTheDocument()
   })
 
+  it('should go back to editing with my draft kept when the copy read again is the one I opened', async () => {
+    useCodebaseFile.mockReturnValue({ data: FILE, isLoading: false, errorMessage: null, refetch: vi.fn() })
+    saveFile.mockImplementation((_body, { onSuccess }) => onSuccess({ save_id: 's-1' }))
+    const { rerender } = show()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Source' }), { target: { value: 'x = 2\n' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    liveSave.current = {
+      action: 'file_saved',
+      save_id: 's-1',
+      path: 'api/views.py',
+      outcome: 'changed',
+      theirs_sha: 'b'.repeat(64),
+      task_id: 't-1',
+    }
+    rerender(
+      <CodeCommentsContext.Provider value={comments}>
+        <CodeView work={ticketBranch(task)} />
+      </CodeCommentsContext.Provider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to editing' }))
+
+    expect(screen.queryByText(/changed on the machine while you were editing/)).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Source' })).toHaveValue('x = 2\n')
+  })
+
   it("should drop my edits for the machine's version when I take it", async () => {
     saveFile.mockImplementation((_body, { onSuccess }) => onSuccess({ save_id: 's-1' }))
     const { rerender } = show()

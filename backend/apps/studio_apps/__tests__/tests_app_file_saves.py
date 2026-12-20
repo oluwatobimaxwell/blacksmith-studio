@@ -10,6 +10,7 @@ from apps.projects.models import ProjectMembership
 from apps.sandboxes.enums import SandboxState
 from apps.sandboxes.models import SandboxOperation
 from apps.sandboxes.services import FileSaves
+from apps.sandboxes.services.sandbox_service import SandboxService
 from apps.studio_apps.__tests__.tests_app_builds import _AppChatTestCase, _Box
 from apps.studio_apps.builds import AppBuilds
 from apps.studio_apps.exceptions import AppRefused
@@ -209,6 +210,37 @@ class AppFileSaveTests(_AppChatTestCase):
 
         self.assertEqual(len(set(self.box.packed)), len(self.box.packed))
         self.assertEqual(sorted(self.box.dropped), sorted(self.box.packed))
+
+    def test_should_let_go_of_the_apps_folder_before_saving_the_chats_other_apps(self) -> None:
+        other = self._publish_other()
+        session = self._chat(self.admin, app=self.app)
+        session.apps.add(other)
+        held: set[str] = set()
+        seen: list[set[str]] = []
+        save_apps = SandboxService.save_apps
+
+        def acquire(lock) -> bool:
+            if lock.key in held:
+                return False
+            held.add(lock.key)
+            return True
+
+        def every_app(service, record, box, *, saved=None):
+            if saved is None:
+                seen.append(set(held))
+            return save_apps(service, record, box, saved=saved)
+
+        with (
+            patch('apps.studio_apps.builds.app_folder_lock.WAIT_SECONDS', 0),
+            patch('apps.studio_apps.builds.app_folder_lock.AppFolderLock.acquire', acquire),
+            patch('apps.studio_apps.builds.app_folder_lock.AppFolderLock.release', lambda lock: held.discard(lock.key)),
+            patch.object(SandboxService, 'save_apps', every_app),
+        ):
+            outcome = self._save(session)
+
+        self.assertEqual(outcome, 'saved')
+        self.assertEqual(seen, [set()])
+        self.assertEqual(held, set())
 
     def _save(self, session) -> str:
         return FileSaves().save(

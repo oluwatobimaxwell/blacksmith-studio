@@ -45,9 +45,14 @@ export function FileConflict({ path, draft, conflict, editing }: Props) {
         <Center flex={1} flexDirection="column" gap="sm">
           <Spinner size="sm" />
           <Text variant="muted">Reading the machine's copy. Your changes are kept.</Text>
-          <Button variant="secondary" size="xs" onClick={conflict.readAgain}>
-            Read again
-          </Button>
+          <Flex gap="sm">
+            <Button variant="secondary" size="xs" onClick={conflict.readAgain}>
+              Read again
+            </Button>
+            <Button variant="subtle" size="xs" onClick={editing.backToEditing}>
+              Back to editing
+            </Button>
+          </Flex>
         </Center>
       ) : (
         <SourceDiff path={path} original={theirs} modified={draft.text} language={languageForPath(path)} />

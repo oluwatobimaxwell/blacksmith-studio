@@ -87,13 +87,16 @@ class AppFileTarget:
     def after(self, machine: Any, box: Any, path: str, data: bytes, outcome: str) -> str:
         """The folder saved as the app's newest, after a write and also when the machine's copy had moved on, so the
         latest save holds the copy the person is shown; FAILED when it could not be. The sandbox's flag is then set
-        from every app the chat works on, not this one alone."""
+        from every app the chat works on, not this one alone, with this app's folder let go first: each app's is taken
+        in turn, and two saves of different apps must never wait on each other's."""
         from apps.sandboxes.services.sandbox_service import SandboxService
 
         if outcome not in (SAVED, CHANGED):
             return outcome
         service = SandboxService()
-        if not self._folder.save(box):
+        saved = self._folder.save(box)
+        self._held.close()
+        if not saved:
             service.save_apps(machine, box, saved=False)
             return FAILED
         service.save_apps(machine, box)
