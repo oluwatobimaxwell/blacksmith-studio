@@ -32,6 +32,12 @@ class AppBuilds:
     @staticmethod
     def remove(session: ProjectSession, app_id: Any) -> ProjectSession:
         """The chat set to work on the app no longer. Its folder stays in the sandbox, saved, and is brought up to date
-        if the chat works on it again."""
+        if the chat works on it again. Refused while the chat's sandbox holds app changes not yet saved: they are saved
+        only for the apps the chat still works on."""
+        if session.sandboxes.filter(holds_unsaved_apps=True).exists():
+            raise AppRefused(
+                "This chat has app changes that couldn't be saved yet. Send it another message to save them, then "
+                'remove the app.'
+            )
         session.apps.remove(*session.apps.filter(pk=app_id))
         return session

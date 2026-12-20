@@ -53,15 +53,16 @@ SAVE_APP = (
 #: `$0` the folder, `$1` the author, `$2` their email, `$3` a link to a newer save's zip, `$4` its id, `$5` the mark's
 #: commit. The chat's own changes committed, the newer save's files committed over the mark's commit, and the two merged:
 #: `merged`, or `conflict` with the clashes left in the files for the agent to settle, the mark the newer save either way.
+#: A merge git would not start fails the script, the mark left as it was.
 MERGE_SAVE = (
     'set -e; cd "$0"; A="$1"; E="$2"; S="$4"; ' + _COMMIT_ALL + 'T=$(mktemp -d); '
     'curl -fsSL "$3" -o "$T.zip"; python3 -m zipfile -e "$T.zip" "$T"; rm -f "$T.zip"; '
     'I="$T.index"; GIT_INDEX_FILE="$I" git --work-tree="$T" add --all; W=$(GIT_INDEX_FILE="$I" git write-tree); '
     'rm -rf "$T" "$I"; '
     'C=$(git -c user.name=Studio -c user.email=studio@localhost commit-tree "$W" -p "$5" -m "Saved in another chat"); '
-    'printf "%s %s" "$S" "$C" > .git/studio-save; '
-    'if git -c user.name="$A" -c user.email="$E" merge -q --no-edit "$C" >/dev/null 2>&1; then echo merged; '
-    'else echo conflict; fi'
+    'if git -c user.name="$A" -c user.email="$E" merge -q --no-edit "$C" >/dev/null 2>&1; then R=merged; '
+    'elif [ -f .git/MERGE_HEAD ]; then R=conflict; else exit 1; fi; '
+    'printf "%s %s" "$S" "$C" > .git/studio-save; echo "$R"'
 )
 
 #: `$0` the folder, `$1` the save it now is.

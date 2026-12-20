@@ -243,8 +243,13 @@ class ProjectSessionViewSet(
     def app(self, request: Request, pk: str | None = None, app_id: str = '') -> Response:
         """A Studio app the chat no longer works on. Its folder stays in the sandbox, saved."""
         from apps.studio_apps.builds.app_builds import AppBuilds
+        from apps.studio_apps.exceptions import AppRefused
 
-        return Response(ProjectSessionSerializer(AppBuilds.remove(self.get_object(), app_id)).data)
+        try:
+            session = AppBuilds.remove(self.get_object(), app_id)
+        except AppRefused as exc:
+            raise ValidationError({'app': exc.said}) from exc
+        return Response(ProjectSessionSerializer(session).data)
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
         return Response(ProjectSessionSerializer(self.get_object()).data)

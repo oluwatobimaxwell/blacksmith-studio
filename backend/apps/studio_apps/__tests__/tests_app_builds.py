@@ -129,6 +129,16 @@ class AppPointingTests(_AppChatTestCase):
         )
         self.assertEqual([each['id'] for each in one.data['apps']], [str(self.app.pk)])
 
+    def test_should_not_take_an_app_off_a_chat_while_its_sandbox_holds_unsaved_app_changes(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        session.sandboxes.update(holds_unsaved_apps=True)
+
+        refused = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/')
+
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("couldn't be saved yet", str(refused.data['app']))
+        self.assertEqual(list(session.apps.all()), [self.app])
+
     def test_should_let_two_chats_work_on_one_app(self) -> None:
         self._chat(self.admin, app=self.app)
 
