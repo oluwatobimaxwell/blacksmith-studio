@@ -41,6 +41,28 @@ class AppStartTests(_AppChatTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn('already has that id', response.json()['detail'])
 
+    def test_should_make_neither_the_app_nor_its_chat_when_the_brief_is_refused(self) -> None:
+        self.project.repo_full_name = ''
+        self.project.save(update_fields=['repo_full_name'])
+        chats = ProjectSession.objects.count()
+
+        response = self._start(key='acme.savings', brief='A savings planner')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('no repository', response.json()['detail'])
+        self.assertFalse(App.objects.filter(key='acme.savings').exists())
+        self.assertEqual(ProjectSession.objects.count(), chats)
+
+    def test_should_say_an_id_is_taken_when_another_claims_it_at_the_same_time(self) -> None:
+        App.objects.create(key='acme.savings', name='Savings', publisher=self.workspace)
+
+        with patch('apps.studio_apps.builds.app_starter.AppIdSuggester.taken', side_effect=[set(), {'acme.savings'}]):
+            with patch(SEND):
+                response = self._start(key='acme.savings')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('already has that id', response.json()['detail'])
+
     def test_should_refuse_someone_who_does_not_manage_the_workspaces_apps(self) -> None:
         member = make_user('reader@example.com')
         make_manager(self.workspace, user=member, role=ManagerRole.INSTRUCTOR)

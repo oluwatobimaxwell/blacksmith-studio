@@ -59,6 +59,8 @@ class AppChatWork:
         is told of them, with `dev` started for each."""
         if self._session is None:
             return ''
+        # One that failed to come in is tried again, as if just added.
+        self._folders = [each for each in self._folders if each.folder is not None]
         working = {each.app_id for each in self._folders}
         # Asked before each message: the lock is taken only when there is an app to bring in.
         if not self._session.apps.exclude(pk__in=working).exists():

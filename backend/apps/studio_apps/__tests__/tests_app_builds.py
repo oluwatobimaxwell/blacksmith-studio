@@ -273,6 +273,18 @@ class AppPointingTests(_AppChatTestCase):
         self.assertTrue(work.save(box))
         self.assertEqual((box.unpacked, work.dirs), ([], ()))
 
+    def test_should_try_again_to_bring_in_an_app_whose_folder_failed_to_come_in(self) -> None:
+        box = _Box(self.bucket)
+        work = AppChatWork.of(self._chat(self.admin, app=self.app), author='Ada', email='ada@example.com')
+        box.refuses = True
+        work.ready(box, say=lambda line: None)
+        box.refuses = False
+
+        work.ready_added(box, say=lambda line: None)
+
+        self.assertEqual(work.dirs, (Path('/workspace/.worktrees/apps/acme.roadmap'),))
+        self.assertEqual(len(box.unpacked), 1)
+
     def test_should_bring_in_an_app_added_while_the_run_goes_on_before_the_next_message(self) -> None:
         box = _Box(self.bucket)
         session = self._chat(self.admin)
