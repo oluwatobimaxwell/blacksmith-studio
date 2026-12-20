@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from apps.studio_apps.models import AppVersion, ReviewStatus
 from apps.studio_apps.serializers.app_card import AppCardSerializer
+from apps.studio_apps.serializers.app_dev_chat import AppDevChatSerializer
 from apps.studio_apps.serializers.app_development import AppDevelopmentSerializer
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
 from apps.studio_apps.serializers.app_item import AppItemSerializer
@@ -69,14 +70,25 @@ class OutsideAppSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(AppDevelopmentSerializer(allow_null=True))
     def get_development(self, obj: AppVersion) -> dict | None:
-        """For a dev install: whose machine runs it, and whether it runs there now. None for any other app."""
-        developer = obj.app.developer
-        if developer is None:
+        """For a dev install: whose machine runs it, whether it runs there now, and the chat whose sandbox it ran in
+        last, when that was not a computer. None for any other app."""
+        app = obj.app
+        if app.developer is None:
             return None
         return {
-            'developer': user_display_name(developer),
+            'developer': user_display_name(app.developer),
             'is_running': obj.backends.filter(DevLease().live()).exists(),
+            'chat': self._dev_chat(app),
         }
+
+    def _dev_chat(self, app) -> dict | None:
+        """The chat whose sandbox ran the dev install last, while it is not deleted, and whether it is the viewer's."""
+        chat = app.dev_chat
+        if chat is None or chat.deleted_at is not None:
+            return None
+        viewer = getattr(self.context.get('request'), 'user', None)
+        is_yours = viewer is not None and viewer.pk == chat.user_id
+        return AppDevChatSerializer({'id': chat.pk, 'project_id': chat.project_id, 'is_yours': is_yours}).data
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""

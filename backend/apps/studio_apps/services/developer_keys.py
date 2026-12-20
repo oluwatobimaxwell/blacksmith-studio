@@ -42,4 +42,5 @@ class DeveloperKeys:
         return key
 
     def of_user(self, user):
-        return DeveloperKey.objects.filter(user=user).select_related('organization')
+        """The keys the person signed the CLI in with; not those Studio holds for their chats."""
+        return DeveloperKey.objects.filter(user=user, session__isnull=True).select_related('organization')

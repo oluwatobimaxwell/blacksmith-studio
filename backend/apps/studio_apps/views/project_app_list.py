@@ -24,4 +24,4 @@ class ProjectAppListView(APIView):
     def get(self, request, project_id):
         project = ProjectAccess.require_project(request.user, project_id)
         installations = AppInstallation.objects.on_for(project).select_related('app', 'version__app')
-        return Response(ProjectAppSerializer(installations, many=True).data)
+        return Response(ProjectAppSerializer(installations, many=True, context={'request': request}).data)

@@ -37,10 +37,16 @@ dev install does. A repository is optional, connected when someone wants one.
   for apps), installed from the frontend's lockfile at `/opt/blacksmith-apps`. The app's folder links the kit's
   `node_modules`, so its packages resolve from there and nothing comes from npm. It reaches Studio on the sandbox network
   (`ws://backend:8000`).
-- **Studio signs the CLI in and keeps `dev` running.** Studio issues a developer key for the chat on the app, held by the
-  person who started it, passes it to the CLI in its environment, and revokes it when the chat ends. It starts `dev`
-  with the sandbox and stops it with it; the agent never starts it. When the sandbox sleeps the app's tab says so and
-  links to the chat, whose opening wakes it.
+- **Studio signs the CLI in and keeps `dev` running.** Studio issues one developer key per chat, the chat owner's, kept
+  in the sandbox and passed to the CLI in its environment. The key opens a dev connection for the chat's own apps only,
+  works nowhere else, stays out of the person's key list, and is revoked when the chat is deleted. Studio starts `dev`
+  for each app folder once a turn has brought the folders in. `dev` stops when the sandbox sleeps, and when the chat no
+  longer works on the app. The agent never starts it.
+- **One dev install per person per app.** A chat's `dev` and the person's own computer share it, and the last one to
+  connect wins. The dev install records which chat ran it last, if any. When that chat stops running it, or is deleted,
+  the dev install stays and says it isn't running; it goes after 14 days unused, or when removed by hand.
+- **The not-running tab:** for a chat's dev install, it says the chat's machine is asleep and will start again when the
+  chat next works. The chat's owner gets an "Open the chat" link; teammates can't open other people's chats.
 - **Who sees it:** everyone in the workspace, marked "In development", as dev installs are now.
 - **Updates on save:** the app's tab reloads its screen on every save. Swapping changed React components in place,
   keeping what is on screen, comes later (step 8).
@@ -72,8 +78,8 @@ dev install does. A repository is optional, connected when someone wants one.
    read from its latest save, which every turn and hand save makes, so it reads the same with the sandbox up or
    asleep. Edited by hand while the machine runs: written into the folder, then saved. The code search covers the
    repository only. Owners and admins add and remove the chat's apps in its details.
-4. **Studio runs `dev` in the sandbox of a chat on an app.** The chat's key; `dev` started and stopped with the sandbox; the
-   sleeping notice linking to the chat.
+4. **Studio runs `dev` in the sandbox of a chat on an app.** The chat's key; `dev` started at each turn and stopped with
+   the sandbox or the app's removal; the sleeping notice linking the owner to the chat.
 5. **"Build an app"** on the Apps page, and "Open in builder".
 6. **Publish from Studio.**
 7. **Connect and disconnect a repository.**

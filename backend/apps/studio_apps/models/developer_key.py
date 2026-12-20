@@ -24,6 +24,11 @@ class DeveloperKey(BaseModel):
     )
     #: Where it was made, as the CLI said: the computer's name.
     name = models.CharField(max_length=120)
+    #: The code chat Studio made it for, to run `dev` in its sandbox: it opens a dev connection for the chat's apps
+    #: and nothing else, and goes with the chat. None for a key the CLI was signed in with.
+    session = models.ForeignKey(
+        'sprints.ProjectSession', null=True, blank=True, on_delete=models.CASCADE, related_name='developer_keys'
+    )
     secret_hash = models.CharField(max_length=64)
     last_used_at = models.DateTimeField(null=True, blank=True)
 

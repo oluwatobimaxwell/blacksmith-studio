@@ -27,4 +27,4 @@ class AppInstallationListView(APIView):
             .exclude(status=InstallationStatus.REMOVED)
             .for_display()
         )
-        return Response(AppInstallationSerializer(installations, many=True).data)
+        return Response(AppInstallationSerializer(installations, many=True, context={'request': request}).data)

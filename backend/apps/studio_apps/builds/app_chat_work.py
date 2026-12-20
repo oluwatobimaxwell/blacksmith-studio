@@ -46,13 +46,18 @@ class AppChatWork:
         return tuple(each.folder for each in self._folders if each.folder is not None)
 
     def ready(self, box: AgentSandbox, *, say: Callable[[str], None]) -> str:
-        """Each app's folder brought in, the chat's apps taken as they are now; what the agent is told of them."""
-        if self._session is not None:
-            from apps.studio_apps.builds.app_builds import AppBuilds
+        """Each app's folder brought in, the chat's apps taken as they are now, and `dev` running for each that is in;
+        what the agent is told of them."""
+        if self._session is None:
+            return ''.join(each.ready(box, say=say) for each in self._folders)
+        from apps.studio_apps.builds.app_builds import AppBuilds
+        from apps.studio_apps.builds.app_dev_runner import AppDevRunner
 
-            apps = AppBuilds.taken_for_run(self._session)
-            self._folders = [AppFolder(self._session, app, author=self._author, email=self._email) for app in apps]
-        return ''.join(each.ready(box, say=say) for each in self._folders)
+        apps = AppBuilds.taken_for_run(self._session)
+        self._folders = [AppFolder(self._session, app, author=self._author, email=self._email) for app in apps]
+        told = ''.join(each.ready(box, say=say) for each in self._folders)
+        AppDevRunner(self._session).start(box, self.dirs)
+        return told
 
     def save(self, box: AgentSandbox, *, say: Callable[[str], None] | None = None) -> bool:
         """Each app's folder saved, when it changed. Never raises: False when any change is not saved."""

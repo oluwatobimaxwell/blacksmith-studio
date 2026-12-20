@@ -132,10 +132,13 @@ class ProjectSessionService:
         )
 
     def delete(self, session: ProjectSession) -> None:
-        """Out of the history, with its session ended and its sandbox taken away; its runs are kept for their usage."""
+        """Out of the history, with its session ended, its sandbox taken away and the key its apps' `dev` ran with
+        revoked; its runs are kept for their usage."""
         from apps.sandboxes.tasks import discard_task_sandboxes
+        from apps.studio_apps.builds.chat_dev_keys import ChatDevKeys
 
         self._end(session)
+        ChatDevKeys.revoke(session)
         session.deleted_at = timezone.now()
         session.save(update_fields=['deleted_at', 'updated_at'])
         transaction.on_commit(lambda: discard_task_sandboxes.delay(session_id=str(session.pk)))

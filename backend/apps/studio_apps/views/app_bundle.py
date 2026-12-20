@@ -31,4 +31,4 @@ class AppBundleView(DeveloperKeyView):
             projects=chosen['projects'],
         )
         shown = AppInstallation.objects.for_display().get(pk=installation.pk)
-        return Response(AppInstallationSerializer(shown).data, status=201)
+        return Response(AppInstallationSerializer(shown, context={'request': request}).data, status=201)

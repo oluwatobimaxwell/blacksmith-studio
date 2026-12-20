@@ -1,0 +1,138 @@
+"""`blacksmith-apps dev` run by Studio in a code chat's sandbox for each app it works on: signed in with a key Studio
+holds for the chat, which opens a dev connection for the chat's apps and nothing else, and goes with the chat."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from django.conf import settings
+from rest_framework.test import APIClient
+
+from apps.sprints.services.chats.project_session_service import ProjectSessionService
+from apps.studio_apps.__tests__._bundles import manifest
+from apps.studio_apps.__tests__.tests_app_builds import _AppChatTestCase, _Box
+from apps.studio_apps.builds import AppBuilds
+from apps.studio_apps.builds.chat_dev_keys import ChatDevKeys
+from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.models import DeveloperKey
+from apps.studio_apps.serializers.outside_app import OutsideAppSerializer
+from apps.studio_apps.services.app_dev_installs import AppDevInstalls
+from apps.studio_apps.services.developer_keys import DeveloperKeys
+from apps.studio_apps.tasks import stop_app_dev
+from services.developer.container import AgentSandbox
+
+FILES = ['ui/index.html']
+
+
+class AppDevInChatsTests(_AppChatTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.box = _Box(self.bucket)
+
+    def test_should_start_dev_for_each_app_brought_in_signed_in_with_a_new_key_for_the_chat(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+
+        self._work(session).ready(self.box, say=lambda line: None)
+
+        folder, url, workspace_id, key = self.box.devs[0]
+        self.assertEqual(folder, AgentSandbox.app_folder(self.app.key))
+        self.assertEqual(url, settings.APPS_DEV_STUDIO_URL)
+        self.assertEqual(workspace_id, str(self.workspace.pk))
+        self.assertEqual(DeveloperKeys().of(key).session, session)
+
+    def test_should_sign_dev_in_with_the_key_the_box_keeps(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        self.box.dev_key = 'kept'
+
+        self._work(session).ready(self.box, say=lambda line: None)
+
+        self.assertEqual(self.box.devs[0][3], '')
+        self.assertFalse(DeveloperKey.objects.filter(session=session).exists())
+
+    def test_should_start_no_dev_for_a_chat_on_no_apps(self) -> None:
+        session = self._chat(self.admin)
+
+        self.assertIsNone(self._work(session))
+
+    def test_should_connect_the_chats_dev_for_an_app_it_works_on_and_note_the_chat(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+
+        connection = AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        app = connection.installation.app
+        self.assertEqual(app.dev_chat, session)
+        chat = OutsideAppSerializer(connection.installation.version).data['development']['chat']
+        self.assertEqual(chat, {'id': str(session.pk), 'project': str(self.project.pk), 'is_yours': False})
+
+    def test_should_tell_the_chats_owner_the_chat_is_theirs(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        listed = self.client.get(f'/api/organizations/{self.workspace.pk}/apps/').data
+
+        development = next(
+            row['outside']['development'] for row in listed if row['outside'] and row['outside']['development']
+        )
+        self.assertTrue(development['chat']['is_yours'])
+
+    def test_should_note_no_chat_once_a_computer_connects(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+        laptop, _ = DeveloperKeys().issue(user=self.admin, organization=self.workspace, name='ada-laptop')
+
+        connection = AppDevInstalls().connect(laptop, 'cli-2', manifest(), FILES, {})
+
+        self.assertIsNone(connection.installation.app.dev_chat)
+
+    def test_should_refuse_the_chats_key_for_an_app_it_does_not_work_on(self) -> None:
+        session = self._chat(self.admin)
+
+        with self.assertRaisesMessage(AppRefused, 'no longer works on acme.roadmap'):
+            AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+    def test_should_revoke_the_chats_key_when_the_chat_is_deleted(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        shown = ChatDevKeys.issue(session)
+
+        ProjectSessionService().delete(session)
+
+        self.assertIsNone(DeveloperKeys().of(shown))
+
+    def test_should_refuse_the_chats_key_anywhere_but_the_dev_connection(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f'DeveloperKey {ChatDevKeys.issue(session)}')
+
+        response = client.get('/api/apps/developer/me/')
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_should_leave_the_chats_key_out_of_the_persons_keys(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        ChatDevKeys.issue(session)
+        DeveloperKeys().issue(user=self.admin, organization=self.workspace, name='ada-laptop')
+
+        names = [key.name for key in DeveloperKeys().of_user(self.admin)]
+
+        self.assertEqual(names, ['ada-laptop'])
+
+    def test_should_stop_the_apps_dev_once_the_chat_no_longer_works_on_it(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+
+        with (
+            patch('apps.studio_apps.tasks.stop_app_dev.delay') as stop,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            AppBuilds.remove(session, self.app.pk)
+
+        stop.assert_called_once_with(session_id=str(session.pk), app_id=str(self.app.pk))
+        machine = session.sandboxes.get()
+        with (
+            patch('apps.sandboxes.services.branch_sync.BranchSync.machine', return_value=machine),
+            patch('apps.sandboxes.services.sandbox_service.SandboxService.attach', return_value=self.box),
+        ):
+            stop_app_dev(session_id=str(session.pk), app_id=str(self.app.pk))
+        self.assertEqual(self.box.stopped_devs, [AgentSandbox.app_folder(self.app.key)])
+
+    def _chat_key(self, session) -> DeveloperKey:
+        return DeveloperKeys().of(ChatDevKeys.issue(session))

@@ -46,13 +46,14 @@ class AppDevInstalls:
         if not DeveloperWorkspaces(user).manages(organization):
             raise AppRefused(f'You can no longer manage apps in {organization.name}. Sign in again with `login`.')
         manifest = ManifestReader().read(raw, files)
+        self._require_chat_works_on(key, manifest.id)
         texts = BundleSkills().texts(
             manifest, Bundle(manifest=raw, files={path: skills.get(path, '').encode() for path in files})
         )
         with transaction.atomic():
             app, _ = App.objects.update_or_create(
                 key=App.dev_key(manifest.id, organization.pk, user.pk),
-                defaults={'name': manifest.name, 'publisher': organization, 'developer': user},
+                defaults={'name': manifest.name, 'publisher': organization, 'developer': user, 'dev_chat': key.session},
             )
             version = app.versions.first() or AppVersion(app=app, uploaded_by=user)
             version.version, version.manifest, version.skills = manifest.version, raw, texts
@@ -76,6 +77,16 @@ class AppDevInstalls:
             AppNews().apps_changed(installation)
         AppToolCatalog.forget(version.pk)
         return DevConnection(installation=installation, token=token, replaced=replaced)
+
+    @staticmethod
+    def _require_chat_works_on(key: DeveloperKey, app_id: str) -> None:
+        """A key Studio holds for a chat opens a connection only for the apps the chat works on, while it is not
+        deleted."""
+        session = key.session
+        if session is None:
+            return
+        if session.deleted_at is not None or not session.apps.filter(key=app_id).exists():
+            raise AppRefused(f'This chat no longer works on {app_id}.')
 
     @staticmethod
     def renewed(channel: str) -> None:

@@ -19072,9 +19072,16 @@ export type OrganizationsAppsHostingRetrieveResponses = {
     200: AppHosting;
 };
 
+export type AppDevChat = {
+    id: string;
+    project: string;
+    is_yours: boolean;
+};
+
 export type AppDevelopment = {
     developer: string;
     is_running: boolean;
+    chat: AppDevChat | null;
 };
 
 export type OutsideApp = {

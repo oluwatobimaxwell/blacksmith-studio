@@ -1,11 +1,12 @@
 """Hosted backends, started, stopped and kept running on the worker that holds the launcher's address, the events
-they are sent, and what they kept, deleted once nothing will ask for it again."""
+they are sent, and what they kept, deleted once nothing will ask for it again; and an app's `dev` stopped in a chat's
+sandbox once the chat no longer works on it."""
 
 from __future__ import annotations
 
 from celery import shared_task
 
-__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends']
+__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends', 'stop_app_dev']
 
 
 @shared_task(name='studio_apps.bring_up_backend', queue='codebase', soft_time_limit=300, time_limit=360)
@@ -66,3 +67,21 @@ def purge_app_data() -> dict:
         'audit': AppAudit().purge(),
         'dev_installs': AppDevInstalls().sweep(),
     }
+
+
+@shared_task(name='studio_apps.stop_app_dev', queue='codebase', soft_time_limit=30, time_limit=40)
+def stop_app_dev(*, session_id: str, app_id: str) -> dict:
+    """The app's `dev` stopped in the chat's sandbox, when it is up."""
+    from apps.sandboxes.services.branch_sync import BranchSync
+    from apps.sandboxes.services.sandbox_service import SandboxService
+    from apps.sprints.models import ProjectSession
+    from apps.studio_apps.builds.app_dev_runner import AppDevRunner
+    from apps.studio_apps.models import App
+
+    session = ProjectSession.objects.filter(pk=session_id).first()
+    app = App.objects.filter(pk=app_id).first()
+    machine = BranchSync.machine(session) if session is not None else None
+    if machine is None or app is None:
+        return {'ok': False, 'reason': 'not up'}
+    AppDevRunner(session).stop(SandboxService.attach(machine), app)
+    return {'ok': True}
