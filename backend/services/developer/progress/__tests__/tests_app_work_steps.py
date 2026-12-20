@@ -39,6 +39,23 @@ class AppWorkStepsTests(SimpleTestCase):
 
         self.assertEqual(self._app_of(_command('git status')), '')
 
+    def test_should_leave_commands_out_once_a_relative_cd_leaves_the_app(self) -> None:
+        self._app_of(_command(f'cd {APP}'))
+        self._app_of(_command('cd ..'))
+
+        self.assertEqual(self._app_of(_command('ls')), '')
+
+    def test_should_follow_a_relative_cd_within_the_app(self) -> None:
+        self._app_of(_command(f'cd {APP}/ui'))
+
+        self.assertEqual(self._app_of(_command('cd .. && npm run build')), 'acme.savings')
+
+    def test_should_treat_commands_as_ordinary_work_where_the_shell_cannot_be_told(self) -> None:
+        self._app_of(_command(f'cd {APP}'))
+        self._app_of(_command('cd "$OLDPWD"'))
+
+        self.assertEqual(self._app_of(_command('ls')), '')
+
     def test_should_put_the_apps_kit_on_the_app_worked_on_last(self) -> None:
         self.assertEqual(self._app_of(_command('blacksmith-apps help')), '')
         self._app_of({'kind': 'tool', 'name': 'Read', 'path': f'{APP}/manifest.json', 'summary': ''})

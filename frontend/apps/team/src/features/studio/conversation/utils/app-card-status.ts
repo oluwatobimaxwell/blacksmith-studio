@@ -7,7 +7,7 @@ interface Args {
   isMaking: boolean
   /** Why it was not made, when it was refused. */
   refusal: string
-  /** The turn made it. */
+  /** The turn's last call making it answered that it did. */
   isMade: boolean
 }
 

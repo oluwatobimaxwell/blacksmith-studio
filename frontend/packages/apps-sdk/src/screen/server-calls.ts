@@ -18,6 +18,15 @@ export class ServerCalls {
     return this.call<T>('PATCH', path, body)
   }
 
+  put<T = unknown>(path: string, body?: unknown) {
+    return this.call<T>('PUT', path, body)
+  }
+
+  /** Resolves with null when the backend answers with nothing, as a 204 does. */
+  delete<T = unknown>(path: string) {
+    return this.call<T>('DELETE', path)
+  }
+
   private call<T>(method: HttpMethod, path: string, body?: unknown) {
     return this.send(method, `server/${path.replace(/^\/+/, '')}`, body) as Promise<T>
   }

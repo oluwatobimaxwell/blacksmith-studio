@@ -1,5 +1,5 @@
-"""`open_app` — a Studio app's tab opened beside the chat, for the developer to see it: its owner's dev install of it, as
-the chat builds it, or else the app on for the project."""
+"""`open_app` — a Studio app's tab opened beside the chat, for the developer to see it: its dev install as this chat runs
+it, or else the app on for the project. The chat's card on the app opens the same one."""
 
 from __future__ import annotations
 
@@ -32,7 +32,8 @@ class OpenAppTool(StudioTool):
             return ToolResult.refused('not_a_chat', 'Apps open beside a chat.')
         tabs = dict(AppInstallation.objects.on_for(ctx.project).values_list('app__key', 'app__name'))
         mine = App.dev_key(args.id, ctx.project.organization_id, ctx.session.user_id)
-        tab = next((key for key in (mine, args.id) if key in tabs), None)
+        runs_here = App.objects.filter(key=mine, dev_chat=ctx.session).exists()
+        tab = next((key for key in ((mine if runs_here else ''), args.id) if key in tabs), None)
         if tab is None:
             listed = ', '.join(f'{name} ({key})' for key, name in sorted(tabs.items())) or 'none'
             return ToolResult.refused(

@@ -62,6 +62,20 @@ describe('StudioScreen', () => {
     expect(page.last).toMatchObject({ params: { method: 'POST', path: 'server/greet', body: { name: 'Ada' } } })
   })
 
+  it("should put and delete on the app's own backend, settling with null on an empty answer", async () => {
+    const page = new FakeStudioPage()
+    const screen = await connected(page)
+
+    void screen.server.put('/kudos/k1', { text: 'Thanks' })
+    expect(page.last).toMatchObject({ params: { method: 'PUT', path: 'server/kudos/k1', body: { text: 'Thanks' } } })
+
+    const removed = screen.server.delete('/kudos/k1')
+    expect(page.last).toMatchObject({ params: { method: 'DELETE', path: 'server/kudos/k1' } })
+    page.answerLast({ status: 204, body: null })
+
+    await expect(removed).resolves.toBeNull()
+  })
+
   it('should reject a call Studio refuses, with its reason', async () => {
     const page = new FakeStudioPage()
     const screen = await connected(page)

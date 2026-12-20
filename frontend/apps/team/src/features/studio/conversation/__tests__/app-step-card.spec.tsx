@@ -8,13 +8,16 @@ import { buildTimeline } from '../utils/build-timeline'
 import type { TurnBlock, TurnItem } from '../utils/timeline-types'
 import { run } from '../../__tests__/fixtures'
 
-const { answer, page, apps } = vi.hoisted(() => ({
+const { answer, answers, page, apps } = vi.hoisted(() => ({
   answer: { text: '', isWaiting: false },
+  answers: {} as Record<string, { text: string; isWaiting: boolean }>,
   page: { open: vi.fn(), openAppCode: vi.fn() },
   apps: { list: [] as object[] },
 }))
 
-vi.mock('../hooks/use-tool-answer', () => ({ useToolAnswer: () => answer }))
+vi.mock('../hooks/use-tool-answer', () => ({
+  useToolAnswer: ({ ref }: { ref: string }) => answers[ref] ?? answer,
+}))
 vi.mock('../../screen/hooks/use-studio-page', () => ({ useStudioPage: () => page }))
 vi.mock('../../apps/hooks/use-shown-apps', () => ({ useShownApps: () => ({ apps: apps.list, isLoading: false }) }))
 vi.mock('@/api/hooks/project-sessions', async (actual) => ({
@@ -85,6 +88,28 @@ describe('AnsweredAppStep', () => {
     expect(screen.getByText('Not made')).toBeInTheDocument()
     expect(screen.getByText('An app already has that id. Choose another.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show code' })).not.toBeInTheDocument()
+  })
+
+  it('should say nothing was made when the run ended before the call answered', () => {
+    Object.assign(answer, { text: '', isWaiting: false })
+    card(turnOf([MADE, EDIT]))
+
+    expect(screen.queryByText('Made')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not made')).not.toBeInTheDocument()
+  })
+
+  it('should show the app made when a refused call was tried again and made it', () => {
+    answers['tu-1'] = { text: 'An app already has that id. Choose another.\n', isWaiting: false }
+    answers['tu-2'] = {
+      text: JSON.stringify({ app_id: 'app-1', id: 'acme.savings', name: 'Savings' }),
+      isWaiting: false,
+    }
+    card(turnOf([MADE, MADE]))
+
+    expect(screen.getByText('Made')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show code' })).toBeInTheDocument()
+    delete answers['tu-1']
+    delete answers['tu-2']
   })
 
   it("should open the chat's dev install of the app in its tab", async () => {

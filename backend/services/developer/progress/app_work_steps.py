@@ -3,6 +3,7 @@ Drawn on the app's card with the rest of the work on it, rather than among the s
 
 from __future__ import annotations
 
+import posixpath
 import re
 from typing import Any
 
@@ -26,10 +27,12 @@ COMMAND_TOOL = 'Bash'
 class AppWorkSteps:
     """Which app each step of a run is on. A path names one; a command with none runs where the shell is, which a run
     follows from its `cd`s, as the shell keeps its place from one command to the next; a command of the apps kit
-    with neither is on the app worked on last."""
+    with neither is on the app worked on last. Where the shell is can't always be told (`cd -`, `cd $DIR`, a `cd`
+    relative to somewhere unknown): then a command is ordinary work."""
 
     def __init__(self) -> None:
-        self._shell_in = ''
+        #: The shell's directory as its `cd`s give it; '' where that can't be told.
+        self._shell_dir = ''
         self._last = ''
 
     def of(self, event: dict[str, Any], line: str) -> dict[str, str] | None:
@@ -47,7 +50,14 @@ class AppWorkSteps:
 
     def _command_on(self, said: str, named: str) -> str:
         for path in MOVES.findall(said):
-            if path.startswith(('/', '~')):
-                moved = IN_APP.match(path)
-                self._shell_in = moved.group(1) if moved else ''
-        return named or self._shell_in or (self._last if APPS_KIT.search(said) else '')
+            self._shell_dir = self._moved(path)
+        here = IN_APP.match(f'{self._shell_dir}/') if self._shell_dir else None
+        return named or (here.group(1) if here else '') or (self._last if APPS_KIT.search(said) else '')
+
+    def _moved(self, path: str) -> str:
+        path = path.strip('\'"')
+        if not path or '$' in path or path.startswith(('~', '-')):
+            return ''
+        if path.startswith('/'):
+            return posixpath.normpath(path)
+        return posixpath.normpath(posixpath.join(self._shell_dir, path)) if self._shell_dir else ''

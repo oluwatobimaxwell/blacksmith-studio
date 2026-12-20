@@ -25,7 +25,7 @@ call's path parameters, query and body together, and resolves with the answer's 
 `StudioError`, with Studio's status and reason. The types (`AppTicket`, `AppArtifact` and the rest) come from
 `@blacksmith/apps-sdk/api`. On a backend the same calls are on `request.studio`, as the person who asked.
 
-`studio.server` reaches the app's own backend: `server.get('hello')` is its `/hello`.
+`studio.server` reaches the app's own backend with `get`, `post`, `put`, `patch` and `delete`: `server.get('hello')` is its `/hello`.
 
 ```ts
 // server/index.ts

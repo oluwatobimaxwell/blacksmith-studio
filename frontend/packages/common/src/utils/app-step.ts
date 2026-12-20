@@ -26,9 +26,10 @@ export function parseAppStep(line: string): AppStep | null {
   return tool && id ? { tool, id, name: stepText(called?.name), line: stepText(called?.line) } : null
 }
 
-/** What it did, in a few words, for a line of the activity log. */
+/** What it did, in a few words, for a line of the activity log. A call is kept before it answers, so making or
+ *  opening an app reads as tried, never as done. */
 export function appStepText(step: AppStep): string {
-  if (step.tool === 'start_app') return `Made the app ${step.name || step.id}`
-  if (step.tool === 'open_app') return `Opened ${step.id}`
+  if (step.tool === 'start_app') return `Making the app ${step.name || step.id}`
+  if (step.tool === 'open_app') return `Opening ${step.id}`
   return step.line
 }

@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { appStepText, parseAppStep } from '../app-step'
 
 describe('parseAppStep', () => {
-  it('should read an app the agent made, and say so', () => {
+  it('should read a call making an app as tried, since it is kept before it answers', () => {
     const step = parseAppStep(JSON.stringify({ tool: 'start_app', id: 'acme.savings', name: 'Savings' }))
 
     expect(step).toEqual({ tool: 'start_app', id: 'acme.savings', name: 'Savings', line: '' })
-    expect(step && appStepText(step)).toBe('Made the app Savings')
+    expect(step && appStepText(step)).toBe('Making the app Savings')
+  })
+
+  it('should read a call opening an app as tried', () => {
+    const step = parseAppStep(JSON.stringify({ tool: 'open_app', id: 'acme.savings' }))
+
+    expect(step && appStepText(step)).toBe('Opening acme.savings')
   })
 
   it('should read a step in an app folder as its own line', () => {

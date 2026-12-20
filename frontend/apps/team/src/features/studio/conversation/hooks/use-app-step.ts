@@ -20,7 +20,7 @@ interface Args {
  *  when it was refused, and opening its code in the Code tab or its own tab beside the chat. */
 export function useAppStep({ chat, block, isLive, isRunLive }: Args) {
   const sessionId = chat.target.kind === 'session' ? chat.target.sessionId : ''
-  const made = block.calls.find((call) => call.tool === 'start_app')
+  const made = block.calls.filter((call) => call.tool === 'start_app').at(-1)
   const answered = useToolAnswer({
     projectId: chat.projectId,
     target: chat.target,
@@ -38,7 +38,7 @@ export function useAppStep({ chat, block, isLive, isRunLive }: Args) {
   return {
     name: codebase?.name || answer?.name || block.name || block.key,
     appKey: block.key,
-    status: appCardStatus({ isLive, isMaking, refusal, isMade: Boolean(made) }),
+    status: appCardStatus({ isLive, isMaking, refusal, isMade: Boolean(answer?.appId) }),
     refusal,
     showCode: appId ? () => page.openAppCode(appId) : undefined,
     open: tab && !refusal ? () => page.open(tab) : undefined,

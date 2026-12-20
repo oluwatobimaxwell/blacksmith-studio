@@ -1,7 +1,7 @@
 import type { HttpMethod } from './http-method.js'
 
 /** A screen's call to Studio's API: a method and a path under the app's dated API. Studio takes GET, POST and
- *  PATCH. */
+ *  PATCH, and passes PUT and DELETE on to the app's own backend, under `server/`. */
 export interface ApiRequest {
   method: HttpMethod
   /** Under the app's dated API, such as "tickets/", "tickets/<id>/" or "artifacts/?format=doc". */
@@ -16,13 +16,17 @@ export interface ToolCall {
 }
 
 const METHODS = new Set(['GET', 'POST', 'PATCH'])
+const SERVER_METHODS = new Set([...METHODS, 'PUT', 'DELETE'])
+const SERVER = 'server/'
 
 /** A screen's request as Studio will make it, or null where it names another method or something other than a
  *  relative path. */
 export function apiRequestOf(params: unknown): ApiRequest | null {
   if (!params || typeof params !== 'object') return null
   const { method, path, body } = params as Partial<ApiRequest>
-  if (!method || !METHODS.has(method) || typeof path !== 'string' || !path || path.startsWith('/')) return null
+  if (typeof path !== 'string' || !path || path.startsWith('/')) return null
+  const methods = path.startsWith(SERVER) ? SERVER_METHODS : METHODS
+  if (!method || !methods.has(method)) return null
   return { method, path, body }
 }
 
