@@ -52,7 +52,8 @@ from services.developer.container.branch_state import BRANCH_STATE, BranchState
 from services.developer.container.dependencies import EXCLUDED, FIND, Dependencies
 from services.developer.container.egress import EgressProxy
 from services.developer.container.app_folder_scripts import (
-    APPS_KIT, DROP_FILE, MERGE_SAVE, PUT_FILE, READ_MARK, REMOVE_APP, SAVE_APP, SAVED_AS, UNPACK_APP,
+    APPS_KIT, DROP_FILE, HAS_DEV_KEY, MERGE_SAVE, PUT_FILE, READ_MARK, REMOVE_APP, SAVE_APP, SAVED_AS, START_DEV,
+    STOP_DEV, UNPACK_APP,
 )
 from services.developer.container.engine import ContainerEngine
 from services.developer.container.errors import ContainerError, RepoAccessRefused
@@ -757,6 +758,29 @@ class AgentSandbox:
         code, output = self._engine.run_in(self._handle, ['sh', '-c', PUT_FILE, path, url, content_type])
         if code != 0:
             raise ContainerError(f'could not send {path} from {self._handle.name}: {output[-300:]}')
+
+    def has_dev_key(self) -> bool:
+        """Whether `dev` has a sign-in kept in the box."""
+        code, _ = self._engine.run_in(self._handle, ['sh', '-c', HAS_DEV_KEY])
+        return code == 0
+
+    def start_dev(
+        self, folders: list[Path], *, studio_url: str, workspace_id: str, workspace_name: str, key: str = ''
+    ) -> None:
+        """`blacksmith-apps dev` running on its own for each app's folder, unless it runs there already; `key`, when
+        given, kept first as the sign-in every app's `dev` in the box reads."""
+        code, output = self._engine.run_in(
+            self._handle,
+            ['sh', '-c', START_DEV, studio_url, workspace_id, workspace_name, key, *map(str, folders)],
+        )
+        if code != 0:
+            raise ContainerError(f'could not start dev in {self._handle.name}: {output[-300:]}')
+
+    def stop_dev(self, folder: Path) -> None:
+        """The app's `dev` stopped, if it runs."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', STOP_DEV, folder.name])
+        if code != 0:
+            raise ContainerError(f'could not stop dev for {folder.name} in {self._handle.name}: {output[-300:]}')
 
     def drop_file(self, path: str) -> None:
         """The file at `path`, inside the box, gone; never raises, as a leftover file costs nothing but room."""

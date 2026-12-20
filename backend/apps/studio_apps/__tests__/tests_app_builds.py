@@ -47,6 +47,9 @@ class _Box:
         self.answer = FileSave('saved')
         self.while_writing = lambda: None
         self.packed: list[str] = []
+        self.dev_key: str | None = None
+        self.devs: list[tuple[Path, str, str, str]] = []
+        self.stopped_devs: list[Path] = []
         self.dropped: list[str] = []
 
     @property
@@ -85,6 +88,19 @@ class _Box:
 
     def drop_file(self, path: str) -> None:
         self.dropped.append(path)
+
+    def has_dev_key(self) -> bool:
+        return self.dev_key is not None
+
+    def start_dev(
+        self, folders: list[Path], *, studio_url: str, workspace_id: str, workspace_name: str, key: str = ''
+    ) -> None:
+        if key:
+            self.dev_key = key
+        self.devs.extend((folder, studio_url, workspace_id, key) for folder in folders)
+
+    def stop_dev(self, folder: Path) -> None:
+        self.stopped_devs.append(folder)
 
     def remove_app(self, folder: Path) -> None:
         self.removed.append(folder)

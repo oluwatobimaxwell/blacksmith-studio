@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from apps.studio_apps.models import AppVersion, ReviewStatus
 from apps.studio_apps.serializers.app_card import AppCardSerializer
+from apps.studio_apps.serializers.app_dev_chat import AppDevChatSerializer
 from apps.studio_apps.serializers.app_development import AppDevelopmentSerializer
 from apps.studio_apps.serializers.app_group import AppGroupSerializer
 from apps.studio_apps.serializers.app_item import AppItemSerializer
@@ -69,14 +70,25 @@ class OutsideAppSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(AppDevelopmentSerializer(allow_null=True))
     def get_development(self, obj: AppVersion) -> dict | None:
-        """For a dev install: whose machine runs it, and whether it runs there now. None for any other app."""
-        developer = obj.app.developer
-        if developer is None:
+        """For a dev install: whose machine runs it, whether it runs there now, and whether a chat's sandbox ran it
+        last, with that chat for its owner only. None for any other app."""
+        app = obj.app
+        if app.developer is None:
             return None
+        chat = app.dev_chat if app.dev_chat is not None and app.dev_chat.deleted_at is None else None
         return {
-            'developer': user_display_name(developer),
+            'developer': user_display_name(app.developer),
             'is_running': obj.backends.filter(DevLease().live()).exists(),
+            'in_chat': chat is not None,
+            'chat': self._for_its_owner(chat),
         }
+
+    def _for_its_owner(self, chat) -> dict | None:
+        """The chat the dev install ran in last, for its owner; nothing of it for anyone else."""
+        viewer = getattr(self.context.get('request'), 'user', None)
+        if chat is None or viewer is None or viewer.pk != chat.user_id:
+            return None
+        return AppDevChatSerializer(chat).data
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""

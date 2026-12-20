@@ -1,11 +1,12 @@
 """Hosted backends, started, stopped and kept running on the worker that holds the launcher's address, the events
-they are sent, and what they kept, deleted once nothing will ask for it again."""
+they are sent, and what they kept, deleted once nothing will ask for it again; and an app's `dev` stopped in a chat's
+sandbox once the chat no longer works on it."""
 
 from __future__ import annotations
 
 from celery import shared_task
 
-__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends']
+__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends', 'stop_app_dev']
 
 
 @shared_task(name='studio_apps.bring_up_backend', queue='codebase', soft_time_limit=300, time_limit=360)
@@ -66,3 +67,32 @@ def purge_app_data() -> dict:
         'audit': AppAudit().purge(),
         'dev_installs': AppDevInstalls().sweep(),
     }
+
+
+@shared_task(name='studio_apps.stop_app_dev', queue='codebase', soft_time_limit=30, time_limit=40)
+def stop_app_dev(*, session_id: str, app_id: str, sandbox_id: str) -> dict:
+    """The app's `dev` stopped in the sandbox the chat had when it stopped working on the app: under the lock that
+    taking the chat's apps for a run holds, and only while the chat still does not work on the app and that sandbox
+    is still the one up, so a late job never stops a `dev` started since."""
+    from django.db import transaction
+
+    from apps.sandboxes.services.branch_sync import BranchSync
+    from apps.sandboxes.services.sandbox_service import SandboxService
+    from apps.sprints.models import ProjectSession
+    from apps.studio_apps.builds.app_builds import AppBuilds
+    from apps.studio_apps.builds.app_dev_runner import AppDevRunner
+    from apps.studio_apps.models import App
+
+    session = ProjectSession.objects.filter(pk=session_id).first()
+    app = App.objects.filter(pk=app_id).first()
+    if session is None or app is None:
+        return {'ok': False, 'reason': 'gone'}
+    with transaction.atomic():
+        AppBuilds.lock(session)
+        if session.apps.filter(pk=app_id).exists():
+            return {'ok': False, 'reason': 'works on it again'}
+        machine = BranchSync.machine(session)
+        if machine is None or str(machine.pk) != sandbox_id:
+            return {'ok': False, 'reason': 'not up'}
+        AppDevRunner(session).stop(SandboxService.attach(machine), app)
+    return {'ok': True}

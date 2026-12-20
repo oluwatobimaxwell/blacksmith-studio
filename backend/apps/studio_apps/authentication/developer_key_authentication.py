@@ -22,4 +22,7 @@ class DeveloperKeyAuthentication(KeywordAuthentication):
         key = DeveloperKeys().of(sent)
         if key is None:
             raise AuthenticationFailed('This key is not good any more: sign in again with the CLI.')
+        if key.session_id is not None:
+            # Studio's key for a chat runs `dev` for its apps over the tunnel, and nothing else.
+            raise AuthenticationFailed('This key only runs apps in its chat.')
         return key.user, key

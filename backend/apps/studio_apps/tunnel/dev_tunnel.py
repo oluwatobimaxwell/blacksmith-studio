@@ -23,6 +23,7 @@ class DevTunnel:
     REQUEST: ClassVar[str] = 'tunnel.request'
     ANSWER: ClassVar[str] = 'tunnel.answer'
     REPLACED: ClassVar[str] = 'tunnel.replaced'
+    REVOKED: ClassVar[str] = 'tunnel.revoked'
 
     def ask(self, channel: str, message: dict[str, Any], *, timeout: int) -> dict[str, Any]:
         """The CLI's answer; `AppServerUnreached` when none comes in time."""
@@ -46,6 +47,14 @@ class DevTunnel:
 
     def replace(self, channel: str) -> None:
         """Tells an older connection of the same dev install that a newer one took over, so it closes."""
+        self._send(channel, {'type': self.REPLACED})
+
+    def revoke(self, channel: str, detail: str) -> None:
+        """Tells a connection it may no longer serve its dev install, so it closes and its CLI stops for good."""
+        self._send(channel, {'type': self.REVOKED, 'detail': detail})
+
+    @staticmethod
+    def _send(channel: str, event: dict[str, Any]) -> None:
         layer = get_channel_layer()
         if layer is not None and channel:
-            async_to_sync(layer.send)(channel, {'type': self.REPLACED})
+            async_to_sync(layer.send)(channel, event)

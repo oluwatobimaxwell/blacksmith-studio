@@ -23,5 +23,7 @@ class ProjectAppListView(APIView):
     @extend_schema(responses={200: ProjectAppSerializer(many=True)})
     def get(self, request, project_id):
         project = ProjectAccess.require_project(request.user, project_id)
-        installations = AppInstallation.objects.on_for(project).select_related('app', 'version__app')
-        return Response(ProjectAppSerializer(installations, many=True).data)
+        installations = AppInstallation.objects.on_for(project).select_related(
+            'app', 'version__app__developer', 'version__app__dev_chat'
+        )
+        return Response(ProjectAppSerializer(installations, many=True, context={'request': request}).data)

@@ -134,6 +134,8 @@ GIT_GATE_URL = text('GIT_GATE_URL', 'http://backend:8000/git-gate')
 # endpoint `services/claude_code/server/config.py` names for the shared
 # sidecar; the two change together.
 MODEL_GATE_URL = text('MODEL_GATE_URL', 'http://backend:8000/model-gate')
+#: Where `blacksmith-apps dev`, run in a code chat's sandbox for the apps it works on, reaches Studio.
+APPS_DEV_STUDIO_URL = text('APPS_DEV_STUDIO_URL', 'http://backend:8000')
 MODEL_GATE_UPSTREAM = text('MODEL_GATE_UPSTREAM', 'https://api.deepseek.com/anthropic')
 MODEL_GATE_CREDENTIAL = text('CLAUDE_CODE_AUTH_TOKEN', '')
 # Seconds between readings of a working sandbox's CPU and memory, sent to

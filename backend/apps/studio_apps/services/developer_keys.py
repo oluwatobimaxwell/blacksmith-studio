@@ -18,9 +18,10 @@ class DeveloperKeys:
     #: How often a key's last use is written, at most.
     TOUCH_EVERY: ClassVar[timedelta] = timedelta(minutes=5)
 
-    def issue(self, *, user, organization: Organization, name: str) -> tuple[DeveloperKey, str]:
-        """A new key, and the whole key to show the CLI once."""
-        key = DeveloperKey(user=user, organization=organization, name=name)
+    def issue(self, *, user, organization: Organization, name: str, session=None) -> tuple[DeveloperKey, str]:
+        """A new key, and the whole key to show the CLI once; with `session`, made as the chat's, never for a moment
+        a key of the person's own."""
+        key = DeveloperKey(user=user, organization=organization, name=name, session=session)
         shown = key.new_key()
         key.save()
         return key, shown
@@ -42,4 +43,5 @@ class DeveloperKeys:
         return key
 
     def of_user(self, user):
-        return DeveloperKey.objects.filter(user=user).select_related('organization')
+        """The keys the person signed the CLI in with; not those Studio holds for their chats."""
+        return DeveloperKey.objects.filter(user=user, session__isnull=True).select_related('organization')

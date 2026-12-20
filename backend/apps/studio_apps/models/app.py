@@ -27,6 +27,10 @@ class App(BaseModel):
     developer = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name='dev_apps'
     )
+    #: For a dev install run in a code chat's sandbox: the chat whose `dev` connected last; none when it was a computer.
+    dev_chat = models.ForeignKey(
+        'sprints.ProjectSession', null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
     #: The first label of its own origin on the apps domain: `<origin_label>.<apps domain>`.
     origin_label = models.CharField(max_length=24, unique=True)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any, ClassVar
 
@@ -10,6 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.studio_apps.agent_tools.app_tool_catalog import AppToolCatalog
+from apps.studio_apps.builds.chat_dev_keys import ChatDevKeys
 from apps.studio_apps.bundles import Bundle, BundleSkills
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.grants import AppGrant
@@ -29,6 +31,8 @@ from apps.studio_apps.services.developer_workspaces import DeveloperWorkspaces
 
 __all__ = ['AppDevInstalls']
 
+logger = logging.getLogger(__name__)
+
 
 class AppDevInstalls:
     """One per developer, workspace and app id, next to any uploaded version of the app, which it never touches. It is
@@ -43,16 +47,19 @@ class AppDevInstalls:
         self, key: DeveloperKey, channel: str, raw: Any, files: list[str], skills: dict[str, str]
     ) -> DevConnection:
         user, organization = key.user, key.organization
-        if not DeveloperWorkspaces(user).manages(organization):
-            raise AppRefused(f'You can no longer manage apps in {organization.name}. Sign in again with `login`.')
+        refusal = self._access_refusal(user, organization)
+        if refusal:
+            raise AppRefused(refusal)
         manifest = ManifestReader().read(raw, files)
+        if key.session is not None and not ChatDevKeys.serves(key.session, manifest.id):
+            raise AppRefused(self._chat_refusal(manifest.id))
         texts = BundleSkills().texts(
             manifest, Bundle(manifest=raw, files={path: skills.get(path, '').encode() for path in files})
         )
         with transaction.atomic():
             app, _ = App.objects.update_or_create(
                 key=App.dev_key(manifest.id, organization.pk, user.pk),
-                defaults={'name': manifest.name, 'publisher': organization, 'developer': user},
+                defaults={'name': manifest.name, 'publisher': organization, 'developer': user, 'dev_chat': key.session},
             )
             version = app.versions.first() or AppVersion(app=app, uploaded_by=user)
             version.version, version.manifest, version.skills = manifest.version, raw, texts
@@ -78,9 +85,72 @@ class AppDevInstalls:
         return DevConnection(installation=installation, token=token, replaced=replaced)
 
     @staticmethod
-    def renewed(channel: str) -> None:
-        """The connection is still there: its lease (`DevLease`) holds a while longer."""
-        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(updated_at=timezone.now())
+    def _access_refusal(user, organization) -> str:
+        """Why the person may not run `dev` in the workspace now, connecting or renewing; '' when they may."""
+        if not user.is_active or not DeveloperWorkspaces(user).manages(organization):
+            return f'You can no longer manage apps in {organization.name}. Sign in again with `login`.'
+        return ''
+
+    @staticmethod
+    def _chat_refusal(app_id: str) -> str:
+        return f'This chat no longer works on {app_id}.'
+
+    @staticmethod
+    def renewed(channel: str) -> str:
+        """The connection is still there: its lease (`DevLease`) holds a while longer, unless its developer may no
+        longer run `dev` in the workspace, or it is a chat's that may no longer serve its app; then why, and its install
+        stops."""
+        serving = AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING)
+        backend = serving.select_related(
+            'installation__organization',
+            'installation__app__developer',
+            'installation__app__dev_chat',
+            'installation__version',
+        ).first()
+        if backend is None:
+            return ''
+        installation = backend.installation
+        chat, app_id = installation.app.dev_chat, installation.version.manifest.get('id', '')
+        refusal = AppDevInstalls._access_refusal(installation.app.developer, installation.organization)
+        if not refusal and chat is not None and not ChatDevKeys.serves(chat, app_id):
+            refusal = AppDevInstalls._chat_refusal(app_id)
+        if refusal:
+            AppDevInstalls.disconnected(channel)
+            return refusal
+        serving.update(updated_at=timezone.now())
+        return ''
+
+    @staticmethod
+    def chat_deleted(session) -> None:
+        """The chat's key revoked, and its connections closed once that is committed."""
+        ChatDevKeys.revoke(session)
+        transaction.on_commit(lambda: AppDevInstalls.end_chat(session), robust=True)
+
+    @staticmethod
+    def end_chat(session, app_id: str = '') -> None:
+        """Closes the connections the chat's `dev` holds, for the app with this id or for all, as the chat stops
+        working on it or is deleted. A connection from the person's computer, or another chat, that took over since
+        is left alone: only one the chat made last is the chat's."""
+        from apps.studio_apps.tunnel.dev_tunnel import DevTunnel
+
+        apps = App.objects.filter(developer__isnull=False, dev_chat=session)
+        if app_id:
+            apps = apps.filter(key=App.dev_key(app_id, session.project.organization_id, session.user_id))
+        detail = AppDevInstalls._chat_refusal(app_id) if app_id else 'This chat was deleted.'
+        endpoints = list(
+            AppBackend.objects.filter(installation__app__in=apps, state=BackendState.RUNNING).values_list(
+                'endpoint', flat=True
+            )
+        )
+        for endpoint in endpoints:
+            # Stopped first, so a connection whose close notice never arrives is still not served, and its renewal
+            # finds nothing to renew.
+            AppDevInstalls.disconnected(endpoint)
+        for endpoint in endpoints:
+            try:
+                DevTunnel().revoke(endpoint, detail)
+            except Exception:
+                logger.warning('app dev: could not tell %s to close', endpoint, exc_info=True)
 
     @staticmethod
     def disconnected(channel: str) -> None:

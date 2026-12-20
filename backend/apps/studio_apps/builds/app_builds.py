@@ -36,7 +36,12 @@ class AppBuilds:
     def remove(session: ProjectSession, app_id: Any) -> ProjectSession:
         """The chat set to work on the app no longer. Its folder stays in the sandbox, saved, and is brought up to date
         if the chat works on it again. Refused while a run holds the chat's sandbox, or it holds app changes not yet
-        saved: saves are made only for the apps the chat still works on."""
+        saved: saves are made only for the apps the chat still works on. Its `dev` in the sandbox is stopped; its dev
+        install stays, not running."""
+        from apps.sandboxes.services.branch_sync import BranchSync
+        from apps.studio_apps.services.app_dev_installs import AppDevInstalls
+        from apps.studio_apps.tasks import stop_app_dev
+
         with transaction.atomic():
             AppBuilds.lock(session)
             if SandboxOperation.objects.filter(sandbox__session=session, ended_at__isnull=True).exists():
@@ -46,7 +51,19 @@ class AppBuilds:
                     "This chat has app changes that couldn't be saved yet. Send it another message to save them, "
                     'then remove the app.'
                 )
-            session.apps.remove(*session.apps.filter(pk=app_id))
+            app = session.apps.filter(pk=app_id).first()
+            if app is None:
+                return session
+            session.apps.remove(app)
+            machine = BranchSync.machine(session)
+            if machine is not None:
+                transaction.on_commit(
+                    lambda: stop_app_dev.delay(
+                        session_id=str(session.pk), app_id=str(app.pk), sandbox_id=str(machine.pk)
+                    ),
+                    robust=True,
+                )
+            transaction.on_commit(lambda: AppDevInstalls.end_chat(session, app.key), robust=True)
         return session
 
     @staticmethod

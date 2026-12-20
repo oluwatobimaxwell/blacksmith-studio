@@ -26,7 +26,7 @@ class AppInstallationDetailView(WorkspaceInstallationView):
             service.choose_projects(installation, data['project_selection'], data['projects'], by=request.user)
         if 'status' in data:
             service.set_status(installation, data['status'], by=request.user)
-        return Response(AppInstallationSerializer(self.installation()).data)
+        return Response(AppInstallationSerializer(self.installation(), context={'request': request}).data)
 
     @extend_schema(responses={204: None})
     def delete(self, request, org_id, installation_id):

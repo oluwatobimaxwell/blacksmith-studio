@@ -32,7 +32,7 @@ describe('uploadedAppRows', () => {
 
   it("should mark an app run from its developer's machine as in development", () => {
     const app = uploaded('acme.roadmap')
-    const dev = { ...app, outside: { ...app.outside!, development: { developer: 'Ada', is_running: false } } }
+    const dev = { ...app, outside: { ...app.outside!, development: { developer: 'Ada', is_running: false, in_chat: false, chat: null } } }
 
     expect(uploadedAppRows([dev])[0]?.outside.isInDevelopment).toBe(true)
   })
