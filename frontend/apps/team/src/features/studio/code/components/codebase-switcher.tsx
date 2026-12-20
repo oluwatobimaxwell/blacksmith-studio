@@ -1,4 +1,5 @@
 import { Switcher, type SwitcherItem } from '@blacksmith/ui-kit'
+import { CodebaseSwitcherTrigger } from './codebase-switcher-trigger'
 
 interface Props {
   items: SwitcherItem[]
@@ -16,6 +17,7 @@ export function CodebaseSwitcher({ items, current, onChoose }: Props) {
       isSearchable={items.length > 6}
       listLabel="Codebases"
       matchWidth
+      trigger={<CodebaseSwitcherTrigger current={current} aria-label={`Codebase: ${current.label}`} />}
     />
   )
 }
