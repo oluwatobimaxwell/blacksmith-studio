@@ -8,9 +8,13 @@ from unittest.mock import patch
 from apps.organizations.__tests__.factories import make_user
 from apps.projects.models import ProjectMembership
 from apps.sandboxes.enums import SandboxState
+from apps.sandboxes.models import SandboxOperation
 from apps.sandboxes.services import FileSaves
 from apps.studio_apps.__tests__.tests_app_builds import _AppChatTestCase, _Box
+from apps.studio_apps.builds import AppBuilds
+from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import AppSource
+from services.developer.container.file_save import FileSave
 
 SHA = 'a' * 64
 
@@ -25,6 +29,9 @@ class AppFileSaveTests(_AppChatTestCase):
         send = patch('apps.sandboxes.services.file_saves.FileSaves._send')
         self.sent = send.start()
         self.addCleanup(send.stop)
+        current = patch('apps.sandboxes.services.sandbox_service.SandboxService._is_outdated', return_value=False)
+        current.start()
+        self.addCleanup(current.stop)
 
     def _chat(self, user, *, app=None, state: str = SandboxState.READY):
         session = super()._chat(user, app=app, state=state)
@@ -100,7 +107,71 @@ class AppFileSaveTests(_AppChatTestCase):
         self.assertEqual(outcome, 'failed')
         self.assertTrue(session.sandboxes.get().holds_unsaved_apps)
 
-    def box_folder(self):
+    def test_should_refuse_a_queued_save_once_the_app_was_taken_off_the_chat(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        AppBuilds.remove(session, self.app.pk)
+
+        outcome = self._save(session)
+
+        self.assertEqual(outcome, 'refused')
+        self.assertEqual(self.box.written, [])
+        self.assertFalse(SandboxOperation.objects.exists())
+
+    def test_should_hold_the_sandbox_until_the_outcome_is_sent_so_the_app_cannot_be_taken_off_meanwhile(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        refused = []
+
+        def remove() -> None:
+            try:
+                AppBuilds.remove(session, self.app.pk)
+            except AppRefused as exc:
+                refused.append(str(exc))
+
+        self.box.while_writing = remove
+        self.sent.side_effect = lambda *args, **kwargs: refused.append(
+            SandboxOperation.objects.filter(ended_at__isnull=True).count()
+        )
+
+        outcome = self._save(session)
+
+        self.assertEqual(outcome, 'saved')
+        self.assertIn('working right now', refused[0])
+        self.assertEqual(refused[1], 1)
+        self.assertTrue(session.apps.filter(pk=self.app.pk).exists())
+        self.assertFalse(SandboxOperation.objects.filter(ended_at__isnull=True).exists())
+
+    def test_should_keep_the_unsaved_flag_while_another_app_of_the_chat_is_still_unsaved(self) -> None:
+        other = self._publish_other()
+        session = self._chat(self.admin, app=self.app)
+        session.apps.add(other)
+        session.sandboxes.update(holds_unsaved_apps=True)
+        self.box.marks[self.box_folder(other)] = ('none', 'base')
+        self.box.failing.add(self.box_folder(other))
+
+        outcome = self._save(session)
+
+        self.assertEqual(outcome, 'saved')
+        self.assertEqual(AppSource.objects.filter(app=self.app).count(), 1)
+        self.assertTrue(session.sandboxes.get().holds_unsaved_apps)
+
+    def test_should_save_the_machines_copy_when_it_moved_on_so_the_conflict_can_be_shown(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        self.box.marks[self.box_folder()] = ('none', 'base')
+        self.box.head = 'agent'
+        self.box.answer = FileSave('changed', theirs_sha='b' * 64)
+
+        outcome = self._save(session)
+
+        self.assertEqual(outcome, 'changed')
+        self.assertEqual(AppSource.objects.filter(app=self.app).count(), 1)
+        self.assertEqual(self.sent.call_args.kwargs['theirs_sha'], 'b' * 64)
+
+    def _save(self, session) -> str:
+        return FileSaves().save(
+            session, save_id='s1', path='ui/index.html', content='<p>hi</p>', opened_sha=SHA, app=self.app
+        )
+
+    def box_folder(self, app=None):
         from services.developer.container import AgentSandbox
 
-        return AgentSandbox.app_folder(self.app.key)
+        return AgentSandbox.app_folder((app or self.app).key)

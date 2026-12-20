@@ -60,35 +60,43 @@ class FileSaves:
 
     def save(self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str, app: Any = None) -> str:
         """Write the file into the repository's tree, or into the folder of the Studio app `app`, or find why not,
-        and send the outcome. Never raises."""
-        from apps.sandboxes.services.branch_sync import BranchSync
+        and send the outcome, with the sandbox held until it is sent. Never raises."""
         from apps.sandboxes.services.repo_file_target import RepoFileTarget
-        from apps.sandboxes.services.sandbox_service import SandboxService
 
-        machine = BranchSync.machine(task)
-        if machine is None:
-            self._send(task, save_id, path, NO_MACHINE)
-            return NO_MACHINE
         if app is not None:
             from apps.studio_apps.builds.app_file_target import AppFileTarget
 
             target = AppFileTarget(task, app)
         else:
             target = RepoFileTarget(task)
-        data = content.encode('utf-8')
         try:
-            box = SandboxService.attach(machine)
+            held = target.hold(save_id)
+        except Exception:
+            logger.warning('file saves: could not hold a sandbox to write %s', path, exc_info=True)
+            held = FAILED
+        if isinstance(held, str):
+            self._send(task, save_id, path, held)
+            return held
+        try:
+            return self._write(
+                task, target, held, save_id=save_id, path=path, data=content.encode('utf-8'), opened_sha=opened_sha
+            )
+        finally:
+            target.let_go()
+
+    def _write(
+        self, task: Any, target: Any, held: tuple[Any, Any], *, save_id: str, path: str, data: bytes, opened_sha: str
+    ) -> str:
+        machine, box = held
+        try:
             root = target.root(box)
             result = box.save_file(path, data, opened_sha=opened_sha, root=root) if root else None
+            outcome = target.after(machine, box, path, data, result.outcome) if result else FAILED
         except Exception:
             logger.warning('file saves: could not write %s into sandbox %s', path, machine.pk, exc_info=True)
-            result = None
-        if result is None:
-            self._send(task, save_id, path, FAILED)
-            return FAILED
-        outcome = target.after(machine, box, path, data, result.outcome)
+            result, outcome = None, FAILED
         sha = CodebaseFileService.sha(data) if outcome == SAVED else ''
-        self._send(task, save_id, path, outcome, sha=sha, theirs_sha=result.theirs_sha)
+        self._send(task, save_id, path, outcome, sha=sha, theirs_sha=result.theirs_sha if result else '')
         return outcome
 
     @staticmethod

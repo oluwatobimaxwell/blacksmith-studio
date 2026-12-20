@@ -38,7 +38,7 @@ class AppBuilds:
         if the chat works on it again. Refused while a run holds the chat's sandbox, or it holds app changes not yet
         saved: saves are made only for the apps the chat still works on."""
         with transaction.atomic():
-            AppBuilds._lock(session)
+            AppBuilds.lock(session)
             if SandboxOperation.objects.filter(sandbox__session=session, ended_at__isnull=True).exists():
                 raise AppRefused('This chat is working right now. Remove the app once it finishes.')
             if session.sandboxes.filter(holds_unsaved_apps=True).exists():
@@ -54,9 +54,11 @@ class AppBuilds:
         """The apps a run works on, read once it holds the chat's sandbox and under the lock removing an app takes,
         so a removal either lands first or waits for the run to end."""
         with transaction.atomic():
-            AppBuilds._lock(session)
+            AppBuilds.lock(session)
             return list(session.apps.all())
 
     @staticmethod
-    def _lock(session: ProjectSession) -> None:
+    def lock(session: ProjectSession) -> None:
+        """Taken by removing an app and by anything that leases the chat's sandbox to work on its apps, so either lands
+        first and the other sees it."""
         ProjectSession.objects.select_for_update().filter(pk=session.pk).first()

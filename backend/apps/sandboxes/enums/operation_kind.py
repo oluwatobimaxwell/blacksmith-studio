@@ -25,6 +25,8 @@ class OperationKind(models.TextChoices):
     #: Building the project's base: its default branch with toolchains and
     #: dependencies installed, for a ticket's first box to start from.
     BASE = 'base', 'Building the project base'
+    #: A file of a Studio app a person saved by hand in a chat's Code tab, written and the app saved.
+    APP_SAVE = 'app_save', 'Saving an app file'
 
 
 #: Which operations hand the container on rather than ending it.

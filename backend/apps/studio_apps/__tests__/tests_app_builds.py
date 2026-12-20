@@ -24,6 +24,7 @@ from apps.studio_apps.exceptions import AppSourceMoved
 from apps.studio_apps.models import AppInstallation, AppSource
 from apps.studio_apps.sources import AppSourceHistory
 from services.developer.container import ContainerError
+from services.developer.container.file_save import FileSave
 
 
 class _Box:
@@ -40,6 +41,11 @@ class _Box:
         self.sent: list[str] = []
         self.written: list[tuple[str, str, bytes]] = []
         self.refuses = self.clashes = self.unsettled = False
+        #: Folders whose saves fail, as a pack the bucket never got.
+        self.failing: set[Path] = set()
+        #: What a write answers, and what runs while it writes.
+        self.answer = FileSave('saved')
+        self.while_writing = lambda: None
 
     @property
     def marked(self) -> str:
@@ -67,7 +73,7 @@ class _Box:
         return not self.clashes
 
     def save_app(self, folder: Path, zip_path: str, *, author: str, email: str, since: str):
-        if self.unsettled:
+        if self.unsettled or folder in self.failing:
             return None
         return self.head, None if self.head == since else 120
 
@@ -79,11 +85,11 @@ class _Box:
         self.marks.pop(folder, None)
 
     def save_file(self, path: str, data: bytes, *, opened_sha: str, root: str):
-        from services.developer.container.file_save import FileSave
-
-        self.written.append((root, path, data))
-        self.head = f'edit{len(self.written)}'
-        return FileSave('saved')
+        self.while_writing()
+        if self.answer.outcome == 'saved':
+            self.written.append((root, path, data))
+            self.head = f'edit{len(self.written)}'
+        return self.answer
 
     def put_file(self, path: str, url: str, *, content_type: str) -> None:
         key = url.removeprefix('https://bucket.test/').removesuffix('?signed')
@@ -120,6 +126,10 @@ class _AppChatTestCase(AppUploadTestCase):
 
     def _work(self, session: ProjectSession) -> AppChatWork:
         return AppChatWork.of(session, author='Ada', email='ada@example.com')
+
+    def _publish_other(self):
+        self._publish(bundle_zip(manifest(id='acme.notes', name='Notes')))
+        return AppInstallation.objects.select_related('app').get(app__key='acme.notes').app
 
     def _folder(self, session: ProjectSession) -> AppFolder:
         return AppFolder(session, self.app, author='Ada', email='ada@example.com')
@@ -218,10 +228,6 @@ class AppPointingTests(_AppChatTestCase):
 
     def test_should_leave_a_chat_on_no_app_alone(self) -> None:
         self.assertIsNone(AppChatWork.of(self._chat(self.admin), author='Ada', email='ada@example.com'))
-
-    def _publish_other(self):
-        self._publish(bundle_zip(manifest(id='acme.notes', name='Notes')))
-        return AppInstallation.objects.select_related('app').get(app__key='acme.notes').app
 
 
 class AppChatWorkTests(_AppChatTestCase):
