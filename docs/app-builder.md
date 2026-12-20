@@ -68,9 +68,10 @@ dev install does. A repository is optional, connected when someone wants one.
 2. **App source in the bucket.** The archive and its history, signed reads and writes, kept versions, restore and
    download.
 3. **A code chat on apps.** (a) Setting the apps a chat works on; each app's folder beside the repository, from its
-   latest save, saved back after each turn and before the sandbox sleeps. (b) The apps' folders in the Code tab, read
-   from the sandbox while it is up and the latest save while it is not, saved on each hand save; the chat marked with
-   its apps.
+   latest save, saved back after each turn and before the sandbox sleeps. (b) Each app under the repository in the Code tab,
+   read from its latest save, which every turn and hand save makes, so it reads the same with the sandbox up or
+   asleep. Edited by hand while the machine runs: written into the folder, then saved. The code search covers the
+   repository only. Owners and admins add and remove the chat's apps in its details.
 4. **Studio runs `dev` in the sandbox of a chat on an app.** The chat's key; `dev` started and stopped with the sandbox; the
    sleeping notice linking to the chat.
 5. **"Build an app"** on the Apps page, and "Open in builder".

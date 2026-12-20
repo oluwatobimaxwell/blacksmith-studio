@@ -85,7 +85,7 @@ describe('Editing a file in the studio', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(saveFile).toHaveBeenCalledWith(
-      { path: 'api/views.py', content: 'x = 2\n', opened_sha: FILE.sha },
+      { path: 'api/views.py', content: 'x = 2\n', opened_sha: FILE.sha, app: null },
       expect.anything(),
     )
   })
@@ -143,7 +143,7 @@ describe('Editing a file in the studio', () => {
     expect(screen.getByTestId('mine')).toHaveTextContent('x = 2')
     await userEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
     expect(saveFile).toHaveBeenLastCalledWith(
-      { path: 'api/views.py', content: 'x = 2\n', opened_sha: 'b'.repeat(64) },
+      { path: 'api/views.py', content: 'x = 2\n', opened_sha: 'b'.repeat(64), app: null },
       expect.anything(),
     )
   })
@@ -250,7 +250,7 @@ describe('Editing a file in the studio', () => {
     saveFile.mockReset()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(saveFile).toHaveBeenCalledWith(
-      { path: 'api/views.py', content: 'x = 3\n', opened_sha: 'c'.repeat(64) },
+      { path: 'api/views.py', content: 'x = 3\n', opened_sha: 'c'.repeat(64), app: null },
       expect.anything(),
     )
   })

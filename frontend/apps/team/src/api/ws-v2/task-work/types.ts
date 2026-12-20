@@ -55,6 +55,8 @@ export type TaskLiveEvent =
   | ({ action: 'branch_sync'; sync: BranchSync } & ChatIds)
   /** The ticket's or the chat's sandbox's tree was read again: its files and change. Read them again to see it. */
   | ({ action: 'machine_code' } & ChatIds)
+  /** A Studio app the chat works on was saved from its sandbox. Read the app's files again to see it. */
+  | ({ action: 'app_saved'; app_id: string } & ChatIds)
   /** How a file saved from the studio went: written into the machine, with the file's new sha256, or not and why.
    *  `changed` names the copy the machine has now, which moved on since the file was opened, by its sha256: the file's
    *  next read has it, for the person to choose between. */

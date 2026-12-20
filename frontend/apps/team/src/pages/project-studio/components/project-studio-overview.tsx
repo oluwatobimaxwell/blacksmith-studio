@@ -4,6 +4,7 @@ import { Status567Enum, type ProjectSession, type RunConnector, type SandboxMach
 import { formatRelativeTime } from '@blacksmith/common/utils'
 import { DesignReviewStrip } from '@/features/studio/design/components/design-review/design-review-strip'
 import { CodeSection } from '@/features/studio/run/components/code-section'
+import { AppsSection } from '@/features/studio/run/components/apps-section'
 import { ConnectorsSection } from '@/features/studio/run/components/connectors-section'
 import { MachineSection } from '@/features/studio/run/components/machines/machine-section'
 import { PrNotOpened } from '@/features/studio/run/components/pr-not-opened'
@@ -43,7 +44,7 @@ interface Props {
 }
 
 /** The chat at a glance, in the order it is acted on: where it stands, its pull request once its branch has changes
- *  (what needs you, when anything does, or opening one), the tickets it has worked, what it worked on in the other tabs (artifacts, infrastructures, security), its code and what it changed, the machine it runs on, and the connectors the agent
+ *  (what needs you, when anything does, or opening one), the tickets it has worked, what it worked on in the other tabs (artifacts, infrastructures, security), its code and what it changed, the Studio apps it works on, the machine it runs on, and the connectors the agent
  *  can use. The design review is a line of the pull request, being part of the work it holds. The chat itself has no ticket to accept, so its pull request merges once it can. */
 export function ProjectStudioOverview({
   session,
@@ -101,6 +102,7 @@ export function ProjectStudioOverview({
         <ChatWorkSection key={area.id} area={area} />
       ))}
       <CodeSection {...links} sync={branch} changes={changes} />
+      <AppsSection session={session} />
       <MachineSection machines={machines} rebuild={work.target} />
       <ConnectorsSection projectId={projectId} session={sessionConnectors} />
     </Flex>

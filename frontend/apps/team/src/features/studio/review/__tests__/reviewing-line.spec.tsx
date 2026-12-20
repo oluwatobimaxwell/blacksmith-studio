@@ -20,7 +20,7 @@ vi.mock('@/api/hooks/project-sessions', () => ({
   useRequestChatReview: () => ({ isPending: false, request: asking.request }),
 }))
 
-const work = { target: sessionTarget('p1', 's1'), branch: 'chat/tidy', hasPr: true, prNumber: 80, base: '' }
+const work = { target: sessionTarget('p1', 's1'), branch: 'chat/tidy', hasPr: true, prNumber: 80, base: '', apps: [] }
 
 function reviewing(over: Partial<ActiveReview> = {}): ActiveReview {
   return {

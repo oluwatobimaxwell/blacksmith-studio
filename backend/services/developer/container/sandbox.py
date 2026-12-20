@@ -662,11 +662,11 @@ class AgentSandbox:
             return None
         return first[len(f'{MARK}sha '):].strip(), patch
 
-    def save_file(self, path: str, data: bytes, *, opened_sha: str) -> FileSave:
-        """Write `data` over `path` while it is still the file whose sha256 is `opened_sha`; otherwise say what it is
-        now. One exec, whose script refuses a link or a path out of the tree. Nothing is staged or committed: the work
-        goes out with the next push, as the agent's does."""
-        code, output = self._engine.run_in(self._handle, FileSave.argv(WORK_TREE, path, data, opened_sha))
+    def save_file(self, path: str, data: bytes, *, opened_sha: str, root: str = WORK_TREE) -> FileSave:
+        """Write `data` over `path` in `root`, the repository's tree or an app's folder, while it is still the file
+        whose sha256 is `opened_sha`; otherwise say what it is now. One exec, whose script refuses a link or a path out
+        of the folder. Nothing is staged or committed: the work goes out with the next push, as the agent's does."""
+        code, output = self._engine.run_in(self._handle, FileSave.argv(root, path, data, opened_sha))
         return FileSave.from_output(output) if code == 0 else FileSave(FAILED)
 
     @staticmethod

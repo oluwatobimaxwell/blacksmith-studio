@@ -131,8 +131,11 @@ class Bucket:
         return len(body)
 
     def read_text(self, key: str) -> str:
+        return self.read_bytes(key).decode('utf-8')
+
+    def read_bytes(self, key: str) -> bytes:
         found = self._client().get_object(Bucket=self._storage.bucket_name, Key=key)
-        return found['Body'].read().decode('utf-8')
+        return found['Body'].read()
 
     def delete(self, key: str) -> None:
         self._storage.delete(key)

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from django.core.cache import cache
 from django.utils import timezone
 
-from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError, DirEntry, DirListing, FileContent
+from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError, DirListing, FileContent
 
 from apps.sandboxes.models import Sandbox
 
@@ -41,18 +41,7 @@ class SandboxCode:
     def entries(self, task: Any, parts: tuple[str, ...]) -> DirListing | None:
         """One folder of the sandbox's tree, or None to ask GitHub."""
         tree = self._tree(task)
-        if tree is None:
-            return None
-        prefix = ''.join(f'{part}/' for part in parts)
-        found: dict[str, DirEntry] = {}
-        for path, size in tree['files']:
-            if not path.startswith(prefix):
-                continue
-            name, nested, _ = path[len(prefix):].partition('/')
-            found[name] = DirEntry(name=name, type='dir', size_bytes=0) if nested else DirEntry(name=name, type='file', size_bytes=size)
-        if parts and not found:
-            raise CodebaseReadError('not_found', 'There is nothing at that path.')
-        return CodebaseFileService.listing('/'.join(parts), list(found.values()))
+        return CodebaseFileService.listing_of(tree['files'], parts) if tree is not None else None
 
     def file(self, task: Any, parts: tuple[str, ...]) -> FileContent | None:
         """A file as the sandbox has it: one the change touches from what was kept, any other from the clone at the

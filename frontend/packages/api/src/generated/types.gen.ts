@@ -16635,6 +16635,10 @@ export type BranchFileSaveRequest = {
      * The sha256 of the file as it was opened, or as the person chose to write over.
      */
     opened_sha: string;
+    /**
+     * A file of this Studio app the chat works on, relative to the app's folder; none for the repository's.
+     */
+    app?: string | null;
 };
 
 export type ProjectSessionsBranchFileSaveCreateData = {
@@ -18696,6 +18700,7 @@ export type OrganizationsDisciplinesPartialUpdateResponse = OrganizationsDiscipl
 export type AppInstallation = {
     readonly id: string;
     readonly app: string;
+    readonly app_id: string;
     readonly built_in: BuiltInAppEnum | NullEnum;
     readonly status: AppInstallationStatusEnum;
     readonly project_selection: ProjectSelectionEnum;
@@ -18711,6 +18716,10 @@ export type AppInstallation = {
      */
     readonly added_by: string;
     readonly versions: Array<AppVersionEntry>;
+    /**
+     * The workspace's own app, whose code Studio keeps: one its chats can work on.
+     */
+    readonly is_own: boolean;
 };
 
 /**
@@ -19585,3 +19594,83 @@ export type OrganizationsAppsBundlesUploadCreateResponses = {
 };
 
 export type OrganizationsAppsBundlesUploadCreateResponse = OrganizationsAppsBundlesUploadCreateResponses[keyof OrganizationsAppsBundlesUploadCreateResponses];
+
+/**
+ * A Studio app a chat is set to work on too.
+ */
+export type SessionAppPickRequest = {
+    app: string;
+};
+
+export type ProjectSessionsAppsCreateData = {
+    body: SessionAppPickRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/project-sessions/{id}/apps/';
+};
+
+export type ProjectSessionsAppsCreateResponses = {
+    200: ProjectSession;
+};
+
+export type ProjectSessionsAppsCreateResponse = ProjectSessionsAppsCreateResponses[keyof ProjectSessionsAppsCreateResponses];
+
+export type ProjectSessionsAppsDestroyData = {
+    body?: never;
+    path: {
+        app_id: string;
+        id: string;
+    };
+    query?: never;
+    url: '/api/project-sessions/{id}/apps/{app_id}/';
+};
+
+export type ProjectSessionsAppsDestroyResponses = {
+    200: ProjectSession;
+};
+
+export type ProjectSessionsAppsDestroyResponse = ProjectSessionsAppsDestroyResponses[keyof ProjectSessionsAppsDestroyResponses];
+
+export type ProjectSessionsAppsEntriesRetrieveData = {
+    body?: never;
+    path: {
+        app_id: string;
+        id: string;
+    };
+    query?: {
+        /**
+         * Relative to the repository root.
+         */
+        path?: string;
+    };
+    url: '/api/project-sessions/{id}/apps/{app_id}/entries/';
+};
+
+export type ProjectSessionsAppsEntriesRetrieveResponses = {
+    200: CodebaseDirListing;
+};
+
+export type ProjectSessionsAppsEntriesRetrieveResponse = ProjectSessionsAppsEntriesRetrieveResponses[keyof ProjectSessionsAppsEntriesRetrieveResponses];
+
+export type ProjectSessionsAppsFileRetrieveData = {
+    body?: never;
+    path: {
+        app_id: string;
+        id: string;
+    };
+    query?: {
+        /**
+         * Relative to the repository root.
+         */
+        path?: string;
+    };
+    url: '/api/project-sessions/{id}/apps/{app_id}/file/';
+};
+
+export type ProjectSessionsAppsFileRetrieveResponses = {
+    200: CodebaseFileContent;
+};
+
+export type ProjectSessionsAppsFileRetrieveResponse = ProjectSessionsAppsFileRetrieveResponses[keyof ProjectSessionsAppsFileRetrieveResponses];

@@ -46,6 +46,14 @@ class AppFolder:
         #: Whether the folder is in the sandbox: once brought in, or taken to be for a save no run makes.
         self._is_in = is_in
 
+    @classmethod
+    def of_owner(cls, session: ProjectSession, app: App, *, is_in: bool = False) -> AppFolder:
+        """Committed as the chat's owner, for a save no run makes."""
+        from apps.sprints.services.task_work.step_context import StepContext
+
+        author, email = StepContext.identity_of(session.user, fallback=session.user.get_username())
+        return cls(session, app, author=author, email=email, is_in=is_in)
+
     @property
     def folder(self) -> Path | None:
         """Where the agent works on the app, once it is in."""
@@ -142,7 +150,20 @@ class AppFolder:
         except AppSourceMoved as moved:
             return self._caught_up(box, say, moved.latest, since, merged=merged)
         box.saved_app_as(self._folder, str(saved.pk))
+        self._send_saved()
         return True
+
+    def _send_saved(self) -> None:
+        """Tell the chat's Code tab the app has a newer save, to read its files again."""
+        from apps.realtime_v2 import RealtimeBus
+        from apps.sprints.utils.subject_ids import live_of
+
+        try:
+            RealtimeBus.task_live.publish(
+                self._session.project_id, 'app_saved', app_id=str(self._app.pk), **live_of(self._session)
+            )
+        except Exception:
+            logger.warning('app chat: could not say %s was saved', self._app.pk, exc_info=True)
 
     def _caught_up(self, box: AgentSandbox, say: Say, latest: AppSource | None, since: str, *, merged: bool) -> bool:
         """A save newer than the folder's, made meanwhile, merged in and the folder saved over it, once; False with the

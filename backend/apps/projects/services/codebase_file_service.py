@@ -28,6 +28,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -208,6 +209,22 @@ class CodebaseFileService:
         return self.content(self._label(root, target), data)
 
     # ── what a browser is shown, wherever the files come from ──────
+
+    @classmethod
+    def listing_of(cls, files: Iterable[tuple[str, int]], parts: tuple[str, ...]) -> DirListing:
+        """The folder at `parts` of a tree given as every file's path and size; refused when it holds nothing."""
+        prefix = ''.join(f'{part}/' for part in parts)
+        found: dict[str, DirEntry] = {}
+        for path, size in files:
+            if not path.startswith(prefix):
+                continue
+            name, nested, _ = path[len(prefix) :].partition('/')
+            found[name] = (
+                DirEntry(name=name, type='dir', size_bytes=0) if nested else DirEntry(name=name, type='file', size_bytes=size)
+            )
+        if parts and not found:
+            raise CodebaseReadError('not_found', 'There is nothing at that path.')
+        return cls.listing('/'.join(parts), list(found.values()))
 
     @classmethod
     def listing(cls, path: str, entries: list[DirEntry]) -> DirListing:

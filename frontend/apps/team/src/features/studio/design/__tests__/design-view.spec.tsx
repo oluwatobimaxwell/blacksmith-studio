@@ -32,8 +32,15 @@ vi.mock('../hooks/use-design-note-composer', () => ({
 vi.mock('@/router/use-build-path', () => ({ useBuildPath: () => ({ build: () => '/p1/settings/work' }) }))
 
 const frame = () => screen.getByTitle('Test environment')
-const session = { target: sessionTarget('p1', 's1'), branch: 'feat/chat', hasPr: false, prNumber: null, base: '' }
-const ticket = { target: taskTarget('t1'), branch: 'feat/s1-001', hasPr: true, prNumber: 7, base: '' }
+const session = {
+  target: sessionTarget('p1', 's1'),
+  branch: 'feat/chat',
+  hasPr: false,
+  prNumber: null,
+  base: '',
+  apps: [],
+}
+const ticket = { target: taskTarget('t1'), branch: 'feat/s1-001', hasPr: true, prNumber: 7, base: '', apps: [] }
 
 describe('DesignView', () => {
   beforeEach(() => {

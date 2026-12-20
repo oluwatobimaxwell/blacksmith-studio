@@ -10,6 +10,8 @@ class FakeBucket:
         self._configured = configured
         self.objects: dict[str, StoredObject] = {}
         self.texts: dict[str, str] = {}
+        #: Objects whose bytes are not text, as an archive's.
+        self.bodies: dict[str, bytes] = {}
         self.deleted: list[str] = []
         self.refuse_delete = False
 
@@ -34,6 +36,9 @@ class FakeBucket:
 
     def read_text(self, key: str) -> str:
         return self.texts[key]
+
+    def read_bytes(self, key: str) -> bytes:
+        return self.bodies[key] if key in self.bodies else self.texts[key].encode('utf-8')
 
     def head(self, key: str) -> StoredObject | None:
         return self.objects.get(key)

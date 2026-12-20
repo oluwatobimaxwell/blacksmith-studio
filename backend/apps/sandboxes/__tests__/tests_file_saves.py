@@ -24,7 +24,7 @@ class FakeBox:
         self.result = result
         self.saved: list[tuple[str, bytes, str]] = []
 
-    def save_file(self, path: str, data: bytes, *, opened_sha: str) -> FileSave:
+    def save_file(self, path: str, data: bytes, *, opened_sha: str, root: str = '') -> FileSave:
         self.saved.append((path, data, opened_sha))
         return self.result
 

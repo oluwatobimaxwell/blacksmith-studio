@@ -95,7 +95,7 @@ export function moveTab(view: StudioView, moving: string, target: string): Parti
 /** The Code tab with a file open, at a line when given, or the tab alone for a folder; the diff picked elsewhere let
  *  go. */
 export function openCode(view: StudioView, path: string | null, line?: number): Partial<StudioView> {
-  return { ...openTab(view, 'code'), diff: '', file: path ?? '', line: path && line ? line : 0 }
+  return { ...openTab(view, 'code'), diff: '', file: path ?? '', fileApp: '', line: path && line ? line : 0 }
 }
 
 /** The Code tab with the cursor in its explorer's search. */

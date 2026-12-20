@@ -38,6 +38,7 @@ class _Box:
         self.merged: list[str] = []
         self.removed: list[Path] = []
         self.sent: list[str] = []
+        self.written: list[tuple[str, str, bytes]] = []
         self.refuses = self.clashes = self.unsettled = False
 
     @property
@@ -76,6 +77,13 @@ class _Box:
     def remove_app(self, folder: Path) -> None:
         self.removed.append(folder)
         self.marks.pop(folder, None)
+
+    def save_file(self, path: str, data: bytes, *, opened_sha: str, root: str):
+        from services.developer.container.file_save import FileSave
+
+        self.written.append((root, path, data))
+        self.head = f'edit{len(self.written)}'
+        return FileSave('saved')
 
     def put_file(self, path: str, url: str, *, content_type: str) -> None:
         key = url.removeprefix('https://bucket.test/').removesuffix('?signed')

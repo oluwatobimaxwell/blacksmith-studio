@@ -64,6 +64,7 @@ from apps.sprints.views.session_artifact_ask import SessionArtifactAskMixin
 from apps.sprints.views.session_base_branch import SessionBaseBranchMixin
 from apps.sprints.views.session_review import SessionReviewMixin
 from apps.sprints.views.session_tickets import SessionTicketsMixin
+from apps.sprints.views.session_app_files import SessionAppFilesMixin
 from apps.sprints.views.task_branch_file_save import TaskBranchFileSaveMixin
 from apps.sprints.views.task_branch_files import TaskBranchFilesMixin
 from apps.sprints.views.task_branch_sync import TaskBranchSyncMixin
@@ -89,7 +90,7 @@ KIND = OpenApiParameter('kind', str, enum=['devops', 'code', 'docs', 'security']
 
 
 class ProjectSessionViewSet(
-    TaskRunOutputMixin, TaskBranchFilesMixin, TaskBranchFileSaveMixin, TaskPrFilesMixin, TaskPushesMixin, TaskBranchSyncMixin, TaskFileChangeMixin,
+    TaskRunOutputMixin, TaskBranchFilesMixin, TaskBranchFileSaveMixin, SessionAppFilesMixin, TaskPrFilesMixin, TaskPushesMixin, TaskBranchSyncMixin, TaskFileChangeMixin,
     TaskPrStatusMixin, TaskQaMixin, TaskDesignReviewMixin, TaskCodeReviewMixin, TaskAgentProposalsMixin, TaskServerCommandsMixin, TaskQuestionsMixin, SessionTicketsMixin,
     SessionBaseBranchMixin, SessionReviewMixin, SessionArtifactAskMixin, viewsets.GenericViewSet,
 ):
