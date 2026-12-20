@@ -25,8 +25,11 @@ dev install does. A repository is optional, connected when someone wants one.
   a ticket; it keeps its tabs, branch and pull request for the project's code. Each app's folder sits in the chat's
   sandbox beside the project's repository, never inside it, with a git history of its own, so the project's code and an
   app's never mix: Changes, the branch and the pull request are the repository's alone. Nothing is locked: a chat works
-  on any number of apps, and any number of chats on one app. Each save is the app's newest, the history keeps the ones
-  before, and a chat brings in a newer save than its folder as its next turn starts. Chats stay their owner's.
+  on any number of apps, and any number of chats on one app. A save newer than a chat's folder, from another chat or a
+  restore, is merged into what the chat changed as its next turn starts or as it saves, never written over; clashes
+  are left in the files for the agent to settle, and the folder is not saved until they are. A folder the chat did not
+  change is never saved. Each turn checks again that the chat's owner may still change the app. Chats stay their
+  owner's.
 - **The sandbox has the source while it works.** As each turn of a chat on an app starts, the app's latest archive is
   unpacked into its folder, unless the folder already is that save. It packs the folder back into a new archive after each
   agent turn, after each hand save, and before it sleeps, so a lost sandbox loses at most the last few seconds.

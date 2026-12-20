@@ -428,6 +428,9 @@ class SandboxService:
         """
         box = self.attach(record, engine=engine)
         self._save_app(record, box)
+        self._suspended(record, box)
+
+    def _suspended(self, record: Sandbox, box: 'AgentSandbox') -> None:
         box.suspend()
         record.state = SandboxState.SUSPENDED
         record.container_id = ''
@@ -461,7 +464,11 @@ class SandboxService:
         reconciler will notice and correct.
         """
         box = box or self.attach(record, engine=engine)
-        self._save_app(record, box)
+        if not self._save_app(record, box):
+            # The apps' unsaved changes are the only copy: kept on the suspended volume, saved when it next wakes.
+            logger.warning('sandboxes: %s suspended, not discarded: an app it works on is not saved', record.pk)
+            self._suspended(record, box)
+            return
         box.discard()
         if record.archive_secret:
             from apps.sandboxes.services.sandbox_archives import SandboxArchives
@@ -477,15 +484,15 @@ class SandboxService:
         self.changed(record)
 
     @staticmethod
-    def _save_app(record: Sandbox, box: 'AgentSandbox') -> None:
-        """The apps a chat works on saved before its sandbox sleeps or goes, while its container still answers."""
+    def _save_app(record: Sandbox, box: 'AgentSandbox') -> bool:
+        """The apps a chat works on saved before its sandbox sleeps or goes, while its container still answers:
+        False when a change is left unsaved."""
         if record.session_id is None or not record.endpoint:
-            return
+            return True
         from apps.studio_apps.builds.app_chat_work import AppChatWork
 
         work = AppChatWork.of_owner(record.session)
-        if work is not None:
-            work.save(box)
+        return work is None or work.save(box)
 
     @staticmethod
     def changed(record: Sandbox) -> None:

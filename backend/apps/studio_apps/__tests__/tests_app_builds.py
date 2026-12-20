@@ -16,40 +16,62 @@ from apps.sprints.utils.enums import ProjectSessionKind
 from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.builds import AppChatWork, AppFolder
+from apps.studio_apps.exceptions import AppSourceMoved
 from apps.studio_apps.models import AppInstallation, AppSource
+from apps.studio_apps.sources import AppSourceHistory
 from services.developer.container import ContainerError
 
 
 class _Box:
-    """A chat's sandbox, as far as its app's folder: the save it is marked as, its head, and the zip it packs put where
-    the grant said."""
+    """A chat's sandbox, as far as its apps' folders: each one's mark (the save it holds and the commit that save is),
+    one head for what the chat committed, the merges asked of it, and the zips it packs put where the grant said."""
 
-    def __init__(self, bucket, head: str = 'c1') -> None:
+    def __init__(self, bucket) -> None:
         self._bucket = bucket
-        self.head = head
-        self.marks: dict[Path, str] = {}
+        self.head = 'base'
+        self.marks: dict[Path, tuple[str, str]] = {}
         self.unpacked: list[tuple[Path, str, str]] = []
+        self.merged: list[str] = []
+        self.removed: list[Path] = []
         self.sent: list[str] = []
-        self.refuses = False
+        self.refuses = self.clashes = self.unsettled = False
 
     @property
     def marked(self) -> str:
-        return next(iter(self.marks.values()), '')
+        return next(iter(self.marks.values()), ('', ''))[0]
 
-    def app_save(self, folder: Path) -> str:
-        return self.marks.get(folder, '')
+    def app_mark(self, folder: Path) -> tuple[str, str, bool]:
+        save, since = self.marks.get(folder, ('', ''))
+        return save, since, self.unsettled
 
     def unpack_app(self, folder: Path, url: str, *, save: str) -> None:
         if self.refuses:
             raise ContainerError('no room')
         self.unpacked.append((folder, url, save))
-        self.marks[folder] = save
+        self.head = 'base'
+        self.marks[folder] = (save, 'base')
 
-    def save_app(self, folder: Path, zip_path: str, *, author: str, email: str) -> tuple[str, int]:
-        return self.head, 120
+    def merge_save(self, folder: Path, url: str, *, save: str, since: str, author: str, email: str) -> bool:
+        self.merged.append(save)
+        self.marks[folder] = (save, f'of{len(self.merged)}')
+        if self.head == since:
+            self.head = f'of{len(self.merged)}'
+        else:
+            self.head = f'merge{len(self.merged)}'
+            self.unsettled = self.clashes
+        return not self.clashes
+
+    def save_app(self, folder: Path, zip_path: str, *, author: str, email: str, since: str):
+        if self.unsettled:
+            return None
+        return self.head, None if self.head == since else 120
 
     def saved_app_as(self, folder: Path, save: str) -> None:
-        self.marks[folder] = save
+        self.marks[folder] = (save, self.head)
+
+    def remove_app(self, folder: Path) -> None:
+        self.removed.append(folder)
+        self.marks.pop(folder, None)
 
     def put_file(self, path: str, url: str, *, content_type: str) -> None:
         key = url.removeprefix('https://bucket.test/').removesuffix('?signed')
@@ -149,34 +171,93 @@ class AppChatWorkTests(_AppChatTestCase):
         self.assertEqual({folder.name for folder, _, _ in box.unpacked}, {'acme.roadmap', 'acme.notes'})
         self.assertEqual(len(work.dirs), 2)
 
-    def test_should_keep_a_folder_that_is_the_latest_save_and_remake_one_that_is_not(self) -> None:
+    def test_should_keep_a_folder_that_is_the_latest_save_and_merge_a_newer_one_in(self) -> None:
         box = _Box(self.bucket)
-        session = self._chat(self.admin, app=self.app)
-        saved = self._folder(session)
-        saved.ready(box, say=lambda line: None)
-        first = saved.save(box)
+        work = self._work(self._chat(self.admin, app=self.app))
+        work.ready(box, say=lambda line: None)
+        box.head = 'mine'
+        work.save(box)
 
-        self._work(session).ready(box, say=lambda line: None)
-        kept = len(box.unpacked)
-        # A newer save than the folder is, as a restore makes while the chat's sandbox is down.
-        AppSource.objects.create(app=self.app, key=first.key, size=1, saved_by=self.admin, restored_from=first)
-        self._work(session).ready(box, say=lambda line: None)
+        work.ready(box, say=lambda line: None)
+        kept = (len(box.unpacked), list(box.merged))
+        newer = self._newer_save()
+        work.ready(box, say=lambda line: None)
 
-        self.assertEqual((kept, len(box.unpacked)), (1, 2))
-        self.assertEqual(box.unpacked[-1][1], f'https://bucket.test/{first.key}?read')
+        self.assertEqual(kept, (1, []))
+        self.assertEqual((len(box.unpacked), box.merged), (1, [str(newer.pk)]))
 
     def test_should_save_the_folder_once_and_not_again_until_it_changes(self) -> None:
         box = _Box(self.bucket)
-        work = self._folder(self._chat(self.admin, app=self.app))
+        work = self._work(self._chat(self.admin, app=self.app))
         work.ready(box, say=lambda line: None)
 
-        first = work.save(box)
-        again = work.save(box)
+        box.head = 'c1'
+        work.save(box)
+        work.save(box)
         box.head = 'c2'
-        changed = work.save(box)
+        work.save(box)
 
-        self.assertEqual((first.commit, again, changed.commit), ('c1', None, 'c2'))
-        self.assertEqual((len(box.sent), box.marked), (2, str(changed.pk)))
+        self.assertEqual(list(self.app.sources.values_list('commit', flat=True)), ['c2', 'c1'])
+        self.assertEqual((len(box.sent), box.marked), (2, str(self.app.sources.first().pk)))
+
+    def test_should_not_save_an_unchanged_folder_over_a_newer_save_from_another_chat(self) -> None:
+        box = _Box(self.bucket)
+        work = self._work(self._chat(self.admin, app=self.app))
+        work.ready(box, say=lambda line: None)
+        newer = self._newer_save()
+
+        self.assertTrue(work.save(box))
+
+        self.assertEqual((box.sent, AppSource.objects.filter(app=self.app).first()), ([], newer))
+
+    def test_should_merge_a_save_made_meanwhile_before_saving_over_it(self) -> None:
+        box = _Box(self.bucket)
+        work = self._work(self._chat(self.admin, app=self.app))
+        work.ready(box, say=lambda line: None)
+        box.head = 'mine'
+        newer = self._newer_save()
+
+        self.assertTrue(work.save(box))
+
+        latest = self.app.sources.first()
+        self.assertEqual((box.merged, latest.commit, len(box.sent)), ([str(newer.pk)], 'merge1', 1))
+
+    def test_should_leave_clashes_for_the_agent_and_save_nothing_until_they_are_settled(self) -> None:
+        box = _Box(self.bucket)
+        box.clashes = True
+        said: list[str] = []
+        work = self._work(self._chat(self.admin, app=self.app))
+        work.ready(box, say=lambda line: None)
+        box.head = 'mine'
+        newer = self._newer_save()
+
+        unsaved = work.save(box, say=said.append)
+        told = work.ready(box, say=lambda line: None)
+        still = work.save(box, say=said.append)
+
+        self.assertEqual((unsaved, still, box.sent), (False, False, []))
+        self.assertIn('conflict markers', told)
+        self.assertEqual(self.app.sources.first(), newer)
+        self.assertIn('saved in another chat meanwhile', said[0])
+
+    def test_should_leave_an_app_out_once_its_owner_may_no_longer_change_it(self) -> None:
+        box = _Box(self.bucket)
+        session = self._chat(self.admin, app=self.app)
+        self._work(session).ready(box, say=lambda line: None)
+        said: list[str] = []
+
+        with patch(
+            'apps.studio_apps.builds.app_folder.AppSourceAccess.refusal',
+            return_value="Only owners and admins can change an app's code.",
+        ):
+            work = self._work(session)
+            told = work.ready(box, say=said.append)
+            box.head = 'mine'
+            saved = work.save(box)
+
+        self.assertEqual((told, work.dirs, saved, box.sent), ('', (), True, []))
+        self.assertEqual(box.removed, [Path('/workspace/.worktrees/apps/acme.roadmap')])
+        self.assertIn('left out of this reply', said[-1])
 
     def test_should_save_nothing_and_give_the_agent_no_folder_when_it_could_not_be_brought_in(self) -> None:
         box = _Box(self.bucket)
@@ -186,14 +267,11 @@ class AppChatWorkTests(_AppChatTestCase):
 
         told = work.ready(box, say=said.append)
 
-        self.assertEqual((told, work.dirs, work.save(box)), ('', (), None))
+        self.assertEqual((told, work.dirs, work.save(box), box.sent), ('', (), True, []))
         self.assertIn("couldn't be brought in", said[-1])
 
     def test_should_save_the_app_before_the_sandbox_sleeps(self) -> None:
-        session = self._chat(self.admin, app=self.app)
-        record = session.sandboxes.get()
-        record.endpoint = 'http://box:1'
-        record.save(update_fields=['endpoint'])
+        record = self._live_sandbox()
 
         with (
             patch.object(SandboxService, 'attach') as attach,
@@ -203,9 +281,41 @@ class AppChatWorkTests(_AppChatTestCase):
 
         save.assert_called_once_with(attach.return_value)
 
+    def test_should_suspend_rather_than_discard_a_sandbox_whose_app_is_not_saved(self) -> None:
+        record = self._live_sandbox()
+
+        with (
+            patch.object(SandboxService, 'attach') as attach,
+            patch('apps.studio_apps.builds.app_chat_work.AppChatWork.save', return_value=False),
+        ):
+            SandboxService().discard(record)
+
+        record.refresh_from_db()
+        attach.return_value.discard.assert_not_called()
+        self.assertEqual(record.state, SandboxState.SUSPENDED)
+
     def test_should_save_nothing_of_an_app_never_brought_into_the_sandbox(self) -> None:
         box = _Box(self.bucket)
 
         AppChatWork.of_owner(self._chat(self.admin, app=self.app)).save(box)
 
         self.assertEqual(box.sent, [])
+
+    def test_should_refuse_a_save_made_over_one_that_is_no_longer_the_newest(self) -> None:
+        older = self._newer_save()
+        self._newer_save()
+
+        with self.assertRaises(AppSourceMoved):
+            AppSourceHistory().save(user=self.admin, app=self.app, upload_id='unused', based_on=str(older.pk))
+
+    def _newer_save(self) -> AppSource:
+        """A save made elsewhere, as another chat's or a restore."""
+        return AppSource.objects.create(
+            app=self.app, key='apps/other.zip', size=1, saved_by=self.admin, commit='theirs'
+        )
+
+    def _live_sandbox(self) -> Sandbox:
+        record = self._chat(self.admin, app=self.app).sandboxes.get()
+        record.endpoint = 'http://box:1'
+        record.save(update_fields=['endpoint'])
+        return record

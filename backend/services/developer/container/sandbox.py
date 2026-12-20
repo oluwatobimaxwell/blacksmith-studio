@@ -51,7 +51,9 @@ from services.developer.github.file_change import FileChange, LocalFileChanges
 from services.developer.container.branch_state import BRANCH_STATE, BranchState
 from services.developer.container.dependencies import EXCLUDED, FIND, Dependencies
 from services.developer.container.egress import EgressProxy
-from services.developer.container.app_folder_scripts import APPS_KIT, PUT_FILE, READ_SAVE, SAVE_APP, SAVED_AS, UNPACK_APP
+from services.developer.container.app_folder_scripts import (
+    APPS_KIT, MERGE_SAVE, PUT_FILE, READ_MARK, REMOVE_APP, SAVE_APP, SAVED_AS, UNPACK_APP,
+)
 from services.developer.container.engine import ContainerEngine
 from services.developer.container.errors import ContainerError, RepoAccessRefused
 from services.developer.container.file_save import FAILED, FileSave
@@ -696,10 +698,14 @@ class AgentSandbox:
         """The folder of the Studio app with this key, beside the tree."""
         return Path(APPS_DIR) / key
 
-    def app_save(self, folder: Path) -> str:
-        """The save the app's folder was last filled from or saved as; '' when it has none, or no folder."""
-        code, output = self._engine.run_in(self._handle, ['sh', '-c', READ_SAVE, str(folder)])
-        return output.strip() if code == 0 else ''
+    def app_mark(self, folder: Path) -> tuple[str, str, bool]:
+        """The save the app's folder holds, the commit that save's files are, and whether a merge into it waits to be
+        settled; ('', '', False) when there is no folder."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', READ_MARK, str(folder)])
+        said = output.split() if code == 0 else []
+        if len(said) < 2:
+            return '', '', False
+        return said[0], said[1], said[2:] == ['clash']
 
     def unpack_app(self, folder: Path, url: str, *, save: str) -> None:
         """The app's folder made anew from the zip at `url`, or empty with none; marked as from `save`."""
@@ -707,14 +713,38 @@ class AgentSandbox:
         if code != 0:
             raise ContainerError(f'could not unpack the app into {self._handle.name}: {output[-300:]}')
 
-    def save_app(self, folder: Path, zip_path: str, *, author: str, email: str) -> tuple[str, int]:
-        """What changed in the app's folder committed, and its commit packed into a zip at `zip_path`, inside the box:
-        the commit and the zip's size in bytes."""
-        code, output = self._engine.run_in(self._handle, ['sh', '-c', SAVE_APP, str(folder), author, email, zip_path])
+    def save_app(
+        self, folder: Path, zip_path: str, *, author: str, email: str, since: str
+    ) -> tuple[str, int | None] | None:
+        """What changed in the app's folder committed, and, when that is past the commit `since`, packed into a zip at
+        `zip_path`, inside the box: the commit, and the zip's size in bytes or None when nothing changed. None, with
+        nothing committed, while a merge's conflict markers remain."""
+        code, output = self._engine.run_in(
+            self._handle, ['sh', '-c', SAVE_APP, str(folder), author, email, zip_path, since]
+        )
+        if code == 0 and output.strip() == 'unsettled':
+            return None
         said = dict(line.split(' ', 1) for line in output.splitlines() if line.startswith(('head ', 'size ')))
-        if code != 0 or set(said) != {'head', 'size'}:
+        if code != 0 or 'head' not in said:
             raise ContainerError(f'could not pack the app in {self._handle.name}: {output[-300:]}')
-        return said['head'].strip(), int(said['size'])
+        return said['head'].strip(), int(said['size']) if 'size' in said else None
+
+    def merge_save(self, folder: Path, url: str, *, save: str, since: str, author: str, email: str) -> bool:
+        """The newer save at `url` merged into what changed in the app's folder since the commit `since`: True when it
+        merged cleanly, False when the clashes are left in the files. The folder is marked as holding `save`."""
+        code, output = self._engine.run_in(
+            self._handle, ['sh', '-c', MERGE_SAVE, str(folder), author, email, url, save, since]
+        )
+        said = output.strip().splitlines()[-1:] if code == 0 else []
+        if said not in (['merged'], ['conflict']):
+            raise ContainerError(f'could not merge the app in {self._handle.name}: {output[-300:]}')
+        return said == ['merged']
+
+    def remove_app(self, folder: Path) -> None:
+        """The app's folder gone from the box."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', REMOVE_APP, str(folder)])
+        if code != 0:
+            raise ContainerError(f'could not remove the app from {self._handle.name}: {output[-300:]}')
 
     def saved_app_as(self, folder: Path, save: str) -> None:
         """The app's folder marked as now being `save`."""

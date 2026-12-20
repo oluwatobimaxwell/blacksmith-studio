@@ -48,7 +48,6 @@ class AppChatWork:
         """Each app's folder brought in; what the agent is told of them."""
         return ''.join(each.ready(box, say=say) for each in self._folders)
 
-    def save(self, box: AgentSandbox, *, say: Callable[[str], None] | None = None) -> None:
-        """Each app's folder saved, when it changed. Never raises."""
-        for each in self._folders:
-            each.save(box, say=say)
+    def save(self, box: AgentSandbox, *, say: Callable[[str], None] | None = None) -> bool:
+        """Each app's folder saved, when it changed. Never raises: False when any change is not saved."""
+        return all([each.save(box, say=say) for each in self._folders])
