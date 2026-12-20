@@ -216,6 +216,9 @@ class TurnStep:
         read and why is still in its context, so it does not read it all
         again. Its commits carry the ticket owner's name and email."""
         if not settings.AGENT_SANDBOXES_ENABLED:
+            if on_progress is not None and run.session_id and run.session.apps.exists():
+                # Only a chat's own sandbox holds an app's folder: on the shared sidecar it is never brought in.
+                on_progress("This server runs chats without sandboxes, so this reply can't work on the chat's apps.")
             return None
 
         from apps.github.services.session_github import SessionGithub

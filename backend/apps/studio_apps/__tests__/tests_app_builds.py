@@ -4,8 +4,10 @@ repository from its latest save, and saved back only when it changed."""
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.organizations.__tests__.factories import make_user
@@ -178,6 +180,18 @@ class AppPointingTests(_AppChatTestCase):
         work.ready(_Box(self.bucket), say=lambda line: None)
 
         self.assertEqual(work.dirs, ())
+
+    def test_should_tell_the_chat_its_apps_are_left_out_on_a_server_without_sandboxes(self) -> None:
+        from apps.sprints.services.task_work.steps.turn_step import TurnStep
+
+        said: list[str] = []
+        run = SimpleNamespace(session_id=1, session=self._chat(self.admin, app=self.app))
+
+        with override_settings(AGENT_SANDBOXES_ENABLED=False):
+            runner = TurnStep._runner(run, author='Ada', on_progress=said.append)
+
+        self.assertIsNone(runner)
+        self.assertIn("can't work on the chat's apps", said[0])
 
     def _lease(self, session: ProjectSession) -> SandboxOperation:
         return SandboxOperation.objects.create(sandbox=session.sandboxes.get(), kind=OperationKind.IMPLEMENT)
