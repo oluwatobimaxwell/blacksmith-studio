@@ -54,6 +54,7 @@ from apps.sprints.serializers import (
     SessionTaskSerializer, SessionTeammateSerializer,
     SessionWithTeammateSerializer, StartSessionSerializer, TaskMessageSerializer, TaskRunSerializer,
 )
+from apps.sprints.serializers.chat_codebase import ChatCodebaseSerializer
 from apps.sprints.serializers.sandbox_rebuild import SandboxRebuildSerializer
 from apps.sprints.serializers.task_usage import TaskUsageSerializer
 from apps.sprints.services.exceptions import TaskMutationError
@@ -223,6 +224,14 @@ class ProjectSessionViewSet(
         except TaskMutationError as exc:
             raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data)
+
+    @extend_schema(responses={200: ChatCodebaseSerializer(many=True)})
+    @action(detail=True, methods=['get'], url_path='codebases', pagination_class=None, filter_backends=[])
+    def codebases(self, request: Request, pk: str | None = None) -> Response:
+        """The codebases the chat's Code tab can show: the repository, the apps it works on, and those it could."""
+        from apps.studio_apps.builds.chat_codebases import ChatCodebases
+
+        return Response(ChatCodebaseSerializer(ChatCodebases.of(self.get_object(), request.user), many=True).data)
 
     @extend_schema(request=SessionAppPickSerializer, responses={200: ProjectSessionSerializer})
     @action(detail=True, methods=['post'], url_path='apps')

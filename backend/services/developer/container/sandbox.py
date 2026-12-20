@@ -36,6 +36,7 @@ stray for `sweep` to collect.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
@@ -707,6 +708,17 @@ class AgentSandbox:
         if len(said) < 2:
             return '', '', False
         return said[0], said[1], said[2:] == ['clash']
+
+    def app_manifest_id(self, folder: Path) -> str | None:
+        """The id the app's folder's manifest.json gives it; None when it has none, or none Studio can read."""
+        code, output = self._engine.run_in(self._handle, ['cat', str(folder / 'manifest.json')])
+        if code != 0:
+            return None
+        try:
+            said = json.loads(output)
+        except ValueError:
+            return None
+        return said.get('id') if isinstance(said, dict) and isinstance(said.get('id'), str) else None
 
     def unpack_app(self, folder: Path, url: str, *, save: str) -> None:
         """The app's folder made anew from the zip at `url`, or empty with none; marked as from `save`."""

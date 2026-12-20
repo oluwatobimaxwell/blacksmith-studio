@@ -63,8 +63,17 @@ dev install does. A repository is optional, connected when someone wants one.
 
 ## Starting one
 
-- **From the Apps page:** "Build an app" asks for a name, what it should do and which project to build it in, makes the
-  app with `init` in a new code chat there pointed at it, and the agent builds from there.
+- **From the Apps page:** "Build an app" asks for a name, its id (suggested from the workspace and the name, fixed once
+  made), the project to build it in and what it should do. Studio makes the app, recorded as made in that project, and
+  opens a new code chat there on it, with what it should do as the first message. The agent makes the app with `init`
+  under that id.
+- **From a chat:** asked for a new app, the agent first has the developer pick its name, id and what it does from its
+  own suggestions, then makes it with the `start_app` tool, which adds it to the chat; its folder
+  comes in as the next reply starts. It never builds one in another app's folder.
+- **Until it is published:** it is listed under "Being built" on the Apps page, with "Open in builder" (a new code chat
+  in its project), and in the Code tab of that project's chats.
+- **Guard:** a folder is not saved while its manifest gives an id other than its app's. `blacksmith-apps upload` also
+  says no in a chat's sandbox, as a courtesy: the sandbox holds no sign-in to upload with.
 - **From an app's page:** "Open in builder", for an app made in the builder. An app uploaded as a bundle has no source
   in Studio, so it can't be opened.
 

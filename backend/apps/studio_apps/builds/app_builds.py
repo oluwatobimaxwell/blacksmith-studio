@@ -10,6 +10,7 @@ from django.db import transaction
 
 from apps.sandboxes.models import SandboxOperation
 from apps.sprints.models import ProjectSession
+from apps.studio_apps.builds.chat_app_notices import ChatAppNotices
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import App
 from apps.studio_apps.sources.app_source_access import AppSourceAccess
@@ -23,13 +24,14 @@ class AppBuilds:
         """The chat set to work on the app too: one of its project's workspace's own, that `user` may change."""
         app = (
             App.objects.select_related('publisher')
-            .filter(pk=app_id, publisher_id=session.project.organization_id)
+            .filter(pk=app_id, publisher_id=session.project.organization_id, developer__isnull=True)
             .first()
         )
         refusal = AppSourceAccess.refusal(user, app)
         if refusal:
             raise AppRefused(refusal)
         session.apps.add(app)
+        ChatAppNotices(session).changed()
         return session
 
     @staticmethod
@@ -64,6 +66,7 @@ class AppBuilds:
                     robust=True,
                 )
             transaction.on_commit(lambda: AppDevInstalls.end_chat(session, app.key), robust=True)
+        ChatAppNotices(session).changed()
         return session
 
     @staticmethod
