@@ -6,12 +6,12 @@ const outside = (development: AppDevelopment | null) => ({ name: 'Roadmap', deve
 
 describe('notRunningOf', () => {
   it('should be null while the app runs, and for an app not in development', () => {
-    expect(notRunningOf(outside({ developer: 'Ada', is_running: true, chat: null }))).toBeNull()
+    expect(notRunningOf(outside({ developer: 'Ada', is_running: true, in_chat: false, chat: null }))).toBeNull()
     expect(notRunningOf(outside(null))).toBeNull()
   })
 
   it("should say it ran on the developer's computer when no chat ran it", () => {
-    expect(notRunningOf(outside({ developer: 'Ada', is_running: false, chat: null }))).toEqual({
+    expect(notRunningOf(outside({ developer: 'Ada', is_running: false, in_chat: false, chat: null }))).toEqual({
       name: 'Roadmap',
       developer: 'Ada',
       ranIn: 'computer',
@@ -20,13 +20,14 @@ describe('notRunningOf', () => {
   })
 
   it("should give the chat to open only to the chat's owner", () => {
-    const chat = { id: 's1', project: 'p1', is_yours: true }
-    expect(notRunningOf(outside({ developer: 'Ada', is_running: false, chat }))).toMatchObject({
-      ranIn: 'your-chat',
+    const chat = { id: 's1', project: 'p1' }
+    expect(notRunningOf(outside({ developer: 'Ada', is_running: false, in_chat: true, chat }))).toMatchObject({
+      ranIn: 'chat',
       chat: { projectId: 'p1', sessionId: 's1' },
     })
-    expect(
-      notRunningOf(outside({ developer: 'Ada', is_running: false, chat: { ...chat, is_yours: false } })),
-    ).toMatchObject({ ranIn: 'chat', chat: null })
+    expect(notRunningOf(outside({ developer: 'Ada', is_running: false, in_chat: true, chat: null }))).toMatchObject({
+      ranIn: 'chat',
+      chat: null,
+    })
   })
 })

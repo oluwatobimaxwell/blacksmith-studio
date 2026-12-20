@@ -1,5 +1,5 @@
-"""`AppDevChatSerializer` — the code chat whose sandbox ran a dev install last, for its tab to link its owner to: chats are
-personal, so it is a link only for them."""
+"""`AppDevChatSerializer` — the code chat whose sandbox ran a dev install last, for its tab to link its owner to. Chats
+are personal: only the owner is sent it."""
 
 from __future__ import annotations
 
@@ -11,4 +11,3 @@ __all__ = ['AppDevChatSerializer']
 class AppDevChatSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     project = serializers.UUIDField(source='project_id')
-    is_yours = serializers.BooleanField()

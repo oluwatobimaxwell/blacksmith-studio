@@ -70,25 +70,25 @@ class OutsideAppSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(AppDevelopmentSerializer(allow_null=True))
     def get_development(self, obj: AppVersion) -> dict | None:
-        """For a dev install: whose machine runs it, whether it runs there now, and the chat whose sandbox it ran in
-        last, when that was not a computer. None for any other app."""
+        """For a dev install: whose machine runs it, whether it runs there now, and whether a chat's sandbox ran it
+        last, with that chat for its owner only. None for any other app."""
         app = obj.app
         if app.developer is None:
             return None
+        chat = app.dev_chat if app.dev_chat is not None and app.dev_chat.deleted_at is None else None
         return {
             'developer': user_display_name(app.developer),
             'is_running': obj.backends.filter(DevLease().live()).exists(),
-            'chat': self._dev_chat(app),
+            'in_chat': chat is not None,
+            'chat': self._for_its_owner(chat),
         }
 
-    def _dev_chat(self, app) -> dict | None:
-        """The chat whose sandbox ran the dev install last, while it is not deleted, and whether it is the viewer's."""
-        chat = app.dev_chat
-        if chat is None or chat.deleted_at is not None:
-            return None
+    def _for_its_owner(self, chat) -> dict | None:
+        """The chat the dev install ran in last, for its owner; nothing of it for anyone else."""
         viewer = getattr(self.context.get('request'), 'user', None)
-        is_yours = viewer is not None and viewer.pk == chat.user_id
-        return AppDevChatSerializer({'id': chat.pk, 'project_id': chat.project_id, 'is_yours': is_yours}).data
+        if chat is None or viewer is None or viewer.pk != chat.user_id:
+            return None
+        return AppDevChatSerializer(chat).data
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""

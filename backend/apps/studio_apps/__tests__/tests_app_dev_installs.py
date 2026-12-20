@@ -159,7 +159,7 @@ class AppDevInstallTests(AppUploadTestCase):
     def test_should_say_it_is_in_development_and_whether_it_runs(self) -> None:
         self._connect()
 
-        self.assertEqual(self._development(), {'developer': 'Owner', 'is_running': True, 'chat': None})
+        self.assertEqual(self._development(), {'developer': 'Owner', 'is_running': True, 'in_chat': False, 'chat': None})
         AppDevInstalls.disconnected('cli-1')
         self.assertFalse(self._development()['is_running'])
 

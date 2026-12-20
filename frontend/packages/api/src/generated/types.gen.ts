@@ -19075,12 +19075,12 @@ export type OrganizationsAppsHostingRetrieveResponses = {
 export type AppDevChat = {
     id: string;
     project: string;
-    is_yours: boolean;
 };
 
 export type AppDevelopment = {
     developer: string;
     is_running: boolean;
+    in_chat: boolean;
     chat: AppDevChat | null;
 };
 

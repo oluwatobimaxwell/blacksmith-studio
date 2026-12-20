@@ -84,16 +84,20 @@ DEV_KEY = f'{DEV_HOME}/key'
 #: Whether `dev` has a sign-in in this box yet.
 HAS_DEV_KEY = f'test -s {DEV_KEY}'
 
-#: `$0` the folder, `$1` its name, `$2` Studio's address, `$3` the workspace's id, `$4` its name, `$5` a key to keep,
-#: or ''. `dev` started on its own for the folder, reading the key kept, unless it runs already.
+#: `$0` Studio's address, `$1` the workspace's id, `$2` its name, `$3` a key to keep, or '', then the apps' folders.
+#: `dev` started on its own for each folder, reading the key kept, unless it runs there already.
 START_DEV = (
     f'mkdir -p {DEV_HOME} && chmod 700 {DEV_HOME} || exit 1; '
-    f'if [ -n "$5" ]; then (umask 077; printf %s "$5" > {DEV_KEY}); fi; '
-    f'P={DEV_HOME}/"$1".pid; [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null && exit 0; '
-    f'cd "$0" || exit 1; '
-    f'BLACKSMITH_STUDIO_URL="$2" BLACKSMITH_APPS_WORKSPACE_ID="$3" BLACKSMITH_APPS_WORKSPACE_NAME="$4" '
-    f'BLACKSMITH_APPS_KEY="$(cat {DEV_KEY})" setsid nohup blacksmith-apps dev . > {DEV_HOME}/"$1".log 2>&1 < /dev/null & '
-    f'echo $! > "$P"'
+    f'if [ -n "$3" ]; then (umask 077; printf %s "$3" > {DEV_KEY}); fi; '
+    'U="$0" W="$1" N="$2"; shift 3; '
+    'for F; do '
+    f'P={DEV_HOME}/"$(basename "$F")".pid; [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null && continue; '
+    'cd "$F" || exit 1; '
+    f'BLACKSMITH_STUDIO_URL="$U" BLACKSMITH_APPS_WORKSPACE_ID="$W" BLACKSMITH_APPS_WORKSPACE_NAME="$N" '
+    f'BLACKSMITH_APPS_KEY="$(cat {DEV_KEY})" setsid nohup blacksmith-apps dev . '
+    f'> {DEV_HOME}/"$(basename "$F")".log 2>&1 < /dev/null & '
+    'echo $! > "$P"; '
+    'done'
 )
 
 #: `$0` the folder's name. Its `dev` stopped, if it runs, with all it started: `setsid` made it lead its own group.

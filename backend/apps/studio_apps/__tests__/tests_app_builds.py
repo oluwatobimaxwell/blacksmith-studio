@@ -92,10 +92,12 @@ class _Box:
     def has_dev_key(self) -> bool:
         return self.dev_key is not None
 
-    def start_dev(self, folder: Path, *, studio_url: str, workspace_id: str, workspace_name: str, key: str = '') -> None:
+    def start_dev(
+        self, folders: list[Path], *, studio_url: str, workspace_id: str, workspace_name: str, key: str = ''
+    ) -> None:
         if key:
             self.dev_key = key
-        self.devs.append((folder, studio_url, workspace_id, key))
+        self.devs.extend((folder, studio_url, workspace_id, key) for folder in folders)
 
     def stop_dev(self, folder: Path) -> None:
         self.stopped_devs.append(folder)

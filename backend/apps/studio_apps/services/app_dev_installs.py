@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.studio_apps.agent_tools.app_tool_catalog import AppToolCatalog
+from apps.studio_apps.builds.chat_dev_keys import ChatDevKeys
 from apps.studio_apps.bundles import Bundle, BundleSkills
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.grants import AppGrant
@@ -46,7 +47,8 @@ class AppDevInstalls:
         if not DeveloperWorkspaces(user).manages(organization):
             raise AppRefused(f'You can no longer manage apps in {organization.name}. Sign in again with `login`.')
         manifest = ManifestReader().read(raw, files)
-        self._require_chat_works_on(key, manifest.id)
+        if key.session is not None and not ChatDevKeys.serves(key.session, manifest.id):
+            raise AppRefused(self._chat_refusal(manifest.id))
         texts = BundleSkills().texts(
             manifest, Bundle(manifest=raw, files={path: skills.get(path, '').encode() for path in files})
         )
@@ -79,19 +81,45 @@ class AppDevInstalls:
         return DevConnection(installation=installation, token=token, replaced=replaced)
 
     @staticmethod
-    def _require_chat_works_on(key: DeveloperKey, app_id: str) -> None:
-        """A key Studio holds for a chat opens a connection only for the apps the chat works on, while it is not
-        deleted."""
-        session = key.session
-        if session is None:
-            return
-        if session.deleted_at is not None or not session.apps.filter(key=app_id).exists():
-            raise AppRefused(f'This chat no longer works on {app_id}.')
+    def _chat_refusal(app_id: str) -> str:
+        return f'This chat no longer works on {app_id}.'
 
     @staticmethod
-    def renewed(channel: str) -> None:
-        """The connection is still there: its lease (`DevLease`) holds a while longer."""
-        AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING).update(updated_at=timezone.now())
+    def renewed(channel: str) -> str:
+        """The connection is still there: its lease (`DevLease`) holds a while longer, unless it is a chat's that may
+        no longer serve its app; then why, and its install stops."""
+        serving = AppBackend.objects.filter(endpoint=channel, state=BackendState.RUNNING)
+        backend = serving.select_related('installation__app__dev_chat', 'installation__version').first()
+        if backend is None:
+            return ''
+        chat, app_id = backend.installation.app.dev_chat, backend.installation.version.manifest.get('id', '')
+        if chat is not None and not ChatDevKeys.serves(chat, app_id):
+            AppDevInstalls.disconnected(channel)
+            return AppDevInstalls._chat_refusal(app_id)
+        serving.update(updated_at=timezone.now())
+        return ''
+
+    @staticmethod
+    def chat_deleted(session) -> None:
+        """The chat's key revoked, and its connections closed once that is committed."""
+        ChatDevKeys.revoke(session)
+        transaction.on_commit(lambda: AppDevInstalls.end_chat(session))
+
+    @staticmethod
+    def end_chat(session, app_id: str = '') -> None:
+        """Closes the connections the chat's `dev` holds, for the app with this id or for all, as the chat stops
+        working on it or is deleted. A connection from the person's computer, or another chat, that took over since
+        is left alone: only one the chat made last is the chat's."""
+        from apps.studio_apps.tunnel.dev_tunnel import DevTunnel
+
+        apps = App.objects.filter(developer__isnull=False, dev_chat=session)
+        if app_id:
+            apps = apps.filter(key=App.dev_key(app_id, session.project.organization_id, session.user_id))
+        for backend in AppBackend.objects.filter(installation__app__in=apps, state=BackendState.RUNNING):
+            DevTunnel().revoke(
+                backend.endpoint, AppDevInstalls._chat_refusal(app_id) if app_id else 'This chat was deleted.'
+            )
+            AppDevInstalls.disconnected(backend.endpoint)
 
     @staticmethod
     def disconnected(channel: str) -> None:

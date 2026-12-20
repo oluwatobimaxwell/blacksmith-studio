@@ -57,8 +57,7 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
         try:
             ready = await database_sync_to_async(self._connected)(content)
         except AppRefused as refusal:
-            await self.send_json({'type': 'refused', 'detail': str(refusal)})
-            await self.close(code=self.REFUSED)
+            await self._refuse(str(refusal))
             return
         self.installation_id = ready['installation']
         self.renewing = asyncio.create_task(self._renew())
@@ -67,7 +66,10 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
     async def _renew(self) -> None:
         while True:
             await asyncio.sleep(DevLease.RENEW_SECONDS)
-            await database_sync_to_async(AppDevInstalls.renewed)(self.channel_name)
+            refusal = await database_sync_to_async(AppDevInstalls.renewed)(self.channel_name)
+            if refusal:
+                await self._refuse(refusal)
+                return
 
     def _connected(self, content: dict[str, Any]) -> dict[str, Any]:
         key = DeveloperKeys().of(str(content.get('key') or ''))
@@ -112,6 +114,13 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
     async def tunnel_replaced(self, event: dict[str, Any]) -> None:
         await self.send_json({'type': 'replaced'})
         await self.close(code=self.REPLACED)
+
+    async def tunnel_revoked(self, event: dict[str, Any]) -> None:
+        await self._refuse(event['detail'])
+
+    async def _refuse(self, detail: str) -> None:
+        await self.send_json({'type': 'refused', 'detail': detail})
+        await self.close(code=self.REFUSED)
 
     async def disconnect(self, code: int) -> None:
         if self.renewing:

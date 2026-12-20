@@ -764,15 +764,17 @@ class AgentSandbox:
         code, _ = self._engine.run_in(self._handle, ['sh', '-c', HAS_DEV_KEY])
         return code == 0
 
-    def start_dev(self, folder: Path, *, studio_url: str, workspace_id: str, workspace_name: str, key: str = '') -> None:
-        """`blacksmith-apps dev` running for the app's folder, on its own, unless it runs already; `key`, when given,
-        kept as the sign-in every app's `dev` in the box reads."""
+    def start_dev(
+        self, folders: list[Path], *, studio_url: str, workspace_id: str, workspace_name: str, key: str = ''
+    ) -> None:
+        """`blacksmith-apps dev` running on its own for each app's folder, unless it runs there already; `key`, when
+        given, kept first as the sign-in every app's `dev` in the box reads."""
         code, output = self._engine.run_in(
             self._handle,
-            ['sh', '-c', START_DEV, str(folder), folder.name, studio_url, workspace_id, workspace_name, key],
+            ['sh', '-c', START_DEV, studio_url, workspace_id, workspace_name, key, *map(str, folders)],
         )
         if code != 0:
-            raise ContainerError(f'could not start dev for {folder.name} in {self._handle.name}: {output[-300:]}')
+            raise ContainerError(f'could not start dev in {self._handle.name}: {output[-300:]}')
 
     def stop_dev(self, folder: Path) -> None:
         """The app's `dev` stopped, if it runs."""

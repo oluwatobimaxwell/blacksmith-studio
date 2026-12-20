@@ -41,12 +41,13 @@ dev install does. A repository is optional, connected when someone wants one.
   in the sandbox and passed to the CLI in its environment. The key opens a dev connection for the chat's own apps only,
   works nowhere else, stays out of the person's key list, and is revoked when the chat is deleted. Studio starts `dev`
   for each app folder once a turn has brought the folders in. `dev` stops when the sandbox sleeps, and when the chat no
-  longer works on the app. The agent never starts it.
+  longer works on the app. The agent never starts it. Studio also closes the chat's connection itself when the app is
+  taken off or the chat is deleted, rechecks on every renewal, and leaves alone a connection that took over since.
 - **One dev install per person per app.** A chat's `dev` and the person's own computer share it, and the last one to
   connect wins. The dev install records which chat ran it last, if any. When that chat stops running it, or is deleted,
   the dev install stays and says it isn't running; it goes after 14 days unused, or when removed by hand.
 - **The not-running tab:** for a chat's dev install, it says the chat's machine is asleep and will start again when the
-  chat next works. The chat's owner gets an "Open the chat" link; teammates can't open other people's chats.
+  chat next works. The chat's owner gets an "Open the chat" link; teammates are told only that it ran in a chat.
 - **Who sees it:** everyone in the workspace, marked "In development", as dev installs are now.
 - **Updates on save:** the app's tab reloads its screen on every save. Swapping changed React components in place,
   keeping what is on screen, comes later (step 8).

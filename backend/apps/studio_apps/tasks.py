@@ -70,18 +70,29 @@ def purge_app_data() -> dict:
 
 
 @shared_task(name='studio_apps.stop_app_dev', queue='codebase', soft_time_limit=30, time_limit=40)
-def stop_app_dev(*, session_id: str, app_id: str) -> dict:
-    """The app's `dev` stopped in the chat's sandbox, when it is up."""
+def stop_app_dev(*, session_id: str, app_id: str, sandbox_id: str) -> dict:
+    """The app's `dev` stopped in the sandbox the chat had when it stopped working on the app: under the lock that
+    taking the chat's apps for a run holds, and only while the chat still does not work on the app and that sandbox
+    is still the one up, so a late job never stops a `dev` started since."""
+    from django.db import transaction
+
     from apps.sandboxes.services.branch_sync import BranchSync
     from apps.sandboxes.services.sandbox_service import SandboxService
     from apps.sprints.models import ProjectSession
+    from apps.studio_apps.builds.app_builds import AppBuilds
     from apps.studio_apps.builds.app_dev_runner import AppDevRunner
     from apps.studio_apps.models import App
 
     session = ProjectSession.objects.filter(pk=session_id).first()
     app = App.objects.filter(pk=app_id).first()
-    machine = BranchSync.machine(session) if session is not None else None
-    if machine is None or app is None:
-        return {'ok': False, 'reason': 'not up'}
-    AppDevRunner(session).stop(SandboxService.attach(machine), app)
+    if session is None or app is None:
+        return {'ok': False, 'reason': 'gone'}
+    with transaction.atomic():
+        AppBuilds.lock(session)
+        if session.apps.filter(pk=app_id).exists():
+            return {'ok': False, 'reason': 'works on it again'}
+        machine = BranchSync.machine(session)
+        if machine is None or str(machine.pk) != sandbox_id:
+            return {'ok': False, 'reason': 'not up'}
+        AppDevRunner(session).stop(SandboxService.attach(machine), app)
     return {'ok': True}

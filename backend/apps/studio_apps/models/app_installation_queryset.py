@@ -35,9 +35,9 @@ class AppInstallationQuerySet(models.QuerySet):
         history = AppVersion.objects.only('id', 'app_id', 'version', 'created_at', 'uploaded_by').select_related(
             'uploaded_by'
         )
-        return self.select_related('app', 'organization', 'version__app', 'added_by').prefetch_related(
-            'project_links', Prefetch('app__versions', queryset=history)
-        )
+        return self.select_related(
+            'app', 'organization', 'version__app__developer', 'version__app__dev_chat', 'added_by'
+        ).prefetch_related('project_links', Prefetch('app__versions', queryset=history))
 
     def sent_events_of(self, area: str) -> AppInstallationQuerySet:
         """Active, on a version whose manifest lists the area in `events`."""

@@ -35,22 +35,15 @@ class AppDevRunner:
             return
         organization = self._session.project.organization
         try:
-            key = '' if box.has_dev_key() else ChatDevKeys.issue(self._session)
+            box.start_dev(
+                folders,
+                studio_url=settings.APPS_DEV_STUDIO_URL,
+                workspace_id=str(organization.pk),
+                workspace_name=organization.name,
+                key='' if box.has_dev_key() else ChatDevKeys.issue(self._session),
+            )
         except Exception:
-            logger.warning('app dev: could not sign in dev in %s', self._session.pk, exc_info=True)
-            return
-        for folder in folders:
-            try:
-                box.start_dev(
-                    folder,
-                    studio_url=settings.APPS_DEV_STUDIO_URL,
-                    workspace_id=str(organization.pk),
-                    workspace_name=organization.name,
-                    key=key,
-                )
-                key = ''
-            except Exception:
-                logger.warning('app dev: could not start dev for %s in %s', folder, self._session.pk, exc_info=True)
+            logger.warning('app dev: could not start dev in %s', self._session.pk, exc_info=True)
 
     def stop(self, box: AgentSandbox, app: App) -> None:
         """The app's `dev` stopped. Never raises."""
