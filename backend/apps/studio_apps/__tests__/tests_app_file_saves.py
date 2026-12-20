@@ -86,7 +86,13 @@ class AppFileSaveTests(_AppChatTestCase):
         session = self._chat(self.admin, app=self.app)
 
         outcome = FileSaves().save(
-            session, save_id='s1', path='ui/index.html', content='<p>hi</p>', opened_sha=SHA, app=self.app
+            session,
+            save_id='s1',
+            path='ui/index.html',
+            content='<p>hi</p>',
+            opened_sha=SHA,
+            requester=self.admin,
+            app=self.app,
         )
 
         self.assertEqual(outcome, 'saved')
@@ -102,7 +108,9 @@ class AppFileSaveTests(_AppChatTestCase):
         self.box.unsettled = True
         self.box.marks[self.box_folder()] = ('none', 'base')
 
-        outcome = FileSaves().save(session, save_id='s1', path='a.txt', content='x', opened_sha=SHA, app=self.app)
+        outcome = FileSaves().save(
+            session, save_id='s1', path='a.txt', content='x', opened_sha=SHA, requester=self.admin, app=self.app
+        )
 
         self.assertEqual(outcome, 'failed')
         self.assertTrue(session.sandboxes.get().holds_unsaved_apps)
@@ -166,9 +174,51 @@ class AppFileSaveTests(_AppChatTestCase):
         self.assertEqual(AppSource.objects.filter(app=self.app).count(), 1)
         self.assertEqual(self.sent.call_args.kwargs['theirs_sha'], 'b' * 64)
 
+    def test_should_refuse_a_save_asked_by_someone_who_can_no_longer_change_the_app(self) -> None:
+        member = make_user('manager@example.com')
+        ProjectMembership.objects.create(project=self.project, user=member)
+        session = self._chat(self.admin, app=self.app)
+
+        outcome = FileSaves().save(
+            session, save_id='s1', path='ui/index.html', content='x', opened_sha=SHA, requester=member, app=self.app
+        )
+
+        self.assertEqual(outcome, 'refused')
+        self.assertEqual(self.box.written, [])
+        self.assertFalse(SandboxOperation.objects.filter(ended_at__isnull=True).exists())
+
+    def test_should_answer_failed_and_write_nothing_while_another_save_of_the_app_outlasts_the_wait(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+
+        with (
+            patch('apps.studio_apps.builds.app_folder_lock.WAIT_SECONDS', 0),
+            patch('apps.studio_apps.builds.app_folder_lock.AppFolderLock.acquire', return_value=False),
+        ):
+            outcome = self._save(session)
+
+        self.assertEqual(outcome, 'failed')
+        self.assertEqual(self.box.written, [])
+        self.assertFalse(SandboxOperation.objects.filter(ended_at__isnull=True).exists())
+
+    def test_should_pack_each_save_on_its_own_and_drop_it_once_sent(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        self.box.marks[self.box_folder()] = ('none', 'base')
+
+        self._save(session)
+        self._save(session)
+
+        self.assertEqual(len(set(self.box.packed)), len(self.box.packed))
+        self.assertEqual(sorted(self.box.dropped), sorted(self.box.packed))
+
     def _save(self, session) -> str:
         return FileSaves().save(
-            session, save_id='s1', path='ui/index.html', content='<p>hi</p>', opened_sha=SHA, app=self.app
+            session,
+            save_id='s1',
+            path='ui/index.html',
+            content='<p>hi</p>',
+            opened_sha=SHA,
+            requester=self.admin,
+            app=self.app,
         )
 
     def box_folder(self, app=None):

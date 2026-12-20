@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError
-from services.developer.container.file_save import FAILED, SAVED
+from services.developer.container.file_save import FAILED, REFUSED, SAVED
 
 from apps.sandboxes.services.sandbox_code import LARGEST
 
@@ -58,23 +58,28 @@ class FileSaves:
 
     # ── on the worker ────────────────────────────────────────────────
 
-    def save(self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str, app: Any = None) -> str:
+    def save(
+        self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str, requester: Any, app: Any = None
+    ) -> str:
         """Write the file into the repository's tree, or into the folder of the Studio app `app`, or find why not,
-        and send the outcome, with the sandbox held until it is sent. Never raises."""
+        and send the outcome, with the sandbox held until it is sent. REFUSED once `requester`, who asked for it, may
+        no longer decide on the ticket or the chat. Never raises."""
         from apps.sandboxes.services.repo_file_target import RepoFileTarget
+        from apps.sprints.services.tasks.task_ownership import TaskOwnership
 
         if app is not None:
             from apps.studio_apps.builds.app_file_target import AppFileTarget
 
-            target = AppFileTarget(task, app)
+            target = AppFileTarget(task, app, requester)
         else:
             target = RepoFileTarget(task)
         try:
-            held = target.hold(save_id)
+            held = target.hold(save_id) if requester and TaskOwnership.may_decide(requester, task) else REFUSED
         except Exception:
             logger.warning('file saves: could not hold a sandbox to write %s', path, exc_info=True)
             held = FAILED
         if isinstance(held, str):
+            target.let_go()
             self._send(task, save_id, path, held)
             return held
         try:

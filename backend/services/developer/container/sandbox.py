@@ -52,7 +52,7 @@ from services.developer.container.branch_state import BRANCH_STATE, BranchState
 from services.developer.container.dependencies import EXCLUDED, FIND, Dependencies
 from services.developer.container.egress import EgressProxy
 from services.developer.container.app_folder_scripts import (
-    APPS_KIT, MERGE_SAVE, PUT_FILE, READ_MARK, REMOVE_APP, SAVE_APP, SAVED_AS, UNPACK_APP,
+    APPS_KIT, DROP_FILE, MERGE_SAVE, PUT_FILE, READ_MARK, REMOVE_APP, SAVE_APP, SAVED_AS, UNPACK_APP,
 )
 from services.developer.container.engine import ContainerEngine
 from services.developer.container.errors import ContainerError, RepoAccessRefused
@@ -757,6 +757,13 @@ class AgentSandbox:
         code, output = self._engine.run_in(self._handle, ['sh', '-c', PUT_FILE, path, url, content_type])
         if code != 0:
             raise ContainerError(f'could not send {path} from {self._handle.name}: {output[-300:]}')
+
+    def drop_file(self, path: str) -> None:
+        """The file at `path`, inside the box, gone; never raises, as a leftover file costs nothing but room."""
+        try:
+            self._engine.run_in(self._handle, ['sh', '-c', DROP_FILE, path])
+        except Exception:
+            logger.warning('sandbox: could not drop %s in %s', path, self._handle.name, exc_info=True)
 
     def head_sha(self) -> str:
         """What the tree is at. Read after cloning, it is the base

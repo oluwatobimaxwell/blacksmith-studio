@@ -47,6 +47,7 @@ class TaskBranchFileSaveMixin(TaskDecisionMixin):
                 'path': path,
                 'content': content,
                 'opened_sha': body.validated_data['opened_sha'],
+                'user_id': str(request.user.pk),
                 'app_id': str(app_id) if app_id else '',
                 **live_of(task),
             },

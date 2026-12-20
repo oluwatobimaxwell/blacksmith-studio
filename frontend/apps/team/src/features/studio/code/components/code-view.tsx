@@ -48,7 +48,7 @@ export function CodeView({ work }: { work: StudioBranch }) {
     >
       <Flex direction="column" flex={1} minH={0}>
         {file && editing.draft && editing.conflict ? (
-          <FileConflict path={file} draft={editing.draft} theirs={editing.conflict.theirs} editing={editing} />
+          <FileConflict path={file} draft={editing.draft} conflict={editing.conflict} editing={editing} />
         ) : file && editing.draft ? (
           <FileEditor
             path={file}

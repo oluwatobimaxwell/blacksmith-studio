@@ -73,3 +73,6 @@ REMOVE_APP = 'rm -rf "$0"'
 
 #: `$0` the file, `$1` a signed link to PUT it to, `$2` its type.
 PUT_FILE = 'curl -fsS -X PUT -H "Content-Type: $2" --upload-file "$0" "$1"'
+
+#: `$0` the file. Gone, if it was there.
+DROP_FILE = 'rm -f "$0"'

@@ -25,7 +25,7 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
   const projectId = project?.id ?? ''
   const canChat = useCodeCommentsContext() !== null
   const machine = useLiveBranchSync(projectId, work.target)
-  const { data: file } = useCodebaseFile(source, path)
+  const { data: file, refetch } = useCodebaseFile(source, path)
   const mutation = useSaveChatFile(work.target)
   const key = path ? draftKey(path, app) : null
   const toast = useToast()
@@ -65,6 +65,8 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
 
   const draft = key ? drafts[key] : undefined
   const isText = file?.encoding === 'utf-8' && Boolean(file.sha) && file.path === path
+  // Any copy read since the one opened is the machine's, whether or not it is the one the save first found.
+  const theirs = draft?.conflictSha && isText && file.sha !== draft.openedSha ? file : null
   const canEdit = canChat && isText
 
   // Fetched while the file is read, so opening the editor does not wait on it.
@@ -91,8 +93,9 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
     /** Editing needs a running machine; '' when there is one. */
     needsMachine: machine?.sandbox_id ? '' : 'Start the machine to edit files.',
     draft,
-    /** The machine's copy, when a save found it had moved on: its text once the file has been read again, null until. */
-    conflict: draft?.conflictSha ? { theirs: file?.sha === draft.conflictSha ? file.content : null } : undefined,
+    /** The machine's copy, when a save found it had moved on: its text once a newer copy than the one opened has been
+     *  read, null until; and reading the file again, for when that copy is slow to come. */
+    conflict: draft?.conflictSha ? { theirs: theirs?.content ?? null, readAgain: () => void refetch() } : undefined,
     isDirty: Boolean(draft && draft.text !== draft.original),
     isSaving: mutation.isPending || (key !== null && pending?.key === key),
     /** The open file was saved a moment ago. */
@@ -109,7 +112,7 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
     save: () => save(),
     cancel: drop,
     /** Write this draft over the machine's copy, the one shown beside it. */
-    keepMine: () => draft?.conflictSha && save(draft.conflictSha),
+    keepMine: () => theirs && save(theirs.sha),
     /** Drop the draft for the machine's copy, which the file shows once its tree is read again. */
     takeTheirs: drop,
   }

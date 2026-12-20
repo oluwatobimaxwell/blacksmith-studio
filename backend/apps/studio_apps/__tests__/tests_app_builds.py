@@ -46,6 +46,8 @@ class _Box:
         #: What a write answers, and what runs while it writes.
         self.answer = FileSave('saved')
         self.while_writing = lambda: None
+        self.packed: list[str] = []
+        self.dropped: list[str] = []
 
     @property
     def marked(self) -> str:
@@ -73,12 +75,16 @@ class _Box:
         return not self.clashes
 
     def save_app(self, folder: Path, zip_path: str, *, author: str, email: str, since: str):
+        self.packed.append(zip_path)
         if self.unsettled or folder in self.failing:
             return None
         return self.head, None if self.head == since else 120
 
     def saved_app_as(self, folder: Path, save: str) -> None:
         self.marks[folder] = (save, self.head)
+
+    def drop_file(self, path: str) -> None:
+        self.dropped.append(path)
 
     def remove_app(self, folder: Path) -> None:
         self.removed.append(folder)
