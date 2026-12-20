@@ -6,10 +6,12 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
+from django.utils import timezone
+
 from apps.organizations.__tests__.factories import make_user
 from apps.projects.models import ProjectMembership
-from apps.sandboxes.enums import SandboxState
-from apps.sandboxes.models import Sandbox
+from apps.sandboxes.enums import OperationKind, SandboxState
+from apps.sandboxes.models import Sandbox, SandboxOperation
 from apps.sandboxes.services.sandbox_service import SandboxService
 from apps.sprints.models import ProjectSession
 from apps.sprints.utils.enums import ProjectSessionKind
@@ -138,6 +140,47 @@ class AppPointingTests(_AppChatTestCase):
         self.assertEqual(refused.status_code, 400)
         self.assertIn("couldn't be saved yet", str(refused.data['app']))
         self.assertEqual(list(session.apps.all()), [self.app])
+
+    def test_should_not_take_an_app_off_a_chat_while_a_run_holds_its_sandbox(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        lease = self._lease(session)
+
+        refused = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/')
+
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn('working right now', str(refused.data['app']))
+        self.assertEqual(list(session.apps.all()), [self.app])
+
+    def test_should_keep_an_app_on_its_chat_until_a_failed_final_save_is_retried_and_the_run_ends(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        record = session.sandboxes.get()
+        lease = self._lease(session)
+        SandboxService().save_apps(record, None, saved=False)
+        lease.ended_at = timezone.now()
+        lease.save(update_fields=['ended_at'])
+        after_failure = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/').status_code
+
+        retry = self._lease(session)
+        SandboxService().save_apps(record, None, saved=True)
+        during_retry = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/').status_code
+        retry.ended_at = timezone.now()
+        retry.save(update_fields=['ended_at'])
+        after_retry = self.client.delete(f'/api/project-sessions/{session.pk}/apps/{self.app.pk}/').status_code
+
+        self.assertEqual((after_failure, during_retry, after_retry), (400, 400, 200))
+        self.assertEqual(list(session.apps.all()), [])
+
+    def test_should_take_the_apps_a_run_works_on_as_it_brings_them_in(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        work = self._work(session)
+        session.apps.clear()
+
+        work.ready(_Box(self.bucket), say=lambda line: None)
+
+        self.assertEqual(work.dirs, ())
+
+    def _lease(self, session: ProjectSession) -> SandboxOperation:
+        return SandboxOperation.objects.create(sandbox=session.sandboxes.get(), kind=OperationKind.IMPLEMENT)
 
     def test_should_let_two_chats_work_on_one_app(self) -> None:
         self._chat(self.admin, app=self.app)

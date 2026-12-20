@@ -19,14 +19,20 @@ __all__ = ['AppChatWork']
 
 
 class AppChatWork:
-    def __init__(self, folders: list[AppFolder]) -> None:
+    def __init__(
+        self, folders: list[AppFolder], *, session: ProjectSession | None = None, author: str = '', email: str = ''
+    ) -> None:
         self._folders = folders
+        #: For a run's work: the chat, its apps taken only as the run brings them in, under its lease.
+        self._session = session
+        self._author = author
+        self._email = email
 
     @classmethod
     def of(cls, session: ProjectSession, *, author: str, email: str) -> AppChatWork | None:
-        """The chat's work on its apps; None for a chat on none."""
-        apps = apps_of(session)
-        return cls([AppFolder(session, app, author=author, email=email) for app in apps]) if apps else None
+        """A run's work on the chat's apps; None for a chat on none. Which apps is decided as the run brings them in,
+        once it holds the sandbox, so an app taken off the chat meanwhile is never half worked on."""
+        return cls([], session=session, author=author, email=email) if apps_of(session) else None
 
     @classmethod
     def of_owner(cls, session: ProjectSession) -> AppChatWork | None:
@@ -45,7 +51,12 @@ class AppChatWork:
         return tuple(each.folder for each in self._folders if each.folder is not None)
 
     def ready(self, box: AgentSandbox, *, say: Callable[[str], None]) -> str:
-        """Each app's folder brought in; what the agent is told of them."""
+        """Each app's folder brought in, the chat's apps taken as they are now; what the agent is told of them."""
+        if self._session is not None:
+            from apps.studio_apps.builds.app_builds import AppBuilds
+
+            apps = AppBuilds.taken_for_run(self._session)
+            self._folders = [AppFolder(self._session, app, author=self._author, email=self._email) for app in apps]
         return ''.join(each.ready(box, say=say) for each in self._folders)
 
     def save(self, box: AgentSandbox, *, say: Callable[[str], None] | None = None) -> bool:
