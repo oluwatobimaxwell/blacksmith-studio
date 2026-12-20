@@ -426,7 +426,9 @@ class SandboxService:
         still `ready` over a removed container is one the reconciler
         notices and corrects.
         """
-        self.attach(record, engine=engine).suspend()
+        box = self.attach(record, engine=engine)
+        self._save_app(record, box)
+        box.suspend()
         record.state = SandboxState.SUSPENDED
         record.container_id = ''
         record.endpoint = ''
@@ -458,7 +460,9 @@ class SandboxService:
         container removed with the row still `ready` is one the
         reconciler will notice and correct.
         """
-        (box or self.attach(record, engine=engine)).discard()
+        box = box or self.attach(record, engine=engine)
+        self._save_app(record, box)
+        box.discard()
         if record.archive_secret:
             from apps.sandboxes.services.sandbox_archives import SandboxArchives
 
@@ -471,6 +475,17 @@ class SandboxService:
         ])
         self._freed(record)
         self.changed(record)
+
+    @staticmethod
+    def _save_app(record: Sandbox, box: 'AgentSandbox') -> None:
+        """The apps a chat works on saved before its sandbox sleeps or goes, while its container still answers."""
+        if record.session_id is None or not record.endpoint:
+            return
+        from apps.studio_apps.builds.app_chat_work import AppChatWork
+
+        work = AppChatWork.of_owner(record.session)
+        if work is not None:
+            work.save(box)
 
     @staticmethod
     def changed(record: Sandbox) -> None:

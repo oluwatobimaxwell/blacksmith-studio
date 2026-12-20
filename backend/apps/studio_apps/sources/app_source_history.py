@@ -33,7 +33,7 @@ class AppSourceHistory:
     def latest(app: App) -> AppSource | None:
         return app.sources.first()
 
-    def save(self, *, user: Any, app: App, upload_id: str) -> AppSource:
+    def save(self, *, user: Any, app: App, upload_id: str, commit: str = '') -> AppSource:
         """The archive granted and put, checked and recorded as the app's newest source. Its upload, only the grant,
         goes once its archive is the app's."""
         try:
@@ -43,18 +43,23 @@ class AppSourceHistory:
         except UploadRefused as exc:
             raise AppRefused(exc.said) from exc
         with transaction.atomic():
-            saved = AppSource.objects.create(app=app, key=upload.key, size=upload.size, saved_by=user)
+            saved = AppSource.objects.create(app=app, key=upload.key, size=upload.size, saved_by=user, commit=commit)
             upload.delete()
         self._trim(app)
         return saved
 
     def restore(self, *, user: Any, source: AppSource) -> AppSource:
-        """`source`'s archive saved again as the newest, sharing its key."""
+        """`source`'s archive saved again as the newest, sharing its key. A chat on the app brings it in as its next
+        turn starts."""
         restored = AppSource.objects.create(
-            app=source.app, key=source.key, size=source.size, saved_by=user, restored_from=source
+            app=source.app, key=source.key, size=source.size, saved_by=user, restored_from=source, commit=source.commit
         )
         self._trim(source.app)
         return restored
+
+    def read_url(self, source: AppSource) -> str:
+        """A signed link to the archive, for a chat's sandbox to unpack."""
+        return self._bucket.get_url(source.key)
 
     def download_url(self, source: AppSource) -> str:
         """A signed link the browser saves as a zip named for the app and the save."""

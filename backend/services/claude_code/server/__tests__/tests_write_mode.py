@@ -198,3 +198,25 @@ def config_mode(**kwargs):
     from services.claude_code.server.config import config
 
     return config.mode(**kwargs)
+
+
+class MoreDirsTests(SimpleTestCase):
+    """The folders a run works in beside its own, as the Studio app a chat works on."""
+
+    def _more(self, paths, *, write=True):
+        from unittest.mock import patch
+
+        from services.claude_code.server.handler import ClaudeCodeHandler
+
+        with patch.object(ClaudeCodeHandler, '_resolve', staticmethod(lambda rel: Path('/workspace') / rel)):
+            return ClaudeCodeHandler._more_dirs(paths, write=write)
+
+    def test_should_let_a_writing_run_work_in_an_apps_folder_beside_its_tree(self) -> None:
+        self.assertEqual(self._more(['.worktrees/apps/acme.roadmap']), [Path('/workspace/.worktrees/apps/acme.roadmap')])
+
+    def test_should_refuse_a_writing_run_a_folder_that_is_not_a_throwaway_tree(self) -> None:
+        self.assertIsNone(self._more(['abc-def-123']))
+        self.assertIsNone(self._more(['.worktrees/apps']))
+
+    def test_should_refuse_folders_not_given_as_a_list(self) -> None:
+        self.assertIsNone(self._more('.worktrees/apps/acme.roadmap'))

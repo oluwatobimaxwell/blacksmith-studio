@@ -186,6 +186,7 @@ class ClaudeCode:
         github: 'GithubAccess | None' = None,
         working_style: str = '',
         turns: int | None = None,
+        more_dirs: tuple[Path, ...] = (),
     ) -> Iterator[dict[str, Any]]:
         """The same run, as it happens — one event per step, ending
         with a `done` event carrying what `ask` would have returned.
@@ -217,6 +218,9 @@ class ClaudeCode:
 
         `working_style` is how the developer wants the teammate to work with them, set in the session's system prompt.
 
+        `more_dirs` are folders beside `cwd` the agent works in too, as the app a chat works on: throwaway trees, as
+        `cwd` must be to be written.
+
         `turns` asks for a step budget sized to the job, as a review's is to its pull request. The sidecar bounds it:
         never below the run's own, never above its ceiling.
 
@@ -243,6 +247,7 @@ class ClaudeCode:
                     cwd=cwd, prompt=prompt, schema=schema, write=write, inbox=inbox, agent_tools_url=agent_tools_url,
                     agent_session=session.handoff() if session is not None else None,
                     model=model, persistent=persistent, github=github, working_style=working_style, turns=turns,
+                    more_dirs=more_dirs,
                 ):
                     kind = event.get('kind')
                     if kind == 'usage':

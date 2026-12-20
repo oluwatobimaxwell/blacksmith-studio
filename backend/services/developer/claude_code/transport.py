@@ -155,6 +155,7 @@ class SidecarTransport:
         github: 'GithubAccess | None' = None,
         working_style: str = '',
         turns: int | None = None,
+        more_dirs: tuple[Path, ...] = (),
     ) -> Iterator[dict[str, Any]]:
         """One event per step, as the agent produces them.
 
@@ -192,6 +193,12 @@ class SidecarTransport:
             body['agent_session'] = agent_session
         if turns:
             body['turns'] = turns
+        if more_dirs:
+            more = [self.relative(each) for each in more_dirs]
+            if None in more:
+                logger.warning('claude code: a folder beside %s is outside the workspace %s', cwd, self._workspace)
+                return
+            body['more_paths'] = more
         opened: str | None = None
         waiting = WaitingCalls()
         ended = False

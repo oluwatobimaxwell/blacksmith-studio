@@ -3,6 +3,8 @@
 `GET    /project-sessions/?project=<id>&kind=<kind>`       their chats of the kind, the latest active first
 `GET    /project-sessions/current/?project=<id>&kind=…`    the chat they were last in, or a first one
 `POST   /project-sessions/`  {project, kind}               a new, empty chat
+`POST   /project-sessions/<id>/apps/` {app}             a Studio app the chat works on too
+`DELETE /project-sessions/<id>/apps/<app id>/`           one it no longer works on
 `POST   /project-sessions/task/` {project, kind, task}    a ticket dropped on the chats: owned, a teammate on it, worked in a new chat
 `POST   /project-sessions/<id>/teammate/` {agent_slug}     give a code chat to another teammate
 `GET    /project-sessions/<id>/`                           one chat
@@ -48,7 +50,8 @@ from apps.sandboxes.serializers import SandboxMachinesSerializer
 from apps.sprints.models import ProjectSession, Task
 from apps.sprints.utils.enums import ProjectSessionKind
 from apps.sprints.serializers import (
-    PostSessionMessageInputSerializer, ProjectSessionSerializer, SessionProjectSerializer, SessionTaskSerializer, SessionTeammateSerializer,
+    PostSessionMessageInputSerializer, ProjectSessionSerializer, SessionAppPickSerializer, SessionProjectSerializer,
+    SessionTaskSerializer, SessionTeammateSerializer,
     SessionWithTeammateSerializer, StartSessionSerializer, TaskMessageSerializer, TaskRunSerializer,
 )
 from apps.sprints.serializers.sandbox_rebuild import SandboxRebuildSerializer
@@ -219,6 +222,29 @@ class ProjectSessionViewSet(
         except TaskMutationError as exc:
             raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data)
+
+    @extend_schema(request=SessionAppPickSerializer, responses={200: ProjectSessionSerializer})
+    @action(detail=True, methods=['post'], url_path='apps')
+    def apps(self, request: Request, pk: str | None = None) -> Response:
+        """A Studio app the chat works on too: one of its project's workspace's own that the person may change."""
+        from apps.studio_apps.builds.app_builds import AppBuilds
+        from apps.studio_apps.exceptions import AppRefused
+
+        body = SessionAppPickSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            session = AppBuilds().add(self.get_object(), request.user, body.validated_data['app'])
+        except AppRefused as exc:
+            raise ValidationError({'app': exc.said}) from exc
+        return Response(ProjectSessionSerializer(session).data)
+
+    @extend_schema(responses={200: ProjectSessionSerializer})
+    @action(detail=True, methods=['delete'], url_path=r'apps/(?P<app_id>[^/.]+)')
+    def app(self, request: Request, pk: str | None = None, app_id: str = '') -> Response:
+        """A Studio app the chat no longer works on. Its folder stays in the sandbox, saved."""
+        from apps.studio_apps.builds.app_builds import AppBuilds
+
+        return Response(ProjectSessionSerializer(AppBuilds.remove(self.get_object(), app_id)).data)
 
     def retrieve(self, request: Request, pk: str | None = None) -> Response:
         return Response(ProjectSessionSerializer(self.get_object()).data)

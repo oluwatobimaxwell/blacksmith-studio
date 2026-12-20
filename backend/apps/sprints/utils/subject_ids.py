@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 __all__ = [
-    'branch_of', 'chat_ids_of', 'ids_of', 'is_open', 'live_ids', 'live_of', 'owner_id_of', 'owner_of', 'project_id_of', 'project_of', 'runs_of',
+    'apps_of', 'branch_of', 'chat_ids_of', 'ids_of', 'is_open', 'live_ids', 'live_of', 'owner_id_of', 'owner_of', 'project_id_of', 'project_of', 'runs_of',
     'subject_by_id', 'subject_of',
 ]
 
@@ -47,6 +47,13 @@ def branch_of(subject: Any) -> str:
     from apps.sprints.models import Task
 
     return subject.github_branch if isinstance(subject, Task) else subject.branch
+
+
+def apps_of(subject: Any) -> list[Any]:
+    """The Studio apps a chat works on, each in a folder of its own beside the repository. A ticket works on none."""
+    from apps.sprints.models import Task
+
+    return [] if isinstance(subject, Task) else list(subject.apps.all())
 
 
 def project_id_of(item: Any) -> Any:

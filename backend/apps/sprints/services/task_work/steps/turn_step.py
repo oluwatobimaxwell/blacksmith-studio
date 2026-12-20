@@ -224,6 +224,8 @@ class TurnStep:
         from services.developer.sessions import AgentSession
         from services.developer.spend import Spend
 
+        from apps.studio_apps.builds.app_chat_work import AppChatWork
+
         project, owner = StepContext.project(run), StepContext.owner(run)
         name, email = StepContext.identity_of(owner, fallback=author)
         return SandboxRunner(
@@ -238,6 +240,8 @@ class TurnStep:
             github=SessionGithub().for_project(project),
             # How the owner wants the teammate to work with them in this workspace, set as the session opens.
             working_style=StudioSettings.for_member(owner, project.organization).working_style,
+            # The Studio apps the chat works on: each a folder beside the repository.
+            app_work=AppChatWork.of(run.session, author=name, email=email) if run.session_id else None,
             # Who pays for the agent's tokens. Without it the run is
             # recorded against nobody and billed to nobody.
             spend=Spend.on(project, user=owner, kind=Spend.IMPLEMENT, run=run),

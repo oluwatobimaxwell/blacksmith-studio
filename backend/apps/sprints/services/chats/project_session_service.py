@@ -43,7 +43,7 @@ class ProjectSessionService:
         )
         return ProjectSession.objects.filter(
             project=project, user=user, kind=kind, deleted_at__isnull=True, hidden=False,
-        ).select_related('origin_conversation').annotate(latest_run=Subquery(latest_run)).order_by('-updated_at')
+        ).select_related('origin_conversation').prefetch_related('apps').annotate(latest_run=Subquery(latest_run)).order_by('-updated_at')
 
     @staticmethod
     def of_person(project, user) -> QuerySet[ProjectSession]:
@@ -51,7 +51,7 @@ class ProjectSessionService:
         ones, and those asked from inside an artifact, left out."""
         return (
             ProjectSession.objects.filter(project=project, user=user, deleted_at__isnull=True, hidden=False)
-            .select_related('origin_conversation').order_by('-updated_at')
+            .select_related('origin_conversation').prefetch_related('apps').order_by('-updated_at')
         )
 
     @staticmethod

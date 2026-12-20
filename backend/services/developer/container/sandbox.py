@@ -51,12 +51,13 @@ from services.developer.github.file_change import FileChange, LocalFileChanges
 from services.developer.container.branch_state import BRANCH_STATE, BranchState
 from services.developer.container.dependencies import EXCLUDED, FIND, Dependencies
 from services.developer.container.egress import EgressProxy
+from services.developer.container.app_folder_scripts import APPS_KIT, PUT_FILE, READ_SAVE, SAVE_APP, SAVED_AS, UNPACK_APP
 from services.developer.container.engine import ContainerEngine
 from services.developer.container.errors import ContainerError, RepoAccessRefused
 from services.developer.container.file_save import FAILED, FileSave
 from services.developer.container.handle import ContainerHandle
 from services.developer.container.ref import ID_LABEL, OWNER_LABEL, OWNER_VALUE, SandboxRef
-from services.developer.container.spec import WORK_TREE, WORKSPACE, ContainerSpec
+from services.developer.container.spec import APPS_DIR, WORK_TREE, WORKSPACE, ContainerSpec
 from services.developer.container.system import SYSTEM_ARGV, ContainerSystem
 from services.developer.container.toolchains import JAVA_DEFAULT, Toolchains
 from services.developer.container.tree_snapshot import MARK, TREE_SNAPSHOT, TreeSnapshot
@@ -689,6 +690,43 @@ class AgentSandbox:
             self._handle, self._git_argv(['diff', '--no-color', '--find-renames', f'{base}...HEAD']),
         )
         return output if code == 0 else ''
+
+    @staticmethod
+    def app_folder(key: str) -> Path:
+        """The folder of the Studio app with this key, beside the tree."""
+        return Path(APPS_DIR) / key
+
+    def app_save(self, folder: Path) -> str:
+        """The save the app's folder was last filled from or saved as; '' when it has none, or no folder."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', READ_SAVE, str(folder)])
+        return output.strip() if code == 0 else ''
+
+    def unpack_app(self, folder: Path, url: str, *, save: str) -> None:
+        """The app's folder made anew from the zip at `url`, or empty with none; marked as from `save`."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', UNPACK_APP, str(folder), url, APPS_KIT, save])
+        if code != 0:
+            raise ContainerError(f'could not unpack the app into {self._handle.name}: {output[-300:]}')
+
+    def save_app(self, folder: Path, zip_path: str, *, author: str, email: str) -> tuple[str, int]:
+        """What changed in the app's folder committed, and its commit packed into a zip at `zip_path`, inside the box:
+        the commit and the zip's size in bytes."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', SAVE_APP, str(folder), author, email, zip_path])
+        said = dict(line.split(' ', 1) for line in output.splitlines() if line.startswith(('head ', 'size ')))
+        if code != 0 or set(said) != {'head', 'size'}:
+            raise ContainerError(f'could not pack the app in {self._handle.name}: {output[-300:]}')
+        return said['head'].strip(), int(said['size'])
+
+    def saved_app_as(self, folder: Path, save: str) -> None:
+        """The app's folder marked as now being `save`."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', SAVED_AS, str(folder), save])
+        if code != 0:
+            raise ContainerError(f'could not mark the app saved in {self._handle.name}: {output[-300:]}')
+
+    def put_file(self, path: str, url: str, *, content_type: str) -> None:
+        """The file at `path`, inside the box, sent straight to a signed link."""
+        code, output = self._engine.run_in(self._handle, ['sh', '-c', PUT_FILE, path, url, content_type])
+        if code != 0:
+            raise ContainerError(f'could not send {path} from {self._handle.name}: {output[-300:]}')
 
     def head_sha(self) -> str:
         """What the tree is at. Read after cloning, it is the base

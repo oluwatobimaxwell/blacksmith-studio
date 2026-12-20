@@ -3965,6 +3965,10 @@ export type ProjectSession = {
     readonly base_branch: string;
     readonly github_pr_number: number | null;
     readonly github_pr_url: string;
+    /**
+     * The Studio apps the chat works on.
+     */
+    readonly apps: Array<SessionApp>;
     readonly latest_run: SessionLatestRun | null;
     /**
      * The plain chat it was started from; null for one started in the studio.
@@ -3972,6 +3976,14 @@ export type ProjectSession = {
     readonly origin_conversation: SessionOrigin | null;
     readonly created_at: string;
     readonly updated_at: string;
+};
+
+/**
+ * The Studio app a chat works on.
+ */
+export type SessionApp = {
+    id: string;
+    name: string;
 };
 
 /**

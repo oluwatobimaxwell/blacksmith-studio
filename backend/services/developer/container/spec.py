@@ -40,6 +40,10 @@ WORKSPACE = '/workspace'
 #: over a throwaway tree or over somebody's checkout.
 WORK_TREE = f'{WORKSPACE}/.worktrees/job/tree'
 
+#: Where the Studio app a chat works on has its folder, `<APPS_DIR>/<the app's key>`: beside the tree, never in it,
+#: and at the same depth under `.worktrees`, so the agent may write there too.
+APPS_DIR = f'{WORKSPACE}/.worktrees/apps'
+
 @dataclass(frozen=True)
 class ContainerSpec:
     #: Empty by default, because this package cannot guess it: which

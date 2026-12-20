@@ -136,8 +136,7 @@ COPY mise.toml /etc/mise/config.toml
 
 # After the rest, so a change to the apps packages rebuilds only this.
 COPY --from=apps-kit /opt/blacksmith-apps /opt/blacksmith-apps
-RUN ln -s /opt/blacksmith-apps/packages/apps-cli/dist/cli.js /usr/local/bin/blacksmith-apps \
-    && install -d -o app -g app /opt/blacksmith-apps/app
+RUN ln -s /opt/blacksmith-apps/packages/apps-cli/dist/cli.js /usr/local/bin/blacksmith-apps
 
 USER app
 

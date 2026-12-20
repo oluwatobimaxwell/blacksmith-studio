@@ -46,6 +46,8 @@ class ProjectSession(BaseModel):
     artifact = models.ForeignKey(
         'projects.ProjectDocument', on_delete=models.SET_NULL, null=True, blank=True, related_name='agent_chats',
     )
+    #: The Studio apps the chat works on, each a folder beside the repository in the chat's sandbox.
+    apps = models.ManyToManyField('studio_apps.App', blank=True, related_name='chats')
     #: Deleted from the history: kept, for its runs and their usage, but no longer shown or chatted in.
     deleted_at = models.DateTimeField(null=True, blank=True)
 
