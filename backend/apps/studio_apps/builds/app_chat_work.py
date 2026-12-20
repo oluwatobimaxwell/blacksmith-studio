@@ -8,7 +8,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from apps.sprints.utils.subject_ids import apps_of
 from apps.studio_apps.builds.app_folder import AppFolder
 
 if TYPE_CHECKING:
@@ -32,7 +31,7 @@ class AppChatWork:
     def of(cls, session: ProjectSession, *, author: str, email: str) -> AppChatWork | None:
         """A run's work on the chat's apps; None for a chat on none. Which apps is decided as the run brings them in,
         once it holds the sandbox, so an app taken off the chat meanwhile is never half worked on."""
-        return cls([], session=session, author=author, email=email) if apps_of(session) else None
+        return cls([], session=session, author=author, email=email) if session.apps.exists() else None
 
     @classmethod
     def of_owner(cls, session: ProjectSession) -> AppChatWork | None:
@@ -41,7 +40,7 @@ class AppChatWork:
         from apps.sprints.services.task_work.step_context import StepContext
 
         author, email = StepContext.identity_of(session.user, fallback=session.user.get_username())
-        apps = apps_of(session)
+        apps = list(session.apps.all())
         folders = [AppFolder(session, app, author=author, email=email, is_in=True) for app in apps]
         return cls(folders) if folders else None
 

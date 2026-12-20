@@ -10,7 +10,6 @@ from django.db import transaction
 
 from apps.sandboxes.models import SandboxOperation
 from apps.sprints.models import ProjectSession
-from apps.sprints.utils.subject_ids import apps_of
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.models import App
 from apps.studio_apps.sources.app_source_access import AppSourceAccess
@@ -56,7 +55,7 @@ class AppBuilds:
         so a removal either lands first or waits for the run to end."""
         with transaction.atomic():
             AppBuilds._lock(session)
-            return apps_of(session)
+            return list(session.apps.all())
 
     @staticmethod
     def _lock(session: ProjectSession) -> None:
