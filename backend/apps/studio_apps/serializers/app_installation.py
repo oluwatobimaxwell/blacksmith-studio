@@ -15,6 +15,7 @@ __all__ = ['AppInstallationSerializer']
 
 class AppInstallationSerializer(serializers.ModelSerializer):
     app = serializers.CharField(source='app.key', read_only=True)
+    app_id = serializers.UUIDField(source='app.id', read_only=True)
     built_in = serializers.SerializerMethodField()
     projects = serializers.SerializerMethodField()
     #: The version it runs, for an app someone else made.
@@ -25,12 +26,14 @@ class AppInstallationSerializer(serializers.ModelSerializer):
     granted = serializers.ListField(child=serializers.CharField(), read_only=True)
     #: Every version uploaded of an app someone else made, newest first; none for a built-in.
     versions = serializers.SerializerMethodField()
+    is_own = serializers.SerializerMethodField()
 
     class Meta:
         model = AppInstallation
         fields = [
             'id',
             'app',
+            'app_id',
             'built_in',
             'status',
             'project_selection',
@@ -40,6 +43,7 @@ class AppInstallationSerializer(serializers.ModelSerializer):
             'added_at',
             'added_by',
             'versions',
+            'is_own',
         ]
         read_only_fields = fields
 
@@ -55,6 +59,10 @@ class AppInstallationSerializer(serializers.ModelSerializer):
     @extend_schema_field(AppVersionEntrySerializer(many=True))
     def get_versions(self, obj: AppInstallation) -> list[dict]:
         return AppVersionEntrySerializer(obj.app.versions.all(), many=True).data if not obj.app.is_built_in else []
+
+    def get_is_own(self, obj: AppInstallation) -> bool:
+        """The workspace's own app, whose code Studio keeps: one its chats can work on."""
+        return obj.app.is_own_of(obj.organization_id)
 
     def get_projects(self, obj: AppInstallation) -> list[str]:
         """The projects it is on for, when it is on for selected ones."""

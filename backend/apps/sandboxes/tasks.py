@@ -258,16 +258,35 @@ def read_machine(*, task_id: str = '', session_id: str = '', tree_only: bool = F
 
 
 @shared_task(name='sandboxes.save_file', queue='codebase', soft_time_limit=15, time_limit=20)
-def save_file(*, save_id: str, path: str, content: str, opened_sha: str, task_id: str = '', session_id: str = '') -> dict:
-    """Write a file a person edited into the ticket's or the project session's sandbox, and send how it went."""
+def save_file(
+    *,
+    save_id: str,
+    path: str,
+    content: str,
+    opened_sha: str,
+    user_id: str = '',
+    app_id: str = '',
+    task_id: str = '',
+    session_id: str = '',
+) -> dict:
+    """Write a file a person edited into the ticket's or the project session's sandbox, the repository's or one of a
+    Studio app the chat works on, and send how it went."""
+    from django.contrib.auth import get_user_model
+
     from apps.sprints.utils.subject_ids import subject_by_id
+    from apps.studio_apps.models import App
 
     from apps.sandboxes.services import FileSaves
 
     subject = subject_by_id(task_id=task_id, session_id=session_id)
-    if subject is None:
+    app = App.objects.select_related('publisher').filter(pk=app_id).first() if app_id else None
+    if subject is None or (app_id and app is None):
         return {'ok': False, 'reason': 'no_task'}
-    return {'ok': True, 'outcome': FileSaves().save(subject, save_id=save_id, path=path, content=content, opened_sha=opened_sha)}
+    requester = get_user_model().objects.filter(pk=user_id, is_active=True).first() if user_id else None
+    outcome = FileSaves().save(
+        subject, save_id=save_id, path=path, content=content, opened_sha=opened_sha, requester=requester, app=app
+    )
+    return {'ok': True, 'outcome': outcome}
 
 
 @shared_task(name='sandboxes.sync_branch', queue='codebase', soft_time_limit=120, time_limit=180)

@@ -36,6 +36,10 @@ class App(BaseModel):
     def __str__(self) -> str:
         return self.key
 
+    def is_own_of(self, organization_id) -> bool:
+        """The workspace's own app, whose code Studio keeps: one its chats can work on."""
+        return self.publisher_id == organization_id
+
     @property
     def is_in_development(self) -> bool:
         return self.developer_id is not None

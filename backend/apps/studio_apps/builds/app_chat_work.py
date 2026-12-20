@@ -37,11 +37,7 @@ class AppChatWork:
     def of_owner(cls, session: ProjectSession) -> AppChatWork | None:
         """Committed as the chat's owner, for a save no run makes, as one before the sandbox sleeps: every folder
         taken to be in."""
-        from apps.sprints.services.task_work.step_context import StepContext
-
-        author, email = StepContext.identity_of(session.user, fallback=session.user.get_username())
-        apps = list(session.apps.all())
-        folders = [AppFolder(session, app, author=author, email=email, is_in=True) for app in apps]
+        folders = [AppFolder.of_owner(session, app, is_in=True) for app in session.apps.all()]
         return cls(folders) if folders else None
 
     @property

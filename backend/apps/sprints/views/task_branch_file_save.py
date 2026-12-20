@@ -1,4 +1,5 @@
-"""A file edited in the studio, saved into the ticket's or the chat's running machine: `POST …/<id>/branch/file/save/`."""
+"""A file edited in the studio, saved into the ticket's or the chat's running machine, the repository's or one of a
+Studio app the chat works on: `POST …/<id>/branch/file/save/`."""
 
 from __future__ import annotations
 
@@ -35,12 +36,21 @@ class TaskBranchFileSaveMixin(TaskDecisionMixin):
         body = BranchFileSaveSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         path, content = body.validated_data['path'].strip('/'), body.validated_data['content']
-        refusal = FileSaves.refusal(task, path, content)
+        app_id = body.validated_data.get('app')
+        refusal = FileSaves.refusal(task, path, content, user=request.user, app_id=app_id)
         if refusal:
             raise ValidationError({'detail': refusal})
         save_id = str(uuid.uuid4())
         save_file.apply_async(
-            kwargs={'save_id': save_id, 'path': path, 'content': content, 'opened_sha': body.validated_data['opened_sha'], **live_of(task)},
+            kwargs={
+                'save_id': save_id,
+                'path': path,
+                'content': content,
+                'opened_sha': body.validated_data['opened_sha'],
+                'user_id': str(request.user.pk),
+                'app_id': str(app_id) if app_id else '',
+                **live_of(task),
+            },
             # Never written after the page has given up on it and told the person it was not saved.
             expires=SAVE_EXPIRES_SECONDS,
         )

@@ -21,6 +21,7 @@ export const PROFILE = {
 export const installed = (app: string): AppInstallation => ({
   id: app,
   app,
+  app_id: `app-${app}`,
   built_in: app as BuiltInAppEnum,
   status: 'active',
   project_selection: 'all',
@@ -30,11 +31,13 @@ export const installed = (app: string): AppInstallation => ({
   added_at: '2026-11-03T10:00:00Z',
   added_by: '',
   versions: [],
+  is_own: false,
 })
 
 export const uploaded = (app: string, status: AppInstallation['status'] = 'active'): AppInstallation => ({
   id: `installation-${app}`,
   app,
+  app_id: `app-${app}`,
   built_in: null,
   status,
   project_selection: 'all',
@@ -65,4 +68,5 @@ export const uploaded = (app: string, status: AppInstallation['status'] = 'activ
     { version: '1.2.0', uploaded_at: '2026-12-12T10:00:00Z', uploaded_by: 'Tobi' },
     { version: '1.1.0', uploaded_at: '2026-11-28T10:00:00Z', uploaded_by: 'Tobi' },
   ],
+  is_own: true,
 })

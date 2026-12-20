@@ -3,7 +3,7 @@ import { CodebaseFileView } from '@blacksmith/common/codebase-explorer'
 import { Button, EmptyState, Flex } from '@blacksmith/ui-kit'
 import { useCodeView } from '../hooks/use-code-view'
 import { useFileEditing } from '../hooks/use-file-editing'
-import { codebaseSourceOf, type StudioBranch } from '../../utils/studio-branch'
+import type { StudioBranch } from '../../utils/studio-branch'
 import { useCodeCommentsContext } from './code-comments/code-comments-context'
 import { LineCommentCard } from './code-comments/line-comment-card'
 import { useCodeReviewContext } from '../../review/components/code-review/code-review-context'
@@ -21,15 +21,17 @@ import { FileEditor } from './file-editor'
  * results in the tree's place. Lines are picked from the gutter to comment
  * on, and files and folders dragged from the tree onto the chat. While the
  * machine runs, a file can be edited and saved into it: Edit, or a
- * double-click on the code, which opens the editor at that line.
+ * double-click on the code, which opens the editor at that line. The
+ * Studio apps the chat works on are listed under the repository, each
+ * read from its latest save and edited the same way.
  */
 export function CodeView({ work }: { work: StudioBranch }) {
   const view = useCodeView(work)
   const comments = useCodeCommentsContext()
   const review = useCodeReviewContext()
-  const editing = useFileEditing(work, view.file)
-  const source = codebaseSourceOf(work)
+  const editing = useFileEditing(work, view.source, view.file, view.fileApp)
   const file = view.file
+  const isRepoFile = !view.fileApp
   return (
     <InnerPanelLayout
       persistWidthKey="task-studio:code-tree-width"
@@ -37,6 +39,7 @@ export function CodeView({ work }: { work: StudioBranch }) {
         <CodeExplorer
           work={work}
           activePath={view.file}
+          activeApp={view.fileApp}
           onOpenFile={view.openFile}
           changes={view.changes}
           canDrag={comments !== null}
@@ -45,7 +48,7 @@ export function CodeView({ work }: { work: StudioBranch }) {
     >
       <Flex direction="column" flex={1} minH={0}>
         {file && editing.draft && editing.conflict ? (
-          <FileConflict path={file} draft={editing.draft} theirs={editing.conflict.theirs} editing={editing} />
+          <FileConflict path={file} draft={editing.draft} conflict={editing.conflict} editing={editing} />
         ) : file && editing.draft ? (
           <FileEditor
             path={file}
@@ -56,16 +59,16 @@ export function CodeView({ work }: { work: StudioBranch }) {
           />
         ) : file ? (
           <CodebaseFileView
-            source={source}
+            source={view.source}
             path={file}
-            repoFullName={view.repoFullName}
-            githubRef={view.ref}
+            repoFullName={isRepoFile ? view.repoFullName : undefined}
+            githubRef={isRepoFile ? view.ref : undefined}
             markedLines={view.markedLines}
             focusLine={view.focusLine}
             actions={editing.canEdit ? <EditFileButton editing={editing} /> : undefined}
             onCodeDoubleClick={editing.canEdit && !editing.needsMachine ? editing.start : undefined}
             lineWidget={
-              review
+              review && isRepoFile
                 ? (range, close) => (
                     <LineCommentCard
                       pick={{ path: file, side: 'new', ...range }}

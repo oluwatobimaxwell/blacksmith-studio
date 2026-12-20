@@ -85,7 +85,7 @@ describe('Editing a file in the studio', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(saveFile).toHaveBeenCalledWith(
-      { path: 'api/views.py', content: 'x = 2\n', opened_sha: FILE.sha },
+      { path: 'api/views.py', content: 'x = 2\n', opened_sha: FILE.sha, app: null },
       expect.anything(),
     )
   })
@@ -143,7 +143,7 @@ describe('Editing a file in the studio', () => {
     expect(screen.getByTestId('mine')).toHaveTextContent('x = 2')
     await userEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
     expect(saveFile).toHaveBeenLastCalledWith(
-      { path: 'api/views.py', content: 'x = 2\n', opened_sha: 'b'.repeat(64) },
+      { path: 'api/views.py', content: 'x = 2\n', opened_sha: 'b'.repeat(64), app: null },
       expect.anything(),
     )
   })
@@ -172,6 +172,96 @@ describe('Editing a file in the studio', () => {
     expect(await screen.findByText(/changed on the machine while you were editing/)).toBeInTheDocument()
     expect(screen.queryByTestId('theirs')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Keep mine' })).toBeDisabled()
+  })
+
+  it('should show a copy newer than the one the save named, and write mine over the one shown', async () => {
+    saveFile.mockImplementation((_body, { onSuccess }) => onSuccess({ save_id: 's-1' }))
+    const { rerender } = show()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Source' }), { target: { value: 'x = 2\n' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    liveSave.current = {
+      action: 'file_saved',
+      save_id: 's-1',
+      path: 'api/views.py',
+      outcome: 'changed',
+      theirs_sha: 'b'.repeat(64),
+      task_id: 't-1',
+    }
+    useCodebaseFile.mockReturnValue({
+      data: { ...FILE, content: 'x = 4\n', sha: 'c'.repeat(64) },
+      isLoading: false,
+      errorMessage: null,
+    })
+    rerender(
+      <CodeCommentsContext.Provider value={comments}>
+        <CodeView work={ticketBranch(task)} />
+      </CodeCommentsContext.Provider>,
+    )
+
+    expect(await screen.findByTestId('theirs')).toHaveTextContent('x = 4')
+    await userEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
+    expect(saveFile).toHaveBeenLastCalledWith(
+      { path: 'api/views.py', content: 'x = 2\n', opened_sha: 'c'.repeat(64), app: null },
+      expect.anything(),
+    )
+  })
+
+  it("should offer to read the machine's copy again while it is slow to come, keeping my edits", async () => {
+    const refetch = vi.fn()
+    useCodebaseFile.mockReturnValue({ data: FILE, isLoading: false, errorMessage: null, refetch })
+    saveFile.mockImplementation((_body, { onSuccess }) => onSuccess({ save_id: 's-1' }))
+    const { rerender } = show()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Source' }), { target: { value: 'x = 2\n' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    liveSave.current = {
+      action: 'file_saved',
+      save_id: 's-1',
+      path: 'api/views.py',
+      outcome: 'changed',
+      theirs_sha: 'b'.repeat(64),
+      task_id: 't-1',
+    }
+    rerender(
+      <CodeCommentsContext.Provider value={comments}>
+        <CodeView work={ticketBranch(task)} />
+      </CodeCommentsContext.Provider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Read again' }))
+
+    expect(refetch).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: "Use the machine's" })).toBeDisabled()
+    expect(screen.getByText(/Your changes are kept/)).toBeInTheDocument()
+  })
+
+  it('should go back to editing with my draft kept when the copy read again is the one I opened', async () => {
+    useCodebaseFile.mockReturnValue({ data: FILE, isLoading: false, errorMessage: null, refetch: vi.fn() })
+    saveFile.mockImplementation((_body, { onSuccess }) => onSuccess({ save_id: 's-1' }))
+    const { rerender } = show()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Source' }), { target: { value: 'x = 2\n' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    liveSave.current = {
+      action: 'file_saved',
+      save_id: 's-1',
+      path: 'api/views.py',
+      outcome: 'changed',
+      theirs_sha: 'b'.repeat(64),
+      task_id: 't-1',
+    }
+    rerender(
+      <CodeCommentsContext.Provider value={comments}>
+        <CodeView work={ticketBranch(task)} />
+      </CodeCommentsContext.Provider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to editing' }))
+
+    expect(screen.queryByText(/changed on the machine while you were editing/)).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Source' })).toHaveValue('x = 2\n')
   })
 
   it("should drop my edits for the machine's version when I take it", async () => {
@@ -250,7 +340,7 @@ describe('Editing a file in the studio', () => {
     saveFile.mockReset()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(saveFile).toHaveBeenCalledWith(
-      { path: 'api/views.py', content: 'x = 3\n', opened_sha: 'c'.repeat(64) },
+      { path: 'api/views.py', content: 'x = 3\n', opened_sha: 'c'.repeat(64), app: null },
       expect.anything(),
     )
   })

@@ -34,6 +34,7 @@ export {
   useLiveFileSave,
   useTaskLiveMessages,
   lastTaskEvent,
+  type ChatEvent,
   type FileSaveOutcome,
   type SandboxEvent,
   type SandboxReadingEvent,

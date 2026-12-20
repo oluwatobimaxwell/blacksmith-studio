@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError
-from services.developer.container.file_save import CHANGED, FAILED, GONE, SAVED
+from services.developer.container.file_save import FAILED, REFUSED, SAVED
 
 from apps.sandboxes.services.sandbox_code import LARGEST
 
@@ -31,8 +31,15 @@ class FileSaves:
     # ── asked by the endpoint ────────────────────────────────────────
 
     @staticmethod
-    def refusal(task: Any, path: str, content: str) -> str:
-        """Why the save cannot be queued, or ''. Paths go by the rule every read of the branch goes by."""
+    def refusal(task: Any, path: str, content: str, *, user: Any = None, app_id: Any = None) -> str:
+        """Why the save cannot be queued, or ''. Paths go by the rule every read of the branch goes by; a file of a
+        Studio app, `app_id`, by who may change the app too."""
+        if app_id is not None:
+            from apps.studio_apps.builds.app_file_target import AppFileTarget
+
+            refusal = AppFileTarget.refusal(task, app_id, user)
+            if refusal:
+                return refusal
         from apps.github.services.project_branch_files import ProjectBranchFiles
 
         from apps.sandboxes.services.branch_sync import BranchSync
@@ -51,32 +58,51 @@ class FileSaves:
 
     # ── on the worker ────────────────────────────────────────────────
 
-    def save(self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str) -> str:
-        """Write the file, or find why not, and send the outcome. Never raises."""
-        from apps.sandboxes.services.branch_sync import BranchSync
-        from apps.sandboxes.services.sandbox_code import SandboxCode
-        from apps.sandboxes.services.sandbox_service import SandboxService
+    def save(
+        self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str, requester: Any, app: Any = None
+    ) -> str:
+        """Write the file into the repository's tree, or into the folder of the Studio app `app`, or find why not,
+        and send the outcome, with the sandbox held until it is sent. REFUSED once `requester`, who asked for it, may
+        no longer decide on the ticket or the chat. Never raises."""
+        from apps.sandboxes.services.repo_file_target import RepoFileTarget
+        from apps.sprints.services.tasks.task_ownership import TaskOwnership
 
-        machine = BranchSync.machine(task)
-        if machine is None:
-            self._send(task, save_id, path, NO_MACHINE)
-            return NO_MACHINE
-        data = content.encode('utf-8')
+        if app is not None:
+            from apps.studio_apps.builds.app_file_target import AppFileTarget
+
+            target = AppFileTarget(task, app, requester)
+        else:
+            target = RepoFileTarget(task)
         try:
-            box = SandboxService.attach(machine)
-            result = box.save_file(path, data, opened_sha=opened_sha)
+            held = target.hold(save_id) if requester and TaskOwnership.may_decide(requester, task) else REFUSED
+        except Exception:
+            logger.warning('file saves: could not hold a sandbox to write %s', path, exc_info=True)
+            held = FAILED
+        if isinstance(held, str):
+            target.let_go()
+            self._send(task, save_id, path, held)
+            return held
+        try:
+            return self._write(
+                task, target, held, save_id=save_id, path=path, data=content.encode('utf-8'), opened_sha=opened_sha
+            )
+        finally:
+            target.let_go()
+
+    def _write(
+        self, task: Any, target: Any, held: tuple[Any, Any], *, save_id: str, path: str, data: bytes, opened_sha: str
+    ) -> str:
+        machine, box = held
+        try:
+            root = target.root(box)
+            result = box.save_file(path, data, opened_sha=opened_sha, root=root) if root else None
+            outcome = target.after(machine, box, path, data, result.outcome) if result else FAILED
         except Exception:
             logger.warning('file saves: could not write %s into sandbox %s', path, machine.pk, exc_info=True)
-            self._send(task, save_id, path, FAILED)
-            return FAILED
-        sha = CodebaseFileService.sha(data) if result.outcome == SAVED else ''
-        self._send(task, save_id, path, result.outcome, sha=sha, theirs_sha=result.theirs_sha)
-        if result.outcome == SAVED:
-            SandboxCode().saved(task, box, path, data)
-        elif result.outcome in (CHANGED, GONE):
-            # What the machine has now is not this save's to know: read it as any change is read.
-            SandboxCode().read(task)
-        return result.outcome
+            result, outcome = None, FAILED
+        sha = CodebaseFileService.sha(data) if outcome == SAVED else ''
+        self._send(task, save_id, path, outcome, sha=sha, theirs_sha=result.theirs_sha if result else '')
+        return outcome
 
     @staticmethod
     def _send(task: Any, save_id: str, path: str, outcome: str, *, sha: str = '', theirs_sha: str = '') -> None:

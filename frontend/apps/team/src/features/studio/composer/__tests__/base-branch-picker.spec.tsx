@@ -23,6 +23,7 @@ const chat = (over = {}) => ({
   hasPr: false,
   prNumber: null,
   base: '',
+  apps: [],
   ...over,
 })
 

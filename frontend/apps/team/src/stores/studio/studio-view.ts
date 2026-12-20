@@ -12,8 +12,10 @@ export interface StudioView {
   side: string
   /** The step or test case picked in the chat, by reference; '' for none. */
   step: string
-  /** The file open on the Code tab, and the line a search opened it at (0 for none). */
+  /** The file open on the Code tab, the Studio app it is a file of by id ('' for the repository's), and the line a
+   *  search opened it at (0 for none). */
   file: string
+  fileApp: string
   line: number
   /** The file whose diff is shown alone on Changes, and the turn shown on its own. */
   diff: string
@@ -62,6 +64,7 @@ export const EMPTY_STUDIO_VIEW: StudioView = {
   side: '',
   step: '',
   file: '',
+  fileApp: '',
   line: 0,
   diff: '',
   turn: '',
@@ -94,6 +97,7 @@ export const KEPT_FIELDS = [
   'tabViews',
   'side',
   'file',
+  'fileApp',
   'line',
   'diff',
   'turn',

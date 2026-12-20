@@ -20,6 +20,7 @@ const TICKET_WORK = {
   hasPr: false,
   prNumber: null,
   base: '',
+  apps: [],
 }
 
 const FOLDERS: Record<string, { name: string; type: 'file' | 'dir'; size_bytes: number }[]> = {

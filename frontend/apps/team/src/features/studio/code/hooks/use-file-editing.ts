@@ -1,34 +1,37 @@
 import { useEffect, useState } from 'react'
 import { omit } from 'lodash-es'
-import { useCodebaseFile } from '@blacksmith/common/queries/projects'
+import { useCodebaseFile, type CodebaseSource } from '@blacksmith/common/queries/projects'
 import { preloadSourceEditor, useToast } from '@blacksmith/ui-kit'
 import { useSaveChatFile } from '@/api/hooks/chat'
 import { useLiveBranchSync, useLiveFileSave } from '@/api/ws-v2'
 import { useCurrentProject } from '@/shared/hooks'
 import { useCodeCommentsContext } from '../components/code-comments/code-comments-context'
-import { codebaseSourceOf, type StudioBranch } from '../../utils/studio-branch'
+import type { StudioBranch } from '../../utils/studio-branch'
+import { draftKey } from '../utils/draft-key'
 import { FILE_SAVE_REFUSAL, SAVE_ANSWER_MS } from '../utils/file-save-copy'
 import { type FileDraft } from '../utils/file-drafts'
 import { useSavedFlash } from './use-saved-flash'
 
 /**
  * Editing the open file, for whoever may chat with the teammate, while the machine runs: a save writes it into the
- * machine's tree, to go out with the next push, and the editor stays open on the saved text. Each file keeps its own
- * draft, so moving between files keeps the edits. When the machine's copy moved on since the file was opened, nothing
+ * machine's tree, to go out with the next push, and the editor stays open on the saved text. A file of one of the
+ * chat's Studio apps (`app`, its id, read from `source`) is written into the app's folder in the machine and saved as
+ * the app's newest. Each file keeps its own draft, so moving between files keeps the edits. When the machine's copy moved on since the file was opened, nothing
  * is written: the draft holds that copy's sha256, the file's next read brings the copy, and the person keeps theirs or
  * takes the machine's.
  */
-export function useFileEditing(work: StudioBranch, path: string | null) {
+export function useFileEditing(work: StudioBranch, source: CodebaseSource, path: string | null, app = '') {
   const { project } = useCurrentProject()
   const projectId = project?.id ?? ''
   const canChat = useCodeCommentsContext() !== null
   const machine = useLiveBranchSync(projectId, work.target)
-  const { data: file } = useCodebaseFile(codebaseSourceOf(work), path)
+  const { data: file, refetch } = useCodebaseFile(source, path)
   const mutation = useSaveChatFile(work.target)
+  const key = path ? draftKey(path, app) : null
   const toast = useToast()
   const [drafts, setDrafts] = useState<Record<string, FileDraft>>({})
-  const [pending, setPending] = useState<{ saveId: string; path: string; text: string } | null>(null)
-  const { savedPath, flash } = useSavedFlash()
+  const [pending, setPending] = useState<{ saveId: string; key: string; text: string } | null>(null)
+  const { savedKey, flash } = useSavedFlash()
   const outcome = useLiveFileSave(projectId, work.target, pending?.saveId ?? null)
 
   const update = (at: string, change: Partial<FileDraft>) =>
@@ -40,10 +43,10 @@ export function useFileEditing(work: StudioBranch, path: string | null) {
     if (!outcome || !pending) return
     setPending(null)
     if (outcome.outcome === 'saved') {
-      update(pending.path, { original: pending.text, openedSha: outcome.sha, conflictSha: undefined })
-      flash(pending.path)
+      update(pending.key, { original: pending.text, openedSha: outcome.sha, conflictSha: undefined })
+      flash(pending.key)
     } else if (outcome.outcome === 'changed') {
-      update(pending.path, { conflictSha: outcome.theirs_sha })
+      update(pending.key, { conflictSha: outcome.theirs_sha })
     } else {
       refuse(outcome.outcome)
     }
@@ -60,8 +63,10 @@ export function useFileEditing(work: StudioBranch, path: string | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending])
 
-  const draft = path ? drafts[path] : undefined
+  const draft = key ? drafts[key] : undefined
   const isText = file?.encoding === 'utf-8' && Boolean(file.sha) && file.path === path
+  // Any copy read since the one opened is the machine's, whether or not it is the one the save first found.
+  const theirs = draft?.conflictSha && isText && file.sha !== draft.openedSha ? file : null
   const canEdit = canChat && isText
 
   // Fetched while the file is read, so opening the editor does not wait on it.
@@ -70,17 +75,17 @@ export function useFileEditing(work: StudioBranch, path: string | null) {
   }, [canEdit])
 
   const save = (openedSha?: string) => {
-    if (!path || !draft) return
+    if (!path || !key || !draft) return
     mutation.mutate(
-      { path, content: draft.text, opened_sha: openedSha ?? draft.openedSha },
+      { path, content: draft.text, opened_sha: openedSha ?? draft.openedSha, app: app || null },
       {
-        onSuccess: ({ save_id }) => setPending({ saveId: save_id, path, text: draft.text }),
+        onSuccess: ({ save_id }) => setPending({ saveId: save_id, key, text: draft.text }),
         onError: (error) => toast({ intent: 'danger', title: 'Not saved', description: error.message }),
       },
     )
   }
 
-  const drop = () => path && setDrafts((all) => omit(all, path))
+  const drop = () => key && setDrafts((all) => omit(all, key))
 
   return {
     /** The person may edit here, and the file is text. */
@@ -88,27 +93,31 @@ export function useFileEditing(work: StudioBranch, path: string | null) {
     /** Editing needs a running machine; '' when there is one. */
     needsMachine: machine?.sandbox_id ? '' : 'Start the machine to edit files.',
     draft,
-    /** The machine's copy, when a save found it had moved on: its text once the file has been read again, null until. */
-    conflict: draft?.conflictSha ? { theirs: file?.sha === draft.conflictSha ? file.content : null } : undefined,
+    /** The machine's copy, when a save found it had moved on: its text once a newer copy than the one opened has been
+     *  read, null until; and reading the file again, for when that copy is slow to come. */
+    conflict: draft?.conflictSha ? { theirs: theirs?.content ?? null, readAgain: () => void refetch() } : undefined,
     isDirty: Boolean(draft && draft.text !== draft.original),
-    isSaving: mutation.isPending || pending?.path === path,
+    isSaving: mutation.isPending || (key !== null && pending?.key === key),
     /** The open file was saved a moment ago. */
-    justSaved: Boolean(path) && savedPath === path,
+    justSaved: key !== null && savedKey === key,
     /** Open the editor, at `line` when the edit started from one. */
     start: (line = 0) => {
-      if (!path || !file || !isText) return
+      if (!key || !file || !isText) return
       setDrafts((all) => ({
         ...all,
-        [path]: { original: file.content, openedSha: file.sha, text: file.content, startLine: line },
+        [key]: { original: file.content, openedSha: file.sha, text: file.content, startLine: line },
       }))
     },
-    change: (text: string) => path && update(path, { text }),
+    change: (text: string) => key && update(key, { text }),
     save: () => save(),
     cancel: drop,
     /** Write this draft over the machine's copy, the one shown beside it. */
-    keepMine: () => draft?.conflictSha && save(draft.conflictSha),
+    keepMine: () => theirs && save(theirs.sha),
     /** Drop the draft for the machine's copy, which the file shows once its tree is read again. */
     takeTheirs: drop,
+    /** Back to the editor with the draft kept, when no other copy can be shown: the next save checks the file as any
+     *  save does. */
+    backToEditing: () => key && update(key, { conflictSha: undefined }),
   }
 }
 

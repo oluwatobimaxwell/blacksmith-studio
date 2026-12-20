@@ -9,10 +9,13 @@ over it nor over the chat's work; clashes are left in the files for the agent to
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from apps.studio_apps.builds.app_folder_lock import AppFolderLock
 from apps.studio_apps.exceptions import AppSourceMoved
 from apps.studio_apps.models import App, AppSource
 from apps.studio_apps.sources.app_source_access import AppSourceAccess
@@ -28,8 +31,10 @@ __all__ = ['AppFolder']
 
 logger = logging.getLogger(__name__)
 
-#: Where the zip is packed inside the sandbox, outside the app's folder.
-PACKED = '/tmp/app-source.zip'
+#: Where each save's zip is packed inside the sandbox, outside the app's folder: its own, dropped once sent.
+PACKED = '/tmp/app-source-{}.zip'
+#: Why a bring-in or a save of the folder did not run: another of the app's still held it once the wait was over.
+BUSY = 'another save of the app is still running'
 #: What a folder made from no save is marked as.
 NO_SAVE = 'none'
 
@@ -45,6 +50,30 @@ class AppFolder:
         self._folder = AgentSandbox.app_folder(app.key)
         #: Whether the folder is in the sandbox: once brought in, or taken to be for a save no run makes.
         self._is_in = is_in
+        #: Whether this holds the folder's lock, so what it does inside a hold takes it no second time.
+        self._holding = False
+
+    @classmethod
+    def of_owner(cls, session: ProjectSession, app: App, *, is_in: bool = False) -> AppFolder:
+        """Committed as the chat's owner, for a save no run makes."""
+        from apps.sprints.services.task_work.step_context import StepContext
+
+        author, email = StepContext.identity_of(session.user, fallback=session.user.get_username())
+        return cls(session, app, author=author, email=email, is_in=is_in)
+
+    @contextmanager
+    def holding(self) -> Iterator[bool]:
+        """The folder kept from any other save or bring-in for the block; whether it could be, once the one before has
+        finished. Held already, it is held on."""
+        if self._holding:
+            yield True
+            return
+        with AppFolderLock(self._session.pk, self._app.pk).waited() as won:
+            self._holding = won
+            try:
+                yield won
+            finally:
+                self._holding = False
 
     @property
     def folder(self) -> Path | None:
@@ -60,7 +89,10 @@ class AppFolder:
             say(f'{self._app.name} is left out of this reply: {refusal}')
             return ''
         try:
-            clashes = self._brought_in(box, say)
+            with self.holding() as won:
+                if not won:
+                    raise ContainerError(BUSY)
+                clashes = self._brought_in(box, say)
         except ContainerError:
             logger.warning('app chat: could not bring %s into %s', self._app.pk, self._session.pk, exc_info=True)
             say(f"{self._app.name}'s code couldn't be brought in, so this reply works without it.")
@@ -85,7 +117,10 @@ class AppFolder:
         if not self._is_in or AppSourceAccess.refusal(self._session.user, self._app):
             return True
         try:
-            return self._saved(box, say or (lambda line: None), merged=False)
+            with self.holding() as won:
+                if not won:
+                    raise ContainerError(BUSY)
+                return self._saved(box, say or (lambda line: None), merged=False)
         except Exception:
             logger.warning('app chat: could not save %s from %s', self._app.pk, self._session.pk, exc_info=True)
             if say is not None:
@@ -112,7 +147,14 @@ class AppFolder:
         held, since, _ = box.app_mark(self._folder)
         if not held:
             return True
-        packed = box.save_app(self._folder, PACKED, author=self._author, email=self._email, since=since)
+        zip_path = PACKED.format(uuid.uuid4().hex)
+        try:
+            return self._sent(box, say, zip_path, held, since, merged=merged)
+        finally:
+            box.drop_file(zip_path)
+
+    def _sent(self, box: AgentSandbox, say: Say, zip_path: str, held: str, since: str, *, merged: bool) -> bool:
+        packed = box.save_app(self._folder, zip_path, author=self._author, email=self._email, since=since)
         if packed is None:
             say(f"{self._app.name} isn't saved while it has clashes to settle.")
             return False
@@ -130,7 +172,7 @@ class AppFolder:
             content_type='application/zip',
             size=size,
         )
-        box.put_file(PACKED, granted.put_url, content_type='application/zip')
+        box.put_file(zip_path, granted.put_url, content_type='application/zip')
         try:
             saved = AppSourceHistory().save(
                 user=self._session.user,
@@ -142,7 +184,20 @@ class AppFolder:
         except AppSourceMoved as moved:
             return self._caught_up(box, say, moved.latest, since, merged=merged)
         box.saved_app_as(self._folder, str(saved.pk))
+        self._send_saved()
         return True
+
+    def _send_saved(self) -> None:
+        """Tell the chat's Code tab the app has a newer save, to read its files again."""
+        from apps.realtime_v2 import RealtimeBus
+        from apps.sprints.utils.subject_ids import live_of
+
+        try:
+            RealtimeBus.task_live.publish(
+                self._session.project_id, 'app_saved', app_id=str(self._app.pk), **live_of(self._session)
+            )
+        except Exception:
+            logger.warning('app chat: could not say %s was saved', self._app.pk, exc_info=True)
 
     def _caught_up(self, box: AgentSandbox, say: Say, latest: AppSource | None, since: str, *, merged: bool) -> bool:
         """A save newer than the folder's, made meanwhile, merged in and the folder saved over it, once; False with the

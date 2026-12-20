@@ -9,12 +9,11 @@ from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from services.developer.container import FileSave
-
+from apps.sandboxes.__tests__._factories import project_owner, seed_task, seed_user
 from apps.sandboxes.enums import SandboxState
 from apps.sandboxes.models import Sandbox
 from apps.sandboxes.services import FileSaves, SandboxCode, SandboxService
-from apps.sandboxes.__tests__._factories import seed_task, seed_user
+from services.developer.container import FileSave
 
 SHA = 'a' * 64
 
@@ -24,7 +23,7 @@ class FakeBox:
         self.result = result
         self.saved: list[tuple[str, bytes, str]] = []
 
-    def save_file(self, path: str, data: bytes, *, opened_sha: str) -> FileSave:
+    def save_file(self, path: str, data: bytes, *, opened_sha: str, root: str = '') -> FileSave:
         self.saved.append((path, data, opened_sha))
         return self.result
 
@@ -49,7 +48,7 @@ class FileSavesTests(TestCase):
 
     def _save(self, box: FakeBox) -> str:
         with patch.object(SandboxService, 'attach', return_value=box):
-            return FileSaves().save(self.task, save_id='s1', path='src/a.py', content='a = 2\n', opened_sha=SHA)
+            return FileSaves().save(self.task, save_id='s1', path='src/a.py', content='a = 2\n', opened_sha=SHA, requester=project_owner(self.task))
 
     def _sent(self) -> dict:
         return self.sent.publish.call_args.kwargs
@@ -74,6 +73,18 @@ class FileSavesTests(TestCase):
         self.assertNotIn('theirs', self._sent())
         self.read.assert_called_once_with(self.task)
 
+    def test_should_refuse_once_whoever_asked_may_no_longer_decide_on_the_ticket(self) -> None:
+        from apps.organizations.__tests__.factories import make_user
+
+        box = FakeBox(FileSave('saved'))
+        with patch.object(SandboxService, 'attach', return_value=box):
+            outcome = FileSaves().save(
+                self.task, save_id='s1', path='src/a.py', content='x', opened_sha=SHA, requester=make_user('left@example.com')
+            )
+
+        self.assertEqual(outcome, 'refused')
+        self.assertEqual(self._sent()['outcome'], 'refused')
+
     def test_should_say_so_when_no_machine_is_running(self) -> None:
         Sandbox.objects.update(state=SandboxState.FINISHED)
 
@@ -83,7 +94,7 @@ class FileSavesTests(TestCase):
 
     def test_should_say_it_failed_when_the_sandbox_cannot_be_reached(self) -> None:
         with patch.object(SandboxService, 'attach', side_effect=RuntimeError('gone')):
-            outcome = FileSaves().save(self.task, save_id='s1', path='src/a.py', content='x', opened_sha=SHA)
+            outcome = FileSaves().save(self.task, save_id='s1', path='src/a.py', content='x', opened_sha=SHA, requester=project_owner(self.task))
 
         self.assertEqual(outcome, 'failed')
         self.assertEqual(self._sent()['outcome'], 'failed')
@@ -113,6 +124,7 @@ class SaveBranchFileEndpointTests(TestCase):
         self.assertEqual(kwargs['path'], 'src/a.py')
         self.assertEqual(kwargs['content'], 'a = 2\n')
         self.assertEqual(kwargs['task_id'], str(self.task.pk))
+        self.assertTrue(kwargs['user_id'])
 
     def test_should_refuse_without_a_running_machine(self) -> None:
         self.machine.state = SandboxState.FINISHED
