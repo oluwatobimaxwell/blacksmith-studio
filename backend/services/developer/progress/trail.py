@@ -93,6 +93,10 @@ PREVIEW = 'preview'
 #: An artifact the agent wrote or changed, kept as the call's JSON (`tool`, `title`, `document_id`) for the card it is
 #: drawn as; what it answered, naming a new one's id, is kept as its output. Stored as first spelled, 'artefact'.
 ARTIFACT = 'artefact'
+#: Work on a Studio app, drawn on the app's card: making it or opening its tab, kept as the call's JSON (`tool`, the
+#: app's `id`, its `name`), what it answered kept as its output; or a step in the app's folder (`tool` "work", `id`,
+#: and the `line` it reads as).
+APP = 'app'
 #: Findings the agent muted or wrote a fix ticket for, kept as the call's JSON (`tool`, `finding_ids`).
 SECURITY = 'security'
 #: What the developer might send next, as Claude Code predicted it after a reply: the message itself.

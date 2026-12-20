@@ -31,6 +31,34 @@ describe('selectionFor', () => {
     expect(edit?.type === 'edit' && [edit.step.id, edit.back?.id]).toEqual(['a:2', 'a:1'])
   })
 
+  it("should open a command run on an app's card with the way back to the app's steps", () => {
+    const [turn] = buildTimeline({
+      runs: [
+        run('b', {
+          state: 'running',
+          ended_at: null,
+          steps: [
+            {
+              seq: 1,
+              kind: 'app',
+              ref: 'tu-1',
+              line: JSON.stringify({ tool: 'work', id: 'acme.savings', line: 'running `npm run build`' }),
+            },
+          ],
+        }),
+      ],
+      messages: [],
+      typing: {},
+    })
+    const command = selectionFor('command:b:1', turn ? [turn] : [])
+
+    expect(command?.type === 'command' && [command.step.id, command.isRunning, command.back?.id]).toEqual([
+      'b:1',
+      true,
+      'b:1',
+    ])
+  })
+
   it('should find nothing for a step that is gone', () => {
     expect(selectionFor('work:gone', items)).toBeNull()
     expect(selectionFor(null, items)).toBeNull()

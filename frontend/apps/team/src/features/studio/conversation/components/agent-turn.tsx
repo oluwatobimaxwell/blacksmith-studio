@@ -29,7 +29,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, person, prUrl, waiting,
   const isSetup = turn.isLatest && (turn.status === 'queued' || turn.status === 'setting-up')
   const isWorking = turn.isLatest && turn.status === 'replying'
   const last = turn.blocks[turn.blocks.length - 1]
-  const liveId = isWorking && last?.type === 'work' ? last.id : null
+  const liveId = isWorking && (last?.type === 'work' || last?.type === 'app') ? last.id : null
   const isTyping = last?.type === 'prose' && last.isTyping
   // The face moves while the agent is at it, setting up included, and stays still while it waits for a machine.
   const isAtIt = isWorking || (turn.isLatest && turn.status === 'setting-up')

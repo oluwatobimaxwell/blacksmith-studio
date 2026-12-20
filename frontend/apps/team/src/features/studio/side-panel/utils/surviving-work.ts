@@ -1,6 +1,4 @@
-import type { TurnBlock, TurnItem } from '../../conversation/utils/timeline-types'
-
-type WorkBlock = Extract<TurnBlock, { type: 'work' }>
+import type { TurnItem, WorkBlock } from '../../conversation/utils/timeline-types'
 
 /** A step's or a block's place in its run, read off an id like `run:12`; null for anything else. */
 function seqOf(id: string, runId: string): number | null {

@@ -79,5 +79,12 @@ class AppChatWork:
         return told
 
     def save(self, box: AgentSandbox, *, say: Callable[[str], None] | None = None) -> bool:
-        """Each app's folder saved, when it changed. Never raises: False when any change is not saved."""
-        return all([each.save(box, say=say) for each in self._folders])
+        """Each app's folder saved, when it changed, and `dev` started again for any whose `dev` stopped, such as a new
+        app's, which stops at once while its folder has no manifest yet. Never raises: False when any change is not
+        saved."""
+        saved = all([each.save(box, say=say) for each in self._folders])
+        if self._session is not None:
+            from apps.studio_apps.builds.app_dev_runner import AppDevRunner
+
+            AppDevRunner(self._session).start(box, self.dirs)
+        return saved

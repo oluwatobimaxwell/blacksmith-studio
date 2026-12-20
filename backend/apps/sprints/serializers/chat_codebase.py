@@ -12,6 +12,8 @@ __all__ = ['ChatCodebaseSerializer']
 class ChatCodebaseSerializer(serializers.Serializer):
     #: The app's id; null for the repository.
     id = serializers.UUIDField(allow_null=True)
+    #: The app's manifest id; '' for the repository.
+    key = serializers.CharField(allow_blank=True)
     kind = serializers.ChoiceField(choices=CodebaseKind.choices)
     name = serializers.CharField()
     #: False for an app the chat could work on: picking it adds it.

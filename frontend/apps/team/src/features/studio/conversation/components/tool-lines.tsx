@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Flex } from '@blacksmith/ui-kit'
 import { toolSelection } from '../../side-panel/utils/selection-for'
-import { type TurnBlock, type TurnItem } from '../utils/timeline-types'
+import { type TurnItem, type WorkBlock } from '../utils/timeline-types'
 import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
 import { ToolLine } from './tool-line'
 import { ToolLinesFold } from './tool-lines-fold'
@@ -9,7 +9,7 @@ import { foldLabel } from '../utils/fold-label'
 
 interface Props {
   turn: TurnItem
-  block: Extract<TurnBlock, { type: 'work' }>
+  block: WorkBlock
   /** The work happening now: its newest call is under way. */
   isLive: boolean
   selectedId: string | null

@@ -138,6 +138,19 @@ class AppStartTests(_AppChatTestCase):
             [(call.args[1], call.kwargs['app']) for call in publish.call_args_list], [('open_app', self.app.key)]
         )
 
+    def test_should_open_the_chat_owners_dev_install_of_an_app_being_built(self) -> None:
+        session = self._chat(self.admin)
+        context = StudioContext(user=self.admin, project=self.project, surface=Surface.CODE, session=session)
+        dev = App.dev_key(self.app.key, self.workspace.pk, self.admin.pk)
+        App.objects.filter(pk=self.app.pk).update(key=dev)
+
+        with patch('apps.realtime_v2.RealtimeBus.task_live.publish') as publish:
+            with self.captureOnCommitCallbacks(execute=True):
+                opened = OpenAppTool().call(context, {'id': 'acme.roadmap'})
+
+        self.assertTrue(opened.is_ok, opened)
+        self.assertEqual(publish.call_args.kwargs['app'], dev)
+
     def test_should_suggest_ids_from_the_workspaces_handle_and_say_which_are_taken(self) -> None:
         App.objects.create(key=f'{self.workspace.slug}.savings', name='Savings', publisher=self.workspace)
         context = StudioContext(

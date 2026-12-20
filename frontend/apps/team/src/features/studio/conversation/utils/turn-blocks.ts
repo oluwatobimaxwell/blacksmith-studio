@@ -1,4 +1,6 @@
 import {
+  APP_STEP_KIND,
+  parseAppStep,
   ARTIFACT_STEP_KIND,
   connectorCallText,
   parseArtifactStep,
@@ -19,6 +21,7 @@ import type { ToolStep, TurnBlock } from './timeline-types'
 import { isSkillText, skillUsedIn } from './skill-step'
 import { isInterruptText } from './interrupt-step'
 import { withArtifactStep } from './artifact-blocks'
+import { withAppStep } from './app-blocks'
 
 /** A call to a connector as the conversation shows it: the service and the tool in words, and what it was about as
  *  its target. */
@@ -115,6 +118,20 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
           step: artifact,
         })
       : [...blocks]
+  }
+  if (step.kind === APP_STEP_KIND) {
+    const app = parseAppStep(step.line)
+    if (!app) return [...blocks]
+    const id = `${runId}:${step.seq}`
+    return withAppStep(blocks, {
+      type: 'app',
+      id,
+      runId,
+      key: app.id,
+      name: app.name,
+      calls: app.tool === 'work' ? [] : [{ tool: app.tool, ref: step.ref ?? '' }],
+      work: { type: 'work', id, steps: app.tool === 'work' ? [toolStepOf(runId, { ...step, line: app.line })] : [] },
+    })
   }
   const skill = skillUsedIn(step.line)
   if (skill) return [...blocks, { type: 'skill', id: `${runId}:${step.seq}`, name: skill }]

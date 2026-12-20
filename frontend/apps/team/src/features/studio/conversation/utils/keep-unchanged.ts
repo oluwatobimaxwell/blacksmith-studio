@@ -65,6 +65,8 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
       JSON.stringify(a.message.toolCards?.[a.call.id]) === JSON.stringify(b.message.toolCards?.[b.call.id])
     )
   }
+  if (a.type === 'app' && b.type === 'app')
+    return a.name === b.name && a.calls.length === b.calls.length && sameBlock(a.work, b.work)
   if (a.type === 'artifact' && b.type === 'artifact')
     return a.ref === b.ref && a.answer === b.answer && a.step.title === b.step.title
   // A proposal's card reads the proposal itself: the block is the same while its id is.

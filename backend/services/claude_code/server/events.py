@@ -228,8 +228,9 @@ class AgentEvent:
         """The tool call whole, for a tool the developer sees as a card: `ask` for a question, `plan` for a plan to
         approve, `permit` for a command
         to allow on the server, `preview` for a step of getting the work showing in Previews, with the tool named, and
-        `artifact` for an artifact written or changed, and `security` for findings muted or given a fix ticket."""
-        from services.claude_code.server.card_tools import ASK_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, artifact_tool_of, preview_tool_of, security_tool_of
+        `artifact` for an artifact written or changed, `security` for findings muted or given a fix ticket, and `app` for
+        a Studio app made or its tab opened."""
+        from services.claude_code.server.card_tools import ASK_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, app_tool_of, artifact_tool_of, preview_tool_of, security_tool_of
 
         name = getattr(block, 'name', None) or ''
         if not isinstance(payload, dict):
@@ -244,6 +245,9 @@ class AgentEvent:
         if written:
             # Which artifact, never its body: the card reads the artifact itself.
             return {'artefact': {'tool': written, 'title': payload.get('title') or '', 'document_id': payload.get('document_id') or ''}}
+        app = app_tool_of(name)
+        if app:
+            return {'app': {'tool': app, 'id': str(payload.get('id') or ''), 'name': str(payload.get('name') or '')}}
         acted = security_tool_of(name)
         if acted:
             # Which findings, never the note on why they were muted.

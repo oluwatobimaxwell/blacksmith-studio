@@ -19684,6 +19684,10 @@ export type ProjectSessionsAppsFileRetrieveResponse = ProjectSessionsAppsFileRet
 
 export type ChatCodebase = {
     id: string | null;
+    /**
+     * The app's manifest id; '' for the repository.
+     */
+    key: string;
     kind: ChatCodebaseKindEnum;
     name: string;
     on_chat: boolean;

@@ -98,6 +98,11 @@ export function openCode(view: StudioView, path: string | null, line?: number): 
   return { ...openTab(view, 'code'), diff: '', file: path ?? '', fileApp: '', line: path && line ? line : 0 }
 }
 
+/** The Code tab on a Studio app's code, its explorer turned to the app with no file open. */
+export function openAppCode(view: StudioView, appId: string): Partial<StudioView> {
+  return { ...openTab(view, 'code'), diff: '', file: '', fileApp: appId, line: 0 }
+}
+
 /** The Code tab with the cursor in its explorer's search. */
 export function openCodeSearch(view: StudioView): Partial<StudioView> {
   return { ...openTab(view, 'code'), focusSearch: true }

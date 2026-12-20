@@ -5,7 +5,16 @@ import { useOutsideTabs } from '../../apps/hooks/use-outside-tabs'
 import type { StudioPage } from '../utils/studio-pages'
 import { subjectId, type StudioSubject } from '../utils/studio-subject'
 import { tabPageOf } from '../utils/tab-keys'
-import { closeTab, moveTab, openCode, openCodeSearch, openNewTab, openTab, showTab } from '../utils/tab-moves'
+import {
+  closeTab,
+  moveTab,
+  openAppCode,
+  openCode,
+  openCodeSearch,
+  openNewTab,
+  openTab,
+  showTab,
+} from '../utils/tab-moves'
 
 /** Which tab beside the chat is shown, which others are open, by key, and opening, showing and closing them, in the
  *  studio on a chat. Artifacts and Tickets may each be open in more than one tab. A file pointed at in the chat opens
@@ -38,6 +47,8 @@ export function useStudioPage(subject: StudioSubject) {
     openCode: useStableCallback((path: string | null, line?: number) =>
       studioActions.move(id, (view) => openCode(view, path, line)),
     ),
+    /** The Code tab turned to a Studio app's code. */
+    openAppCode: useStableCallback((appId: string) => studioActions.move(id, (view) => openAppCode(view, appId))),
     /** The Code tab with the cursor in its explorer's search. */
     openCodeSearch: useStableCallback(() => studioActions.move(id, openCodeSearch)),
   }
