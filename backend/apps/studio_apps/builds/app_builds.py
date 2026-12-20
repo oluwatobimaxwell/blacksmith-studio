@@ -60,7 +60,8 @@ class AppBuilds:
                 transaction.on_commit(
                     lambda: stop_app_dev.delay(
                         session_id=str(session.pk), app_id=str(app.pk), sandbox_id=str(machine.pk)
-                    )
+                    ),
+                    robust=True,
                 )
             transaction.on_commit(lambda: AppDevInstalls.end_chat(session, app.key), robust=True)
         return session

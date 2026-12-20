@@ -183,6 +183,21 @@ class AppDevInChatsTests(_AppChatTestCase):
         self.assertEqual(AppBackend.objects.get(endpoint='cli-1').state, BackendState.STOPPED)
         stop.assert_called_once_with(session_id=str(session.pk), app_id=str(self.app.pk), sandbox_id=str(machine.pk))
 
+    def test_should_close_the_chats_connection_when_queueing_the_sandbox_stop_fails(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        self._up(session)
+        AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})
+
+        with (
+            patch('apps.studio_apps.tasks.stop_app_dev.delay', side_effect=RuntimeError('no broker')),
+            patch('apps.studio_apps.tunnel.dev_tunnel.DevTunnel.revoke') as revoke,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            AppBuilds.remove(session, self.app.pk)
+
+        self.assertEqual(AppBackend.objects.get(endpoint='cli-1').state, BackendState.STOPPED)
+        revoke.assert_called_once()
+
     def test_should_revoke_the_chats_key_when_the_chat_is_deleted(self) -> None:
         session = self._chat(self.admin, app=self.app)
         shown = ChatDevKeys.issue(session)
