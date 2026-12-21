@@ -23,7 +23,8 @@ place and the page fills the rest. There is one way around a project: the sideba
   working.
 - **Search** is the row that opens the search the project bar has today (also on ⌘K).
 - **Projects** opens the workspace's projects page beside the sidebar; picking one opens that project with its own
-  sidebar.
+  sidebar. Projects and Apps show the sidebar of the project last opened in the workspace; before any, or when that
+  project can no longer open, they keep the workspace's own frame.
 - **Notices and notifications** (who is working, what needs fixing, the bell) move from the project bar to the
   sidebar: notifications as a row with its count, notices as one line under the head when there are any.
 - **A page takes the form Claude's pages do:** it fills the space beside the sidebar as a chat does, with its title,

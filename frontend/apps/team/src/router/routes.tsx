@@ -19,6 +19,7 @@ import { Path } from '@/router/paths'
 import { ProjectLayout } from '@/router/layouts/project-layout'
 import { WorkspaceLayout } from '@/router/layouts/workspace-layout'
 import { WorkspaceOrgLayout } from '@/router/layouts/workspace-org-layout'
+import { WorkspaceStudioLayout } from '@/router/layouts/workspace-studio-layout'
 import { RouteErrorBoundary } from '@/router/error-boundary'
 import { trackSignedUp } from '@/shared/measurement'
 import { LegacyProjectRedirect } from '@/router/legacy-project-redirect'
@@ -82,17 +83,31 @@ const appRoutes: RouteObject[] = [
     element: <WorkspaceAccessGate />,
     children: [
       {
+        // Projects and Apps, beside the sidebar of the project last opened.
+        element: <SearchLayer />,
+        children: [
+          {
+            element: <WorkspaceStudioLayout />,
+            children: [
+              {
+                element: <OrgScope />,
+                children: [
+                  // A project the reader is not on opens its roster over the list.
+                  { ...projectsListingRoute, children: projectRosterRoutes },
+                  ...appsRoutes,
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
         element: <WorkspaceOrgLayout />,
         children: [
           // The workspace's own pages, given the workspace once.
           {
             element: <OrgScope />,
-            children: [
-              ...orgRoutes,
-              // A project the reader is not on opens its roster over the list.
-              { ...projectsListingRoute, children: projectRosterRoutes },
-              ...appsRoutes,
-            ],
+            children: orgRoutes,
           },
           ...setupRoutes,
           ...projectJoinRoutes,
