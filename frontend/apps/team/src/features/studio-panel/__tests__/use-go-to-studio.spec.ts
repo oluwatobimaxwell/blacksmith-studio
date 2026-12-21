@@ -24,9 +24,9 @@ describe('useGoToStudio', () => {
     const { result } = renderHook(() => useGoToStudio('p1', 'c-1'))
 
     act(() => result.current.go('Fix the refund button'))
-    act(() => start.mock.calls[0]?.[0]?.onSuccess({ id: 's-3' }))
+    act(() => start.mock.calls[0]?.[1]?.onSuccess({ id: 's-3' }))
 
-    expect(start.mock.calls[0]?.[1]).toBe('c-1')
+    expect(start.mock.calls[0]?.[0]).toEqual({ originChatId: 'c-1' })
     expect(setDraft).toHaveBeenCalledWith('s-3', 'Fix the refund button')
     expect(go).toHaveBeenCalledWith('s-3')
   })
@@ -35,7 +35,7 @@ describe('useGoToStudio', () => {
     const { result } = renderHook(() => useGoToStudio('p1', 'c-1'))
 
     act(() => result.current.go())
-    act(() => start.mock.calls[0]?.[0]?.onSuccess({ id: 's-4' }))
+    act(() => start.mock.calls[0]?.[1]?.onSuccess({ id: 's-4' }))
 
     expect(setDraft).not.toHaveBeenCalled()
     expect(go).toHaveBeenCalledWith('s-4')

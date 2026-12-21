@@ -23,7 +23,6 @@ export function PlainChats({ projectId, tabs, onOpened }: Props) {
           chats.startNew()
           onOpened()
         }}
-        isStarting={chats.isStarting}
         search={<ChatsSearch query={chats.query} onChange={chats.setQuery} placeholder="Search chats by title" />}
       >
         <PlainChatsList chats={chats} onOpened={onOpened} />

@@ -1,6 +1,6 @@
-import { useApiQuery } from '@blacksmith/api'
 import { sessionTarget, type ChatTarget } from './chat-target'
 import { chatEndpoints } from './chat-endpoints'
+import { useChatQuery } from './use-chat-query'
 
 /** Stands in for a chat that is not there, never asked. */
 const NO_CHAT = sessionTarget('', '')
@@ -10,7 +10,7 @@ const NO_CHAT = sessionTarget('', '')
  *  else. */
 export function useChatMessages(target: ChatTarget | null, { enabled = true }: { enabled?: boolean } = {}) {
   const api = chatEndpoints(target ?? NO_CHAT)
-  const query = useApiQuery({
+  const query = useChatQuery(target ?? NO_CHAT, {
     queryKey: api.messagesKey,
     queryFn: ({ signal }) => api.messages(signal),
     enabled: enabled && target !== null,

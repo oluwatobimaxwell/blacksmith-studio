@@ -92,6 +92,8 @@ class ChannelMemberInputSerializer(serializers.Serializer):
 
 class StartConversationInputSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=ConversationKind.choices)
+    #: The id the studio gave it while it was a draft, so a retry finds the same chat.
+    id = serializers.UUIDField(required=False)
     # Empty is allowed now: a human↔human DM is a `one_to_one` with no
     # agents and one teammate in `extra_user_ids`.
     agent_slugs = serializers.ListField(

@@ -19,7 +19,7 @@ from apps.projects.models import ContentOrigin, DocumentFormat, DocumentKind, Pr
 class AgentDocumentTests(StandInTeam, APITestCase):
     def setUp(self) -> None:
         self.project = seed_starter_project()
-        self.session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.DOCS)
+        self.session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.DOCS)
         sandbox = Sandbox.objects.create(project=self.project, session=self.session, state=SandboxState.READY)
         self.token = GitGrants().open(sandbox=sandbox, branch='docs/x').agent_tools_url.rstrip('/').split('/')[-2]
 

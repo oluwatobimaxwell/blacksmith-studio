@@ -12,4 +12,5 @@ export const projectStudioRoutes: RouteObject[] = [
   { path: Path.ProjectStudioChat, lazy: lazyStudio, handle: { hideRail: true, ...CODEBASE_CHAT_VIEW } },
   { path: Path.ProjectStudioChatView, lazy: lazyStudio, handle: { hideRail: true, ...CODEBASE_CHAT_VIEW } },
   { path: Path.ProjectStudioPlainChat, lazy: lazyStudio, handle: { hideRail: true, ...CODEBASE_CHAT_VIEW } },
+  { path: Path.ProjectStudioPlainChats, lazy: lazyStudio, handle: { hideRail: true, ...CODEBASE_CHAT_VIEW } },
 ]

@@ -1,21 +1,30 @@
 import { useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useMatch, useParams } from 'react-router-dom'
 import type { ChatSource } from '@/features/studio-panel'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useStableCallback, useTransitionNavigate } from '@/shared/hooks'
 
-/** The studio's chat, named in its path: `/studio/:sessionId`, or a plain chat, `/studio/chats/:chatId`. Turning to another goes straight to that chat, shown as
- *  it was last left, the one being left staying on screen until it is drawn, `isSwitching` meanwhile. */
-export function useStudioChatRoute(): ChatSource & { isSwitching: boolean; plainChatId: string | null } {
+interface StudioChatRoute extends ChatSource {
+  isSwitching: boolean
+  plainChatId: string | null
+  /** At `/studio/chats`: the project's new plain chat. */
+  isNewPlainChat: boolean
+}
+
+/** The studio's chat, named in its path: `/studio/:sessionId`, or a plain chat, `/studio/chats/:chatId`; `/studio`
+ *  for a new code chat and `/studio/chats` for a new plain chat. Turning to another goes straight to that chat, shown
+ *  as it was last left, the one being left staying on screen until it is drawn, `isSwitching` meanwhile. */
+export function useStudioChatRoute(): StudioChatRoute {
   const { sessionId = '', chatId = null } = useParams<{ sessionId: string; chatId: string }>()
+  const isNewPlainChat = useMatch(Path.ProjectStudioPlainChats) !== null
   const { isPending, navigate } = useTransitionNavigate()
   const p = useBuildPath()
-  const show = useStableCallback((next: string) =>
-    navigate(next ? p.build(Path.ProjectStudioChat, { sessionId: next }) : p.build(Path.ProjectStudio)),
+  const show = useStableCallback((next: string, options?: { replace?: boolean }) =>
+    navigate(next ? p.build(Path.ProjectStudioChat, { sessionId: next }) : p.build(Path.ProjectStudio), options),
   )
   return useMemo(
-    () => ({ sessionId, show, isSwitching: isPending, plainChatId: chatId }),
-    [sessionId, show, isPending, chatId],
+    () => ({ sessionId, show, isSwitching: isPending, plainChatId: chatId, isNewPlainChat }),
+    [sessionId, show, isPending, chatId, isNewPlainChat],
   )
 }

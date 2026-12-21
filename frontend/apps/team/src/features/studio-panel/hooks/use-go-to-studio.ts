@@ -12,6 +12,7 @@ export function useGoToStudio(projectId: string, originChatId: string | null) {
   const open = useStudioGo()
   const go = useStableCallback((brief: string = '') =>
     starting.start(
+      { originChatId },
       {
         onSuccess: (session) => {
           if (brief) draftActions.set(session.id, brief)
@@ -19,7 +20,6 @@ export function useGoToStudio(projectId: string, originChatId: string | null) {
         },
         onError: failed("Couldn't open the studio"),
       },
-      originChatId,
     ),
   )
   return { go, isGoing: starting.isPending }

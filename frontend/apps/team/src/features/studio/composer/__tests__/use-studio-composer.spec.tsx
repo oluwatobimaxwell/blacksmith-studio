@@ -23,6 +23,8 @@ vi.mock('@blacksmith/common/queries/uploads', () => ({ useGrantedUpload: () => u
 vi.mock('@/api/hooks/project-sessions', () => ({
   useHandInTicket: () => ({ handIn, isPending: false }),
   useTaskToChat: () => ({ hand: handToChat, isPending: false }),
+  AGENT_SESSION_KIND: 'agent',
+  useMakeNewChat: () => (callbacks: { onSuccess?: () => void }) => callbacks.onSuccess?.(),
 }))
 vi.mock('@/api/ws-v2', async (original) => ({
   ...(await original<typeof import('@/api/ws-v2')>()),

@@ -25,7 +25,6 @@ export function CodeChats({ projectId, panel, tabs, onOpened }: Props) {
           panel.startNew()
           onOpened()
         }}
-        isStarting={panel.isStarting}
         search={
           <ChatsSearch
             query={history.query}

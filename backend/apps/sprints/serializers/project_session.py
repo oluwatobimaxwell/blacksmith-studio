@@ -65,8 +65,14 @@ class SessionProjectSerializer(serializers.Serializer):
 
 
 class StartSessionSerializer(SessionProjectSerializer):
-    """A new chat's body: its project and kind, and the plain chat it is started from, when it is."""
+    """A new chat's body: its project and kind, the plain chat it is started from, when it is, and what the studio's
+    draft of it held: its id, so a retry finds the same chat, its base branch and its apps."""
 
+    id = serializers.UUIDField(required=False)
+    #: The branch its work starts from, chosen while it was a draft; '' for the repository's default.
+    base_branch = serializers.CharField(required=False, allow_blank=True, default='')
+    #: The Studio apps it works on too, chosen while it was a draft.
+    apps = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
     origin_conversation = serializers.UUIDField(required=False, allow_null=True)
 
 

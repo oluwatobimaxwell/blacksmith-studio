@@ -135,9 +135,7 @@ class ArtifactChatsTests(StandInTeam, APITestCase):
 
     def test_should_leave_the_artifacts_chat_out_of_every_list_of_chats(self) -> None:
         self.ask()
-        shown = ProjectSessionService.current(self.project, self.user, ProjectSessionKind.AGENT)
 
-        self.assertIsNone(shown.artifact_id)
         self.assertFalse(
             ProjectSessionService.history(self.project, self.user, ProjectSessionKind.AGENT)
             .filter(artifact=self.doc)

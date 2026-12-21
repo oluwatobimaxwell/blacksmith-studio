@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { LogHandoff } from '@blacksmith/common/log-snippet'
 import { formatRelativeTime } from '@blacksmith/common/utils'
-import { useConversation } from '@blacksmith/common/queries/ai'
+import { usePlainChat } from '@/api/hooks/project-chats'
 import { AGENT_CHAT, LOGS_TO, useGoToStudio, usePlainChatAttached, usePlainChatView } from '@/features/studio-panel'
 import { useSidePanel } from '@/features/studio/side-panel/hooks/use-side-panel'
 import { useCodeChatPicks } from '@/features/studio/chat-work/hooks/use-code-chat-picks'
@@ -26,7 +26,7 @@ export function usePlainChatStudio(projectId: string, chatId: string) {
   const studio = useGoToStudio(projectId, chatId)
   const thread = usePlainChatView({ projectId, chatId, starters: AGENT_CHAT.starters, studio, attached })
   const panel = useSidePanel(chatId, thread.items)
-  const { data: chat } = useConversation(chatId)
+  const { data: chat } = usePlainChat(chatId)
   const artifacts = useArtifactsWork(subject)
   const codeChatPicks = useCodeChatPicks(projectId, chatId)
   const codeChats = useMemo(() => codeChatsWork(codeChatPicks), [codeChatPicks])

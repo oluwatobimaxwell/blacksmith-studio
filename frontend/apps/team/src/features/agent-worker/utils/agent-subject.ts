@@ -11,10 +11,10 @@ export interface AgentSubject {
   name: string
 }
 
-export function sessionSubject(projectId: string, session: ProjectSession): AgentSubject {
+export function sessionSubject(projectId: string, session: ProjectSession, isMade = true): AgentSubject {
   return {
     id: session.id,
-    work: sessionBranch(projectId, session),
+    work: sessionBranch(projectId, session, isMade),
     teammateSlug: session.agent_slug ?? '',
     name: session.title || 'New chat',
   }

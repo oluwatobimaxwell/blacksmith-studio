@@ -3995,11 +3995,21 @@ export type SessionOrigin = {
 };
 
 /**
- * A new chat's body: its project and kind, and the plain chat it is started from, when it is.
+ * A new chat's body: its project and kind, the plain chat it is started from, when it is, and what the studio's
+ * draft of it held: its id, so a retry finds the same chat, its base branch and its apps.
  */
 export type StartSessionRequest = {
     project: string;
     kind?: KindEa2Enum;
+    id?: string;
+    /**
+     * The branch its work starts from, chosen while it was a draft; '' for the repository's default.
+     */
+    base_branch?: string;
+    /**
+     * The Studio apps it works on too, chosen while it was a draft.
+     */
+    apps?: Array<string>;
     origin_conversation?: string | null;
 };
 
@@ -5311,6 +5321,10 @@ export type StackOption = {
 
 export type StartConversationInputRequest = {
     kind: ConversationKindEnum;
+    /**
+     * The id the studio gave it while it was a draft, so a retry finds the same chat.
+     */
+    id?: string;
     agent_slugs?: Array<string>;
     project_id?: string;
     title?: string;
@@ -11822,28 +11836,6 @@ export type ProjectSessionsUsageRetrieveResponses = {
 };
 
 export type ProjectSessionsUsageRetrieveResponse = ProjectSessionsUsageRetrieveResponses[keyof ProjectSessionsUsageRetrieveResponses];
-
-export type ProjectSessionsCurrentRetrieveData = {
-    body?: never;
-    path?: never;
-    query: {
-        /**
-         * Which kind of chat; DevOps by default
-         */
-        kind?: 'agent' | 'code' | 'devops' | 'docs' | 'security';
-        /**
-         * The project whose chats
-         */
-        project: string;
-    };
-    url: '/api/project-sessions/current/';
-};
-
-export type ProjectSessionsCurrentRetrieveResponses = {
-    200: ProjectSession;
-};
-
-export type ProjectSessionsCurrentRetrieveResponse = ProjectSessionsCurrentRetrieveResponses[keyof ProjectSessionsCurrentRetrieveResponses];
 
 export type ProjectsListData = {
     body?: never;
@@ -19720,6 +19712,28 @@ export type ProjectSessionsCodebasesListResponses = {
 };
 
 export type ProjectSessionsCodebasesListResponse = ProjectSessionsCodebasesListResponses[keyof ProjectSessionsCodebasesListResponses];
+
+export type ProjectSessionsNewCodebasesListData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Which kind of chat; the agent by default
+         */
+        kind?: 'agent' | 'code' | 'devops' | 'docs' | 'security';
+        /**
+         * The project whose chats
+         */
+        project: string;
+    };
+    url: '/api/project-sessions/new-codebases/';
+};
+
+export type ProjectSessionsNewCodebasesListResponses = {
+    200: Array<ChatCodebase>;
+};
+
+export type ProjectSessionsNewCodebasesListResponse = ProjectSessionsNewCodebasesListResponses[keyof ProjectSessionsNewCodebasesListResponses];
 
 export type AppBuild = {
     readonly id: string;

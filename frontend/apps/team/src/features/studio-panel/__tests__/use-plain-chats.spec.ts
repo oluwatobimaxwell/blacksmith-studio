@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import { useNewChatsStore } from '@/stores/new-chats/new-chats-store'
 import { usePlainChats } from '../hooks/use-plain-chats'
 
 const api = vi.hoisted(() => ({
   chats: [] as { id: string }[],
   isLoading: false,
-  start: vi.fn(),
   remove: vi.fn(),
 }))
 
@@ -17,17 +17,15 @@ vi.mock('@/api/hooks/project-chats', () => ({
     isLoadingMore: false,
     loadMore: () => {},
   }),
-  useStartProjectChat: () => ({ start: api.start, isPending: false }),
   useDeleteProjectChat: () => ({ remove: api.remove, isPending: false }),
 }))
-vi.mock('@blacksmith/common/hooks', () => ({ useFailureToast: () => () => vi.fn() }))
 
 describe('usePlainChats', () => {
   beforeEach(() => {
     localStorage.clear()
+    useNewChatsStore.setState({ chats: {} })
     api.chats = []
     api.isLoading = false
-    api.start.mockClear()
     api.remove.mockClear()
   })
 
@@ -42,21 +40,36 @@ describe('usePlainChats', () => {
     expect(result.current.chat?.id).toBe('c-1')
   })
 
-  it('should start a first chat once the panel opens on a project with none, and only once', () => {
-    const { rerender } = renderHook(({ isOpen }) => usePlainChats('p1', isOpen), { initialProps: { isOpen: false } })
-    expect(api.start).not.toHaveBeenCalled()
+  it('should show a new chat once the panel opens on a project with none', () => {
+    const { result, rerender } = renderHook(({ isOpen }) => usePlainChats('p1', isOpen), {
+      initialProps: { isOpen: false },
+    })
+    expect(result.current.chat).toBeNull()
 
     rerender({ isOpen: true })
-    rerender({ isOpen: true })
 
-    expect(api.start).toHaveBeenCalledTimes(1)
+    expect(result.current.chat?.id).toEqual(expect.any(String))
   })
 
-  it('should wait for the chats to load before starting one', () => {
+  it('should wait for the chats to load before showing a new one', () => {
     api.isLoading = true
-    renderHook(() => usePlainChats('p1', true))
+    const { result } = renderHook(() => usePlainChats('p1', true))
 
-    expect(api.start).not.toHaveBeenCalled()
+    expect(result.current.chat).toBeNull()
+  })
+
+  it('should turn to the same new chat however often a new one is asked for', () => {
+    api.chats = [{ id: 'c-1' }]
+    const { result, rerender } = renderHook(() => usePlainChats('p1', true))
+
+    act(() => result.current.startNew())
+    rerender()
+    const fresh = result.current.chat?.id
+    act(() => result.current.startNew())
+    rerender()
+
+    expect(fresh).not.toBe('c-1')
+    expect(result.current.chat?.id).toBe(fresh)
   })
 
   it('should delete a chat only once confirmed, and go back to the latest when it was the one shown', () => {

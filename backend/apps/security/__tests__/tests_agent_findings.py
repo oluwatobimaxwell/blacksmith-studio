@@ -21,7 +21,7 @@ from apps.security.models import SecurityFinding
 class AgentFindingsTests(APITestCase):
     def setUp(self) -> None:
         self.project = seed_starter_project()
-        session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.SECURITY)
+        session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.SECURITY)
         sandbox = Sandbox.objects.create(project=self.project, session=session, state=SandboxState.READY)
         self.token = GitGrants().open(sandbox=sandbox, branch='security/x').agent_tools_url.rstrip('/').split('/')[-2]
         self.package = self.finding('a', kind='dependency', severity='medium', title='Prototype pollution in tinypool', location={

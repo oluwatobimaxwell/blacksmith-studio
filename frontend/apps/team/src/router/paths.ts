@@ -123,8 +123,9 @@ export enum Path {
   // The codebase studio on one chat, and on a tab beside it.
   ProjectStudioChat = '/:workspaceId/projects/:projectId/studio/:sessionId',
   ProjectStudioChatView = '/:workspaceId/projects/:projectId/studio/:sessionId/:view',
-  // A plain chat with the agent, in the studio beside the sidebar.
+  // A plain chat with the agent, in the studio beside the sidebar; a new one, made on its first message.
   ProjectStudioPlainChat = '/:workspaceId/projects/:projectId/studio/chats/:chatId',
+  ProjectStudioPlainChats = '/:workspaceId/projects/:projectId/studio/chats',
 
   // Infrastructures: where each kind of the project's environments deploys, its servers and what it overrides.
   ProjectInfrastructures = '/:workspaceId/projects/:projectId/infrastructures',

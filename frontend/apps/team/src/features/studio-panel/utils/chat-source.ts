@@ -1,6 +1,6 @@
-/** Where a page keeps which chat it shows, when not in the query: the studio, in its path. Empty for the one the
- *  person was last in. */
+/** Where a page keeps which chat it shows: the studio, in its path. Empty for a new chat. */
 export interface ChatSource {
   sessionId: string
-  show: (sessionId: string) => void
+  /** Turns to another chat; `replace` for the new chat's own address once it is made, so Back does not return to it. */
+  show: (sessionId: string, options?: { replace?: boolean }) => void
 }
