@@ -13,7 +13,7 @@ from django.core.cache import cache
 from apps.github.services.project_branch_files import ProjectBranchFiles
 from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError, DirListing, FileContent
 from apps.sandboxes.services.sandbox_code import LARGEST
-from apps.studio_apps.models import App
+from apps.studio_apps.models import App, AppSource
 from apps.studio_apps.sources.app_source_history import AppSourceHistory
 from apps.uploads.services.bucket import Bucket
 
@@ -24,8 +24,9 @@ KEPT_FOR = 60 * 60
 
 
 class AppSourceFiles:
-    def __init__(self, app: App, *, bucket: Bucket | None = None) -> None:
-        self._source = AppSourceHistory.latest(app)
+    def __init__(self, app: App, *, bucket: Bucket | None = None, source: AppSource | None = None) -> None:
+        """Of `source`, when the caller has the latest save already; else of the latest."""
+        self._source = source or AppSourceHistory.latest(app)
         self._bucket = bucket or Bucket()
 
     def entries(self, path: str) -> DirListing:

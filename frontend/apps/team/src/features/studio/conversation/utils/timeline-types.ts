@@ -1,5 +1,6 @@
 import type { TaskRun } from '@blacksmith/api'
 import type {
+  AppStepTool,
   ArtifactStep,
   AskedQuestion,
   ConnectorCall,
@@ -40,9 +41,10 @@ export interface WorkBlock {
   steps: ToolStep[]
 }
 
-/** A call that made one of the chat's Studio apps or opened its tab: what it answered is kept under `ref`. */
+/** A call that made one of the chat's Studio apps, opened its tab or offered Publish: what it answered is kept under
+ *  `ref`. */
 export interface AppCall {
-  tool: 'start_app' | 'open_app'
+  tool: Exclude<AppStepTool, 'work'>
   ref: string
 }
 

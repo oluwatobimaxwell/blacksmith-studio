@@ -37,6 +37,7 @@ class RealtimeBus:
     placement = Topic(EventType.PLACEMENT, ChannelKind.PROJECT)
     environment = Topic(EventType.ENVIRONMENT, ChannelKind.PROJECT)
     infrastructure = Topic(EventType.INFRASTRUCTURE, ChannelKind.WORKSPACE)
+    app_publish = Topic(EventType.APP_PUBLISH, ChannelKind.WORKSPACE)
     notice = Topic(EventType.NOTICE, ChannelKind.USER)
     badges = Topic(EventType.BADGES, ChannelKind.PROJECT)
     document = Topic(EventType.DOCUMENT, ChannelKind.PROJECT)

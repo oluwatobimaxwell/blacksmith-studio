@@ -31,7 +31,7 @@ export default function AppsPage() {
     >
       <VStack align="stretch" spacing="xl">
         {page.hostingReason && <Alert intent="info">{page.hostingReason}</Alert>}
-        <AppsBeingBuilt beingBuilt={page.beingBuilt} />
+        <AppsBeingBuilt workspaceId={page.workspaceId} beingBuilt={page.beingBuilt} />
         <UploadedApps categories={page.categories} hasApps={page.hasApps} query={page.query} actions={page.actions} />
       </VStack>
       {page.installer.isOpen && <AppInstaller workspaceId={page.workspaceId} onClose={page.installer.onClose} />}

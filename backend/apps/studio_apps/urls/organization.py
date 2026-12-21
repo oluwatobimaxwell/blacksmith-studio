@@ -13,6 +13,7 @@ from apps.studio_apps.views import (
     AppHostingView,
     AppInstallationDetailView,
     AppInstallationListView,
+    AppPublishView,
     AppSourceDownloadView,
     AppSourceListView,
     AppSourceRestoreView,
@@ -24,6 +25,9 @@ urlpatterns = [
     path('<uuid:org_id>/apps/builds/', AppBuildListView.as_view(), name='organization-apps-builds'),
     path(
         '<uuid:org_id>/apps/builds/<uuid:app_id>/chats/', AppBuildChatView.as_view(), name='organization-app-build-chats'
+    ),
+    path(
+        '<uuid:org_id>/apps/builds/<uuid:app_id>/publish/', AppPublishView.as_view(), name='organization-app-publish'
     ),
     path('<uuid:org_id>/apps/bundles/', AppBundleView.as_view(), name='organization-apps-bundles'),
     path('<uuid:org_id>/apps/bundles/upload/', AppBundleGrantView.as_view(), name='organization-apps-bundles-upload'),

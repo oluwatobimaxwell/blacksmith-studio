@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import logging
-import secrets
 from contextlib import ExitStack
-from dataclasses import replace
 from typing import Any
 
-from django.utils import timezone
+from apps.sandboxes.enums import OperationKind, SandboxImage
+from apps.sandboxes.services.one_off_box import OneOffBox
+from apps.sandboxes.services.sandbox_service import SandboxService
+from apps.security.exceptions import ScannerBusy, ScannerError
 
 # Git, kept from running anything the repository supplies: the agent sandbox's own flags.
 from services.developer.container.sandbox import HARDENED
-
-from apps.security.exceptions import ScannerBusy, ScannerError
 
 __all__ = ['ScannerBox']
 
@@ -39,7 +38,7 @@ FETCH = 'mkdir -p "$(dirname "$1")" && curl -sS --max-time 300 -o "$1" -w "%{htt
 DATABASES_FAILED = 'The vulnerability databases could not be fetched.'
 
 
-class ScannerBox:
+class ScannerBox(OneOffBox):
     """A container of its own, gone when the scan is: it reads customers' code, and a flaw in a scanner must not land
     anywhere that holds more than this one repository. The tree arrives through the git gate under a grant that may
     read and never push (its branch is empty), and the only other thing the container fetches is our copy of the
@@ -47,55 +46,28 @@ class ScannerBox:
 
     Used as a context manager, so the container and its row are taken away whatever happens."""
 
+    IMAGE = SandboxImage.SCANNER
+    KIND = OperationKind.SCAN
+
     def __init__(self, project: Any) -> None:
-        self._project = project
-        self._record = None
-        self._operation = None
-        self._handle = None
-        self._engine = None
+        super().__init__(project)
         self._gate = ExitStack()
 
-    def __enter__(self) -> 'ScannerBox':
-        from apps.sandboxes.enums import OperationKind, SandboxImage, SandboxState
-        from apps.sandboxes.models import Sandbox, SandboxOperation
-        from apps.sandboxes.services import SandboxService
-        from services.developer.container import AgentSandbox, ContainerEngine, ContainerError, NotYet
-        from services.developer.container.ref import ROLE_LABEL
-
-        self._record = Sandbox.objects.create(project=self._project, state=SandboxState.PENDING, image=SandboxImage.SCANNER)
-        # Leased, so the reconciler never takes it away to make room while it scans.
-        self._operation = SandboxOperation.objects.create(sandbox=self._record, kind=OperationKind.SCAN)
-        ref = SandboxService.ref_for(self._record)
-        spec = replace(
-            AgentSandbox.default_spec(), image=SandboxImage.SCANNER.reference, name=ref.container_name,
-            labels=(*ref.labels, (ROLE_LABEL, SandboxImage.SCANNER.value)), cpus=1.0, memory_mb=2048,
-            # The launcher starts nothing without one. Nothing in the scanner answers to it, so it is never kept.
-            sidecar_token=secrets.token_urlsafe(32),
-        )
-        self._engine = ContainerEngine.default()
-        try:
-            self._handle = self._engine.create(spec)
-        except NotYet as exc:
-            # Nothing ran: the row and its lease go, rather than a failed sandbox for every time it asked.
-            self._record.delete()
-            raise ScannerBusy() from exc
-        except ContainerError as exc:
-            self._end(SandboxState.FAILED)
-            raise ScannerError('A machine to scan on could not be started. Scan again to retry.') from exc
-        self._record.container_id, self._record.endpoint = self._handle.id, self._handle.endpoint
-        self._record.state, self._record.ready_at = SandboxState.READY, timezone.now()
-        self._record.save(update_fields=['container_id', 'endpoint', 'state', 'ready_at', 'updated_at'])
+    def _started(self) -> None:
         # Revoked when the scan ends, so the read grant outlives it by nothing.
         self._clone_url = self._gate.enter_context(SandboxService.through_gate(self._record, branch=''))
-        return self
 
-    def __exit__(self, *exc_info: Any) -> None:
-        from apps.sandboxes.enums import SandboxState
-
+    def _stopping(self) -> None:
         self._gate.close()
-        if self._handle is not None:
-            self._engine.remove(self._handle)
-        self._end(SandboxState.FAILED if exc_info[0] else SandboxState.FINISHED)
+
+    def _busy(self) -> Exception:
+        return ScannerBusy()
+
+    def _not_started(self) -> Exception:
+        return ScannerError('A machine to scan on could not be started. Scan again to retry.')
+
+    def _failed(self, failure: str) -> Exception:
+        return ScannerError(failure)
 
     # ── the steps ──────────────────────────────────────────────────
 
@@ -150,16 +122,3 @@ class ScannerBox:
     def versions(self) -> dict[str, str]:
         lines = self._run(['cat', '/etc/scanner-versions'], 'The scanner could not be read.').splitlines()
         return dict(line.split(' ', 1) for line in lines if ' ' in line)
-
-    def _run(self, argv: list[str], failure: str) -> str:
-        code, output = self._engine.run_in(self._handle, argv)
-        if code != 0:
-            logger.warning('security: %s exited %s: %s', argv[0], code, output[-500:])
-            raise ScannerError(failure)
-        return output
-
-    def _end(self, state: str) -> None:
-        self._operation.ended_at = timezone.now()
-        self._operation.save(update_fields=['ended_at', 'updated_at'])
-        self._record.state, self._record.ended_at = state, timezone.now()
-        self._record.save(update_fields=['state', 'ended_at', 'updated_at'])

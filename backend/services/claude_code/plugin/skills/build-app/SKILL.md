@@ -31,4 +31,5 @@ repository.
    aren't on npm, and the app's bundle carries everything it imports.
 
 Open the app's tab with `open_app` once it has one, and when the developer asks to see it. Reply with what you built or
-changed, and what to try in the app's tab.
+changed, and what to try in the app's tab. When they ask to publish it, or it is ready and they agree, offer it with
+`offer_publish`: an owner or admin presses Publish on the app's card. Never publish it yourself.

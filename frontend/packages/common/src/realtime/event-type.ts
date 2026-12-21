@@ -49,6 +49,8 @@ export const EventType = {
   /** An outside app changed for a project: a dev install came or went (`apps_changed`), or its screens changed
    *  (`screens_changed`, with the app's key). */
   App: 'app',
+  /** Publishing an app built in Studio moved on: building, published, or turned down (with the app's id). */
+  AppPublish: 'app_publish',
 } as const
 
 export type EventType = (typeof EventType)[keyof typeof EventType]

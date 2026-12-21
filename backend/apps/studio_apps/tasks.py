@@ -96,3 +96,16 @@ def stop_app_dev(*, session_id: str, app_id: str, sandbox_id: str) -> dict:
             return {'ok': False, 'reason': 'not up'}
         AppDevRunner(session).stop(SandboxService.attach(machine), app)
     return {'ok': True}
+
+
+@shared_task(name='studio_apps.publish_app', queue='codebase', soft_time_limit=900, time_limit=960)
+def publish_app(*, publish_id: str) -> dict:
+    """An app built in Studio built in a build box and published, as the admin who pressed Publish asked."""
+    from apps.studio_apps.models import AppPublish, AppPublishState
+    from apps.studio_apps.publishing.app_publishing import AppPublishing
+
+    publish = AppPublish.objects.select_related('app__publisher', 'app__made_in', 'by').filter(pk=publish_id).first()
+    if publish is None or publish.state != AppPublishState.BUILDING:
+        return {'ok': False, 'reason': 'gone'}
+    AppPublishing().run(publish)
+    return {'ok': True, 'state': publish.state}

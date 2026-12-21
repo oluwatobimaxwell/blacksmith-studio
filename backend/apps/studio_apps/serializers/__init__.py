@@ -10,6 +10,9 @@ from .app_build import AppBuildSerializer
 from .app_build_made_in import AppBuildMadeInSerializer
 from .app_build_open import AppBuildOpenSerializer
 from .app_build_start import AppBuildStartSerializer
+from .app_publish import AppPublishSerializer
+from .app_publish_plan import AppPublishPlanSerializer
+from .app_publish_request import AppPublishRequestSerializer
 from .app_source import AppSourceSerializer
 from .app_source_link import AppSourceLinkSerializer
 from .app_token import AppTokenSerializer
@@ -25,6 +28,9 @@ __all__ = [
     'AppHostingSerializer',
     'AppInstallationSerializer',
     'AppInstallationWriteSerializer',
+    'AppPublishPlanSerializer',
+    'AppPublishRequestSerializer',
+    'AppPublishSerializer',
     'AppSourceLinkSerializer',
     'AppBuildMadeInSerializer',
     'AppBuildOpenSerializer',

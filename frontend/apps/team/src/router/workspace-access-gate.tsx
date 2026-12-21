@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { RouteOutlet } from '@blacksmith/common/route-outlet'
 import { OtherAppRedirect } from '@blacksmith/common/workspace-app'
 import { ShellSkeleton } from '@ui-kit/organisms'
+import { usePublishToasts } from '@/features/app-builder'
 import { buildPath, Path } from '@/router/paths'
 import { useCurrentWorkspace, useRememberWorkspace, useResumeWorkspaceId } from '@blacksmith/common/hooks'
 
@@ -24,6 +25,8 @@ export function WorkspaceAccessGate() {
   // Only once it is known to be theirs, so a dead link is never what
   // they come back to.
   useRememberWorkspace(workspace?.id)
+  // Wherever they are in it, whoever pressed Publish hears how it went.
+  usePublishToasts(workspace?.id ?? '')
 
   if (isLoading) return <ShellSkeleton />
 

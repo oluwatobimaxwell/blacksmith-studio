@@ -3,8 +3,8 @@ import { parseStepRecord, stepText } from './step-record'
 /** The kind of a step on a Studio app: drawn on the app's card. */
 export const APP_STEP_KIND = 'app'
 
-/** Making an app, opening its tab, and any step in its folder. */
-export const APP_STEP_TOOLS = ['start_app', 'open_app', 'work'] as const
+/** Making an app, opening its tab, offering Publish, and any step in its folder. */
+export const APP_STEP_TOOLS = ['start_app', 'open_app', 'offer_publish', 'work'] as const
 export type AppStepTool = (typeof APP_STEP_TOOLS)[number]
 
 /** A step on one of the chat's Studio apps, as its call carried it. */
@@ -31,5 +31,6 @@ export function parseAppStep(line: string): AppStep | null {
 export function appStepText(step: AppStep): string {
   if (step.tool === 'start_app') return `Making the app ${step.name || step.id}`
   if (step.tool === 'open_app') return `Opening ${step.id}`
+  if (step.tool === 'offer_publish') return `Offering to publish ${step.id}`
   return step.line
 }

@@ -19795,3 +19795,78 @@ export type OrganizationsAppsBuildsChatsCreateResponses = {
 };
 
 export type OrganizationsAppsBuildsChatsCreateResponse = OrganizationsAppsBuildsChatsCreateResponses[keyof OrganizationsAppsBuildsChatsCreateResponses];
+
+export type AppPublish = {
+    readonly id: string;
+    readonly version: string;
+    readonly state: AppPublishStateEnum;
+    readonly message: string;
+    readonly by: string | null;
+    readonly created_at: string;
+    readonly ended_at: string | null;
+};
+
+export type AppPublishPlan = {
+    saved: string;
+    published: string;
+    suggested: string;
+    can_publish: boolean;
+    latest: AppPublish | null;
+};
+
+export type AppPublishRequestRequest = {
+    version: string;
+};
+
+/**
+ * * `building` - Building
+ * * `published` - Published
+ * * `refused` - Refused
+ * * `failed` - Failed
+ */
+export const AppPublishStateEnum = {
+    BUILDING: 'building',
+    PUBLISHED: 'published',
+    REFUSED: 'refused',
+    FAILED: 'failed'
+} as const;
+
+/**
+ * * `building` - Building
+ * * `published` - Published
+ * * `refused` - Refused
+ * * `failed` - Failed
+ */
+export type AppPublishStateEnum = typeof AppPublishStateEnum[keyof typeof AppPublishStateEnum];
+
+export type OrganizationsAppsBuildsPublishRetrieveData = {
+    body?: never;
+    path: {
+        app_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/builds/{app_id}/publish/';
+};
+
+export type OrganizationsAppsBuildsPublishRetrieveResponses = {
+    200: AppPublishPlan;
+};
+
+export type OrganizationsAppsBuildsPublishRetrieveResponse = OrganizationsAppsBuildsPublishRetrieveResponses[keyof OrganizationsAppsBuildsPublishRetrieveResponses];
+
+export type OrganizationsAppsBuildsPublishCreateData = {
+    body: AppPublishRequestRequest;
+    path: {
+        app_id: string;
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/organizations/{org_id}/apps/builds/{app_id}/publish/';
+};
+
+export type OrganizationsAppsBuildsPublishCreateResponses = {
+    202: AppPublish;
+};
+
+export type OrganizationsAppsBuildsPublishCreateResponse = OrganizationsAppsBuildsPublishCreateResponses[keyof OrganizationsAppsBuildsPublishCreateResponses];

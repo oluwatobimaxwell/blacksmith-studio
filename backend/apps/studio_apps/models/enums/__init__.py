@@ -3,6 +3,7 @@ from .app_audit_outcome import AppAuditOutcome
 from .app_chat_call import AppChatCall
 from .app_event_kind import AppEventKind
 from .app_file_state import AppFileState
+from .app_publish_state import AppPublishState
 from .backend_state import BackendState
 from .built_in_app import BuiltInApp
 from .codebase_kind import CodebaseKind
@@ -21,6 +22,7 @@ __all__ = [
     'AppChatCall',
     'AppEventKind',
     'AppFileState',
+    'AppPublishState',
     'BackendState',
     'BuiltInApp',
     'CodebaseKind',

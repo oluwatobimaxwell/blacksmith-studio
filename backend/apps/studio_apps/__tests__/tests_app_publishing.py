@@ -1,0 +1,128 @@
+"""Publishing an app built in Studio: its latest save built in a build box with the version asked, installed through
+the upload's checks as the admin who pressed Publish, the save kept as the version's source."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from apps.organizations.__tests__.factories import make_manager, make_user
+from apps.organizations.enums import ManagerRole
+from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
+from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
+from apps.studio_apps.__tests__._fake_build_box import FakeBuildBox
+from apps.studio_apps.exceptions import AppRefused
+from apps.studio_apps.models import AppInstallation, AppPublish, AppPublishState, AppSource
+from apps.studio_apps.publishing import AppPublishing
+from apps.studio_apps.sources import AppSourceHistory
+from apps.uploads.enums import UploadPurpose
+from apps.uploads.services.upload_grants import UploadGrants
+
+
+class AppPublishingTests(AppUploadTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self._publish(bundle_zip(manifest()))
+        self.app = AppInstallation.objects.select_related('app').get(app__key='acme.roadmap').app
+        self.project = self._project()
+        for where in (
+            'apps.studio_apps.sources.app_source_history.Bucket',
+            'apps.studio_apps.sources.app_source_files.Bucket',
+            'apps.uploads.services.upload_grants.Bucket',
+        ):
+            patcher = patch(where, return_value=self.bucket)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.url = f'/api/organizations/{self.workspace.pk}/apps/builds/{self.app.pk}/publish/'
+
+    def _save(self, version: str) -> AppSource:
+        data = bundle_zip(manifest(version=version))
+        granted = UploadGrants(bucket=self.bucket).grant(
+            user=self.admin,
+            purpose=UploadPurpose.APP_SOURCE,
+            owner_id=str(self.app.pk),
+            name='source.zip',
+            content_type='application/zip',
+            size=len(data),
+        )
+        self.bucket.arrive(granted.upload.key, size=len(data), content_type='application/zip')
+        self.bucket.bodies[granted.upload.key] = data
+        return AppSourceHistory(bucket=self.bucket).save(
+            user=self.admin, app=self.app, upload_id=str(granted.upload.pk)
+        )
+
+    def _run(self, version: str, **box) -> AppPublish:
+        publish = AppPublishing().start(user=self.admin, app=self.app, version=version)
+        with patch('apps.studio_apps.publishing.app_publishing.AppBuildBox', FakeBuildBox(self.bucket, **box)):
+            AppPublishing().run(publish)
+        publish.refresh_from_db()
+        return publish
+
+    def test_should_suggest_the_patch_after_the_published_version_or_a_newer_saved_one(self) -> None:
+        self._save('1.0.0')
+        self.assertEqual(self.client.get(self.url).data['suggested'], '1.0.1')
+
+        self._save('1.2.0')
+        plan = self.client.get(self.url).data
+
+        self.assertEqual((plan['saved'], plan['published'], plan['suggested']), ('1.2.0', '1.0.0', '1.2.0'))
+        self.assertTrue(plan['can_publish'])
+        self.assertIsNone(plan['latest'])
+
+    def test_should_publish_the_save_as_a_new_version_kept_with_the_save_it_was_built_from(self) -> None:
+        self._save('1.0.0')
+
+        with self.captureOnCommitCallbacks():
+            publish = self._run('1.0.1')
+
+        installation = AppInstallation.objects.get(app=self.app)
+        newest = AppSourceHistory.latest(self.app)
+        self.assertEqual(publish.state, AppPublishState.PUBLISHED)
+        self.assertEqual(installation.version.version, '1.0.1')
+        self.assertEqual(installation.version.source, newest)
+        self.assertEqual(newest.commit, 'c0ffee')
+        self.assertEqual(self.client.get(self.url).data['saved'], '1.0.1')
+
+    def test_should_refuse_a_version_not_newer_than_the_published_one(self) -> None:
+        self._save('1.0.0')
+
+        response = self.client.post(self.url, {'version': '1.0.0'}, format='json')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('not newer than 1.0.0', response.data['detail'])
+        self.assertFalse(AppPublish.objects.exists())
+
+    def test_should_refuse_with_nothing_saved_or_while_one_is_building(self) -> None:
+        with self.assertRaisesMessage(AppRefused, 'Nothing of this app is saved yet'):
+            AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        self._save('1.0.0')
+
+        with patch('apps.studio_apps.tasks.publish_app.delay') as queued, self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(self.url, {'version': '1.0.1'}, format='json')
+        again = self.client.post(self.url, {'version': '1.0.2'}, format='json')
+
+        self.assertEqual(response.status_code, 202, response.content)
+        queued.assert_called_once_with(publish_id=response.data['id'])
+        self.assertEqual(again.status_code, 400)
+        self.assertIn('being published already', again.data['detail'])
+
+    def test_should_let_only_owners_and_admins_publish(self) -> None:
+        self._save('1.0.0')
+        member = make_user('billing@example.com')
+        make_manager(self.workspace, user=member, role=ManagerRole.BILLING)
+
+        with self.assertRaisesMessage(AppRefused, "Only owners and admins can change an app's code"):
+            AppPublishing().start(user=member, app=self.app, version='1.0.1')
+
+    def test_should_say_why_when_the_uploads_checks_or_the_build_turn_it_down(self) -> None:
+        self._save('1.0.0')
+
+        refused = self._run('1.0.1', bundled_version='1.0.0')
+        failed = self._run('1.0.2', fails="The app couldn't be built: ui/main.tsx has an error.")
+
+        self.assertEqual(refused.state, AppPublishState.REFUSED)
+        self.assertIn('already uploaded', refused.message)
+        self.assertEqual(
+            (failed.state, failed.message),
+            (AppPublishState.FAILED, "The app couldn't be built: ui/main.tsx has an error."),
+        )
+        self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')
