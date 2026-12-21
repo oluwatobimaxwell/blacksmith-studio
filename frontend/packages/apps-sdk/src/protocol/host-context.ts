@@ -19,6 +19,8 @@ export interface HostCapabilities {
   studio: {
     request: boolean
     state: boolean
+    /** Whether Studio keeps the screen's route: in an app's tab, not a card's picker, which starts on its own. */
+    route?: boolean
     card: boolean
     /** Studio's script for picking an element on the screen, to load: offered only where the person can edit the
      *  app, so they can pick an element to ask the agent about. */

@@ -70,6 +70,8 @@ export interface AppTabView {
   view: PreviewCodeTab
   viewport: ScreenWidth
   file: string
+  /** The route its screen was on, which it opens on again; '' for the one its manifest names. */
+  route: string
 }
 
 /** An outside app's tab as last listed: what it is called, and its icon by the name the app gave it. */

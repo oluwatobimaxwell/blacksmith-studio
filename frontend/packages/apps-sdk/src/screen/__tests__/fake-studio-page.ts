@@ -42,11 +42,11 @@ export const CONTEXT = {
   },
 }
 
-/** A screen connected to the page, Studio having answered its start with `state`. */
-export async function connected(page: FakeStudioPage, state: unknown = null) {
+/** A screen connected to the page, Studio having answered its start with `state`, keeping its route or not. */
+export async function connected(page: FakeStudioPage, state: unknown = null, { route = false } = {}) {
   const connecting = StudioScreen.connect(page.windows)
   page.answerLast({
-    hostCapabilities: { studio: { request: true, state: true, card: false } },
+    hostCapabilities: { studio: { request: true, state: true, route, card: false } },
     hostContext: CONTEXT,
     studio: { state },
   })

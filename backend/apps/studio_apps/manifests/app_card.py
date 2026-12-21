@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from apps.studio_apps.manifests.app_place import AppPlace
+
 __all__ = ['AppCard']
 
 
@@ -12,5 +14,5 @@ class AppCard:
     #: What the `+` menu calls it: "Milestone".
     label: str
     icon: str
-    #: The screen, under `ui/`, where one is picked.
-    ui: str
+    #: Where one is picked.
+    place: AppPlace

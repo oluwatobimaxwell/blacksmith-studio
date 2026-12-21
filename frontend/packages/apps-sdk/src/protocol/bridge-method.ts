@@ -11,5 +11,7 @@ export const BridgeMethod = {
   CallTool: 'tools/call',
   Message: 'ui/message',
   SaveState: 'studio/state/set',
+  /** Where in the app the screen is, which Studio opens its tab on again. */
+  SaveRoute: 'studio/route/set',
   PickCard: 'studio/card',
 } as const

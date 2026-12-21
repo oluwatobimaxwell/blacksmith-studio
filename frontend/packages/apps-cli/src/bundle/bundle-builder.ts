@@ -1,48 +1,32 @@
 import { readFile } from 'node:fs/promises'
-import { join, posix } from 'node:path'
+import { join } from 'node:path'
 import JSZip from 'jszip'
 import { AppFiles } from '../project/app-files.js'
 import type { AppProject } from '../project/app-project.js'
+import { ScreenBuilder } from '../project/screen-builder.js'
+import { ServerBundler } from '../project/server-bundler.js'
+import { BundleFiles } from './bundle-files.js'
 import type { BuiltBundle } from './built-bundle.js'
-import { PageScripts } from '../project/page-scripts.js'
-import { ScriptBundler, type ScriptTarget } from '../project/script-bundler.js'
 
-/** The app's bundle: its manifest and files, with each screen's scripts and the backend's entry bundled so the SDK
- *  and anything else they import travel inside them. Scripts nothing loads are left out. */
+/** The app's bundle: its manifest and skills, the screens built with Vite, and the backend's entry bundled, so the SDK
+ *  and anything else they import travel inside them. */
 export class BundleBuilder {
   async build(project: AppProject): Promise<BuiltBundle> {
-    const entry = project.serverEntry
-    const kept = (await new AppFiles().list(project.dir)).filter(
-      (path) =>
-        path !== 'manifest.json' &&
-        !(path.startsWith('ui/') && PageScripts.isScript(path)) &&
-        !(entry && path.startsWith('server/')),
-    )
-    const read = await Promise.all(kept.map(async (path) => ({ path, data: await readFile(join(project.dir, path)) })))
+    const { dir, serverEntry: entry } = project
+    const sources = await new AppFiles().list(dir)
+    const [copied, screens, server] = await Promise.all([
+      Promise.all(
+        BundleFiles.copied(sources, entry).map(async (path) => [path, await readFile(join(dir, path))] as const),
+      ),
+      new ScreenBuilder(dir).build(sources),
+      entry
+        ? new ServerBundler(dir).bundle(entry).then((code) => [ServerBundler.outputOf(entry), code] as const)
+        : undefined,
+    ])
 
     const zip = new JSZip()
-    const scripts = new Map<string, ScriptTarget>()
-    for (const { path, data } of read) {
-      if (!path.endsWith('.html')) {
-        zip.file(path, data)
-        continue
-      }
-      const html = data.toString('utf8')
-      for (const script of PageScripts.of(html)) {
-        scripts.set(posix.join(posix.dirname(path), script.src), script.isModule ? 'browser-module' : 'browser-classic')
-      }
-      zip.file(path, PageScripts.pointedAtJs(html))
-    }
-    if (entry) scripts.set(entry, 'node')
-
-    const bundler = new ScriptBundler(project.dir)
-    const bundled = await Promise.all(
-      [...scripts].map(
-        async ([source, target]) => [PageScripts.js(source), await bundler.bundle(source, target)] as const,
-      ),
-    )
-    for (const [path, code] of bundled) zip.file(path, code)
-
+    for (const [path, data] of [...copied, ...screens]) zip.file(path, data)
+    if (server) zip.file(...server)
     const manifest = project.bundledManifest()
     zip.file('manifest.json', JSON.stringify(manifest, null, 2))
 

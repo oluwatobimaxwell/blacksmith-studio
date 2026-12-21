@@ -13,7 +13,8 @@ from utils.instance import InstanceValues
 from apps.uploads.services.bucket import Bucket
 
 if TYPE_CHECKING:
-    from apps.studio_apps.models import AppVersion
+    from apps.studio_apps.manifests import AppPlace
+    from apps.studio_apps.models import App, AppVersion
 
 __all__ = ['AppHosting']
 
@@ -58,9 +59,19 @@ class AppHosting:
         return label if dot and rest == domain and label.isalnum() else ''
 
     @classmethod
-    def screen_url(cls, version: AppVersion, path: str) -> str:
-        """Where one of a version's `ui/` files is served."""
+    def origin_of(cls, app: App) -> str:
+        """The app's own origin, where its screens are served."""
         hostname = cls.domain().split(':')[0]
         scheme = 'http' if hostname == 'localhost' or hostname.endswith('.localhost') else 'https'
-        inside_ui = path.removeprefix('ui/')
-        return f'{scheme}://{version.app.origin_label}.{cls.domain()}/{version.version}/{inside_ui}'
+        return f'{scheme}://{app.origin_label}.{cls.domain()}'
+
+    @classmethod
+    def screen_url(cls, version: AppVersion, path: str) -> str:
+        """Where one of a version's `ui/` files is served."""
+        return f'{cls.origin_of(version.app)}/{version.version}/{path.removeprefix("ui/")}'
+
+    @classmethod
+    def place_url(cls, version: AppVersion, place: AppPlace) -> str:
+        """Where a tab or card opens: its page, on its route, which the app's router reads from the fragment."""
+        url = cls.screen_url(version, place.ui)
+        return f'{url}#{place.route}' if place.route else url

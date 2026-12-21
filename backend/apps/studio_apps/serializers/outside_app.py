@@ -94,4 +94,4 @@ class OutsideAppSerializer(serializers.ModelSerializer):
 
     def get_screen_url(self, obj: AppVersion) -> str:
         """The page its tab opens, on its own origin."""
-        return AppHosting.screen_url(obj, obj.declared.tab_ui)
+        return AppHosting.place_url(obj, obj.declared.tab)

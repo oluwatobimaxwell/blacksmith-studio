@@ -33,7 +33,7 @@ describe('DevHello', () => {
 
     expect(hello.key).toBe('bsk_key')
     expect(hello.manifest.server).toEqual({ entry: 'server/index.js' })
-    expect(hello.files).toEqual(['server/index.js', 'skills/plan.md', 'ui/app.js', 'ui/index.html', 'ui/style.css'])
+    expect(hello.files).toEqual(['server/index.js', 'skills/plan.md', 'ui/index.html', 'ui/style.css'])
     expect(hello.skills).toEqual({ 'skills/plan.md': '# Plan the quarter' })
   })
 })

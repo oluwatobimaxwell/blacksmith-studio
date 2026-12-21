@@ -1,5 +1,6 @@
 export type { ChangeName, ChangeOptions, ReadName, ReadOptions, StudioHooks } from './hooks/studio-hooks-types'
 export { QueryKey } from './query/query-key'
+export { buildPath } from './router/build-path'
 export { renderApp, type RenderAppOptions } from './root/render-app'
 export type { Studio } from './root/studio'
 export { useStudioContext } from './root/use-studio-context'

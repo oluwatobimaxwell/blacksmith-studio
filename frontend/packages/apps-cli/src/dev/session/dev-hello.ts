@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { BundleFiles } from '../../bundle/bundle-files.js'
 import { AppFiles } from '../../project/app-files.js'
 import type { AppProject, Manifest } from '../../project/app-project.js'
-import { PageScripts } from '../../project/page-scripts.js'
 
 export interface Hello {
   type: 'hello'
@@ -26,16 +26,8 @@ export class DevHello {
       type: 'hello',
       key,
       manifest: project.bundledManifest(),
-      files: DevHello.bundlePaths(files, project.serverEntry),
+      files: BundleFiles.named(files, project.serverEntry),
       skills: Object.fromEntries(skills),
     }
-  }
-
-  /** Screen scripts as the `.js` they are served as; of `server/`, only the backend's bundled entry. */
-  static bundlePaths(files: readonly string[], entry: string | undefined): string[] {
-    const paths = files
-      .filter((path) => path !== 'manifest.json' && !(entry && path.startsWith('server/')))
-      .map((path) => (path.startsWith('ui/') && PageScripts.isScript(path) ? PageScripts.js(path) : path))
-    return [...new Set(entry ? [...paths, PageScripts.js(entry)] : paths)].sort()
   }
 }

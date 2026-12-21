@@ -60,7 +60,8 @@ export type TaskLiveEvent =
   /** The Studio apps a chat works on changed: one added, by hand or by the agent, or one taken off. */
   | ({ action: 'apps_changed' } & ChatIds)
   /** The chat's agent opened a Studio app, by its id: its tab opens beside the chat. */
-  | ({ action: 'open_app'; app: string } & ChatIds)
+  /** `route`, where given, is the page of the app to open its tab on. */
+  | ({ action: 'open_app'; app: string; route?: string } & ChatIds)
   /** How a file saved from the studio went: written into the machine, with the file's new sha256, or not and why.
    *  `changed` names the copy the machine has now, which moved on since the file was opened, by its sha256: the file's
    *  next read has it, for the person to choose between. */

@@ -1,18 +1,26 @@
 /** Which starter an app came from, which decides how its screens are written. */
 export type StarterKind = 'react' | 'plain'
 
-const SCREENS: Record<StarterKind, { files: string; how: string; layout: string; rules: string }> = {
+const SCREENS: Record<StarterKind, { files: string; places: string; how: string; layout: string; rules: string }> = {
   react: {
-    files: 'Each page (`ui/<surface>/index.html`) loads one script (`main.tsx`), bundled with what it imports.',
-    how: '- Screens: `node_modules/@blacksmith/apps-react/README.md`. `ui/tab/` and `ui/components/` show the pattern.',
+    files: "The screens are one page, `ui/index.html`, which loads `ui/main.tsx` and the app's pages from it.",
+    places:
+      'Each place in `manifest.json` opens a page by its route: `adds.tab` is `{ "route": "/" }`, a composer card `{ "kind": "milestone", "route": "/cards/milestone" }`.',
+    how: '- Screens: `node_modules/@blacksmith/apps-react/README.md`. `ui/router/` and `ui/pages/` show the pattern.',
     layout: `shared/                 types and rules both sides use, one per file, defined once
 ui/
-  tab/                  one folder per thing the app adds: tab/, an artifact type's editor/ and viewer/, a card
-    index.html          the page; loads main.tsx
-    main.tsx            renderApp(TabScreen), nothing else
-    tab-screen.tsx      composes components, no logic
-  components/           one component per file
-  hooks/                screen logic: form state, filtering, anything with more than one piece of state
+  index.html            loads main.tsx
+  main.tsx              renderApp(routes), nothing else
+  router/
+    paths.ts            the Path enum: every page's path
+    routes.tsx          the routes, from the enum, each page loaded when it opens
+  pages/
+    <page>/
+      <page>.tsx        composes the page's components, no logic
+      components/       the page's own components, one per file
+      hooks/            the page's logic
+  components/           components more than one page uses, one per file
+  hooks/                logic more than one page uses: form state, filtering
   api/                  one hook per call: to the app's own backend (studio.server) or Studio's (useStudio())
     query-keys.ts       every query's key, in one place
   utils/                small pure helpers: formatting, sorting
@@ -26,12 +34,16 @@ server/
     rules: `- Call Studio only through \`useStudio()\` and its typed hooks, never with \`fetch\`.
 - UI comes from \`@blacksmith/apps-ui\` only: Studio's kit and the layout primitives \`Box\`, \`VStack\`, \`HStack\`,
   \`Grid\`. No raw HTML elements for text or layout, and no other UI library.
-- \`renderApp\` already wraps the app in React Query, the kit's theme and a router: don't wrap it again.
+- \`renderApp(routes)\` already wraps the app in React Query, the kit's theme and its router: don't wrap it again.
+- Add a page with \`blacksmith-apps add page <name>\` (\`--path /notes/:id\` for one with parameters): it writes the
+  page and puts its path and route in \`ui/router/\`.
+- A path comes from the \`Path\` enum, never written out: \`buildPath(Path.Ticket, { id })\` fills in its parameters.
 - Components render; hooks think. A component holds no data calls and no more than a simple open/closed toggle:
   the rest goes in a hook in \`ui/hooks/\` or \`ui/api/\`.`,
   },
   plain: {
     files: 'Each page (`ui/<surface>/index.html`) loads its script (`main.js`), bundled with what it imports.',
+    places: "A page's path in `manifest.json` names its folder: `adds.tab.ui` is `ui/tab/index.html`.",
     how: '- Screens: `ui/tab/` shows the pattern: `StudioScreen.connect()`, then its typed calls.',
     layout: `shared/                 rules both sides use, one per file, defined once
 ui/
@@ -67,7 +79,7 @@ This folder is one Studio app. Studio shows its screens as tabs, gives its tools
 - \`manifest.json\`: the app's id, version, name, what it adds to Studio (\`adds\`: its tab, tools, composer cards,
   skills) and the permissions it asks for (\`permissions\`). Studio refuses anything the manifest does not declare.
 - \`ui/\`: the screens, and the app's logo and screenshots. ${screens.files} No scripts from other sites.
-  A page's path in \`manifest.json\` names its folder: \`adds.tab.ui\` is \`ui/tab/index.html\`.
+  ${screens.places}
 - \`server/\`: the backend, which answers the app's tools and Studio's events. A tool there needs the same name in
   \`manifest.json\`'s \`adds.tools\`, with a description the agent reads.
 - \`skills/\`: Markdown the agent reads for the skills the manifest names.

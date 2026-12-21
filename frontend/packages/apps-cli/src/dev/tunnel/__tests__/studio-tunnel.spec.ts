@@ -19,7 +19,15 @@ class FakeSocket implements TunnelSocket {
   }
 }
 
-const READY = { type: 'ready', installation: 'i1', app: 'acme.roadmap.dev-1', workspace: 'Acme', token: 't', page: 'p' }
+const READY = {
+  type: 'ready',
+  installation: 'i1',
+  app: 'acme.roadmap.dev-1',
+  workspace: 'Acme',
+  token: 't',
+  page: 'p',
+  screens: 's',
+}
 
 describe('StudioTunnel', () => {
   let sockets: FakeSocket[]
@@ -39,6 +47,7 @@ describe('StudioTunnel', () => {
       })),
       ready: vi.fn(),
       request: vi.fn(async () => ({ status: 200, content_type: 'text/plain', body: 'aGk=' })),
+      socket: vi.fn(),
       ended: vi.fn(),
       dropped: vi.fn(),
     } as never
@@ -68,6 +77,19 @@ describe('StudioTunnel', () => {
         body: 'aGk=',
       }),
     )
+  })
+
+  it("should pass a frame's relayed socket on, opened, spoken on and closed", () => {
+    const opened = { type: 'socket-open', id: 's1', path: 'ui/__vite_hmr?token=x', protocol: 'vite-hmr' }
+    sockets[0]!.hear(opened)
+    sockets[0]!.hear({ type: 'socket', id: 's1', data: 'ping' })
+    sockets[0]!.hear({ type: 'socket-close', id: 's1' })
+
+    expect(vi.mocked(handlers.socket).mock.calls.map(([message]) => message)).toEqual([
+      opened,
+      { type: 'socket', id: 's1', data: 'ping' },
+      { type: 'socket-close', id: 's1' },
+    ])
   })
 
   it('should connect again, waiting longer each time, when Studio goes away', () => {

@@ -24,6 +24,13 @@ class DevTunnel:
     ANSWER: ClassVar[str] = 'tunnel.answer'
     REPLACED: ClassVar[str] = 'tunnel.replaced'
     REVOKED: ClassVar[str] = 'tunnel.revoked'
+    #: A screen's websocket to the CLI's dev server, relayed through the CLI's connection: a frame opens one, either
+    #: side sends on it, either closes it. The CLI's side goes to the frame's own channel.
+    SOCKET_OPEN: ClassVar[str] = 'tunnel.socket_open'
+    SOCKET_SEND: ClassVar[str] = 'tunnel.socket_send'
+    SOCKET_CLOSE: ClassVar[str] = 'tunnel.socket_close'
+    FRAME_MESSAGE: ClassVar[str] = 'screen_socket.message'
+    FRAME_CLOSED: ClassVar[str] = 'screen_socket.closed'
 
     def ask(self, channel: str, message: dict[str, Any], *, timeout: int) -> dict[str, Any]:
         """The CLI's answer; `AppServerUnreached` when none comes in time."""

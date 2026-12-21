@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AppProject } from '../../project/app-project.js'
-import { ScriptBundler } from '../../project/script-bundler.js'
+import { ServerBundler } from '../../project/server-bundler.js'
 import { CliError } from '../../core/cli-error.js'
 import type { Output } from '../../core/output.js'
 import type { Fetch } from '../../studio/api/studio-api.js'
@@ -44,7 +44,7 @@ export class LocalServer {
     if (!entry) return
     let code: string
     try {
-      code = await new ScriptBundler(this.project.dir).bundle(entry, 'node')
+      code = await new ServerBundler(this.project.dir).bundle(entry)
     } catch (error) {
       this.out.line(error instanceof CliError ? error.message : String(error))
       return
@@ -96,8 +96,7 @@ export class LocalServer {
           body,
           redirect: 'manual',
         })
-        const type = answer.headers.get('content-type') ?? 'application/octet-stream'
-        return TunnelAnswers.bytes(answer.status, type, new Uint8Array(await answer.arrayBuffer()))
+        return await TunnelAnswers.of(answer)
       } catch {
         if (Date.now() > until) return TunnelAnswers.text(502, "The app's backend did not answer: see the terminal.")
         await new Promise((resolve) => setTimeout(resolve, RETRY_MS))

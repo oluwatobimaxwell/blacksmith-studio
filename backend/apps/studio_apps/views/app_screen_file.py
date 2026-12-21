@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import ClassVar
 
 from django.core.files.storage import default_storage
@@ -10,7 +11,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.clickjacking import xframe_options_exempt
 
-from apps.studio_apps.models import AppVersion, InstallationStatus
+from apps.studio_apps.models import AppVersion
 from apps.studio_apps.services import AppHosting, AppScreenHeaders
 from apps.studio_apps.services.dev_screen_files import DevScreenFiles
 
@@ -26,18 +27,12 @@ class AppScreenFileView(View):
     )
 
     def get(self, request, version: str, path: str) -> HttpResponse:
-        found = (
-            AppVersion.objects.select_related('app')
-            .filter(
-                app__origin_label=AppHosting.label_of(request.META.get('HTTP_HOST', '')),
-                version=version,
-                installations__status=InstallationStatus.ACTIVE,
-            )
-            .first()
-        )
+        found = AppVersion.served(AppHosting.label_of(request.META.get('HTTP_HOST', '')), version)
         file = f'ui/{path}'
         if found is not None and found.app.is_in_development:
-            return AppScreenHeaders().apply(self._from_developer(found, file), found)
+            query = request.META.get('QUERY_STRING', '')
+            asked = f'{file}?{query}' if query else file
+            return AppScreenHeaders().apply(self._from_developer(found, asked, request.headers), found)
         if found is None or file not in found.files:
             raise Http404
         response = FileResponse(
@@ -46,10 +41,11 @@ class AppScreenFileView(View):
         return AppScreenHeaders().apply(response, found)
 
     @classmethod
-    def _from_developer(cls, version: AppVersion, file: str) -> HttpResponse:
-        answer = DevScreenFiles().fetch(version, file)
+    def _from_developer(cls, version: AppVersion, file: str, headers: Mapping[str, str]) -> HttpResponse:
+        answer = DevScreenFiles().fetch(version, file, dict(headers))
         if answer is None:
             return HttpResponse(cls.DEV_NOT_RUNNING, status=503, content_type='text/plain')
         if answer.status == 404:
             raise Http404
-        return HttpResponse(answer.body, status=answer.status, content_type=AppScreenHeaders.content_type(file))
+        # As the dev server says: it serves `.tsx` and `?import` as scripts, which a file's extension does not show.
+        return HttpResponse(answer.body, status=answer.status, content_type=answer.content_type)

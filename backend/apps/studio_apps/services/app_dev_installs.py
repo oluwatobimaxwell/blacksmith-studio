@@ -163,7 +163,7 @@ class AppDevInstalls:
 
     @staticmethod
     def screens_changed(installation_id: str) -> None:
-        """Its CLI saw the app's screen files change."""
+        """Its CLI is back after a break: open tabs reload, as the screens may have changed meanwhile."""
         installation = AppInstallation.objects.select_related('app').filter(pk=installation_id).first()
         if installation is not None:
             AppNews().screens_changed(installation)

@@ -1,6 +1,6 @@
 # App pages
 
-**Status:** planned, not built · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
+**Status:** built (steps 1–4) · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
 manifest, dev installs, the tunnel, `@blacksmith/apps-react`), [the app builder](app-builder.md) (apps built in a chat)
 
 A React app is one app with one entry point and many pages. Each place it shows in Studio, its tab and each of its
@@ -31,6 +31,10 @@ composer cards, opens that app on a route. Vite builds it and serves it in devel
   the tab's view in the studio store, beside its Preview/Code, width and open file. The tab starts on it again after a
   reload, and a closed tab lets it go. Cards always start on their own route. The route does not show in Studio's
   address bar.
+- **A command adds a page.** `blacksmith-apps add page <name> [--path <path>]` writes `ui/pages/<name>/<name>.tsx`,
+  adds its path to the `Path` enum (`/<name>` by default; a `:param` path gets a `buildPath` example in the page) and
+  its route to `routes.tsx`, loaded when it opens. It refuses a name or path the app has already, and an app without
+  `ui/router/`. The agent uses it in a chat as a developer does on their machine, and `AGENTS.md` says to.
 - **The agent can open a page.** `open_app` takes an optional `route`, and the app's tab opens on it.
 - **New apps start this way; old ones are left.** The React starter makes the one entry, a list page and an item page
   (showing a parameter), and `AGENTS.md` sets the layout below. Apps made before keep their files until someone moves
@@ -60,9 +64,11 @@ ui/
 
 1. Vite builds the screens: `build`, `upload` and `dev` use it; the server stays on esbuild; the sandbox image carries
    Vite.
-2. Vite serves the screens in `dev`: the dev server behind the tunnel, its websocket allowed on dev installs.
+2. Vite serves the screens in `dev`: the dev server behind the tunnel, its live-update websocket relayed through
+   the CLI's connection, and allowed (with the React refresh script) on dev installs only.
 3. One entry: the manifest's `route` for the tab and cards, checked by Studio; Studio loads the entry on that route;
-   `renderApp(routes)` and `buildPath` in `@blacksmith/apps-react`; the React starter and `AGENTS.md`.
+   `renderApp(routes)` and `buildPath` in `@blacksmith/apps-react`; the React starter and `AGENTS.md`;
+   `blacksmith-apps add page`.
 4. Studio keeps the page: the SDK reports the route, the tab keeps it in the store and starts on it; `open_app` takes a
    `route`.
 

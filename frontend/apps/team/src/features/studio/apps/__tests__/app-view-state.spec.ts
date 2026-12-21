@@ -45,7 +45,7 @@ describe("an app's saved view", () => {
     studioActions.update('c6', {
       tabs: ['acme.roadmap', 'tickets'],
       page: 'tickets',
-      appViews: { 'acme.roadmap': { view: 'code', viewport: 'phone', file: 'ui/app.tsx' } },
+      appViews: { 'acme.roadmap': { view: 'code', viewport: 'phone', file: 'ui/app.tsx', route: '/tickets/t1' } },
     })
 
     expect(closeTab(studioActions.get('c6'), 'acme.roadmap').appViews).toEqual({})

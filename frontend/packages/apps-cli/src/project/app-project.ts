@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { CliError } from '../core/cli-error.js'
-import { PageScripts } from './page-scripts.js'
+import { ServerBundler } from './server-bundler.js'
 
 export interface Manifest {
   id: string
@@ -50,7 +50,7 @@ export class AppProject {
   bundledManifest(): Manifest {
     const manifest = structuredClone(this.manifest)
     const entry = this.serverEntry
-    if (entry) manifest.server = { ...manifest.server, entry: PageScripts.js(entry) }
+    if (entry) manifest.server = { ...manifest.server, entry: ServerBundler.outputOf(entry) }
     return manifest
   }
 

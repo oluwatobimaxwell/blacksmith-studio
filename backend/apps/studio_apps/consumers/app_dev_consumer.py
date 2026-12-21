@@ -25,13 +25,15 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
     """The CLI dials out, so nothing on the developer's machine is opened. Its first message is `hello`, with its key,
     the manifest, the app's file paths and its skills' text; Studio answers `ready`, or `refused` and closes. After
     that Studio sends `request`s, each with an id the CLI's `answer` gives back (a big one in `parts`), and the CLI
-    says `changed` when the app's screen files do, so open tabs reload. A newer connection of the same dev install
+    says `changed` when it is back after a break, so open tabs reload. A newer connection of the same dev install
     takes over, and this one is closed. While open it renews its tunnel's lease. Requests whose askers stopped waiting
-    are let go, and only so many wait at once: past that one is answered busy, not passed on."""
+    are let go, and only so many wait at once: past that one is answered busy, not passed on. Screens' websockets to
+    the dev server are relayed too, each by its id, and only so many at once."""
 
     REFUSED: ClassVar[int] = 4400
     REPLACED: ClassVar[int] = 4409
     MAX_WAITING: ClassVar[int] = 32
+    MAX_SOCKETS: ClassVar[int] = 16
     BUSY: ClassVar[dict[str, Any]] = {'status': 503, 'content_type': 'text/plain', 'body': ''}
 
     installation_id: str = ''
@@ -41,17 +43,25 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
         self.waiting: dict[str, tuple[str, float]] = {}
         self.parts = TunnelAnswerParts()
         self.renewing: asyncio.Task | None = None
+        #: Each relayed screen socket's id, and the channel of the frame's end of it.
+        self.sockets: dict[str, str] = {}
         await self.accept()
 
     async def receive_json(self, content: Any, **kwargs: Any) -> None:
         if not isinstance(content, dict):
             return
+        socket_id = str(content.get('id') or '')
         if content.get('type') == 'hello' and not self.installation_id:
             await self._hello(content)
         elif content.get('type') == 'answer' and self.installation_id:
             await self._answer(content)
         elif content.get('type') == 'changed' and self.installation_id:
             await database_sync_to_async(AppDevInstalls.screens_changed)(self.installation_id)
+        elif content.get('type') == 'socket' and self.installation_id:
+            await self._to_frame(socket_id, DevTunnel.FRAME_MESSAGE, data=str(content.get('data')))
+        elif content.get('type') == 'socket-close' and self.installation_id:
+            await self._to_frame(socket_id, DevTunnel.FRAME_CLOSED)
+            self.sockets.pop(socket_id, None)
 
     async def _hello(self, content: dict[str, Any]) -> None:
         try:
@@ -88,6 +98,7 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
             'workspace': installation.organization.name,
             'token': connection.token,
             'page': connection.page_url,
+            'screens': connection.screens_url,
         }
 
     async def _answer(self, content: dict[str, Any]) -> None:
@@ -111,6 +122,33 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
         self.waiting[request_id] = (event['answer_on'], event['expires_at'])
         await self.send_json({'type': 'request', 'id': request_id, **event['message']})
 
+    async def tunnel_socket_open(self, event: dict[str, Any]) -> None:
+        if not self.installation_id or len(self.sockets) >= self.MAX_SOCKETS:
+            await self.channel_layer.send(event['reply_to'], {'type': DevTunnel.FRAME_CLOSED})
+            return
+        self.sockets[event['socket']] = event['reply_to']
+        await self.send_json(
+            {
+                'type': 'socket-open',
+                'id': event['socket'],
+                'path': event['path'],
+                'protocol': event['protocol'],
+            }
+        )
+
+    async def tunnel_socket_send(self, event: dict[str, Any]) -> None:
+        if event['socket'] in self.sockets:
+            await self.send_json({'type': 'socket', 'id': event['socket'], 'data': event['data']})
+
+    async def tunnel_socket_close(self, event: dict[str, Any]) -> None:
+        if self.sockets.pop(event['socket'], None) is not None:
+            await self.send_json({'type': 'socket-close', 'id': event['socket']})
+
+    async def _to_frame(self, socket_id: str, kind: str, **fields: Any) -> None:
+        frame = self.sockets.get(socket_id)
+        if frame:
+            await self.channel_layer.send(frame, {'type': kind, **fields})
+
     async def tunnel_replaced(self, event: dict[str, Any]) -> None:
         await self.send_json({'type': 'replaced'})
         await self.close(code=self.REPLACED)
@@ -123,6 +161,8 @@ class AppDevConsumer(AsyncJsonWebsocketConsumer):
         await self.close(code=self.REFUSED)
 
     async def disconnect(self, code: int) -> None:
+        for frame in self.sockets.values():
+            await self.channel_layer.send(frame, {'type': DevTunnel.FRAME_CLOSED})
         if self.renewing:
             self.renewing.cancel()
             with contextlib.suppress(asyncio.CancelledError):

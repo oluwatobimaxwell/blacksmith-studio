@@ -1,6 +1,6 @@
 import type { Hello } from '../session/dev-hello.js'
 import { answerParts } from './answer-parts.js'
-import type { FromStudio, TunnelAnswer, TunnelReady, TunnelRequest } from './tunnel-messages.js'
+import type { FromStudio, SocketFromStudio, TunnelAnswer, TunnelReady, TunnelRequest } from './tunnel-messages.js'
 
 /** What Studio closes the socket with when it will not take the CLI back on its own. */
 const REFUSED = 4400
@@ -21,6 +21,7 @@ export interface TunnelHandlers {
   hello(): Promise<Hello>
   ready(ready: TunnelReady, isFirst: boolean): void
   request(request: TunnelRequest): Promise<TunnelAnswer>
+  socket(message: SocketFromStudio): void
   /** Studio will not take it: refused (with why) or replaced by another `dev`. */
   ended(why: string): void
   /** Lost Studio, and trying again. */
@@ -78,6 +79,8 @@ export class StudioTunnel {
     } else if (message.type === 'request') {
       const answer = await this.handlers.request(message)
       for (const part of answerParts(message.id, answer)) this.send(part)
+    } else if (message.type === 'socket-open' || message.type === 'socket' || message.type === 'socket-close') {
+      this.handlers.socket(message)
     } else if (message.type === 'refused') {
       this.stopped = true
       this.handlers.ended(message.detail)

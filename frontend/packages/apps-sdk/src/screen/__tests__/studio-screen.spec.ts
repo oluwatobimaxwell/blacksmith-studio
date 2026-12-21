@@ -102,6 +102,19 @@ describe('StudioScreen', () => {
     expect(page.last).toMatchObject({ method: 'studio/state/set', params: { state: { tab: 'done' } } })
   })
 
+  it('should tell Studio its route only where Studio keeps it', async () => {
+    const keeping = new FakeStudioPage()
+    const tab = await connected(keeping, null, { route: true })
+    const picker = new FakeStudioPage()
+    const card = await connected(picker)
+
+    void tab.saveRoute('/tickets/t1')
+    await card.saveRoute('/cards/milestone')
+
+    expect(keeping.last).toMatchObject({ method: 'studio/route/set', params: { route: '/tickets/t1' } })
+    expect(picker.last).toMatchObject({ method: 'ui/notifications/initialized' })
+  })
+
   it('should follow context changes and ignore other windows', async () => {
     const page = new FakeStudioPage()
     const screen = await connected(page)

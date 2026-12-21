@@ -54,7 +54,7 @@ class ManifestReader:
         self._text(raw, 'name', longest=self.NAME_LONGEST)
         self._group(raw.get('group'))
         self._shows(raw.get('shows'))
-        self._tab_ui(raw.get('adds'), files)
+        self._tab(raw.get('adds'), files)
         ItemsReader().read(raw, files)
         ChatsReader().read(raw, files)
         PermissionsReader().read(raw.get('permissions'))
@@ -85,10 +85,9 @@ class ManifestReader:
             raise AppRefused(f'The manifest\'s "shows.in" must list where it shows: {", ".join(self.SHOWS_IN)}.')
 
     @staticmethod
-    def _tab_ui(adds: Any, files: Collection[str]) -> None:
+    def _tab(adds: Any, files: Collection[str]) -> None:
         tab = adds.get('tab') if isinstance(adds, dict) else None
-        ui = tab.get('ui') if isinstance(tab, dict) else None
-        BundleScreen.check(ui, files, named='The manifest\'s "adds.tab.ui"')
+        BundleScreen.check_place(tab, files, named='The manifest\'s "adds.tab"')
 
     def _connect(self, network: Any) -> None:
         if network is None:

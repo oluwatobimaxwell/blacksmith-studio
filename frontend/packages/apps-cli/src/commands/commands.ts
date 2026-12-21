@@ -1,3 +1,4 @@
+import { AddCommand } from './app/add-command.js'
 import { BundleCommand } from './app/bundle-command.js'
 import { CheckCommand } from './app/check-command.js'
 import { DevCommand } from './app/dev-command.js'
@@ -16,6 +17,7 @@ export class Commands {
     new LogoutCommand(),
     new WhoamiCommand(),
     new InitCommand(),
+    new AddCommand(),
     new BundleCommand(),
     new CheckCommand(),
     new UploadCommand(),

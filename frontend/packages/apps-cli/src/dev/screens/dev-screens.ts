@@ -1,74 +1,78 @@
-import { access, readFile } from 'node:fs/promises'
 import { join, posix } from 'node:path'
-import { CliError } from '../../core/cli-error.js'
-import { PageScripts } from '../../project/page-scripts.js'
-import { ScriptBundler } from '../../project/script-bundler.js'
-import { contentTypeOf } from './content-type.js'
+import type { ViteDevServer } from 'vite'
+import { ScreenConfig } from '../../project/screen-config.js'
 import { TunnelAnswers } from '../tunnel/tunnel-answers.js'
 import type { TunnelAnswer } from '../tunnel/tunnel-messages.js'
 
-/** What a script served as `x.js` may be written as. */
-const SOURCES = ['.js', '.ts', '.tsx', '.mts', '.jsx']
-
-/** The app's screen files as they are on disk now: pages with their scripts pointed at `.js`, and each script bundled
- *  afresh when asked for, so a save shows on the next load. Nothing outside `ui/` is served. */
+/** The app's screens served by Vite's dev server here, based where Studio serves them, so a save swaps in place in
+ *  open tabs over the websocket Studio relays. Vite reads only `ui/` and the app's packages. */
 export class DevScreens {
-  /** Whether each page's script, by its served path, is a module, as the page that loads it says. */
-  private readonly modules = new Map<string, boolean>()
+  private running?: Promise<ViteDevServer>
+  private address = ''
 
-  constructor(
-    private readonly dir: string,
-    private readonly bundler = new ScriptBundler(dir),
-  ) {}
+  constructor(private readonly dir: string) {}
 
-  async answer(asked: string): Promise<TunnelAnswer> {
-    const path = posix.normalize(asked)
-    if (!path.startsWith('ui/')) return TunnelAnswers.text(404, 'Not found.')
+  /** Starts the server for the screens at `screens`, Studio's address for them; again only when that moved. */
+  start(screens: string): void {
+    if (screens === this.address) return
+    this.address = screens
+    void this.stop()
+    this.running = this.serve(new URL(screens))
+    this.running.catch(() => undefined)
+  }
+
+  async stop(): Promise<void> {
+    const running = this.running
+    this.running = undefined
+    await (await running?.catch(() => undefined))?.close()
+  }
+
+  /** Where the dev server answers `asked`, a path under `ui/` with any query, over `http` or `ws`; undefined outside
+   *  `ui/` or while it is not running. */
+  async addressOf(asked: string, scheme: 'http' | 'ws' = 'http'): Promise<string | undefined> {
+    const [path = '', query] = asked.split(/\?(.*)/s)
+    const inside = posix.normalize(path)
+    if (!inside.startsWith('ui/') || !this.running) return undefined
+    const server = await this.running.catch(() => undefined)
+    const local = server?.resolvedUrls?.local[0]
+    if (!local) return undefined
+    const url = new URL(inside.slice('ui/'.length) + (query ? `?${query}` : ''), local)
+    url.protocol = `${scheme}:`
+    return url.href
+  }
+
+  /** `headers` are those of the frame's request Studio passes on, which Vite reads. */
+  async answer(asked: string, headers: Record<string, string>): Promise<TunnelAnswer> {
+    const address = await this.addressOf(asked)
+    if (!address) return TunnelAnswers.text(404, 'Not found.')
     try {
-      if (path.endsWith('.html')) return await this.page(path)
-      if (path.endsWith('.js')) {
-        const source = await this.source(path)
-        if (source) return await this.script(path, source)
-      }
-      return DevScreens.file(path, await readFile(join(this.dir, path)))
-    } catch (error) {
-      if (error instanceof CliError) return TunnelAnswers.text(500, error.message)
-      return TunnelAnswers.text(404, 'Not found.')
+      return await TunnelAnswers.of(await fetch(address, { headers }))
+    } catch {
+      return TunnelAnswers.text(502, 'The screens are not being served: see the terminal.')
     }
   }
 
-  private async page(path: string): Promise<TunnelAnswer> {
-    const html = await readFile(join(this.dir, path), 'utf8')
-    for (const script of PageScripts.of(html)) {
-      this.modules.set(PageScripts.js(posix.join(posix.dirname(path), script.src)), script.isModule)
-    }
-    return DevScreens.file(path, Buffer.from(PageScripts.pointedAtJs(html)))
-  }
-
-  private async script(path: string, source: string): Promise<TunnelAnswer> {
-    const code = await this.bundler.bundle(
-      source,
-      this.modules.get(path) === false ? 'browser-classic' : 'browser-module',
-    )
-    return DevScreens.file(path, Buffer.from(code))
-  }
-
-  private async source(path: string): Promise<string | undefined> {
-    const stem = path.slice(0, -'.js'.length)
-    for (const extension of SOURCES) {
-      const candidate = `${stem}${extension}`
-      if (
-        await access(join(this.dir, candidate)).then(
-          () => true,
-          () => false,
-        )
-      )
-        return candidate
-    }
-    return undefined
-  }
-
-  private static file(path: string, body: Buffer): TunnelAnswer {
-    return TunnelAnswers.bytes(200, contentTypeOf(path), body)
+  private async serve(screens: URL): Promise<ViteDevServer> {
+    const { createServer } = await import('vite')
+    const config = await ScreenConfig.of(this.dir)
+    const ui = config.root ?? ''
+    const secure = screens.protocol === 'https:'
+    const server = await createServer({
+      ...config,
+      base: screens.pathname,
+      server: {
+        host: '127.0.0.1',
+        fs: { strict: true, allow: [ui, join(ui, '..', 'node_modules')] },
+        // The frame reaches the live updates where it got the page, on Studio's apps domain, which relays them here.
+        hmr: {
+          protocol: secure ? 'wss' : 'ws',
+          host: screens.hostname,
+          clientPort: Number(screens.port) || (secure ? 443 : 80),
+          path: '__vite_hmr',
+        },
+      },
+    })
+    await server.listen()
+    return server
   }
 }

@@ -83,6 +83,30 @@ describe('app bridge', () => {
     expect(state.save).toHaveBeenCalledWith('{"tab":"board","scroll":120}')
   })
 
+  it("should keep the route a tab's screen is on, refusing one that is not a path, and offer it only in a tab", async () => {
+    const keepRoute = vi.fn()
+    const tab = { ...tools, keepRoute }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 20, method: 'ui/initialize' }, tab)).toMatchObject({
+      result: { hostCapabilities: { studio: { route: true } } },
+    })
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 21, method: 'ui/initialize' }, tools)).toMatchObject({
+      result: { hostCapabilities: { studio: { route: false } } },
+    })
+    const kept = await bridgeAnswer(
+      { jsonrpc: '2.0', id: 22, method: 'studio/route/set', params: { route: '/t/1' } },
+      tab,
+    )
+    const refused = await bridgeAnswer(
+      { jsonrpc: '2.0', id: 23, method: 'studio/route/set', params: { route: 't' } },
+      tab,
+    )
+
+    expect(kept).toEqual({ jsonrpc: '2.0', id: 22, result: {} })
+    expect(refused).toMatchObject({ error: { code: -32602 } })
+    expect(keepRoute.mock.calls).toEqual([['/t/1']])
+  })
+
   it('should refuse a view past the size, keeping nothing', async () => {
     state.save.mockClear()
     const params = { state: { text: 'x'.repeat(17 * 1024) } }

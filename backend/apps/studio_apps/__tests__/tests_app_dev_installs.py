@@ -156,10 +156,28 @@ class AppDevInstallTests(AppUploadTestCase):
         AppDevInstalls.disconnected('cli-1')
         self.assertEqual(self.client.get('/1.0.0/index.html', **host).status_code, 503)
 
+    def test_should_ask_its_dev_server_with_the_frames_query_and_what_it_accepts(self) -> None:
+        dev = self._connect().installation
+        host = {'HTTP_HOST': f'{dev.app.origin_label}.apps.test'}
+        answer = {'status': 200, 'content_type': 'text/css', 'body': ''}
+
+        with patch('apps.studio_apps.proxying.tunnel_backend_link.DevTunnel.ask', return_value=answer) as ask:
+            served = self.client.get('/1.0.0/style.css?t=1', HTTP_ACCEPT='text/css', HTTP_COOKIE='a=b', **host)
+
+        asked = ask.call_args.args[1]
+        self.assertEqual(asked['path'], 'ui/style.css?t=1')
+        self.assertEqual(asked['headers'], {'Accept': 'text/css'})
+        self.assertEqual(served['Content-Type'], 'text/css')
+        policy = served['Content-Security-Policy']
+        self.assertIn(f'wss://{dev.app.origin_label}.apps.test', policy)
+        self.assertIn("'unsafe-inline'", policy.split('script-src')[1].split(';')[0])
+
     def test_should_say_it_is_in_development_and_whether_it_runs(self) -> None:
         self._connect()
 
-        self.assertEqual(self._development(), {'developer': 'Owner', 'is_running': True, 'in_chat': False, 'chat': None})
+        self.assertEqual(
+            self._development(), {'developer': 'Owner', 'is_running': True, 'in_chat': False, 'chat': None}
+        )
         AppDevInstalls.disconnected('cli-1')
         self.assertFalse(self._development()['is_running'])
 

@@ -30,7 +30,7 @@ class ChatsManifestTests(SimpleTestCase):
 
         self.assertEqual(read.calls, ('chat', 'session'))
         self.assertEqual(
-            [(card.kind, card.label, card.icon, card.ui) for card in read.cards],
+            [(card.kind, card.label, card.icon, card.place.ui) for card in read.cards],
             [('milestone', 'Milestone', 'flag', 'ui/pick.html')],
         )
         self.assertEqual(

@@ -19,8 +19,9 @@ class ChatAppNotices:
     def changed(self) -> None:
         self._send('apps_changed')
 
-    def open(self, key: str) -> None:
-        self._send('open_app', app=key)
+    def open(self, key: str, route: str = '') -> None:
+        """Its tab, on `route` when one is given."""
+        self._send('open_app', app=key, route=route)
 
     def _send(self, action: str, **fields: str) -> None:
         from apps.realtime_v2 import RealtimeBus

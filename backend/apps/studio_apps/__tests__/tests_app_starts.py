@@ -138,6 +138,19 @@ class AppStartTests(_AppChatTestCase):
             [(call.args[1], call.kwargs['app']) for call in publish.call_args_list], [('open_app', self.app.key)]
         )
 
+    def test_should_open_an_app_on_the_page_asked_for(self) -> None:
+        session = self._chat(self.admin)
+        context = StudioContext(user=self.admin, project=self.project, surface=Surface.CODE, session=session)
+
+        with patch('apps.realtime_v2.RealtimeBus.task_live.publish') as publish:
+            with self.captureOnCommitCallbacks(execute=True):
+                opened = OpenAppTool().call(context, {'id': self.app.key, 'route': '/tickets/t1?tab=notes'})
+                refused = OpenAppTool().call(context, {'id': self.app.key, 'route': 'tickets'})
+
+        self.assertIn('on /tickets/t1?tab=notes', opened.data['message'])
+        self.assertEqual(refused.reason, 'bad_route')
+        self.assertEqual([call.kwargs['route'] for call in publish.call_args_list], ['/tickets/t1?tab=notes'])
+
     def test_should_open_the_dev_install_this_chat_runs_over_the_uploaded_app(self) -> None:
         session = self._chat(self.admin)
         dev = self._dev_install(running_in=session)

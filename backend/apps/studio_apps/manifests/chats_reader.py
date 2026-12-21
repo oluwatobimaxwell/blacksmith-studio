@@ -47,4 +47,4 @@ class ChatsReader:
                 value = card.get(field)
                 if not isinstance(value, str) or not value.strip() or len(value) > self.LONGEST_LABEL:
                     raise AppRefused(f'The card "{kind}" needs a "{field}" of at most {self.LONGEST_LABEL} characters.')
-            BundleScreen.check(card.get('ui'), files, named=f'The card "{kind}"\'s "ui"')
+            BundleScreen.check_place(card, files, named=f'The card "{kind}"')
