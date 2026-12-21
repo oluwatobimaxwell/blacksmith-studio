@@ -1,7 +1,7 @@
 import type { DeployTarget, Sprint } from '@blacksmith/api'
 import { runningSprintRow } from '@/shared/utils'
 import { environmentsAtAGlance } from './environments-at-a-glance'
-import type { HomeSidebarFacts } from './home-sidebar'
+import type { HomeSectionFacts } from './home-section-groups'
 import type { NeedItem } from './need-item'
 import type { OpenPullRequest } from './open-pull-requests'
 import type { ProjectHealth } from './project-health'
@@ -14,10 +14,10 @@ interface Input {
   environments: DeployTarget[]
 }
 
-/** What each of the home's sections says in its sidebar row: the project's health on Overview with how much waits on
- *  the reader; the running sprint by name, as the Sprints sidebar says it; how many pull requests are open, and how
+/** What each of the home's sections says on its tab: the project's health on Overview with how much waits on
+ *  the reader; the running sprint by name; how many pull requests are open, and how
  *  many are ready to merge; and the worst environment by name. */
-export function homeSidebarFacts({ health, needs, sprint, pullRequests, environments }: Input): HomeSidebarFacts {
+export function homeSectionFacts({ health, needs, sprint, pullRequests, environments }: Input): HomeSectionFacts {
   const ready = pullRequests.filter((pr) => pr.state === 'approved').length
   const glance = environmentsAtAGlance(environments)
   const running = sprint ? runningSprintRow(sprint) : null

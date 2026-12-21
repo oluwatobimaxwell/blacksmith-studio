@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { homeSidebarGroups } from '../home-sidebar'
+import { homeSectionGroups } from '../home-section-groups'
 import { environmentsAtAGlance } from '../environments-at-a-glance'
-import { homeSidebarFacts } from '../home-sidebar-facts'
+import { homeSectionFacts } from '../home-section-facts'
 
-describe('homeSidebarGroups', () => {
+describe('homeSectionGroups', () => {
   it('should group the sections in order, mark the open one, and carry what waits there', () => {
-    const groups = homeSidebarGroups('/w/projects/p', 'pull-requests', { 'pull-requests': { count: 3 } })
+    const groups = homeSectionGroups('/w/projects/p', 'pull-requests', { 'pull-requests': { count: 3 } })
 
     expect(groups.map((group) => group.title)).toEqual([undefined, 'Work', 'Code', 'Insights'])
     const code = groups[2]?.links ?? []
@@ -42,13 +42,13 @@ describe('environmentsAtAGlance', () => {
   })
 })
 
-describe('homeSidebarFacts', () => {
+describe('homeSectionFacts', () => {
   afterEach(() => vi.useRealTimers())
 
   it('should give the health on Overview, the sprint with its day and status, and the pull requests ready to merge', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-24T12:00:00'))
-    const facts = homeSidebarFacts({
+    const facts = homeSectionFacts({
       health: { score: 72, tone: 'warning', label: 'Needs attention' },
       needs: [{}, {}] as never,
       sprint: {

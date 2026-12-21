@@ -6,13 +6,12 @@ import { buildSprint, PROJECT_ID, SPRINT_ID, WORKSPACE_ID } from '@/__tests__/mo
 import { patchMockState } from '@/__tests__/mocks/state'
 import { Path } from '@/router/paths'
 import { AppProjectLinks } from '@/shared/project-links'
-import HomeRailSidebar from '../components/home-rail-sidebar'
 import ProjectPage from '../project'
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd')
 const today = new Date()
 
-/** The home with its sidebar, as the frame draws them side by side. */
+/** The home, its sections as tabs under its head. */
 function renderHome(search = '') {
   return renderRoute(
     [
@@ -20,7 +19,6 @@ function renderHome(search = '') {
         path: Path.Project,
         element: (
           <AppProjectLinks>
-            <HomeRailSidebar />
             <ProjectPage />
           </AppProjectLinks>
         ),
@@ -96,18 +94,15 @@ afterEach(() => {
 })
 
 describe('ProjectPage', () => {
-  it('should open on the overview, its health, the sprint verdict in its headline, and its sections in the sidebar', async () => {
+  it('should open on the overview, its health, the sprint verdict in its headline, and its sections as tabs', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [task({ id: 't2', code: 'PAY-9', title: 'Payment webhooks', status: 'blocked' })],
     })
     renderHome()
 
-    expect(await screen.findByRole('link', { name: /Overview/, hidden: true })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: /Delivery/, hidden: true })).toHaveAttribute(
-      'href',
-      expect.stringContaining('?section=delivery'),
-    )
+    expect(await screen.findByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Delivery/ })).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: /Project health \d+ of 100/ })).toBeInTheDocument()
     expect(screen.getByText(/Sprint \d+ at risk/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your queue' })).toBeInTheDocument()
@@ -149,12 +144,12 @@ describe('ProjectPage', () => {
     expect(screen.getByRole('link', { name: 'View logs' })).toBeInTheDocument()
   })
 
-  it('should show one empty state, and no sidebar, for a project with no sprint, doc or environment', async () => {
+  it('should show one empty state, and no tabs, for a project with no sprint, doc or environment', async () => {
     patchMockState({ sprints: [] })
     const { user } = renderHome()
 
     expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Overview/, hidden: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Overview/ })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Get started/ }))
 
@@ -162,11 +157,11 @@ describe('ProjectPage', () => {
     expect(screen.getByRole('menuitem', { name: /Open the code studio/ })).toBeInTheDocument()
   })
 
-  it('should keep the sidebar for a project with an environment but no sprint yet', async () => {
+  it('should keep the tabs for a project with an environment but no sprint yet', async () => {
     patchMockState({ sprints: [], environments: [failingStaging] })
     renderHome()
 
-    expect(await screen.findByRole('link', { name: /Overview/, hidden: true })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Overview/ })).toBeInTheDocument()
     expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument()
   })
 

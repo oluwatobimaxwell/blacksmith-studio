@@ -30,7 +30,6 @@ const icon = (Icon: typeof Home): ReactNode => createElement(Icon, { size: 18, '
 
 /** Each page's inner sidebar, loaded apart from the page: the rail shows one before its page is opened. */
 const SIDEBAR_LOADERS = {
-  home: () => import('@/pages/project/components/home-rail-sidebar'),
   settings: () => import('@/pages/project-settings/components/settings-rail-sidebar'),
 }
 
@@ -49,7 +48,6 @@ export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
     icon: icon(Home),
     section: 'work',
     exact: true,
-    sidebar: lazy(SIDEBAR_LOADERS.home),
   },
   {
     path: Path.Backlog,

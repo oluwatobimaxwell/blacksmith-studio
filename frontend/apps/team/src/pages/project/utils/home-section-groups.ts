@@ -2,8 +2,8 @@ import type { LucideIcon } from 'lucide-react'
 import type { InnerSidebarHint } from '@/shared/components/studio-frame'
 import { HOME_SECTIONS, homeSectionHref, type HomeSection } from './home-sections'
 
-/** One section as the home's inner sidebar lists it. */
-export interface HomeSidebarLink {
+/** One of the home's sections, as its tabs show it. */
+export interface HomeSectionLink {
   section: HomeSection
   label: string
   icon: LucideIcon
@@ -17,20 +17,20 @@ export interface HomeSidebarLink {
   isActive: boolean
 }
 
-export interface HomeSidebarGroup {
+export interface HomeSectionGroup {
   /** Unset for the group at the top. */
   title?: string
-  links: HomeSidebarLink[]
+  links: HomeSectionLink[]
 }
 
 /** What each section's row carries besides its name. */
-export type HomeSidebarFacts = Partial<Record<HomeSection, { meta?: string; count?: number; hint?: InnerSidebarHint }>>
+export type HomeSectionFacts = Partial<Record<HomeSection, { meta?: string; count?: number; hint?: InnerSidebarHint }>>
 
 /** The home's sections by group, in order, the one open marked. */
-export function homeSidebarGroups(homeHref: string, open: HomeSection, facts: HomeSidebarFacts): HomeSidebarGroup[] {
-  const groups: HomeSidebarGroup[] = []
+export function homeSectionGroups(homeHref: string, open: HomeSection, facts: HomeSectionFacts): HomeSectionGroup[] {
+  const groups: HomeSectionGroup[] = []
   for (const info of HOME_SECTIONS) {
-    const link: HomeSidebarLink = {
+    const link: HomeSectionLink = {
       section: info.id,
       label: info.label,
       icon: info.icon,
