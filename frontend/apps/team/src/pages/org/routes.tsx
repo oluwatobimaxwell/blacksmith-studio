@@ -1,5 +1,6 @@
 import { lazy } from 'react'
-import { Navigate, type RouteObject } from 'react-router-dom'
+import type { RouteObject } from 'react-router-dom'
+import { FirstSectionRedirect } from '@/shared/components/first-section-redirect'
 import { Path } from '@/router/paths'
 import OrgLegacyRedirect from './org-legacy-redirect'
 import { OrgCapabilityGate } from './components/org-capability-gate'
@@ -35,7 +36,7 @@ export const orgRoutes: RouteObject[] = [
     element: <WorkspaceSettingsModal />,
     children: [
       // General first; someone who cannot open it is told why there.
-      { index: true, element: <Navigate to="general" replace /> },
+      { index: true, element: <FirstSectionRedirect to="general" /> },
       {
         path: 'general',
         element: (

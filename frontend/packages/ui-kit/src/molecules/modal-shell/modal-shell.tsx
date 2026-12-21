@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
-import { IconButton, Modal, ModalCloseButton, ModalContent, ModalOverlay, Tooltip } from '../../atoms'
+import { Box } from '@chakra-ui/react'
+import { Modal, ModalContent, ModalOverlay } from '../../atoms'
+import { ModalShellControls } from './modal-shell-controls'
 
 export interface ModalShellProps {
   isOpen: boolean
@@ -24,6 +25,9 @@ export interface ModalShellProps {
    *  puts it back. The caller keeps `isFullScreen`, so it can remember
    *  the choice. */
   onToggleFullScreen?: () => void
+  /** Leave the full-screen and close buttons to the content, which sets `ModalShellControls` in a bar of its own,
+   *  so nothing scrolls under them. */
+  hideControls?: boolean
   /** What takes the focus as it opens. Unset, the first thing in it that can. */
   initialFocusRef?: RefObject<HTMLElement | null>
 }
@@ -59,9 +63,9 @@ export function ModalShell({
   hideCloseButton = false,
   isFullScreen = false,
   onToggleFullScreen,
+  hideControls = false,
   initialFocusRef,
 }: ModalShellProps) {
-  const sizeLabel = isFullScreen ? 'Exit full screen' : 'Full screen'
   return (
     <Modal
       isOpen={isOpen}
@@ -81,25 +85,16 @@ export function ModalShell({
         borderRadius={{ base: 0, md: isFullScreen ? 0 : 'lg' }}
         overflow="hidden"
       >
-        {onToggleFullScreen && (
-          // Beside the close button, and only from `md` up: below it the
-          // dialog already fills the screen.
-          <Tooltip label={sizeLabel} openDelay={300}>
-            <IconButton
-              aria-label={sizeLabel}
-              icon={isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              variant="subtle"
-              size="sm"
-              position="absolute"
-              top="md"
-              right={hideCloseButton ? 'md' : '52px'}
-              zIndex={2}
-              display={{ base: 'none', md: 'inline-flex' }}
-              onClick={onToggleFullScreen}
+        {!hideControls && (
+          <Box position="absolute" top="md" right="md" zIndex={2}>
+            <ModalShellControls
+              onClose={onClose}
+              hideCloseButton={hideCloseButton}
+              isFullScreen={isFullScreen}
+              onToggleFullScreen={onToggleFullScreen}
             />
-          </Tooltip>
+          </Box>
         )}
-        {!hideCloseButton && <ModalCloseButton top="md" right="md" zIndex={2} />}
         {children}
       </ModalContent>
     </Modal>

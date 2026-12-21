@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { OverlayRouteState } from '@blacksmith/common/hooks'
 import type { Project } from '@blacksmith/api'
 import type { SwitcherItem } from '@blacksmith/ui-kit'
 import { useWorkOverview } from '@/api/hooks/organizations'
@@ -47,6 +48,7 @@ const SEARCHABLE_FROM = 7
 
 export function useProjectBrand(currentProject: Project | undefined, switchTo: Path = Path.Project) {
   const navigate = useNavigate()
+  const location = useLocation()
   const p = useBuildPath()
   const { workspaceId } = useCurrentWorkspace()
   const create = useCreateProject()
@@ -65,6 +67,8 @@ export function useProjectBrand(currentProject: Project | undefined, switchTo: P
     return recentProjects(others, rows).map((pr) => toSwitcherItem(pr, dotOf(pr.id)))
   }, [others, work.data])
 
+  // The settings open as a modal over the page the menu was opened on, so closing it comes back there.
+  const settingsLinkState: OverlayRouteState = { backgroundLocation: location }
   const repoFullName = status.repo.fullName || project?.repo_full_name || ''
   const repoUrl = repoFullName ? `https://github.com/${repoFullName}` : null
 
@@ -77,6 +81,7 @@ export function useProjectBrand(currentProject: Project | undefined, switchTo: P
       if (next) navigate(buildPath(switchTo, next))
     },
     settingsPath: p.build(Path.ProjectSettings),
+    settingsLinkState,
     githubSettingsPath: p.build(Path.ProjectSettingsGithub),
     repoUrl,
     repoFullName,

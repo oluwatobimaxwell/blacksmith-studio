@@ -37,7 +37,8 @@ place and the page fills the rest. There is one way around a project: the sideba
 - **The person's account is at the sidebar's foot,** as Claude's is: their name and plan, opening the account menu,
   which reaches billing, members and the workspace's settings.
 - **On a phone** the sidebar is a drawer, as it is in the studio today; the page fills the screen.
-- **Settings** stays in the project's menu in the head, as today.
+- **Settings** opens from the project's menu in the head as a modal of its own, like the workspace's, over the page it
+  was opened from; closing it goes back there.
 
 ## Steps
 

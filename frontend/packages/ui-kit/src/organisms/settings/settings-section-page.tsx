@@ -4,7 +4,6 @@ import { Flex } from '../../atoms/flex'
 import { Heading } from '../../atoms/heading'
 import { Skeleton } from '../../atoms/skeleton'
 import { Text } from '../../atoms/text'
-import { useSettingsPageWidth } from './settings-page-width'
 
 interface SettingsSectionPageProps {
   /** Above the title, for a section opened from another: the way back up, the last crumb being this one. */
@@ -21,8 +20,8 @@ interface SettingsSectionPageProps {
   isLoading?: boolean
   /** Custom skeleton to render while loading. Defaults to a generic shape. */
   loadingState?: ReactNode
-  /** Caps the heading and content to a page's measure, centred; the footer still spans the whole width. Unset, the
-   *  width a `SettingsPageWidth` around it gives, or it fills it. */
+  /** Caps the heading and content to a page's measure, centred; the footer still spans the whole width. Unset, it
+   *  fills it. */
   contentMaxW?: string
   children: ReactNode
 }
@@ -39,8 +38,6 @@ export function SettingsSectionPage({
   contentMaxW,
   children,
 }: SettingsSectionPageProps) {
-  const inherited = useSettingsPageWidth()
-  const width = contentMaxW ?? inherited
   return (
     <Flex direction="column" minH="full" flex={1}>
       <Flex
@@ -51,7 +48,7 @@ export function SettingsSectionPage({
         pb="xl"
         flex={1}
         w="full"
-        maxW={width}
+        maxW={contentMaxW}
         mx="auto"
       >
         <Flex direction="column" gap="sm">

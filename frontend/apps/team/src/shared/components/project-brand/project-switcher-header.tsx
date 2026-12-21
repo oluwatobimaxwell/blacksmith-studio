@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { Flex, IconButton, Text, Tooltip } from '@blacksmith/ui-kit'
 import type { Project } from '@blacksmith/api'
+import type { OverlayRouteState } from '@blacksmith/common/hooks'
 import { ProjectMark } from './project-item'
 import { RepoLine } from './repo-line'
 import type { RepoStatusMeta } from './use-project-brand'
@@ -10,6 +11,8 @@ interface ProjectSwitcherHeaderProps {
   project: Project
   settingsPath: string
   githubSettingsPath: string
+  /** Opens the settings over the page the menu is on. */
+  settingsLinkState: OverlayRouteState
   repoUrl: string | null
   repoFullName: string
   status: RepoStatusMeta
@@ -25,6 +28,7 @@ export function ProjectSwitcherHeader({
   project,
   settingsPath,
   githubSettingsPath,
+  settingsLinkState,
   repoUrl,
   repoFullName,
   status,
@@ -42,6 +46,7 @@ export function ProjectSwitcherHeader({
           repoFullName={repoFullName}
           status={status}
           githubSettingsPath={githubSettingsPath}
+          settingsLinkState={settingsLinkState}
           onNavigate={onNavigate}
         />
       </Flex>
@@ -49,6 +54,7 @@ export function ProjectSwitcherHeader({
         <IconButton
           as={Link}
           to={settingsPath}
+          state={settingsLinkState}
           onClick={onNavigate}
           aria-label="Project settings"
           icon={<Settings size={15} />}

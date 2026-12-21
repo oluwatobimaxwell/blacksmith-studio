@@ -1,6 +1,5 @@
 export { SettingsSaveBar } from './settings-save-bar'
 export { SettingsSectionPage } from './settings-section-page'
-export { SettingsPageWidth } from './settings-page-width'
 export { SettingsRail, type SettingsRailProps } from './settings-rail'
 export {
   SettingsRailGroup,

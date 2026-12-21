@@ -32,6 +32,7 @@ function renderHeader(overrides: Partial<Parameters<typeof ProjectSwitcherHeader
       })}
       settingsPath="/w/workspace-uuid-1/p/project-uuid-1/settings"
       githubSettingsPath="/w/workspace-uuid-1/p/project-uuid-1/settings/github"
+      settingsLinkState={{}}
       repoUrl="https://github.com/acme/atlas"
       repoFullName="acme/atlas"
       status={CONNECTED}
