@@ -31,7 +31,6 @@ const icon = (Icon: typeof Home): ReactNode => createElement(Icon, { size: 18, '
 /** Each page's inner sidebar, loaded apart from the page: the rail shows one before its page is opened. */
 const SIDEBAR_LOADERS = {
   home: () => import('@/pages/project/components/home-rail-sidebar'),
-  infrastructures: () => import('@/pages/project-infrastructures/components/infrastructures-rail-sidebar'),
   security: () => import('@/pages/project-security/components/security-rail-sidebar'),
   settings: () => import('@/pages/project-settings/components/settings-rail-sidebar'),
 }
@@ -73,7 +72,6 @@ export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
     shortLabel: 'Infra',
     icon: icon(Server),
     section: 'code',
-    sidebar: lazy(SIDEBAR_LOADERS.infrastructures),
   },
   {
     path: Path.ProjectSecurity,
