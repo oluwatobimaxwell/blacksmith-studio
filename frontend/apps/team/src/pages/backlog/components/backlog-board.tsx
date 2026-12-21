@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { HStack } from '@chakra-ui/react'
-import { Button, Page, PageHeader, PageWidthToggle } from '@blacksmith/ui-kit'
+import { Button, Page, PageWidthToggle } from '@blacksmith/ui-kit'
+import { WorkHead } from '@/shared/components/work-head'
 import { BoardSkeleton, SprintBoard } from '@/pages/sprint'
 import type { BacklogPageModel } from '../hooks/use-backlog-page'
 
@@ -13,8 +14,7 @@ export function BacklogBoard({ page }: { page: BacklogPageModel }) {
       widenKey="backlog"
       hasOwnWidthToggle
       header={
-        <PageHeader
-          title="Backlog"
+        <WorkHead
           description="Tasks waiting for a sprint. Pick one up and work it, or move it into a sprint."
           actions={
             <HStack spacing="xs">
