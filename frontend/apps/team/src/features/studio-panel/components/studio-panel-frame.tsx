@@ -6,7 +6,6 @@ import type { PlainChatPanel } from '../hooks/use-plain-chat-panel'
 import { PANEL_WIDTH, PANEL_WIDTH_KEY } from '../utils/panel-keys'
 import { StudioPanelContent } from './studio-panel-content'
 import { StudioPanelHeader } from './studio-panel-header'
-import { StudioPanelLauncher } from './studio-panel-launcher'
 import { StudioPanelProviders } from './studio-panel-providers'
 
 interface Props {
@@ -16,9 +15,9 @@ interface Props {
   children: ReactNode
 }
 
-/** A page with the agent's plain chat: in the right-hand panel when open, else a pill floating over the page that opens
- *  it. A ticket dropped on either (from a list, or a board through `StudioPanelProviders`) is confirmed over
- *  the chat, then worked in a new studio chat; threats and docs dropped on the open chat wait above its box. */
+/** A page with the agent's plain chat in the right-hand panel while it is open. A ticket dropped on it (from a list,
+ *  or a board through `StudioPanelProviders`) is confirmed over the chat, then worked in a new studio chat; threats
+ *  and docs dropped on the open chat wait above its box. */
 export function StudioPanelFrame({ projectId, panel, children }: Props) {
   const drops = useStudioPanelDrops(projectId, panel)
   return (
@@ -27,7 +26,6 @@ export function StudioPanelFrame({ projectId, panel, children }: Props) {
         <Box h="full" minH={0} overflowY="auto">
           {children}
         </Box>
-        {!panel.isOpen && <StudioPanelLauncher panel={panel} drop={drops.task} />}
       </Box>
       <HostedPanel
         isOpen={panel.isOpen}

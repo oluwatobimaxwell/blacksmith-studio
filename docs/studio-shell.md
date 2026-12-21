@@ -23,8 +23,12 @@ place and the page fills the rest. There is one way around a project: the sideba
   working.
 - **Search** is the row that opens the search the project bar has today (also on ⌘K).
 - **Projects** opens the workspace's projects page beside the sidebar; picking one opens that project with its own
-  sidebar. Projects and Apps show the sidebar of the project last opened in the workspace; before any, or when that
-  project can no longer open, they keep the workspace's own frame.
+  sidebar. Projects shows the sidebar of the project last opened in the workspace; before any, or when that project
+  can no longer open, it keeps the workspace's own frame.
+- **Apps** is a page of the project (`/[projectId]/apps`), listing the workspace's apps beside the sidebar; it is no
+  longer in the account menu.
+- **No floating agent button:** the side chat panel opens from what hands it something (a dropped ticket, logs, a
+  page's ask action).
 - **Notices** (who is working, what needs fixing) move from the project bar to the sidebar, as one line under the head
   when there are any. **Notifications** stay on the bar's right, the bell opening their panel.
 - **A page takes the form Claude's pages do:** it fills the space beside the sidebar as a chat does, with its title,

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useDisclosure } from '@blacksmith/ui-kit'
 import { useAppHosting } from '@/api/hooks/apps'
 import { useCanBuildApps } from '@/features/app-builder'
-import { appCategories, appsCount, uploadedAppRows } from '../utils'
+import { appCategories, uploadedAppRows } from '../utils'
 import { useAppActions } from './use-app-actions'
 import { useAppsBeingBuilt } from './use-apps-being-built'
 import { useWorkspaceInstallations } from './use-workspace-installations'
@@ -26,10 +26,6 @@ export function useAppsPage() {
     setQuery,
     categories,
     hasApps: rows.length > 0,
-    count: appsCount(
-      categories.reduce((sum, category) => sum + category.apps.length, 0),
-      rows.length,
-    ),
     /** Why apps cannot be uploaded here; '' where they can, and while that is still being read. */
     hostingReason: hosting && !hosting.available ? hosting.reason : '',
     canUpload: Boolean(hosting?.available),

@@ -83,7 +83,7 @@ const appRoutes: RouteObject[] = [
     element: <WorkspaceAccessGate />,
     children: [
       {
-        // Projects and Apps, beside the sidebar of the project last opened.
+        // Projects, beside the sidebar of the project last opened.
         element: <SearchLayer />,
         children: [
           {
@@ -94,7 +94,6 @@ const appRoutes: RouteObject[] = [
                 children: [
                   // A project the reader is not on opens its roster over the list.
                   { ...projectsListingRoute, children: projectRosterRoutes },
-                  ...appsRoutes,
                 ],
               },
             ],
@@ -179,6 +178,8 @@ const appRoutes: RouteObject[] = [
               ...projectDocsRoutes,
               ...projectSecurityRoutes,
               ...projectNotesRoutes,
+              // The workspace's apps, under the project's sidebar and the workspace's scope.
+              { element: <OrgScope />, children: appsRoutes },
               // Last: a page of the project this app does not have opens the project.
               { path: Path.ProjectPageFallback, element: <ProjectHomeRedirect /> },
               // blacksmith:routes
