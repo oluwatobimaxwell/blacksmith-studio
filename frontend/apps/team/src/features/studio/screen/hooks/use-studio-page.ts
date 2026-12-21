@@ -24,7 +24,7 @@ export function useStudioPage(subject: StudioSubject) {
   const id = subjectId(subject)
   const shownKey = useStudioView(id, 'page')
   const listed = useStudioView(id, 'tabs')
-  const tabs = openTabsOf(listed, shownKey, useOutsideTabs(subject.kind).has)
+  const tabs = openTabsOf(listed, shownKey, useOutsideTabs(subject).has)
   return {
     /** The page shown; none for the chat alone. */
     page: tabs.includes(shownKey) ? tabPageOf(shownKey) : null,

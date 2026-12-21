@@ -60,6 +60,18 @@ describe('app bridge', () => {
     })
   })
 
+  it("should offer Studio's pick script only where the host gives one", async () => {
+    const editing = { ...tools, pickScript: 'https://studio.test/snip.js' }
+
+    expect(await bridgeAnswer({ jsonrpc: '2.0', id: 15, method: 'ui/initialize' }, editing)).toMatchObject({
+      result: { hostCapabilities: { studio: { pick: 'https://studio.test/snip.js' } } },
+    })
+    const plain = (await bridgeAnswer({ jsonrpc: '2.0', id: 16, method: 'ui/initialize' }, tools)) as {
+      result: { hostCapabilities: { studio: object } }
+    }
+    expect(plain.result.hostCapabilities.studio).not.toHaveProperty('pick')
+  })
+
   it('should keep the view a screen saves, for its next start', async () => {
     const params = { state: { tab: 'board', scroll: 120 } }
 

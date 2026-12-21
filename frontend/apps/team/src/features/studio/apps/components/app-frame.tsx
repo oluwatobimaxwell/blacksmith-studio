@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react'
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useAppBridge } from '../hooks/use-app-bridge'
 import type { AppBridgeHost } from '../utils/app-bridge-host'
 import { APP_FRAME_SANDBOX } from '../utils/app-frame-sandbox'
@@ -15,12 +15,15 @@ interface Props {
   /** Whether it has loaded, so it fades in over its placeholder. */
   isLoaded: boolean
   onLoad: () => void
+  /** The frame, for one who picks elements on the screen too; its own otherwise. */
+  frameRef?: RefObject<HTMLIFrameElement | null>
 }
 
 /** An outside app's screen, in a sandboxed frame on its own origin, talking with Studio over the bridge, faded in once
  *  it has loaded. */
-export function AppFrame({ src, title, host, isLoaded, onLoad }: Props) {
-  const frame = useRef<HTMLIFrameElement>(null)
+export function AppFrame({ src, title, host, isLoaded, onLoad, frameRef }: Props) {
+  const own = useRef<HTMLIFrameElement>(null)
+  const frame = frameRef ?? own
   useAppBridge(frame, originOf(src), host)
   return (
     <Box

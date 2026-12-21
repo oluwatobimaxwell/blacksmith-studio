@@ -19,4 +19,6 @@ export interface AppBridgeHost {
   writes?: AppWrites
   /** Only for a card's picker. */
   onCard?: (picked: PickedCard) => void
+  /** Studio's script for picking an element on the screen; only where the person can edit the app. */
+  pickScript?: string
 }

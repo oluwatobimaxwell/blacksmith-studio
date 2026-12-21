@@ -7,16 +7,13 @@ import { useArtifactDraft } from '../../../hooks/use-artifact-draft'
 import { useArtifactStarters } from '../../../hooks/use-artifact-starters'
 import { useAskAgentBox } from '../../../hooks/use-ask-agent-box'
 import { PAGE_DRAFT } from '../../../utils/page-draft'
-import type { PageTab } from '../utils/page-tabs'
+import type { PreviewCodeTab } from '@/shared/utils/preview-code-tabs'
 import type { ScreenWidth } from '@/shared/utils/screen-widths'
 import { withSleekScrollbars } from '../utils/with-sleek-scrollbars'
 import { withSnipAgent } from '../utils/with-snip-agent'
 import { usePageComments } from '../comments/hooks/use-page-comments'
 import { usePageFollow } from './use-page-follow'
-import { usePagePick } from './use-page-pick'
-
-/** A running page has no address of its own to follow. */
-const STAYS_PUT = () => {}
+import { useAskPick } from '@/features/studio/design/hooks/use-ask-pick'
 
 /** A page made in place: its HTML, read from storage, as a draft that saves itself straight back there after a pause;
  *  whether it shows running or as its code; the HTML the running page shows, which moves on only while it is on
@@ -25,18 +22,18 @@ const STAYS_PUT = () => {}
 export function usePageEditor(doc: ProjectDocument, onAskAgent?: (request: string) => void) {
   const file = useArtifactFileText(doc)
   const editing = useArtifactDraft(doc, PAGE_DRAFT, file.data)
-  const [tab, setTab] = useState<PageTab>('preview')
+  const [tab, setTab] = useState<PreviewCodeTab>('preview')
   const [viewport, setViewport] = useState<ScreenWidth>('desktop')
   const shown = useRef(editing.draft.html)
   if (tab === 'preview') shown.current = editing.draft.html
   const previewHtml = shown.current
   const running = useMemo(() => withSleekScrollbars(withSnipAgent(previewHtml, window.location.origin)), [previewHtml])
-  const agent = useFrameAgent('', STAYS_PUT, { isInline: true })
+  const agent = useFrameAgent('', undefined, { isInline: true })
   const ask = useAskAgentBox(onAskAgent)
   const starters = useArtifactStarters(onAskAgent)
   const isEmpty = previewHtml.trim() === ''
   const isShown = tab === 'preview' && !isEmpty
-  const pick = usePagePick(agent, ask, isShown)
+  const pick = useAskPick(agent, ask, isShown)
   const comments = usePageComments(doc, agent, onAskAgent, isShown)
   const worker = useArtifactAgent(doc)
   usePageFollow(previewHtml, worker.isWorking && isShown, agent)

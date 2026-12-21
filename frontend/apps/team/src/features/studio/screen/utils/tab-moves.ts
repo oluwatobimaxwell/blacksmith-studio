@@ -72,12 +72,16 @@ export function showTab(view: StudioView, key: string): Partial<StudioView> {
 }
 
 /** `closing` shut, the one beside it shown when it was the one shown, and what it kept let go, an app's saved view
- *  with it. */
+ *  and how its tab was shown with it. */
 export function closeTab(view: StudioView, closing: string): Partial<StudioView> {
   const tabs = tabsOf(view)
   const rest = tabs.filter((key) => key !== closing)
   const { [closing]: _closed, ...appStates } = view.appStates
-  const states = closing in view.appStates ? { appStates } : {}
+  const { [closing]: _closedView, ...appViews } = view.appViews
+  const states = {
+    ...(closing in view.appStates ? { appStates } : {}),
+    ...(closing in view.appViews ? { appViews } : {}),
+  }
   return { ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing), ...states, side: '' }
 }
 

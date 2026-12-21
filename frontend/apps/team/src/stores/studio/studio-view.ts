@@ -1,3 +1,6 @@
+import type { PreviewCodeTab } from '@/shared/utils/preview-code-tabs'
+import type { ScreenWidth } from '@/shared/utils/screen-widths'
+
 /** How the studio shows one chat: what is open beside it and in each tab. */
 export interface StudioView {
   /** The tab shown beside the chat; '' for the chat alone. */
@@ -54,6 +57,25 @@ export interface StudioView {
   /** What each outside app's tab saved of its own view, as JSON, by the app's page, given back when its screen starts
    *  again; let go with its tab. */
   appStates: Readonly<Record<string, string>>
+  /** How each outside app's tab is shown under its floating bar, by the app's page: its screen or its code, the width
+   *  its screen is previewed at, and the file open in its code; let go with its tab. */
+  appViews: Readonly<Record<string, AppTabView>>
+  /** Each outside app's tab as last listed, by its page: its name and icon, to draw the tab with before the project's
+   *  apps have loaded. */
+  appTabs: Readonly<Record<string, AppTabName>>
+}
+
+/** How an outside app's tab is shown under its floating bar. */
+export interface AppTabView {
+  view: PreviewCodeTab
+  viewport: ScreenWidth
+  file: string
+}
+
+/** An outside app's tab as last listed: what it is called, and its icon by the name the app gave it. */
+export interface AppTabName {
+  label: string
+  icon: string
 }
 
 /** A chat shown as the studio first shows it. */
@@ -88,6 +110,8 @@ export const EMPTY_STUDIO_VIEW: StudioView = {
   focusSearch: false,
   ticketHeld: false,
   appStates: {},
+  appViews: {},
+  appTabs: {},
 }
 
 /** What of a chat's view is kept between visits: where it was, not what was being done there. */
@@ -112,4 +136,6 @@ export const KEPT_FIELDS = [
   'infrastructures',
   'place',
   'appStates',
+  'appViews',
+  'appTabs',
 ] as const satisfies readonly (keyof StudioView)[]

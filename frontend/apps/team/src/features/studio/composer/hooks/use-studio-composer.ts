@@ -80,6 +80,7 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
   const mention = useFileMention(ownerId, attachReference, refocus, plusMenu)
   const sendReference = useStableCallback((reference: CodeReference) => outbox.send(formatMessage([reference], '')))
   const sendCommand = useStableCallback((command: string) => outbox.send(command))
+  const sendMessage = useStableCallback((text: string, files: File[] = []) => outbox.send(text, files))
   const slash = useSlashActions(setDraft, sendCommand)
   const attachLog = useStableCallback(addLog)
   const sendLog = useStableCallback((snippet: LogSnippet) => outbox.send(logMessageNow(snippet)))
@@ -188,6 +189,8 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     sendReference,
     /** A skill's command sent as it is, from outside the box. */
     sendCommand,
+    /** A message sent from outside the box, as from an app's floating bar, leaving the box as it is. */
+    sendMessage,
     acceptsDrop: (types: readonly string[]) =>
       !isDisabled &&
       (carriesCodePath(types) ||

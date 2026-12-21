@@ -16,7 +16,14 @@ export interface HostContext {
 export interface HostCapabilities {
   serverTools?: object
   message?: object
-  studio: { request: boolean; state: boolean; card: boolean }
+  studio: {
+    request: boolean
+    state: boolean
+    card: boolean
+    /** Studio's script for picking an element on the screen, to load: offered only where the person can edit the
+     *  app, so they can pick an element to ask the agent about. */
+    pick?: string
+  }
 }
 
 /** Studio's answer to `ui/initialize`. */

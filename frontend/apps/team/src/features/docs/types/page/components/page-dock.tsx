@@ -1,10 +1,10 @@
-import { SquareMousePointer } from 'lucide-react'
 import { CommentButton } from '../../../comments'
-import { ActionDock, ActionDockChoice, ActionDockToggle, CopyButton, SegmentedControl } from '@blacksmith/ui-kit'
+import { ActionDock, ActionDockChoice, CopyButton, SegmentedControl } from '@blacksmith/ui-kit'
 import { ArtifactDetails } from '../../../components/artifact-details'
 import { AskAgent } from '../../../components/ask-agent'
+import { PickElementToggle } from '../../../components/pick-element-toggle'
 import type { PageEditorState } from '../hooks/use-page-editor'
-import { PAGE_TABS } from '../utils/page-tabs'
+import { PREVIEW_CODE_TABS } from '@/shared/utils/preview-code-tabs'
 import { SCREEN_WIDTH_CHOICES } from '@/shared/utils/screen-widths'
 
 /** A page's floating bar: the page or its code, the screen it is previewed on, picking an element on it, commenting on it, copying it, its details, and asking the
@@ -13,7 +13,7 @@ export function PageDock({ page }: { page: PageEditorState }) {
   return (
     <ActionDock>
       <SegmentedControl
-        options={PAGE_TABS}
+        options={PREVIEW_CODE_TABS}
         value={page.tab}
         onChange={page.setTab}
         size="xs"
@@ -28,15 +28,7 @@ export function PageDock({ page }: { page: PageEditorState }) {
           ariaLabel="Screen"
         />
       )}
-      {page.pick.canPick && (
-        <ActionDockToggle
-          icon={SquareMousePointer}
-          label="Pick an element"
-          tooltip={page.pick.isPicking ? 'Click an element on the page, or Esc to stop' : 'Pick an element to change'}
-          isPressed={page.pick.isPicking}
-          onClick={page.pick.toggle}
-        />
-      )}
+      {page.pick.canPick && <PickElementToggle pick={page.pick} noun="page" />}
       {page.comments.canComment && (
         <CommentButton
           tooltip="Comment: click an element, or the whole page"
