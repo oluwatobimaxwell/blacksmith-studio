@@ -72,7 +72,7 @@ class ManifestReaderTests(SimpleTestCase):
 
         self.assertEqual((read.id, read.version, read.name), ('acme.roadmap', '1.0.0', 'Roadmap'))
         self.assertEqual(
-            (read.tab_ui, read.connect, read.shows_in), ('ui/index.html', ('api.acme.dev',), ('chat', 'session'))
+            (read.tab.ui, read.connect, read.shows_in), ('ui/index.html', ('api.acme.dev',), ('chat', 'session'))
         )
 
     def test_should_keep_studio_ids_for_built_in_apps(self) -> None:

@@ -27,7 +27,7 @@ const TYPE_PACKAGES = { '@types/react': '^19.1.0', '@types/react-dom': '^19.1.0'
 export class ReactStarter {
   static files(id: string, name: string): Record<string, string> {
     return {
-      'manifest.json': starterManifest(id, name, 'server/index.ts'),
+      'manifest.json': starterManifest(id, name, 'server/index.ts', { route: '/' }),
       'package.json': starterPackage(id, SCREEN_PACKAGES, TYPE_PACKAGES),
       'tsconfig.json': jsonFile({
         compilerOptions: {

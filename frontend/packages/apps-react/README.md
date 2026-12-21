@@ -1,36 +1,55 @@
 # Blacksmith Studio apps in React
 
-Build a Studio app's screen in React. `renderApp` mounts it with everything around it: its line to Studio, React
-Query, and Studio's UI kit, light or dark as Studio is. The app only renders.
+Build a Studio app's screens in React. `renderApp` mounts its pages with everything around them: its line to Studio,
+React Query, Studio's UI kit, light or dark as Studio is, and a router. Each place the app adds to Studio, its tab and
+each composer card, opens on the route its manifest names (`"tab": { "route": "/" }`). The pages only render.
 
 ```tsx
 // ui/main.tsx
 import { renderApp } from '@blacksmith/apps-react'
-import { App } from './app'
+import { routes } from './router/routes'
 
-renderApp(App)
+renderApp(routes)
 ```
 
 ```tsx
-// ui/app.tsx
-import { useStudio } from '@blacksmith/apps-react'
-import { Button, Heading, Text, VStack } from '@blacksmith/apps-ui'
+// ui/router/paths.ts and ui/router/routes.tsx
+export enum Path {
+  Tickets = '/',
+  Ticket = '/tickets/:id',
+}
 
-export function App() {
-  const studio = useStudio()
-  const tickets = studio.useGetTickets({ is_open: true })
-  const create = studio.useCreateTicket()
+export const routes: RouteObject[] = [
+  { path: Path.Tickets, lazy: async () => ({ Component: (await import('../pages/tickets/tickets')).TicketsPage }) },
+  { path: Path.Ticket, lazy: async () => ({ Component: (await import('../pages/ticket/ticket')).TicketPage }) },
+]
+```
+
+```tsx
+// ui/pages/tickets/tickets.tsx
+import { buildPath, useStudio } from '@blacksmith/apps-react'
+import { ListRow, Text, VStack } from '@blacksmith/apps-ui'
+import { Path } from '../../router/paths'
+
+export function TicketsPage() {
+  const tickets = useStudio().useGetTickets({ is_open: true })
 
   return (
-    <VStack align="start" p="lg">
-      <Heading size="md">Open tickets: {tickets.data?.count ?? '…'}</Heading>
-      <Button onClick={() => create.mutate({ title: 'Plan the quarter' })}>Add a ticket</Button>
-      {create.error && <Text variant="muted">{create.error.message}</Text>}
+    <VStack align="stretch" p="lg">
+      {tickets.data?.results.map((ticket) => (
+        <ListRow key={ticket.id} to={buildPath(Path.Ticket, { id: ticket.id })}>
+          <Text>{ticket.title}</Text>
+        </ListRow>
+      ))}
     </VStack>
   )
 }
 ```
 
+- Each page is its own chunk, loaded when it opens: a tab doesn't load a card's code.
+- `buildPath(Path.Ticket, { id })` fills in a path's parameters; a path is never written out by hand.
+  `blacksmith-apps add page <name>` adds a page, its path and its route.
+- `renderApp(App)` still mounts one component, as apps made before pages do.
 - `useStudio()` is the screen's line to Studio: the typed calls (`studio.getTickets(...)`), the app's own backend
   (`studio.server.get('hello')`), tools, chat messages and its saved view, with a hook for each call.
 - A call that reads has a query hook, `studio.useGetTickets(args?, options?)`, typed by Studio's schema.

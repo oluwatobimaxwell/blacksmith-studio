@@ -13,6 +13,7 @@ from utils.instance import InstanceValues
 from apps.uploads.services.bucket import Bucket
 
 if TYPE_CHECKING:
+    from apps.studio_apps.manifests import AppPlace
     from apps.studio_apps.models import App, AppVersion
 
 __all__ = ['AppHosting']
@@ -68,3 +69,9 @@ class AppHosting:
     def screen_url(cls, version: AppVersion, path: str) -> str:
         """Where one of a version's `ui/` files is served."""
         return f'{cls.origin_of(version.app)}/{version.version}/{path.removeprefix("ui/")}'
+
+    @classmethod
+    def place_url(cls, version: AppVersion, place: AppPlace) -> str:
+        """Where a tab or card opens: its page, on its route, which the app's router reads from the fragment."""
+        url = cls.screen_url(version, place.ui)
+        return f'{url}#{place.route}' if place.route else url

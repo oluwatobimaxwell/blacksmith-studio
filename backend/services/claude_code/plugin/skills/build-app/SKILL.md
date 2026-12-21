@@ -21,7 +21,9 @@ repository.
 3. Build what was asked, in the layout `AGENTS.md` gives, and keep to it as the app grows:
    - One of each per file: one component, hook, route, tool, event handler or class, its file named after it.
    - Screens compose, components render, hooks think; on the server, routes and tools answer and services hold the
-     rules and the storage. `ui/<surface>/main.tsx` and `server/index.ts` only wire.
+     rules and the storage. `ui/main.tsx` and `server/index.ts` only wire.
+   - A new page goes in with `blacksmith-apps add page <name>` (`--path /notes/:id` for one with parameters), and is
+     linked to by its `Path`, with `buildPath` for its parameters.
    - A shape both sides use lives once, in `shared/`. Split a file past about 300 lines.
 4. Don't run `blacksmith-apps dev`, `bundle` or `upload`: Studio runs the app from this chat and shows it in its tab,
    updated on every save, keeps its code, and an admin publishes it. `upload` is refused here.

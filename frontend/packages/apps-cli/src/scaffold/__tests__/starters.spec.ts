@@ -2,7 +2,7 @@ import { PlainStarter } from '../plain-starter'
 import { ReactStarter } from '../react-starter'
 
 describe('starters', () => {
-  it('should start a React app split as it should grow: one component, route and tool per file', () => {
+  it('should start a React app as one entry with pages, split as it should grow', () => {
     const files = ReactStarter.files('acme.roadmap', 'Roadmap')
 
     expect(Object.keys(files).sort()).toEqual([
@@ -19,16 +19,27 @@ describe('starters', () => {
       'shared/ticket-summary.ts',
       'tsconfig.json',
       'ui/api/query-keys.ts',
+      'ui/api/use-open-tickets.ts',
       'ui/api/use-ticket-summary.ts',
+      'ui/api/use-ticket.ts',
       'ui/components/open-ticket-count.tsx',
-      'ui/tab/index.html',
-      'ui/tab/main.tsx',
-      'ui/tab/tab-screen.tsx',
+      'ui/index.html',
+      'ui/main.tsx',
+      'ui/pages/not-found/not-found.tsx',
+      'ui/pages/ticket/components/ticket-details.tsx',
+      'ui/pages/ticket/ticket.tsx',
+      'ui/pages/tickets/components/ticket-list.tsx',
+      'ui/pages/tickets/tickets.tsx',
+      'ui/router/paths.ts',
+      'ui/router/routes.tsx',
     ])
     const manifest = JSON.parse(files['manifest.json']!)
     expect(manifest.server.entry).toBe('server/index.ts')
-    expect(manifest.adds.tab.ui).toBe('ui/tab/index.html')
-    expect(files['ui/tab/main.tsx']).toContain('renderApp(TabScreen)')
+    expect(manifest.adds.tab).toEqual({ route: '/' })
+    expect(files['ui/main.tsx']).toContain('renderApp(routes)')
+    expect(files['ui/router/paths.ts']).toContain("Ticket = '/tickets/:id',")
+    expect(files['ui/router/routes.tsx']).toContain("(await import('../pages/ticket/ticket')).TicketPage")
+    expect(files['ui/pages/tickets/components/ticket-list.tsx']).toContain('buildPath(Path.Ticket, { id: ticket.id })')
     expect(files['server/index.ts']).toContain('new AppServer({ routes, tools })')
     expect(JSON.parse(files['tsconfig.json']!).include).toEqual(['ui', 'server', 'shared'])
     expect(JSON.parse(files['package.json']!).dependencies).toHaveProperty('@blacksmith/apps-react')
@@ -37,6 +48,7 @@ describe('starters', () => {
   it('should start a plain app with no framework, its backend split the same way', () => {
     const files = PlainStarter.files('acme.roadmap', 'Roadmap')
 
+    expect(JSON.parse(files['manifest.json']!).adds.tab).toEqual({ ui: 'ui/tab/index.html' })
     expect(files['ui/tab/main.js']).toContain("studio.server.get('ticket-summary')")
     expect(files['server/index.js']).toContain("from './routes/index.js'")
     expect(files['server/services/ticket-summaries.js']).toContain('this.request = request')
@@ -52,6 +64,8 @@ describe('starters', () => {
     expect(files['AGENTS.md']).toContain('@blacksmith/apps-react/README.md')
     expect(files['AGENTS.md']).toContain('One of each per file')
     expect(files['AGENTS.md']).toContain('about 300 lines')
+    expect(files['AGENTS.md']).toContain('blacksmith-apps add page <name>')
+    expect(files['AGENTS.md']).toContain('{ "route": "/" }')
     expect(files['.gitignore']).toBe('node_modules/\n')
     const plain = PlainStarter.files('acme.roadmap', 'Roadmap')['AGENTS.md']
     expect(plain).toContain('StudioScreen.connect()')

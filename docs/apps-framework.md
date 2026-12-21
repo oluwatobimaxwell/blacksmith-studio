@@ -66,12 +66,12 @@ One file, versioned with the app. Illustrative:
   "calls": ["chat"],
   "server": { "runtime": "node22", "entry": "server/index.js" },
   "adds": {
-    "tab": { "ui": "ui/index.html" },
+    "tab": { "route": "/" },
     "artifactTypes": [{ "key": "roadmap", "label": "Roadmap", "plural": "Roadmaps", "icon": "map", "schema": 2,
       "editor": "ui/editor.html", "viewer": "ui/viewer.html" }],
     "tools": [{ "name": "move_to_quarter", "description": "Moves tickets onto a quarter of the roadmap." }],
     "skills": [{ "name": "plan-quarter", "description": "Plans the next quarter from the open tickets." }],
-    "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag", "ui": "ui/pick-milestone.html" }]
+    "composerCards": [{ "kind": "milestone", "label": "Milestone", "icon": "flag", "route": "/cards/milestone" }]
   },
   "permissions": {
     "required": [{ "scope": "tickets:read", "reason": "To place the project's tickets on the timeline." },

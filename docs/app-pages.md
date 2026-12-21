@@ -1,6 +1,6 @@
 # App pages
 
-**Status:** steps 1–2 built, steps 3–4 planned · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
+**Status:** steps 1–3 built, step 4 planned · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
 manifest, dev installs, the tunnel, `@blacksmith/apps-react`), [the app builder](app-builder.md) (apps built in a chat)
 
 A React app is one app with one entry point and many pages. Each place it shows in Studio, its tab and each of its

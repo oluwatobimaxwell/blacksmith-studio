@@ -9,6 +9,7 @@ from .bundle_screen import BundleScreen
 from .chats_reader import ChatsReader
 from .manifest import Manifest
 from .app_permission import AppPermission
+from .app_place import AppPlace
 from .items_reader import ItemsReader
 from .manifest_reader import ManifestReader
 from .permissions_reader import PermissionsReader
@@ -19,6 +20,7 @@ __all__ = [
     'AppCard',
     'AppItem',
     'AppPermission',
+    'AppPlace',
     'AppProfile',
     'AppScreenshot',
     'AppServer',

@@ -9,7 +9,7 @@ import { STARTER_GITIGNORE } from './starter-gitignore.js'
 export class PlainStarter {
   static files(id: string, name: string): Record<string, string> {
     return {
-      'manifest.json': starterManifest(id, name, 'server/index.js'),
+      'manifest.json': starterManifest(id, name, 'server/index.js', { ui: 'ui/tab/index.html' }),
       'package.json': starterPackage(id, { '@blacksmith/apps-sdk': '^0.1.0' }),
       ...plainScreenFiles(name),
       ...starterServerFiles('js'),

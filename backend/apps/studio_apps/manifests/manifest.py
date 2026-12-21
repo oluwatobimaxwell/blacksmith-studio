@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from apps.studio_apps.manifests.app_card import AppCard
+from apps.studio_apps.manifests.app_place import AppPlace
 from apps.studio_apps.manifests.app_skill import AppSkill
 from apps.studio_apps.manifests.app_tool import AppTool
 from apps.studio_apps.manifests.app_permission import AppPermission
@@ -29,7 +30,7 @@ class Manifest:
     #: The kinds of chat its tab shows in.
     shows_in: tuple[str, ...]
     #: The bundle file its tab's screen starts from, under `ui/`.
-    tab_ui: str
+    tab: AppPlace
     #: The outside addresses its screens and backend may reach.
     connect: tuple[str, ...]
     #: The tools its backend gives the agent, and the skills it teaches it.
@@ -65,7 +66,7 @@ class Manifest:
             permissions=cls.permissions_of(raw.get('permissions') or {}),
             group={field: raw['group'][field] for field in ('label', 'hint', 'section', 'icon')},
             shows_in=tuple(raw['shows']['in']),
-            tab_ui=raw['adds']['tab']['ui'],
+            tab=AppPlace.of(raw['adds']['tab']),
             connect=tuple((raw.get('network') or {}).get('connect', [])),
             profile=AppProfile.of(raw),
             server=AppServer.of(raw.get('server')),
@@ -110,7 +111,7 @@ class Manifest:
     @staticmethod
     def _cards(raw: list[dict[str, Any]] | None) -> tuple[AppCard, ...]:
         return tuple(
-            AppCard(kind=card['kind'], label=card['label'].strip(), icon=card['icon'].strip(), ui=card['ui'])
+            AppCard(kind=card['kind'], label=card['label'].strip(), icon=card['icon'].strip(), place=AppPlace.of(card))
             for card in raw or []
         )
 

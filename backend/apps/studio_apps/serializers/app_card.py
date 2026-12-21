@@ -17,4 +17,4 @@ class AppCardSerializer(serializers.Serializer):
     url = serializers.SerializerMethodField()
 
     def get_url(self, obj) -> str:
-        return AppHosting.screen_url(self.context['version'], obj.ui)
+        return AppHosting.place_url(self.context['version'], obj.place)
