@@ -94,3 +94,6 @@ class EventType(StrEnum):
     #: An outside app changed for a project: a dev install's CLI came or went, so its app lists read again, or its
     #: screen files changed, so its open tabs reload.
     APP = 'app'
+    #: Publishing an app built in Studio moved on: it started building, was published, or was turned down. Its page
+    #: and the Apps page read it again.
+    APP_PUBLISH = 'app_publish'

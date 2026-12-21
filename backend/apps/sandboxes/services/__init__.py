@@ -4,6 +4,7 @@ from .machine_reading import MachineReading
 from .machine_reads import MachineReads
 from .machine_watch import MachineWatch
 from .machines import SandboxMachines
+from .one_off_box import OneOffBox
 from .project_bases import ProjectBases
 from .reconciler import SandboxReconciler
 from .sandbox_archives import SandboxArchives
@@ -19,6 +20,7 @@ __all__ = [
     'MachineReading',
     'MachineReads',
     'MachineWatch',
+    'OneOffBox',
     'SandboxMachines',
     'SandboxGround',
     'SandboxReconciler',

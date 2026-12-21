@@ -13,6 +13,7 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 
 from apps.studio_apps.bundles import Bundle, OpenedBundle, ServerCallCheck
+from apps.studio_apps.bundles.bundle_review import BundleReview
 from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
@@ -46,15 +47,20 @@ class BundlePublisher:
         user: Any,
         organization: Organization,
         upload_id: str,
-        optional: Iterable[str] = (),
+        optional: Iterable[str] | None = (),
         project_selection: str | None = None,
         projects: Iterable[UUID] = (),
+        built_for: tuple[App, str] | None = None,
     ) -> AppInstallation:
+        """`built_for`, for a bundle built in Studio, is the app and version it was built as: refused unless its
+        manifest says so. `optional` None keeps the optional permissions the app has here that the new manifest
+        still asks for."""
         opener = BundleOpener()
         upload = opener.check(user=user, organization=organization, upload_id=upload_id)
         opened = opener.open(upload)
         manifest = opened.manifest
-        granted = AppGrant.chosen(manifest, optional)
+        if built_for is not None:
+            BundleRules.check_built(manifest, *built_for)
         known = BundleRules.own_app(manifest, organization)
         uploaded = BundleRules.uploaded(known, manifest)
         if uploaded is None:
@@ -64,6 +70,8 @@ class BundlePublisher:
             app = self._app(manifest, organization, known)
             installation = AppInstallation.objects.filter(organization=organization, app=app).first()
             BundleRules.check_version(uploaded, installation, manifest)
+            kept = BundleReview(manifest, installation).granted & manifest.optional
+            granted = AppGrant.chosen(manifest, kept if optional is None else optional)
             before = InstallationSnapshot.of(installation)
             version = uploaded or self._new_version(app, opened, upload.key, user)
             installed = self._install(installation, organization, app, version, granted, user)

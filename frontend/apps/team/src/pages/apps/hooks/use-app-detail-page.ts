@@ -11,6 +11,7 @@ export function useAppDetailPage() {
   const { appId = '' } = useParams<{ appId: string }>()
   const { workspaceId, isLoading, installations } = useWorkspaceInstallations()
   return {
+    workspaceId,
     isLoading,
     app: useMemo(() => appDetailOf(installations, appId), [installations, appId]),
     actions: useAppActions(workspaceId),

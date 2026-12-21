@@ -15,6 +15,12 @@ describe('parseAppStep', () => {
     expect(step && appStepText(step)).toBe('Opening acme.savings')
   })
 
+  it('should read a call offering Publish', () => {
+    const step = parseAppStep(JSON.stringify({ tool: 'offer_publish', id: 'acme.savings' }))
+
+    expect(step && appStepText(step)).toBe('Offering to publish acme.savings')
+  })
+
   it('should read a step in an app folder as its own line', () => {
     const step = parseAppStep(JSON.stringify({ tool: 'work', id: 'acme.savings', line: 'editing `ui/app.tsx`' }))
 

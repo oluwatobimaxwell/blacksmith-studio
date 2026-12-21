@@ -39,4 +39,6 @@ export interface AppDetail {
   notice: string
   /** The version it runs was built before Studio signed its calls, and should be uploaded again. */
   isBehindOnSecurity: boolean
+  /** Its id in Studio when it is the workspace's own, whose code Studio keeps and publishes; '' otherwise. */
+  ownAppId: string
 }

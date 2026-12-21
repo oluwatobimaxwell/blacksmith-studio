@@ -1,7 +1,7 @@
 # App builder
 
-**Status:** planned, not built · **Builds on:** [the apps framework](apps-framework.md) (dev installs, the tunnel,
-`blacksmith-apps`), chat sandboxes (`backend/apps/sandboxes`), the code chat's file editor
+**Status:** steps 1–6 built; 7 and 8 planned · **Builds on:** [the apps framework](apps-framework.md)
+(dev installs, the tunnel, `blacksmith-apps`), chat sandboxes (`backend/apps/sandboxes`), the code chat's file editor
 (`features/studio/code`), the agent's skills (`backend/services/claude_code/plugin/skills`) and Studio's files in the
 bucket
 
@@ -51,9 +51,15 @@ dev install does. A repository is optional, connected when someone wants one.
 - **Who sees it:** everyone in the workspace, marked "In development", as dev installs are now.
 - **Updates on save:** the app's tab reloads its screen on every save. Swapping changed React components in place,
   keeping what is on screen, comes later (step 8).
-- **Publish:** an admin presses Publish. Studio bundles the latest archive in the sandbox, installs it through the same
-  checks as an upload, as that admin, and keeps that archive as the version's source. The manifest's version must be
-  new, as for any upload.
+- **Publish:** an admin presses Publish on the app's page, on its "Being built" row, or on a card the agent offers in a
+  chat on the app (the agent never publishes by itself). Studio installs it through the same checks as an upload, as
+  that admin, and keeps the archive as the version's source.
+- **A build box builds it.** A short-lived container from the sandbox image, with no repository and no agent: it
+  unpacks the latest save, writes the version into its manifest, saves that as a new save, builds the bundle, puts both
+  straight into the bucket, and is removed. One build per app at a time. The admin sees it working, then the new
+  version or why it was refused, pushed as it happens.
+- **The version:** the dialog suggests the next patch after the newest published version (0.1.0 → 0.1.1), or the
+  saved one when that is already new; editable, and refused if not newer than the published one.
 - **Download:** the app's page gives a signed link to the latest archive, as a zip.
 - **Connect a repository:** Studio pushes the source to a new or chosen repository, and from then on the repository is
   the app's home: it is built in a code chat on a project for that repository, with branches and PRs, and the bucket
@@ -91,7 +97,8 @@ dev install does. A repository is optional, connected when someone wants one.
 4. **Studio runs `dev` in the sandbox of a chat on an app.** The chat's key; `dev` started at each turn and stopped with
    the sandbox or the app's removal; the sleeping notice linking the owner to the chat.
 5. **"Build an app"** on the Apps page, and "Open in builder".
-6. **Publish from Studio.**
+6. **Publish from Studio.** (a) The build box and the publish call, with its pushed progress; (b) Publish on the
+   app's page and its "Being built" row; (c) the agent's publish card in a chat on the app.
 7. **Connect and disconnect a repository.**
 8. **In-place updates:** changed React components swap in without a reload.
 

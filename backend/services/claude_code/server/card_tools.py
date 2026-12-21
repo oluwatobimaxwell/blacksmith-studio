@@ -18,8 +18,8 @@ RUN_ON_SERVER_TOOL = 'run_on_server'
 PREVIEW_TOOLS = ('deploy_branch', 'watch_deploy', 'server_health', 'check_preview')
 #: Writing the project's artifacts: each drawn as a card of the artifact, with what it answered (the new one's id).
 ARTIFACT_TOOLS = ('write_document', 'update_document', 'write_page', 'write_whiteboard', 'write_board')
-#: Making a Studio app and opening its tab: drawn on the app's card, with what they answered.
-APP_TOOLS = ('start_app', 'open_app')
+#: Making a Studio app, opening its tab and offering Publish: drawn on the app's card, with what they answered.
+APP_TOOLS = ('start_app', 'open_app', 'offer_publish')
 #: Acting on the project's security findings: each kept with the findings it acted on, for the chat's details.
 SECURITY_TOOLS = ('mute_security_findings', 'write_fix_ticket')
 

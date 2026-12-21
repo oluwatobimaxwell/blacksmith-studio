@@ -6,7 +6,10 @@ so what changed since is what lies past that commit."""
 
 from __future__ import annotations
 
-__all__ = ['APPS_KIT', 'MERGE_SAVE', 'PUT_FILE', 'READ_MARK', 'REMOVE_APP', 'SAVED_AS', 'SAVE_APP', 'UNPACK_APP']
+__all__ = [
+    'APPS_KIT', 'BUNDLE_APP', 'MERGE_SAVE', 'PUT_FILE', 'READ_MARK', 'REMOVE_APP', 'SAVED_AS', 'SAVE_APP', 'SET_VERSION',
+    'UNPACK_APP',
+]
 
 #: Where the image keeps the apps packages: an app's folder links their `node_modules`, so its imports resolve with
 #: nothing from npm.
@@ -70,6 +73,15 @@ SAVED_AS = 'cd "$0"; S="$1"; ' + _MARK
 
 #: `$0` the folder. Gone from the sandbox.
 REMOVE_APP = 'rm -rf "$0"'
+
+#: `$0` the folder, `$1` the version. Written into its manifest.json, the rest of the manifest as it was.
+SET_VERSION = (
+    'cd "$0" && python3 -c \'import json, sys; m = json.load(open("manifest.json")); m["version"] = sys.argv[1]; '
+    'open("manifest.json", "w").write(json.dumps(m, indent=2) + "\\n")\' "$1"'
+)
+
+#: `$0` the folder, `$1` where the bundle goes. Built by the CLI: its size in bytes, or what the CLI said.
+BUNDLE_APP = 'cd "$0" && blacksmith-apps bundle . --out "$1" >/tmp/bundle.log 2>&1 && stat -c %s "$1" || cat /tmp/bundle.log'
 
 #: `$0` the file, `$1` a signed link to PUT it to, `$2` its type.
 PUT_FILE = 'curl -fsS -X PUT -H "Content-Type: $2" --upload-file "$0" "$1"'

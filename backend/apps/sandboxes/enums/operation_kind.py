@@ -27,6 +27,8 @@ class OperationKind(models.TextChoices):
     BASE = 'base', 'Building the project base'
     #: A file of a Studio app a person saved by hand in a chat's Code tab, written and the app saved.
     APP_SAVE = 'app_save', 'Saving an app file'
+    #: A Studio app's latest save built into a bundle, to publish.
+    APP_BUILD = 'app_build', 'Building an app to publish'
 
 
 #: Which operations hand the container on rather than ending it.

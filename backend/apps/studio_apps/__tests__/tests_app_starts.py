@@ -13,9 +13,10 @@ from apps.sprints.models import ProjectSession
 from apps.studio_apps.__tests__.tests_app_builds import _AppChatTestCase, _Box
 from apps.studio_apps.builds.app_folder import AppFolder
 from apps.studio_apps.builds.chat_codebases import ChatCodebases
-from apps.studio_apps.models import App
+from apps.studio_apps.models import App, AppSource
 from services.developer.container import AgentSandbox
 from studio.agent.tools.base import StudioContext, Surface
+from studio.agent.tools.code.offer_publish import OfferPublishTool
 from studio.agent.tools.code.open_app import OpenAppTool
 from studio.agent.tools.code.start_app import StartAppTool
 from studio.agent.tools.code.suggest_app_id import SuggestAppIdTool
@@ -150,6 +151,22 @@ class AppStartTests(_AppChatTestCase):
         self.assertIn('on /tickets/t1?tab=notes', opened.data['message'])
         self.assertEqual(refused.reason, 'bad_route')
         self.assertEqual([call.kwargs['route'] for call in publish.call_args_list], ['/tickets/t1?tab=notes'])
+
+    def test_should_offer_publish_on_the_apps_card_saying_who_can_press_it(self) -> None:
+        AppSource.objects.create(app=self.app, key='app_source/roadmap.zip', size=10)
+        member = make_user('dev@example.com')
+        ProjectMembership.objects.create(project=self.project, user=member)
+
+        def offer(user, key=self.app.key):
+            context = StudioContext(user=user, project=self.project, surface=Surface.CODE, session=self._chat(user))
+            return OfferPublishTool().call(context, {'id': key})
+
+        with patch('apps.studio_apps.publishing.app_publish_version.AppPublishVersion._saved', return_value=''):
+            by_admin, by_member, missing = offer(self.admin), offer(member), offer(self.admin, 'acme.nowhere')
+
+        self.assertIn('Tell them to press Publish', by_admin.data['message'])
+        self.assertIn('Only owners and admins can press it', by_member.data['message'])
+        self.assertEqual(missing.reason, 'no_app')
 
     def test_should_open_the_dev_install_this_chat_runs_over_the_uploaded_app(self) -> None:
         session = self._chat(self.admin)

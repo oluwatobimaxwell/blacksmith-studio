@@ -5,6 +5,7 @@ from .app_event import AppEvent
 from .app_file import AppFile
 from .app_installation import AppInstallation
 from .app_installation_project import AppInstallationProject
+from .app_publish import AppPublish
 from .app_source import AppSource
 from .app_storage_entry import AppStorageEntry
 from .app_version import AppVersion
@@ -16,6 +17,7 @@ from .enums import (
     AppChatCall,
     AppEventKind,
     AppFileState,
+    AppPublishState,
     BackendState,
     BuiltInApp,
     DataAccess,
@@ -38,6 +40,8 @@ __all__ = [
     'AppChatCall',
     'AppEventKind',
     'AppFile',
+    'AppPublish',
+    'AppPublishState',
     'AppFileState',
     'AppInstallation',
     'AppInstallationProject',
