@@ -1,4 +1,4 @@
-"""`HttpBackendLink` — a hosted backend, reached over HTTP on the sandbox network."""
+"""`HttpBackendLink` — a hosted backend, reached over HTTP on the apps' network."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from apps.studio_apps.proxying.app_server_too_large import AppServerTooLarge
 from apps.studio_apps.proxying.app_server_unreached import AppServerUnreached
 from apps.studio_apps.proxying.backend_link import BackendLink
 from apps.studio_apps.proxying.backend_request import BackendRequest
+from apps.studio_apps.proxying.call_signature import CallSignature
 from apps.studio_apps.proxying.sandbox_session import SandboxSession
 
 if TYPE_CHECKING:
@@ -20,13 +21,15 @@ __all__ = ['HttpBackendLink']
 
 
 class HttpBackendLink(BackendLink):
+    """Every call is signed with the backend's own key, which the backend checks before anything else."""
+
     def send(self, backend: AppBackend, request: BackendRequest) -> AppServerAnswer:
         try:
             with SandboxSession().request(
                 request.method,
                 backend.url(request.path),
                 data=request.body or None,
-                headers=request.headers,
+                headers=CallSignature.headers(backend.call_key, request),
                 timeout=request.timeout,
                 stream=True,
                 allow_redirects=False,

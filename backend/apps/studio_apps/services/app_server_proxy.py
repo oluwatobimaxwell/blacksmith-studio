@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from apps.studio_apps.models import AppBackend
-from apps.studio_apps.proxying import AppServerAnswer, BackendLinks, BackendRequest
+from apps.studio_apps.proxying import AppServerAnswer, BackendLinks, BackendRequest, CallSignature
 from apps.studio_apps.tokens import AppCaller
 
 __all__ = ['AppServerProxy']
@@ -38,9 +38,9 @@ class AppServerProxy:
                 timeout=self.TIMEOUT_SECONDS,
                 headers={
                     **{name: headers[name] for name in self.PASSED if headers.get(name)},
-                    'X-Studio-Token': caller.token,
-                    'X-Studio-Project': str(caller.project.pk),
-                    'X-Studio-Person': str(caller.user.pk),
+                    CallSignature.TOKEN_HEADER: caller.token,
+                    CallSignature.PROJECT_HEADER: str(caller.project.pk),
+                    CallSignature.PERSON_HEADER: str(caller.user.pk),
                 },
                 body=body,
             ),

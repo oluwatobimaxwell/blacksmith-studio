@@ -29,6 +29,8 @@ class AppVersion(BaseModel):
     bundle_key = models.CharField(max_length=512)
     #: The bundle's files together, in bytes.
     size = models.BigIntegerField(default=0)
+    #: Its server refuses calls Studio did not sign: false for one built before signing, or with no server.
+    checks_calls = models.BooleanField(default=False)
     review_status = models.CharField(max_length=16, choices=ReviewStatus.choices, default=ReviewStatus.NOT_REVIEWED)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     #: The saved source it was published from, for an app built in Studio: kept for as long as the version is.
@@ -42,6 +44,12 @@ class AppVersion(BaseModel):
 
     def __str__(self) -> str:
         return f'{self.app_id} {self.version}'
+
+    @property
+    def is_behind_on_security(self) -> bool:
+        """An uploaded server that takes calls Studio did not sign: uploading it again, built with today's SDK,
+        brings it up to date. Never a dev install's, which only its own machine reaches."""
+        return self.declared.server is not None and not self.checks_calls and not self.app.is_in_development
 
     @cached_property
     def declared(self) -> Manifest:

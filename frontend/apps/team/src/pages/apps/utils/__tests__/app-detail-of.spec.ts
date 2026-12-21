@@ -19,6 +19,15 @@ describe('appDetailOf', () => {
     })
   })
 
+  it('should say when the version it runs was built before Studio signed its calls', () => {
+    const app = uploaded('acme.roadmap')
+    const upToDate = appDetailOf([app], 'acme.roadmap')
+    const behind = { ...app, outside: { ...app.outside!, is_behind_on_security: true } }
+
+    expect(upToDate?.isBehindOnSecurity).toBe(false)
+    expect(appDetailOf([behind], 'acme.roadmap')?.isBehindOnSecurity).toBe(true)
+  })
+
   it('should list its facts, how it stands here and what it may reach, then its links, leaving out what it does not say', () => {
     const information = appDetailOf([uploaded('acme.roadmap')], 'acme.roadmap')?.information ?? []
 

@@ -48,5 +48,6 @@ export function uploadedDetail(installation: AppInstallation, outside: OutsideAp
     information: [...facts.filter((fact) => fact.value), ...links],
     outside: row.outside,
     notice: appNotice(row.label, profile.author_name, outside.is_reviewed),
+    isBehindOnSecurity: outside.is_behind_on_security,
   }
 }
