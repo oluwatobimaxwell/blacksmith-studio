@@ -89,6 +89,9 @@ export class DevSession {
       this.out.line('The backend changed. Restarting it...')
       await this.server.restart()
     }
-    if (what.has('ui')) this.tunnel.send({ type: 'changed' })
+    if (what.has('ui')) {
+      this.screens.changed()
+      this.tunnel.send({ type: 'changed' })
+    }
   }
 }
