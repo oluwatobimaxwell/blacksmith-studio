@@ -20,7 +20,7 @@ class AppBackend(BaseModel):
     version = models.ForeignKey('studio_apps.AppVersion', on_delete=models.CASCADE, related_name='backends')
     state = models.CharField(max_length=16, choices=BackendState.choices, default=BackendState.STARTING)
     container_id = models.CharField(max_length=128, blank=True)
-    #: Where Studio reaches it, on the sandbox network.
+    #: Where Studio reaches it, on the apps' network.
     endpoint = models.CharField(max_length=255, blank=True)
     secret_hash = models.CharField(max_length=64, blank=True)
     #: Why it failed, for the app's page.

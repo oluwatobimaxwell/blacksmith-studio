@@ -86,10 +86,12 @@ services:
       - worktree_workspace:/workspace/.worktrees:ro
     <<: *env
     # On the sandbox network too, because the git gate is served here:
-    # it is the one place a sandbox reaches GitHub through.
+    # it is the one place a sandbox reaches GitHub through. On the apps'
+    # network to pass a screen's or the agent's calls to an app's backend.
     networks:
       - default
       - sandbox
+      - apps
     environment:
       <<: *django
       # ROLE drives `scripts/entrypoint.sh` — `web` runs migrations
@@ -253,10 +255,12 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       REDIS_URL: redis://redis:6379/1
       CODEBASE_WORKSPACE: /workspace
-    # On the sandbox network to reach each sandbox's sidecar.
+    # On the sandbox network to reach each sandbox's sidecar, and the apps'
+    # to deliver events to apps' backends and check on them.
     networks:
       - default
       - sandbox
+      - apps
     depends_on:
       redis:
         condition: service_healthy
@@ -356,6 +360,8 @@ services:
       # egress proxy, and nothing of the host's mounted in. They clone
       # and push through the git gate on the backend.
       AGENT_SANDBOX_NETWORK: blacksmith-experience-sandbox
+      # Apps' backends join a network of their own, which no sandbox does.
+      APP_SERVER_NETWORK: blacksmith-experience-apps
       AGENT_SANDBOX_IMAGE: blacksmith-studio-claude-code
       SECURITY_SCANNER_IMAGE: blacksmith-studio-security-scanner
       APP_SERVER_IMAGE: blacksmith-studio-app-server
@@ -399,7 +405,7 @@ services:
       APP_EGRESS_KEY: ${APP_EGRESS_KEY:-local-app-egress}
     networks:
       - default
-      - sandbox
+      - apps
     restart: unless-stopped
 
   # The security scanner's image (backend/services/security_scanner). Built here so a scan's sandbox can start it; the
@@ -515,6 +521,13 @@ networks:
   # host; the egress proxy and the git gate are all there is.
   sandbox:
     name: blacksmith-experience-sandbox
+    driver: bridge
+    internal: true
+  # Where apps' backends run. Internal as well, and apart from the
+  # sandboxes, so nothing an agent runs can call one: only Studio's backend,
+  # its codebase worker and the apps' egress proxy join it.
+  apps:
+    name: blacksmith-experience-apps
     driver: bridge
     internal: true
 volumes:
