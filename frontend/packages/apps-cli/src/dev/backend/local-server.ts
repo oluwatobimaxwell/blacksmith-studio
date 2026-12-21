@@ -7,6 +7,7 @@ import { ScriptBundler } from '../../project/script-bundler.js'
 import { CliError } from '../../core/cli-error.js'
 import type { Output } from '../../core/output.js'
 import type { Fetch } from '../../studio/api/studio-api.js'
+import { CallSigner } from './call-signer.js'
 import { freePort } from './free-port.js'
 import { TunnelAnswers } from '../tunnel/tunnel-answers.js'
 import type { TunnelAnswer, TunnelRequest } from '../tunnel/tunnel-messages.js'
@@ -16,12 +17,14 @@ const STARTING_MS = 5000
 const RETRY_MS = 200
 
 /** The app's backend on this machine: its entry bundled as an upload bundles it, run with what the SDK reads to
- *  reach Studio (`STUDIO_URL`, `STUDIO_APP_TOKEN`) and the port to listen on (`PORT`), and Studio's requests passed to
- *  it. A bundle that fails is said, and the backend is down until the next save. */
+ *  reach Studio (`STUDIO_URL`, `STUDIO_APP_TOKEN`), the port to listen on (`PORT`) on this machine alone (`HOST`), and
+ *  the key its calls are signed with (`STUDIO_CALL_KEY`), made for each start; and Studio's requests passed to it,
+ *  signed. A bundle that fails is said, and the backend is down until the next save. */
 export class LocalServer {
   private child: ChildProcess | null = null
   private port = 0
   private token = ''
+  private signer?: CallSigner
 
   constructor(
     private readonly project: AppProject,
@@ -51,10 +54,18 @@ export class LocalServer {
     const file = join(dir, 'server.mjs')
     await writeFile(file, code)
     this.port = await freePort()
+    this.signer = new CallSigner()
     this.child = spawn(process.execPath, [file], {
       cwd: this.project.dir,
       stdio: 'inherit',
-      env: { ...process.env, PORT: String(this.port), STUDIO_URL: this.studioUrl, STUDIO_APP_TOKEN: this.token },
+      env: {
+        ...process.env,
+        PORT: String(this.port),
+        HOST: '127.0.0.1',
+        STUDIO_URL: this.studioUrl,
+        STUDIO_APP_TOKEN: this.token,
+        STUDIO_CALL_KEY: this.signer.key,
+      },
     })
   }
 
@@ -70,14 +81,19 @@ export class LocalServer {
 
   async forward(request: TunnelRequest): Promise<TunnelAnswer> {
     if (!this.hasBackend) return TunnelAnswers.text(404, 'This app has no backend.')
-    if (!this.child) return TunnelAnswers.text(502, "The app's backend is not running: see the terminal.")
+    if (!this.child || !this.signer) {
+      return TunnelAnswers.text(502, "The app's backend is not running: see the terminal.")
+    }
+    const path = `/${request.path.replace(/^\/+/, '')}`
+    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(request.body, 'base64')
+    const headers = this.signer.headers(request.method, path, request.headers, body)
     const until = Date.now() + STARTING_MS
     for (;;) {
       try {
-        const answer = await this.send(`http://127.0.0.1:${this.port}/${request.path.replace(/^\/+/, '')}`, {
+        const answer = await this.send(`http://127.0.0.1:${this.port}${path}`, {
           method: request.method,
-          headers: request.headers,
-          body: ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(request.body, 'base64'),
+          headers,
+          body,
           redirect: 'manual',
         })
         const type = answer.headers.get('content-type') ?? 'application/octet-stream'

@@ -119,6 +119,21 @@ class AppBackendBootTests(AppBackendTestCase):
         self.assertEqual(response.data['entry'], 'server/index.js')
         self.assertIn(self.installation.version.bundle_key, response.data['bundle_url'])
 
+    def test_should_give_its_container_the_key_studio_signs_its_calls_with(self) -> None:
+        backend = self.runner.bring_up(self.installation)
+
+        response = self._boot(self.launcher.created[0].sidecar_token)
+
+        self.assertEqual(response.data['call_key'], backend.call_key)
+
+    def test_should_change_the_key_when_the_backend_starts_again(self) -> None:
+        backend = self.runner.bring_up(self.installation)
+        before = backend.call_key
+
+        backend.new_token()
+
+        self.assertNotEqual(backend.call_key, before)
+
     def test_should_refuse_a_secret_it_was_not_started_with(self) -> None:
         backend = self.runner.bring_up(self.installation)
 

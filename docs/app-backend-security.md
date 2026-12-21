@@ -1,6 +1,6 @@
 # App backend security
 
-**Status:** step 1 built, steps 2–4 planned · **Builds on:** [the apps framework](apps-framework.md) (app backends,
+**Status:** steps 1–3 built, step 4 planned · **Builds on:** [the apps framework](apps-framework.md) (app backends,
 events, dev installs, the tunnel), the launcher (`backend/services/launcher`)
 
 An app's backend answers only Studio. Today it trusts any request that carries an `X-Studio-Token` header, and takes
@@ -24,8 +24,8 @@ Who can send one:
   answers 401 to a request that is unsigned, wrongly signed, or more than 5 minutes off Studio's time. A replay within
   that window can only repeat a call Studio made; events are already taken once by their delivery id.
 - **Each backend has its own key.** Studio derives it from its own secret and the backend's id and secret hash, so it
-  is stored nowhere and changes whenever the backend starts again. The launcher gives it to the container as
-  `STUDIO_CALL_KEY`, beside its secret, and the SDK reads it from there.
+  is stored nowhere and changes whenever the backend starts again. Studio gives it to the container as it boots, with
+  its code, and the container passes it to the app as `STUDIO_CALL_KEY`, which the SDK reads.
 - **App servers get a network of their own.** The launcher puts app servers on an internal network of their own, which
   only Studio's backend and the apps' egress proxy join, so no chat sandbox can reach one. This also covers versions
   uploaded before the SDK checked signatures, which keep the SDK they were built with until uploaded again.
@@ -38,8 +38,8 @@ Who can send one:
 ## Steps
 
 1. Network: app servers on their own internal network, joined by Studio's backend and the egress proxy.
-2. Signing: Studio signs every call to a backend; the launcher passes `STUDIO_CALL_KEY`; the SDK checks it and refuses
-   the rest.
+2. Signing: Studio signs every call to a backend; the boot answer gives the key; the SDK checks it and refuses the
+   rest.
 3. Dev: `dev` binds the backend to `127.0.0.1` and signs what it passes on.
 4. The notice for versions built before signing.
 

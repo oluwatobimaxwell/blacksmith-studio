@@ -1,5 +1,6 @@
 // Starts an outside app's backend: asks Studio which code this installation runs, fetches it, and runs its entry on
-// PORT. The secret comes from the launcher as SIDECAR_TOKEN and reaches the app as STUDIO_APP_TOKEN, for its storage.
+// PORT. The secret comes from the launcher as SIDECAR_TOKEN and reaches the app as STUDIO_APP_TOKEN, for its storage;
+// the key Studio signs its calls with comes back with the code, and reaches the app as STUDIO_CALL_KEY.
 // The starter fetches the code through the sandboxes' egress proxy; the app reaches outside only through the apps'
 // proxy (APP_EGRESS_PROXY), signed in with the same secret, which lets it reach only the hosts its manifest lists.
 import { execFileSync, spawn } from 'node:child_process'
@@ -38,7 +39,9 @@ try {
   rmSync(BUNDLE, { force: true })
 }
 
-const env = { ...process.env, STUDIO_APP_TOKEN: SECRET }
+if (!boot.call_key) fail('Studio gave no key to check its calls with')
+
+const env = { ...process.env, STUDIO_APP_TOKEN: SECRET, STUDIO_CALL_KEY: boot.call_key }
 delete env.SIDECAR_TOKEN
 delete env.APP_EGRESS_PROXY
 for (const name of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy']) delete env[name]
