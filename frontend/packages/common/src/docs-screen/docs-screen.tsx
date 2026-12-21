@@ -1,18 +1,18 @@
-import { PageEmpty } from '../page-empty'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { HStack } from '@chakra-ui/react'
-import { CheckCheck } from 'lucide-react'
-import { FileDropZone, Page, PageHeader, useDisclosure, type PageSize } from '@blacksmith/ui-kit'
+import { FileDropZone, Page, PageHeader, useDisclosure } from '@blacksmith/ui-kit'
 import { useComposeIntent } from '../hooks/use-compose-intent'
 import { useCurrentProject } from '../hooks/use-current-project'
 import { useProjectLinks } from '../project-links'
+import { SHELL_PAGE_FRAME } from '../shell-page'
 import {
   DocEditorModal,
   DocGrid,
   DocList,
   DocsActions,
   DocsEmptyState,
+  DocsNarrowedEmpty,
   DocsViewToggle,
   UpcomingDocs,
 } from './components'
@@ -37,8 +37,11 @@ interface Props {
   /** The page's own head in place of the screen's, given the screen's actions (the view toggle, and New unless
    *  `showNew` is off). */
   renderHeader?: (actions: ReactNode) => ReactNode
-  /** The page's width, for a page that must line up with others; unset, cards get the room a list does not. */
-  size?: PageSize
+  /** Only artifacts of this type. */
+  type?: string
+  /** Beside the studio's sidebar: in the frame every page there shares, its list on the page with no card and its
+   *  cards flat. Otherwise cards get the room a list does not. */
+  isShellPage?: boolean
 }
 
 /** The project's documents: what is out now, and a later sprint's reading
@@ -52,7 +55,8 @@ export function DocsScreen({
   onlyUnread = false,
   onNew,
   renderHeader,
-  size,
+  type,
+  isShellPage = false,
 }: Props) {
   const { projectId, project } = useCurrentProject()
   const links = useProjectLinks()
@@ -64,7 +68,9 @@ export function DocsScreen({
   const { docs, upcoming, description, isLoading, isEmpty, errorMessage } = useProjectDocsPage({
     projectId,
     onlyUnread,
+    type,
   })
+  const isNarrowed = onlyUnread || !!type
   const uploads = useDocUploads(projectId)
   const [view, setView] = useDocsView()
 
@@ -73,17 +79,12 @@ export function DocsScreen({
   const onUpload = canUpload ? uploads.add : undefined
   const actions = (
     <HStack spacing="xs">
-      {!isEmpty && <DocsViewToggle value={view} onChange={setView} />}
+      {!isEmpty && <DocsViewToggle value={view} onChange={setView} size={isShellPage ? 'sm' : 'md'} />}
       {showNew && <DocsActions onNew={startNew} onUpload={onUpload} isUploading={uploads.isUploading} />}
     </HStack>
   )
-  const emptyState = onlyUnread ? (
-    <PageEmpty
-      isFramed={isEmptyFramed}
-      icon={<CheckCheck />}
-      title="All caught up"
-      description={`You have read every ${words.doc}. New and changed ones show here until you open them.`}
-    />
+  const emptyState = isNarrowed ? (
+    <DocsNarrowedEmpty onlyUnread={onlyUnread} type={type} isFramed={isEmptyFramed} />
   ) : (
     <DocsEmptyState onNew={startNew} onUpload={onUpload} isUploading={uploads.isUploading} isFramed={isEmptyFramed} />
   )
@@ -95,11 +96,12 @@ export function DocsScreen({
         breadcrumbItems={
           renderHeader ? undefined : [{ label: project?.name || 'Project', to: links.project }, { label: words.Docs }]
         }
-        // Nothing at all, not merely nothing unread, leaves the page to its empty state.
-        isEmpty={isEmpty && !onlyUnread && !isEmptyFramed}
+        // Nothing at all, not merely none of what it is narrowed to, leaves the page to its empty state.
+        isEmpty={isEmpty && !isNarrowed && !isEmptyFramed}
         breadcrumbActions={showHeader || renderHeader ? undefined : actions}
         // Cards want the room a list does not.
-        size={size ?? (view === 'grid' ? 'lg' : 'md')}
+        size={view === 'grid' ? 'lg' : 'md'}
+        {...(isShellPage && SHELL_PAGE_FRAME)}
         errorMessage={errorMessage ?? undefined}
         header={
           renderHeader ? (
@@ -111,9 +113,15 @@ export function DocsScreen({
       >
         <FileDropZone onFiles={uploads.add} isDisabled={!canUpload} label={`Drop to add as ${words.docs}`}>
           {view === 'grid' ? (
-            <DocGrid docs={docs} isLoading={isLoading} emptyState={emptyState} />
+            <DocGrid docs={docs} isLoading={isLoading} emptyState={emptyState} isOnPage={isShellPage} />
           ) : (
-            <DocList docs={docs} isLoading={isLoading} isEmptyFramed={isEmptyFramed} emptyState={emptyState} />
+            <DocList
+              docs={docs}
+              isLoading={isLoading}
+              isEmptyFramed={isEmptyFramed}
+              emptyState={emptyState}
+              isOnPage={isShellPage}
+            />
           )}
           {showUpcoming && <UpcomingDocs docs={upcoming} />}
         </FileDropZone>

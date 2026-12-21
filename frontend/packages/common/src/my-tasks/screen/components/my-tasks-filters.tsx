@@ -1,8 +1,8 @@
 import { HStack } from '@chakra-ui/react'
 import type { Sprint } from '@blacksmith/api'
 import type { MyTasksState } from '../../../queries/tasks'
+import { FilterMenu } from '../../../filter-menu'
 import { sprintOptions, statusOptions } from '../utils'
-import { FilterMenu } from './filter-menu'
 
 interface Props {
   state: MyTasksState

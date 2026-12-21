@@ -21,7 +21,10 @@ export function ScorecardRow({ metric }: { metric: DeliveryMetric }) {
       borderTopWidth="1px"
       borderColor="border.subtle"
       _first={{ borderTopWidth: 0 }}
-      sx={{ gridTemplateColumns: 'minmax(0, 1fr) auto', [WIDE]: { gridTemplateColumns: 'minmax(0, 1fr) 160px 180px' } }}
+      sx={{
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        [WIDE]: { gridTemplateColumns: 'minmax(0, 1fr) minmax(160px, auto) 180px' },
+      }}
     >
       <Flex direction="column" gap="2px" minW={0}>
         <Text as="span" fontSize="13.5px" fontWeight={500} color="ink">
@@ -31,7 +34,12 @@ export function ScorecardRow({ metric }: { metric: DeliveryMetric }) {
           {metric.note}
         </Text>
       </Flex>
-      <Flex align="baseline" gap="sm" sx={{ justifyContent: 'flex-end', [WIDE]: { justifyContent: 'flex-start' } }}>
+      <Flex
+        align="baseline"
+        gap="sm"
+        whiteSpace="nowrap"
+        sx={{ justifyContent: 'flex-end', [WIDE]: { justifyContent: 'flex-start' } }}
+      >
         <Text
           as="span"
           fontSize="20px"

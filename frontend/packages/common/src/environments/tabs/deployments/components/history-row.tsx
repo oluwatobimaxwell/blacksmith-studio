@@ -7,6 +7,7 @@ import { DeployDot } from '../../../components/deploy-dot'
 import { formatClockTime } from '../../../../utils/format-clock-time'
 import { deploymentLine } from '../../../utils/deployment-line'
 import { deploymentStatus } from '../../../utils/deployment-status'
+import { deployStateNote } from '../../../utils/deploy-state-note'
 import { deploymentTitle } from '../../../utils/deployment-title'
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 export function HistoryRow({ deployment, href, isLive, time }: Props) {
   const status = deploymentStatus(deployment)
   const failed = deployment.state === 'failed'
+  const note = isLive ? null : deployStateNote(deployment)
   return (
     <Flex
       as={PlaceLink}
@@ -44,9 +46,9 @@ export function HistoryRow({ deployment, href, isLive, time }: Props) {
             {deploymentTitle(deployment)}
           </Text>
           {isLive && <Badge intent="success">Live</Badge>}
-          {!isLive && deployment.state !== 'succeeded' && (
-            <Text as="span" fontSize="12px" color={failed ? 'danger' : 'ink.faint'} flexShrink={0}>
-              {status.label}
+          {note && (
+            <Text as="span" fontSize="12px" color={note.color} flexShrink={0}>
+              {note.label}
             </Text>
           )}
         </Flex>

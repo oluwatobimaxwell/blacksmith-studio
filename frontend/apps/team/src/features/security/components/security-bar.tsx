@@ -1,8 +1,9 @@
-import { GitBranch, ScanSearch } from 'lucide-react'
-import { Button, Flex, Heading, Text } from '@blacksmith/ui-kit'
+import { GitBranch } from 'lucide-react'
+import { Flex, Heading, Text } from '@blacksmith/ui-kit'
 import type { SecurityOverview } from '@blacksmith/api'
 import type { PostureGrade } from '../utils'
 import { GradeBadge } from './grade-badge'
+import { ScanNowButton } from './scan-now-button'
 
 interface Props {
   overview: SecurityOverview
@@ -39,17 +40,7 @@ export function SecurityBar({ overview, grade, isScanning, onScanNow }: Props) {
           </Text>
         </Flex>
       </Flex>
-      <Button
-        variant="primary"
-        size="sm"
-        leftIcon={<ScanSearch size={14} aria-hidden />}
-        isLoading={isScanning}
-        loadingText="Scanning"
-        onClick={onScanNow}
-        flexShrink={0}
-      >
-        Scan now
-      </Button>
+      <ScanNowButton isScanning={isScanning} onScanNow={onScanNow} />
     </Flex>
   )
 }

@@ -26,19 +26,18 @@ interface Props {
   foot: ReactNode
 }
 
-/** Down the project's left: its head with the switch that shuts it, the project's notices, then the switch between the plain chats and the
- *  code's, a new chat, the project's pages, and the person's recent chats of that kind, more as the list is
- *  scrolled; the person's account at its foot. */
+/** Down the project's left: its head with the switch that shuts it, the project, and the switch between the plain
+ *  chats and the code's on one line; the project's notices, then a new chat, the project's pages, and the person's
+ *  recent chats of that kind, more as the list is scrolled; the person's account at its foot. */
 export function StudioChatsSidebar({ projectId, panel, area, onArea, onOpened, onHide, notices, pages, foot }: Props) {
-  const areaSwitch = <ChatsAreaSwitch area={area} onChange={onArea} />
   return (
     <Flex direction="column" h="full" minH={0}>
-      <ChatsSidebarHead onHide={onHide} />
+      <ChatsSidebarHead onHide={onHide} end={<ChatsAreaSwitch area={area} onChange={onArea} />} />
       {notices}
       {area === 'code' ? (
-        <CodeChats panel={panel} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
+        <CodeChats panel={panel} pages={pages} onOpened={onOpened} />
       ) : (
-        <PlainChats projectId={projectId} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
+        <PlainChats projectId={projectId} pages={pages} onOpened={onOpened} />
       )}
       <Box px="sm" py="xs" flexShrink={0}>
         {foot}

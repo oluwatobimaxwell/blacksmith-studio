@@ -16,7 +16,10 @@ const DEFAULTS = { view: 'tasks' } as const
  */
 export function useSprintView() {
   const [params, setParams] = useStateParams(DEFAULTS)
-  const setView = useCallback((next: SprintViewMode) => setParams({ view: next }), [setParams])
+  const setView = useCallback(
+    (next: string) => setParams({ view: oneOf(SPRINT_VIEWS, next, DEFAULTS.view) }),
+    [setParams],
+  )
   return {
     view: oneOf(SPRINT_VIEWS, params.view, DEFAULTS.view),
     setView,

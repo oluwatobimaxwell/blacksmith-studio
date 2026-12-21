@@ -10,20 +10,30 @@ interface DocListProps {
   /** Draws the empty state inside the list's card. */
   isEmptyFramed?: boolean
   skeletonCount?: number
+  /** On the page itself, with no card. */
+  isOnPage?: boolean
 }
 
 /** The project's documents as one list: `RecordList` does the skeleton
  *  and empty-state plumbing, `DocRow` each row. */
-export function DocList({ docs, isLoading, emptyState, isEmptyFramed = true, skeletonCount = 4 }: DocListProps) {
+export function DocList({
+  docs,
+  isLoading,
+  emptyState,
+  isEmptyFramed = true,
+  skeletonCount = 4,
+  isOnPage,
+}: DocListProps) {
   return (
     <RecordList
       items={docs}
       getItemKey={(d) => d.id}
-      renderItem={(doc) => <DocRow doc={doc} />}
+      renderItem={(doc) => <DocRow doc={doc} isOnPage={isOnPage} />}
       isLoading={isLoading}
       skeletonRows={skeletonCount}
       emptyState={emptyState}
       frameEmpty={isEmptyFramed}
+      isOnPage={isOnPage}
     />
   )
 }

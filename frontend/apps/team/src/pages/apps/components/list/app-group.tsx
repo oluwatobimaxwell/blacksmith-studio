@@ -1,6 +1,6 @@
-import { SimpleGrid, VStack, type SimpleGridProps } from '@chakra-ui/react'
+import { SimpleGrid, type SimpleGridProps } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
-import { Heading } from '@blacksmith/ui-kit'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 
 interface Props {
   title: string
@@ -9,14 +9,13 @@ interface Props {
   columns?: SimpleGridProps['columns']
 }
 
-/** A titled group of the workspace's apps. */
+/** A group of the workspace's apps under a folding heading, two to a row. */
 export function AppGroup({ title, children, columns = { base: 1, md: 2 } }: Props) {
   return (
-    <VStack as="section" align="stretch" spacing="sm">
-      <Heading size="sm">{title}</Heading>
-      <SimpleGrid columns={columns} spacingX="xxl" spacingY="xs">
+    <FoldingGroup label={title} isOnPage>
+      <SimpleGrid columns={columns} spacing="md" pt="xs">
         {children}
       </SimpleGrid>
-    </VStack>
+    </FoldingGroup>
   )
 }

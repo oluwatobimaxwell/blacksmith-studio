@@ -1,5 +1,4 @@
 import { SPRINT_WIDEN_KEY } from '@/shared/utils'
-import { GitPullRequest, LayoutDashboard, LayoutGrid, Server, TrendingUp, type LucideIcon } from 'lucide-react'
 
 /** The project home's sections, each opened from its inner sidebar. */
 export type HomeSection = 'overview' | 'sprint' | 'pull-requests' | 'environments' | 'delivery'
@@ -7,7 +6,6 @@ export type HomeSection = 'overview' | 'sprint' | 'pull-requests' | 'environment
 export interface HomeSectionInfo {
   id: HomeSection
   label: string
-  icon: LucideIcon
   /** The sidebar group it sits in; unset for the one at the top. */
   group?: string
   /** Under the section's title. */
@@ -18,30 +16,25 @@ export interface HomeSectionInfo {
 const HOME_SECTION_INFO: Record<HomeSection, Omit<HomeSectionInfo, 'id'>> = {
   overview: {
     label: 'Overview',
-    icon: LayoutDashboard,
     description: 'How the project stands today and what waits on you.',
   },
   sprint: {
     label: 'Sprint',
-    icon: LayoutGrid,
     group: 'Work',
     description: 'The running sprint, how its work stands, and the sprints around it.',
   },
   'pull-requests': {
     label: 'Pull requests',
-    icon: GitPullRequest,
     group: 'Code',
     description: "The running sprint's open pull requests, the ones ready to merge first.",
   },
   environments: {
     label: 'Environments',
-    icon: Server,
     group: 'Code',
     description: 'Where the project runs, and what each environment serves now.',
   },
   delivery: {
     label: 'Delivery',
-    icon: TrendingUp,
     group: 'Insights',
     description: 'How the project ships over time, against the period before.',
   },

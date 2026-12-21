@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react'
 import type { InnerSidebarHint } from '@/shared/components/studio-frame'
 import { HOME_SECTIONS, homeSectionHref, type HomeSection } from './home-sections'
 
@@ -6,7 +5,6 @@ import { HOME_SECTIONS, homeSectionHref, type HomeSection } from './home-section
 export interface HomeSectionLink {
   section: HomeSection
   label: string
-  icon: LucideIcon
   to: string
   /** Under its name, such as the running sprint. */
   meta?: string
@@ -33,7 +31,6 @@ export function homeSectionGroups(homeHref: string, open: HomeSection, facts: Ho
     const link: HomeSectionLink = {
       section: info.id,
       label: info.label,
-      icon: info.icon,
       to: homeSectionHref(homeHref, info.id),
       meta: facts[info.id]?.meta,
       count: facts[info.id]?.count ?? 0,

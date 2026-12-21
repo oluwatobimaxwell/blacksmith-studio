@@ -9,6 +9,8 @@ interface UseProjectDocsPageArgs {
   projectId: string | undefined
   /** Only what the reader has not read. */
   onlyUnread?: boolean
+  /** Only this type. */
+  type?: string
 }
 
 export interface UseProjectDocsPageResult {
@@ -33,12 +35,16 @@ const DEFAULT_DESCRIPTION =
 export function useProjectDocsPage({
   projectId,
   onlyUnread = false,
+  type,
 }: UseProjectDocsPageArgs): UseProjectDocsPageResult {
   const library = useDocLibrary(projectId)
   const words = useDocWords()
 
   const all = useMemo(() => library.data?.documents ?? [], [library.data])
-  const docs = useMemo(() => all.filter((d) => !d.is_upcoming && (!onlyUnread || !d.is_read)), [all, onlyUnread])
+  const docs = useMemo(
+    () => all.filter((d) => !d.is_upcoming && (!onlyUnread || !d.is_read) && (!type || d.format === type)),
+    [all, onlyUnread, type],
+  )
   const upcoming = useMemo(() => upcomingDocs(all), [all])
   const unreadCount = useMemo(() => docs.filter((d) => !d.is_read).length, [docs])
 

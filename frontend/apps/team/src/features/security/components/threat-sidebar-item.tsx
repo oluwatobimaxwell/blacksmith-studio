@@ -2,7 +2,7 @@ import type { DragEvent, ReactNode } from 'react'
 import { Box } from '@chakra-ui/react'
 import { Text } from '@blacksmith/ui-kit'
 import { InnerSidebarItem } from '@/shared/components/studio-frame'
-import { FINDING_KINDS, SEVERITY_LOOK, type FixGroup, type FixTab } from '../utils'
+import { FINDING_KINDS, threatIconColor, type FixGroup, type FixTab } from '../utils'
 
 interface Props {
   group: FixGroup
@@ -33,7 +33,7 @@ export function ThreatSidebarItem({ group, tab, to, meta, isActive, end, onDragS
       label={group.title}
       meta={meta}
       icon={
-        <Box as="span" color={tab === 'open' ? SEVERITY_LOOK[group.severity].color : 'ink.faint'}>
+        <Box as="span" color={threatIconColor(group, tab)}>
           <Icon size={13} aria-hidden />
         </Box>
       }

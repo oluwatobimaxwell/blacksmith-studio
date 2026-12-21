@@ -13,7 +13,7 @@ import type { Task } from '@blacksmith/api'
 export type BoardFilter = 'all' | 'yours' | 'review' | 'blocked'
 
 export const BOARD_FILTERS: { value: BoardFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
+  { value: 'all', label: 'All tasks' },
   { value: 'review', label: 'Needs review' },
   { value: 'blocked', label: 'Blocked' },
 ]

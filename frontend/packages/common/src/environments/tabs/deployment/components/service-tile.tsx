@@ -47,11 +47,7 @@ export function ServiceTile({ container, network, isReachedFromOutside, isStale 
           </VStack>
         </HStack>
         <VStack align="flex-end" spacing="0" flexShrink={0}>
-          <Text
-            as="span"
-            fontSize="12px"
-            color={isStale ? 'ink.faint' : status.dot === 'danger' ? 'danger' : 'ink.muted'}
-          >
+          <Text as="span" fontSize="12px" color={shown.color}>
             {shown.label}
           </Text>
           <Text as="span" fontSize="11px" color="ink.faint">

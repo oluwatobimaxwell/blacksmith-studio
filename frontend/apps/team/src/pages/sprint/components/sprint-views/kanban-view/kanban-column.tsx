@@ -136,7 +136,7 @@ export const KanbanColumn = memo(function KanbanColumn({
           borderColor="border.subtle"
           sx={countStyle}
         >
-          <Text as="span" fontSize="11px" fontFamily="mono" color="ink.muted" fontWeight={500}>
+          <Text as="span" fontSize="13px" color="ink.faint" sx={{ fontFeatureSettings: '"tnum"' }}>
             {tasks.length}
           </Text>
         </Flex>

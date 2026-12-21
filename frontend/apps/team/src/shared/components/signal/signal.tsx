@@ -9,11 +9,13 @@ interface Props {
   /** Beside the label: the figure that sums it up. */
   meta?: string
   href: string
+  /** On the page itself: its name and figure in plain grey words, not small capitals. */
+  isOnPage?: boolean
   children: ReactNode
 }
 
 /** One of the hero's signals: its name and figure over a small picture of it, the whole of it opening its section. */
-export function Signal({ label, meta, href, children }: Props) {
+export function Signal({ label, meta, href, isOnPage = false, children }: Props) {
   return (
     <Flex
       as={RouterLink}
@@ -30,15 +32,26 @@ export function Signal({ label, meta, href, children }: Props) {
       _focusVisible={{ outline: '2px solid', outlineColor: 'focus', outlineOffset: '2px' }}
     >
       <Flex align="center" gap="xs">
-        <Text as="span" variant="eyebrow" color="ink.faint">
-          {label}
-        </Text>
+        {isOnPage ? (
+          <Text as="span" fontSize="13px" fontWeight={500} color="ink.muted">
+            {label}
+          </Text>
+        ) : (
+          <Text as="span" variant="eyebrow" color="ink.faint">
+            {label}
+          </Text>
+        )}
         <Box color="ink.faint" opacity={0} transition="opacity 0.16s ease" _groupHover={{ opacity: 1 }} aria-hidden>
           <ArrowUpRight size={12} />
         </Box>
         <Flex flex={1} />
         {meta && (
-          <Text as="span" fontFamily="mono" fontSize="11px" color="ink.muted">
+          <Text
+            as="span"
+            fontSize={isOnPage ? '13px' : '11px'}
+            fontFamily={isOnPage ? undefined : 'mono'}
+            color={isOnPage ? 'ink.faint' : 'ink.muted'}
+          >
             {meta}
           </Text>
         )}

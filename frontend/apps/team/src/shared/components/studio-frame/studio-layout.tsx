@@ -25,7 +25,7 @@ interface Props {
 export function StudioLayout({ header, main, panel, isPanelOpen = false, mainLabel, onDragStart, children }: Props) {
   const bar = useStudioBarState()
   const frame = (
-    <Flex direction="column" h="full" flex={1} minW={0}>
+    <Flex position="relative" direction="column" h="full" flex={1} minW={0}>
       <Flex minW={0} direction="column">
         {header}
       </Flex>

@@ -1,2 +1,2 @@
-export { RouteTabs, type RouteTab } from './route-tabs'
+export { RouteTabs, type PageTab, type RouteTab } from './route-tabs'
 export { useActiveRouteTab } from './use-active-route-tab'

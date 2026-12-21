@@ -38,6 +38,14 @@ describe('StudioBarContent', () => {
     expect(within(bar).getByText('empty')).toBeInTheDocument()
   })
 
+  it('should lead the title with the way back to where the page sits', () => {
+    render(<Studio page={<StudioBarContent title="Sprint 7" trail={[{ label: 'Work', to: '/ledger/sprints' }]} />} />)
+
+    const bar = screen.getByTestId('bar')
+    expect(within(bar).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/ledger/sprints')
+    expect(within(bar).getByText('Sprint 7')).toBeInTheDocument()
+  })
+
   it('should draw nothing outside a studio', () => {
     render(<StudioBarContent title="Configuration management" />)
     expect(screen.queryByText('Configuration management')).not.toBeInTheDocument()

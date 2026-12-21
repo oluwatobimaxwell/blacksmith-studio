@@ -1,36 +1,36 @@
 import { Link as RouterLink } from 'react-router-dom'
-import { Button, Flex, Text } from '@blacksmith/ui-kit'
-import { QueueRow } from '@/shared/components/queue-row'
+import { Box } from '@chakra-ui/react'
+import { Button, RecordRow, Text } from '@blacksmith/ui-kit'
 import { NEED_LOOK, type NeedItem } from '../../utils'
 
-/** One thing that waits on the reader: what it is, why it is theirs, and the one button that moves it. The first, where
- *  to start, sits on a soft ground with its button filled. */
+/** One thing that waits on the reader, as a row of the page's list: what it is, why it is theirs, and the one button
+ *  that moves it, filled on the first, where to start. */
 export function NeedRow({ need, isFirst = false }: { need: NeedItem; isFirst?: boolean }) {
   const look = NEED_LOOK[need.kind]
+  const Icon = look.icon
   return (
-    <QueueRow
-      icon={look.icon}
-      color={look.color}
-      isFirst={isFirst}
-      heading={
-        <Flex align="baseline" gap="sm" minW={0}>
-          <Text as="span" fontFamily="mono" fontSize="11px" color="ink.faint" flexShrink={0}>
+    <RecordRow
+      isOnPage
+      hasNestedControls
+      start={
+        <Box as="span" display="inline-flex" color={look.color}>
+          <Icon size={15} aria-hidden />
+        </Box>
+      }
+      title={need.title}
+      titleAfter={
+        need.code && (
+          <Text as="span" fontSize="13px" color="ink.faint">
             {need.code}
           </Text>
-          <Text as="span" fontSize="14px" fontWeight={500} color="ink" noOfLines={1} title={need.title}>
-            {need.title}
-          </Text>
-        </Flex>
+        )
       }
-      detail={
-        <Text as="span" fontSize="12.5px" color="ink.muted" noOfLines={1} title={need.why}>
-          {need.why}
-        </Text>
+      subtitle={need.why}
+      end={
+        <Button as={RouterLink} to={need.href} variant={isFirst ? 'primary' : 'secondary'} size="sm" flexShrink={0}>
+          {need.action}
+        </Button>
       }
-    >
-      <Button as={RouterLink} to={need.href} variant={isFirst ? 'primary' : 'secondary'} size="sm" flexShrink={0}>
-        {need.action}
-      </Button>
-    </QueueRow>
+    />
   )
 }

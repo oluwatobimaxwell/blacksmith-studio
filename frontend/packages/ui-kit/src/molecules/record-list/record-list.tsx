@@ -31,6 +31,8 @@ export interface RecordListProps<T> extends Omit<BoxProps, 'children' | 'title'>
   /** Rows on their own, with no card or hairlines: a list in a
    *  sidebar, where each row carries its own ground. */
   isFrameless?: boolean
+  /** A page's own list: hairlines between its rows and no card. Its rows are `RecordRow`s with `isOnPage` too. */
+  isOnPage?: boolean
 
   // ── Paging ────────────────────────────────────────────────────────
   /** How many rows at a time. Omit to show every row given. */
@@ -79,6 +81,7 @@ export function RecordList<T>({
   emptyState,
   frameEmpty = true,
   isFrameless = false,
+  isOnPage = false,
   pageSize,
   paging = 'pages',
   total,
@@ -96,17 +99,18 @@ export function RecordList<T>({
   const client = useClientPaging(items, isCallerPaged || isCallerFed ? undefined : pageSize, paging)
 
   const Frame = isFrameless ? RowStack : RecordFrame
+  const frameProps = isOnPage ? { isOnPage, ...rest } : rest
   const rows = isCallerPaged || isCallerFed ? items : client.rows
   const knownTotal = total ?? items.length
 
   if (isLoading && items.length === 0) {
     return (
-      <Frame {...rest}>
+      <Frame {...frameProps}>
         {Array.from({ length: skeletonRows }).map((_, i) =>
           renderSkeleton ? (
             <Box key={i}>{renderSkeleton(i)}</Box>
           ) : (
-            <Flex key={i} direction="column" gap="sm" px="lg" py="md">
+            <Flex key={i} direction="column" gap="sm" px={isOnPage ? 0 : 'lg'} py="md">
               <Skeleton h="14px" w="40%" borderRadius="sm" />
               <Skeleton h="11px" w="24%" borderRadius="sm" />
             </Flex>
@@ -118,7 +122,7 @@ export function RecordList<T>({
 
   if (items.length === 0) {
     if (!emptyState) return null
-    if (!frameEmpty || isFrameless) return <Box {...rest}>{emptyState}</Box>
+    if (!frameEmpty || isFrameless || isOnPage) return <Box {...rest}>{emptyState}</Box>
     return <RecordFrame {...rest}>{emptyState}</RecordFrame>
   }
 
@@ -130,7 +134,7 @@ export function RecordList<T>({
 
   return (
     <Flex direction="column" gap="md">
-      <Frame {...rest}>
+      <Frame {...frameProps}>
         {rows.map((item, i) => (
           <Box key={getItemKey ? getItemKey(item, i) : i}>{renderItem(item, i)}</Box>
         ))}

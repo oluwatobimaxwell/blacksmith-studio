@@ -94,7 +94,7 @@ afterEach(() => {
 })
 
 describe('ProjectPage', () => {
-  it('should open on the overview, its health, the sprint verdict in its headline, and its sections as tabs', async () => {
+  it('should open on the overview, how it stands in one line, what waits on you, and its sections as tabs', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [task({ id: 't2', code: 'PAY-9', title: 'Payment webhooks', status: 'blocked' })],
@@ -103,9 +103,9 @@ describe('ProjectPage', () => {
 
     expect(await screen.findByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: /Delivery/ })).toBeInTheDocument()
-    expect(await screen.findByRole('img', { name: /Project health \d+ of 100/ })).toBeInTheDocument()
-    expect(screen.getByText(/Sprint \d+ at risk/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Your queue' })).toBeInTheDocument()
+    expect(await screen.findByText(/Sprint \d+ at risk/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Waiting on you' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'How the project stands' })).toBeInTheDocument()
   })
 
   it('should show the running sprint itself under Sprint, on its tasks', async () => {

@@ -119,12 +119,25 @@ describe('ProjectSecurityPage', () => {
     } as never)
   })
 
-  it('should list the threats under the radar by how bad, To fix picked among its tabs', () => {
+  it('should list the threats by how bad, To fix picked among its tabs', () => {
     given(OVERVIEW, [FINDING])
     renderCenter()
 
     expect(screen.getByRole('tab', { name: /To fix/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByText('Critical').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /^tinypool/ })).toBeInTheDocument()
+  })
+
+  it('should keep the radar on its own Map tab, over the threats to fix', () => {
+    given(OVERVIEW, [FINDING])
+    const { unmount } = renderCenter()
+    expect(screen.queryByRole('button', { name: 'frontend: 1 open' })).not.toBeInTheDocument()
+    unmount()
+
+    renderCenter({ routerEntries: ['/?tab=map'] })
+
+    expect(screen.getByRole('tab', { name: 'Map' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'frontend: 1 open' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^tinypool/ })).toBeInTheDocument()
   })
 
@@ -141,7 +154,7 @@ describe('ProjectSecurityPage', () => {
     renderCenter()
     await userEvent.click(screen.getByRole('link', { name: /^tinypool/ }))
 
-    expect(screen.getByLabelText('Security grade D')).toBeInTheDocument()
+    expect(screen.getByText('Grade D')).toBeInTheDocument()
     expect(await screen.findByText('Upgrade 1.1.1 → 2.1.1')).toBeInTheDocument()
     expect(screen.getAllByText('Tinypool: Prototype Pollution leads to RCE').length).toBeGreaterThan(0)
   })
@@ -268,7 +281,7 @@ describe('ProjectSecurityPage', () => {
   it('should show a threat on the radar in the folder it was found in', () => {
     given(OVERVIEW, [FINDING])
 
-    renderCenter()
+    renderCenter({ routerEntries: ['/?tab=map'] })
 
     expect(
       screen.getByRole('group', { name: 'package-lock.json: 1 threat here, the worst critical' }),
@@ -313,7 +326,7 @@ describe('ProjectSecurityPage', () => {
       [live],
     )
 
-    renderCenter()
+    renderCenter({ routerEntries: ['/?tab=map'] })
     await userEvent.click(screen.getByRole('button', { name: 'Production: 1 open' }))
     await userEvent.click(screen.getByRole('link', { name: /^PostgreSQL is open to the internet/ }))
     const fix = within(await screen.findByRole('dialog'))
@@ -326,7 +339,7 @@ describe('ProjectSecurityPage', () => {
   it('should narrow the threats to a folder picked on the radar', async () => {
     given(OVERVIEW, [FINDING])
 
-    renderCenter()
+    renderCenter({ routerEntries: ['/?tab=map'] })
     await userEvent.click(screen.getByRole('button', { name: 'Code history: clear' }))
 
     expect(screen.getByText(/Nothing to fix in Code history/)).toBeInTheDocument()
@@ -336,7 +349,7 @@ describe('ProjectSecurityPage', () => {
     const { project_map: _, ...scan } = SCAN
     given({ ...OVERVIEW, latest_scan: scan }, [FINDING])
 
-    renderCenter()
+    renderCenter({ routerEntries: ['/?tab=map'] })
 
     expect(screen.getByRole('group', { name: /1 threat here, the worst critical/ })).toBeInTheDocument()
   })

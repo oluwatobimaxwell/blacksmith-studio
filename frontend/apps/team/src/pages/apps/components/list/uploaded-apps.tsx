@@ -1,21 +1,22 @@
-import { VStack } from '@chakra-ui/react'
+import { SimpleGrid } from '@chakra-ui/react'
 import { Puzzle } from 'lucide-react'
 import { EmptyState, Text } from '@blacksmith/ui-kit'
 import type { AppActions } from '../../hooks'
-import type { AppCategory } from '../../utils'
-import { AppCategoryGroup } from './app-category-group'
+import type { CategorisedApp } from '../../utils'
+import { UploadedAppCard } from './uploaded-app-card'
 
 interface Props {
-  /** The apps the search finds, by category. */
-  categories: readonly AppCategory[]
+  /** The apps the search finds, category by category. */
+  apps: readonly CategorisedApp[]
   /** Whether the workspace has any app, found by the search or not. */
   hasApps: boolean
   query: string
   actions: AppActions
 }
 
-/** The apps this workspace added, by category; until it adds one, what adding one does. */
-export function UploadedApps({ categories, hasApps, query, actions }: Props) {
+/** The apps this workspace added, two to a row as cards, category by category; until it adds one, what adding one
+ *  does. */
+export function UploadedApps({ apps, hasApps, query, actions }: Props) {
   if (!hasApps) {
     return (
       <EmptyState
@@ -26,14 +27,14 @@ export function UploadedApps({ categories, hasApps, query, actions }: Props) {
       />
     )
   }
-  if (categories.length === 0) {
+  if (apps.length === 0) {
     return <Text variant="muted">No apps match "{query.trim()}".</Text>
   }
   return (
-    <VStack align="stretch" spacing="xl">
-      {categories.map((category) => (
-        <AppCategoryGroup key={category.title} category={category} actions={actions} />
+    <SimpleGrid columns={{ base: 1, md: 2 }} spacing="md">
+      {apps.map(({ app, category }) => (
+        <UploadedAppCard key={app.key} app={app} category={category} actions={actions} />
       ))}
-    </VStack>
+    </SimpleGrid>
   )
 }

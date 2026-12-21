@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent, ReactNode } from 'react'
+import type { DragEvent, ElementType, KeyboardEvent, ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Box, Flex, type FlexProps } from '@chakra-ui/react'
@@ -23,6 +23,8 @@ export interface RecordRowProps {
   children?: ReactNode
   /** Where the row goes. A real link, so it can be opened in a tab. */
   to?: string
+  /** What `to` is drawn with, for an app whose links do more than the router's. */
+  linkAs?: ElementType
   /** Router state to carry with `to` — the app's `backgroundLocation`
    *  convention, so a row that opens an overlay knows where closing
    *  it should land. */
@@ -43,6 +45,9 @@ export interface RecordRowProps {
   isDimmed?: boolean
   /** Tighter padding, for a one-line row in a picker. */
   isCompact?: boolean
+  /** In a page's own list (`RecordList` with `isOnPage`): its words line up with the page's title, its hover reaching a
+   *  little past them, and no chevron. */
+  isOnPage?: boolean
   /** How many lines the title may take. One by default, because a
    *  title is usually a name; a row whose title is a sentence can
    *  ask for two. */
@@ -55,6 +60,9 @@ export interface RecordRowProps {
   'aria-expanded'?: boolean
   'aria-controls'?: string
 }
+
+/** A page's row: the room past its words is taken back from the page's own padding. */
+const PAGE_ROW: FlexProps = { w: 'calc(100% + 16px)', mx: '-8px', px: '8px', py: '10px', borderRadius: 'sm' }
 
 /**
  * One line in a `RecordList`.
@@ -72,6 +80,7 @@ export function RecordRow({
   end,
   children,
   to,
+  linkAs = Link,
   state,
   href,
   onClick,
@@ -79,6 +88,7 @@ export function RecordRow({
   hideChevron = false,
   isDimmed = false,
   isCompact = false,
+  isOnPage = false,
   titleLines = 1,
   onDragStart,
   'aria-label': ariaLabel,
@@ -88,7 +98,7 @@ export function RecordRow({
   const isLink = Boolean(to || href)
   const isClickable = isLink || !!onClick
   const isButton = !isLink && !!onClick && !hasNestedControls
-  const showChevron = isClickable && !hideChevron && !children
+  const showChevron = isClickable && !hideChevron && !children && !isOnPage
   const rowStyle = useLayerStyle('recordRow')
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -104,6 +114,7 @@ export function RecordRow({
     gap: 'md',
     px: isCompact ? 'md' : 'lg',
     py: isCompact ? 'sm' : 'md',
+    ...(isOnPage && PAGE_ROW),
     opacity: isDimmed ? 0.72 : 1,
     cursor: isClickable ? 'pointer' : undefined,
     textDecoration: 'none',
@@ -130,7 +141,7 @@ export function RecordRow({
           {titleAfter}
         </Flex>
         {subtitle && (
-          <Text as="span" display="block" fontSize="12px" color="ink.muted">
+          <Text as="span" display="block" fontSize={isOnPage ? '13px' : '12px'} color="ink.muted">
             {subtitle}
           </Text>
         )}
@@ -151,7 +162,7 @@ export function RecordRow({
 
   if (to) {
     return (
-      <Flex as={Link} to={to} state={state} display="flex" {...style}>
+      <Flex as={linkAs} to={to} state={state} display="flex" {...style}>
         {body}
       </Flex>
     )

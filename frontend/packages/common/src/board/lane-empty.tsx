@@ -1,4 +1,4 @@
-import { Flex, Text } from '@blacksmith/ui-kit'
+import { Flex, Text, useLayerStyle } from '@blacksmith/ui-kit'
 
 /**
  * What an empty lane says.
@@ -7,9 +7,10 @@ import { Flex, Text } from '@blacksmith/ui-kit'
  * anything. An empty *In review* column is the best possible place to
  * explain what in-review means: there is room for the sentence, and
  * the person reading it is looking straight at the word they do not
- * know.
+ * know. A theme's `boardLaneEmpty` can redraw its frame.
  */
 export function LaneEmpty({ text }: { text: string }) {
+  const frameStyle = useLayerStyle('boardLaneEmpty')
   return (
     <Flex
       align="center"
@@ -20,6 +21,7 @@ export function LaneEmpty({ text }: { text: string }) {
       border="1px dashed"
       borderColor="border.subtle"
       minH="80px"
+      sx={frameStyle}
     >
       <Text as="span" fontSize="12px" color="ink.faint" lineHeight="1.6" textAlign="center">
         {text}

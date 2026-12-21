@@ -9,6 +9,7 @@ import { layerStyles } from './layer-styles'
 import { textStyles } from './text-styles'
 import * as forge from './forge'
 import * as sage from './sage'
+import * as studio from './studio'
 import { themeName } from './theme-name'
 import { forgeShapedTheme } from './utils/forge-shaped-theme'
 
@@ -56,6 +57,10 @@ export const forgeTheme = forgeShapedTheme(forge, config)
 /** Forge on cool greys, with paper that lifts on a soft shadow and the
  *  green left to the brand. */
 export const sageTheme = forgeShapedTheme(sage, { ...config, initialColorMode: 'light' })
+
+/** Blacksmith Studio's own look, which its app names itself rather than through `VITE_THEME`: a softer dark grey,
+ *  neutral buttons and small corners. Everything else on the kit keeps forge. */
+export const studioTheme = forgeShapedTheme(studio, config)
 
 const THEMES = { classic: classicTheme, forge: forgeTheme, sage: sageTheme }
 

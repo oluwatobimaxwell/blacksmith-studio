@@ -1,4 +1,6 @@
 export { appDetailOf, type AppDetail, type AppInfoRow, type AppItemLine } from './app-detail'
 export { auditLineOf, type AuditLine } from './audit'
-export { appCategories, type AppCategory } from './app-categories'
+export { appCategories } from './app-categories'
+export { appsInCategoryOrder, type CategorisedApp } from './apps-in-category-order'
 export { uploadedAppRows, type UploadedAppRow } from './app-rows'
+export { uploadedAppState } from './uploaded-app-state'

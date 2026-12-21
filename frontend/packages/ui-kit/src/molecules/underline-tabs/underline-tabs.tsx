@@ -5,7 +5,7 @@ import { Text } from '../../atoms/text'
 export interface UnderlineTab<T extends string> {
   value: T
   label: ReactNode
-  icon: ReactNode
+  icon?: ReactNode
   ariaLabel?: string
 }
 
@@ -14,6 +14,13 @@ export interface UnderlineTabsProps<T extends string> {
   value: T
   onChange: (value: T) => void
   ariaLabel: string
+  /** `md` for a page's own views, in its head: every label in ink, told apart by the underline alone. */
+  size?: 'sm' | 'md'
+}
+
+const LABEL = {
+  sm: { fontSize: '13px', idle: 'ink.faint', selectedWeight: 600 },
+  md: { fontSize: '14px', idle: 'ink', selectedWeight: 500 },
 }
 
 /**
@@ -21,7 +28,14 @@ export interface UnderlineTabsProps<T extends string> {
  * them. The rule is the container's: the strip fills its height and draws
  * the underline over the container's bottom border.
  */
-export function UnderlineTabs<T extends string>({ tabs, value, onChange, ariaLabel }: UnderlineTabsProps<T>) {
+export function UnderlineTabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  ariaLabel,
+  size = 'sm',
+}: UnderlineTabsProps<T>) {
+  const label = LABEL[size]
   return (
     <Flex role="tablist" aria-label={ariaLabel} h="full" gap="lg">
       {tabs.map((tab) => {
@@ -39,12 +53,18 @@ export function UnderlineTabs<T extends string>({ tabs, value, onChange, ariaLab
             align="center"
             gap="6px"
             h="full"
-            color={isSelected ? 'ink' : 'ink.faint'}
+            color={isSelected ? 'ink' : label.idle}
             transition="color 120ms ease"
             _hover={{ color: 'ink' }}
           >
             {tab.icon}
-            <Text as="span" fontSize="13px" fontWeight={isSelected ? 600 : 500} color="inherit">
+            <Text
+              as="span"
+              fontSize={label.fontSize}
+              fontWeight={isSelected ? label.selectedWeight : 500}
+              color="inherit"
+              whiteSpace={size === 'md' ? 'nowrap' : undefined}
+            >
               {tab.label}
             </Text>
             {isSelected && (

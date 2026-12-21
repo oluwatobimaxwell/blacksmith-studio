@@ -3,6 +3,7 @@ import { contrastRatio } from './utils/contrast'
 import { resolveColorToken, type ColorMode } from './utils/resolve-color-token'
 import * as forge from './forge'
 import * as sage from './sage'
+import * as studio from './studio'
 
 const MODES: ColorMode[] = ['light', 'dark']
 const SURFACES = ['surface.canvas', 'surface.subtle', 'surface.paper', 'surface.raised']
@@ -12,6 +13,7 @@ const STATUSES = ['success', 'warning', 'danger']
 const THEMES = [
   ['forge', forge],
   ['sage', sage],
+  ['studio', studio],
 ] as const
 
 type Theme = (typeof THEMES)[number][1]

@@ -1,7 +1,5 @@
-import { Radio } from 'lucide-react'
 import { VStack } from '@chakra-ui/react'
-import { LiveDot, Skeleton } from '@blacksmith/ui-kit'
-import { DashboardCard } from '@/shared/components/dashboard-card'
+import { Flex, LiveDot, Skeleton, Text } from '@blacksmith/ui-kit'
 import type { LiveRailItem, SinceItem } from '../../../utils'
 import { LiveRow } from './live-row'
 import { LiveSince } from './live-since'
@@ -12,23 +10,26 @@ interface Props {
   since: { items: SinceItem[]; seenAt: string | null; markSeen: () => void }
 }
 
-/** The project as it moves: what changed since the reader looked, then the sprint's latest moves and each
- *  environment's newest deploy, newest first, on one thread. */
+/** The project as it moves, in the facts column: what changed since the reader looked, then the sprint's latest moves
+ *  and each environment's newest deploy, newest first, on one thread. */
 export function LiveCard({ items, isLoading, since }: Props) {
-  const isQuiet = !isLoading && items.length === 0
+  const isQuiet = !isLoading && items.length === 0 && !since.items.length
   return (
-    <DashboardCard
-      title="Live"
-      icon={<Radio size={13} strokeWidth={1.75} />}
-      action={<LiveDot intent="working" size="sm" />}
-      empty={
-        isQuiet && !since.items.length ? 'Quiet for now. Moves and deploys show up here as they happen.' : undefined
-      }
-    >
+    <VStack as="section" aria-label="Live" align="stretch" spacing="sm">
+      <Flex align="center" gap="sm">
+        <Text as="span" fontSize="13px" fontWeight={500} color="ink.muted">
+          Live
+        </Text>
+        <LiveDot intent="working" size="sm" />
+      </Flex>
       {since.seenAt && since.items.length > 0 && (
         <LiveSince items={since.items} seenAt={since.seenAt} onMarkSeen={since.markSeen} />
       )}
-      {isLoading ? (
+      {isQuiet ? (
+        <Text fontSize="13px" color="ink.faint">
+          Quiet for now. Moves and deploys show up here as they happen.
+        </Text>
+      ) : isLoading ? (
         <Skeleton h="120px" borderRadius="md" />
       ) : (
         <VStack as="ul" align="stretch" spacing={0} listStyleType="none">
@@ -37,6 +38,6 @@ export function LiveCard({ items, isLoading, since }: Props) {
           ))}
         </VStack>
       )}
-    </DashboardCard>
+    </VStack>
   )
 }

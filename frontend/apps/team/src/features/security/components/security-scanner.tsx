@@ -21,6 +21,9 @@ interface Props {
   minH?: string
   /** At the end of the line over the radar, after the severities' key. */
   barEnd?: ReactNode
+  /** Leaves out the grade, name and Scan now across its top, and the notices, for a page whose head and status line
+   *  already hold them. */
+  isBare?: boolean
 }
 
 /** The scanner: the project's grade and scanning it now, what the sweep is reading, any notices, then the project as a
@@ -35,11 +38,12 @@ export function SecurityScanner({
   onPick,
   minH = '480px',
   barEnd,
+  isBare = false,
 }: Props) {
   const notices = securityNotices(overview)
   return (
     <Flex direction="column" flex="1" minH={0} sx={RADAR_MOTION}>
-      <SecurityBar overview={overview} grade={grade} isScanning={isScanning} onScanNow={onScanNow} />
+      {!isBare && <SecurityBar overview={overview} grade={grade} isScanning={isScanning} onScanNow={onScanNow} />}
       <RadarBar
         status={scanStatus(overview)}
         isScanning={isScanning}
@@ -47,7 +51,7 @@ export function SecurityScanner({
         coverage={mapCoverage(overview.latest_scan?.project_map)}
         end={barEnd}
       />
-      {notices.length > 0 && (
+      {!isBare && notices.length > 0 && (
         <Box px="lg" pt="lg" maxW="720px">
           <SecurityNotices notices={notices} onScanNow={onScanNow} />
         </Box>

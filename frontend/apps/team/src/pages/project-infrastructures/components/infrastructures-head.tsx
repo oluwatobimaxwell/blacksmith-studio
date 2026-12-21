@@ -1,4 +1,3 @@
-import { Box } from '@chakra-ui/react'
 import { EnvironmentSwitcher } from '@/features/infrastructures'
 import { ShellPageHead } from '@blacksmith/common/shell-page'
 import { useInfrastructuresEnvironment, useInfrastructureTabs } from '../hooks'
@@ -12,15 +11,14 @@ export function InfrastructuresHead() {
       title="Infrastructure"
       actions={
         environment && (
-          <Box w="240px">
-            <EnvironmentSwitcher
-              current={environment.current}
-              face={environment.face}
-              items={environment.items}
-              onSelect={environment.onSwitch}
-              onAdd={environment.onAdd}
-            />
-          </Box>
+          <EnvironmentSwitcher
+            current={environment.current}
+            face={environment.face}
+            items={environment.items}
+            onSelect={environment.onSwitch}
+            onAdd={environment.onAdd}
+            isFilter
+          />
         )
       }
       tabs={tabs}

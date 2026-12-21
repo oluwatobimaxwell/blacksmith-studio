@@ -1,5 +1,5 @@
 import { VStack } from '@chakra-ui/react'
-import { PAGE_SIZE_MAX_W, SettingsSaveBar, SettingsSectionPage, Skeleton } from '@blacksmith/ui-kit'
+import { PAGE_SIZE_MAX_W, SettingsSaveBar, Skeleton } from '@blacksmith/ui-kit'
 import { ComposeFilePicker } from '../../environments/setup/components/compose-file-picker'
 import { EnvironmentRedeployBanner } from '../components/environment-redeploy-banner'
 import { EnvironmentDangerZone } from '../components/environment-danger-zone'
@@ -10,6 +10,7 @@ import { SectionTabs } from '../components/section-tabs'
 import { EnvironmentMissing } from '../components/environment-missing'
 import { useEnvironmentSettings } from '../hooks/use-environment-settings'
 import { ENVIRONMENT_SETTINGS_TABS } from '../utils/environment-settings-tabs'
+import { EnvironmentSectionPage } from '../components/environment-section-page'
 
 /** An environment's Settings, a tab each: its name, branch and type, how it is configured, and removing
  *  it. Each said on the left and set on the right, saved on its own. */
@@ -19,7 +20,7 @@ export default function EnvironmentSettingsPage() {
     return <EnvironmentMissing />
   }
   return (
-    <SettingsSectionPage
+    <EnvironmentSectionPage
       title="Settings"
       description={page.environment?.name}
       contentMaxW={PAGE_SIZE_MAX_W.lg}
@@ -65,6 +66,6 @@ export default function EnvironmentSettingsPage() {
           {page.tab === 'danger' && <EnvironmentDangerZone name={page.environment.name} removing={page.removing} />}
         </>
       )}
-    </SettingsSectionPage>
+    </EnvironmentSectionPage>
   )
 }

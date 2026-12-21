@@ -4,6 +4,8 @@ import { Surface } from '../../atoms/surface'
 
 export interface RecordFrameProps extends Omit<BoxProps, 'children'> {
   children?: ReactNode
+  /** On the page itself: the hairlines, without the card. */
+  isOnPage?: boolean
 }
 
 /**
@@ -16,11 +18,12 @@ export interface RecordFrameProps extends Omit<BoxProps, 'children'> {
  * inside the frame its rows would have filled, not floating beside
  * it.
  */
-export function RecordFrame({ children, ...rest }: RecordFrameProps) {
+export function RecordFrame({ children, isOnPage = false, ...rest }: RecordFrameProps) {
   return (
     <Surface
       borderRadius="lg"
       p={0}
+      {...(isOnPage && { bg: 'transparent', borderWidth: 0, borderRadius: 0, boxShadow: 'none', overflow: 'visible' })}
       sx={{
         '& > * + *': {
           borderTopWidth: '1px',

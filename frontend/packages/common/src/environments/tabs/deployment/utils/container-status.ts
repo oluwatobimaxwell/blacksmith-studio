@@ -38,13 +38,18 @@ export function containerSummary(container: Pick<RuntimeContainer, 'state' | 'he
     .join(' · ')
 }
 
-/** How a service card reads its state: live, or, while its server is offline, unknown with what it last reported. */
+/** How a service card or row reads its state: live, or, while its server is offline, unknown with what it last
+ *  reported; and the colour its words are in, red for one that is down. */
 export function serviceCardStatus(
   container: Pick<RuntimeContainer, 'state' | 'health' | 'started_at'>,
   isStale: boolean,
-): { label: string; detail: string } {
+): { label: string; detail: string; color: string } {
   const status = containerStatus(container)
   return isStale
-    ? { label: 'Unknown', detail: `Last ${status.label.toLowerCase()}` }
-    : { label: status.label, detail: containerUptime(container) }
+    ? { label: 'Unknown', detail: `Last ${status.label.toLowerCase()}`, color: 'ink.faint' }
+    : {
+        label: status.label,
+        detail: containerUptime(container),
+        color: status.dot === 'danger' ? 'danger' : 'ink.muted',
+      }
 }

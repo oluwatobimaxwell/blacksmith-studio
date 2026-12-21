@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react'
+import { VisuallyHidden } from '@chakra-ui/react'
 import { Breadcrumb, type BreadcrumbItemData } from '../../atoms/breadcrumb'
 import { Flex } from '../../atoms/flex'
 import { Heading } from '../../atoms/heading'
@@ -24,6 +25,9 @@ interface SettingsSectionPageProps {
   /** Caps the heading and content to a page's measure, centred; the footer still spans the whole width. Unset, it
    *  fills it. Inside a `Page`, whose rail already sets the width and padding, neither is added. */
   contentMaxW?: string
+  /** Where the page's own head already names the section, as its tab: the title is left to screen readers, and only
+   *  the actions keep their row. */
+  isTitleHidden?: boolean
   children: ReactNode
 }
 
@@ -37,6 +41,7 @@ export function SettingsSectionPage({
   isLoading,
   loadingState,
   contentMaxW,
+  isTitleHidden = false,
   children,
 }: SettingsSectionPageProps) {
   const isInPageRail = useIsInPageRail()
@@ -53,24 +58,33 @@ export function SettingsSectionPage({
         maxW={isInPageRail ? undefined : contentMaxW}
         mx="auto"
       >
-        <Flex direction="column" gap="sm">
-          {breadcrumbItems?.length ? (
-            <Breadcrumb items={breadcrumbItems} linkAs={breadcrumbLinkAs} fontSize="13px" />
-          ) : null}
-          <Flex direction={{ base: 'column', md: 'row' }} align="flex-start" justify="space-between" gap="md">
-            <Flex direction="column" align="flex-start" gap="xs" flex={1} minW={0}>
-              <Heading as="h2" size="lg" lineHeight="1.2">
-                {title}
-              </Heading>
-              {description && (
-                <Text fontSize="14px" color="ink.muted" lineHeight="1.55" maxW="56ch">
-                  {description}
-                </Text>
-              )}
+        {isTitleHidden ? (
+          <>
+            <VisuallyHidden>
+              <Heading as="h2">{title}</Heading>
+            </VisuallyHidden>
+            {actions && <Flex justify="flex-end">{actions}</Flex>}
+          </>
+        ) : (
+          <Flex direction="column" gap="sm">
+            {breadcrumbItems?.length ? (
+              <Breadcrumb items={breadcrumbItems} linkAs={breadcrumbLinkAs} fontSize="13px" />
+            ) : null}
+            <Flex direction={{ base: 'column', md: 'row' }} align="flex-start" justify="space-between" gap="md">
+              <Flex direction="column" align="flex-start" gap="xs" flex={1} minW={0}>
+                <Heading as="h2" size="lg" lineHeight="1.2">
+                  {title}
+                </Heading>
+                {description && (
+                  <Text fontSize="14px" color="ink.muted" lineHeight="1.55" maxW="56ch">
+                    {description}
+                  </Text>
+                )}
+              </Flex>
+              {actions && <Flex flexShrink={0}>{actions}</Flex>}
             </Flex>
-            {actions && <Flex flexShrink={0}>{actions}</Flex>}
           </Flex>
-        </Flex>
+        )}
         {isLoading ? (loadingState ?? <DefaultSkeleton />) : children}
       </Flex>
       {!isLoading && footer}

@@ -48,7 +48,8 @@ export default function ProjectPage() {
           <HomeSectionHeader
             section={section}
             projectName={projectName}
-            projectDescription={overview.project?.description ?? ''}
+            health={overview.health}
+            headline={overview.headline}
             codebaseHref={codebaseHref}
             infrastructuresHref={infrastructuresHref}
             groups={groups}

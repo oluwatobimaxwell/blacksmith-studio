@@ -1,3 +1,3 @@
-export { BoardSkeleton, SprintBoard, SprintDetail, SprintView } from './components'
-export { useBoardLayout } from './hooks'
+export { BoardControls, BoardSkeleton, SprintBoard, SprintDetail, SprintView } from './components'
+export { useBoardLayout, useSprintBoard } from './hooks'
 export { sprintRoutes } from './routes'

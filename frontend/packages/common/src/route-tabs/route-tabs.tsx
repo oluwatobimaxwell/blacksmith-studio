@@ -4,17 +4,25 @@ import type { LucideIcon } from 'lucide-react'
 import { UnderlineTabs } from '@blacksmith/ui-kit'
 import { useActiveRouteTab } from './use-active-route-tab'
 
-export interface RouteTab {
+export interface PageTab {
   label: string
-  icon: LucideIcon
   href: string
 }
 
+export interface RouteTab extends PageTab {
+  icon: LucideIcon
+}
+
 interface RouteTabsProps {
-  tabs: readonly RouteTab[]
+  tabs: readonly (PageTab & Partial<RouteTab>)[]
   ariaLabel: string
   /** The tab picked, when the address alone does not say, as for views in its query. */
   active?: string
+  /** In a page's head, on the row its controls share: no rule under them, level with the buttons. */
+  isInHead?: boolean
+  /** Switches the tabs in place of going to their routes, for views a page keeps itself wherever it is open; each
+   *  tab's `href` is then the view it names. */
+  onChange?: (href: string) => void
 }
 
 /**
@@ -22,19 +30,24 @@ interface RouteTabsProps {
  * is a route of its own, so a link to one is a link to it and the back
  * button walks the tabs. One tab is not a choice, so it draws nothing.
  */
-export function RouteTabs({ tabs, ariaLabel, active: picked }: RouteTabsProps) {
+export function RouteTabs({ tabs, ariaLabel, active: picked, isInHead = false, onChange }: RouteTabsProps) {
   const navigate = useNavigate()
   const routed = useActiveRouteTab(tabs.map((tab) => tab.href))
   const active = picked ?? routed
   if (tabs.length < 2 || !active) return null
 
   return (
-    <Box h="40px" borderBottomWidth="1px" borderColor="border.subtle">
+    <Box {...(isInHead ? { h: '28px' } : { h: '40px', borderBottomWidth: '1px', borderColor: 'border.subtle' })}>
       <UnderlineTabs
         ariaLabel={ariaLabel}
-        tabs={tabs.map(({ href, label, icon: Icon }) => ({ value: href, label, icon: <Icon size={14} aria-hidden /> }))}
+        size={isInHead ? 'md' : 'sm'}
+        tabs={tabs.map(({ href, label, icon: Icon }) => ({
+          value: href,
+          label,
+          icon: Icon && <Icon size={14} aria-hidden />,
+        }))}
         value={active}
-        onChange={(href) => navigate(href)}
+        onChange={onChange ?? ((href) => navigate(href))}
       />
     </Box>
   )

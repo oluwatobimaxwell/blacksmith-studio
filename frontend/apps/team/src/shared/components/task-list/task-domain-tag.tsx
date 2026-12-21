@@ -1,21 +1,14 @@
 import type { DomainEnum } from '@blacksmith/api'
 import { Text } from '@blacksmith/ui-kit'
-import { TASK_DOMAIN_LABEL } from '@/shared/utils'
+import { taskDomainLabel } from '@/shared/utils'
 
-/** The kind of work on a task, beside its code: small in the list, a field's size on a board card. Nothing for a
- *  generic task, which says nothing about itself. */
-export function TaskDomainTag({ domain, size = 'sm' }: { domain: DomainEnum; size?: 'sm' | 'md' }) {
-  if (domain === 'generic') return null
+/** The kind of work on a task, beside its code on a board card; nothing for a generic task. */
+export function TaskDomainTag({ domain }: { domain: DomainEnum }) {
+  const label = taskDomainLabel(domain)
+  if (!label) return null
   return (
-    <Text
-      as="span"
-      fontSize={size === 'md' ? '13px' : '10.5px'}
-      fontWeight={500}
-      color="ink.muted"
-      noOfLines={1}
-      minW={0}
-    >
-      {TASK_DOMAIN_LABEL[domain]}
+    <Text as="span" fontSize="13px" fontWeight={500} color="ink.muted" noOfLines={1} minW={0}>
+      {label}
     </Text>
   )
 }
