@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ShellPageHead } from '@/shared/components/shell-page-head'
+import { ShellPageHead } from '@blacksmith/common/shell-page'
 import { useWorkTabs } from '@/shared/hooks'
 
 /** Work's head, on the backlog and the sprints: its title, the open view's actions, and the two views as tabs. */

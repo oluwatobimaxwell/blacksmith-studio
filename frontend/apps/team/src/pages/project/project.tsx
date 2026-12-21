@@ -1,5 +1,6 @@
 import { Flex } from '@chakra-ui/react'
-import { Page, Skeleton, Text } from '@blacksmith/ui-kit'
+import { Skeleton, Text } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { MyTasksDetail } from '@blacksmith/common/my-tasks'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
@@ -38,8 +39,7 @@ export default function ProjectPage() {
   const groups = useHomeSectionGroups(section, overview)
 
   return (
-    <Page
-      size="lg"
+    <ShellPage
       isEmpty={overview.isNew}
       widenKey={homeSectionWidenKey(section)}
       hasOwnWidthToggle
@@ -93,6 +93,6 @@ export default function ProjectPage() {
           {section === 'delivery' && <DeliverySection />}
         </Flex>
       )}
-    </Page>
+    </ShellPage>
   )
 }

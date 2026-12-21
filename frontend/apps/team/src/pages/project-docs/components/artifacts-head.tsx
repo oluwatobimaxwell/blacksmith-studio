@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { HStack } from '@chakra-ui/react'
 import { ARTIFACT_WORDS, DocsActions, useDocUploads } from '@blacksmith/common/docs-screen'
-import { ShellPageHead } from '@/shared/components/shell-page-head'
+import { ShellPageHead } from '@blacksmith/common/shell-page'
 import { useCurrentProject } from '@/shared/hooks'
 import { useArtifactTabs, useNewArtifact } from '../hooks'
 

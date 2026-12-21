@@ -1,7 +1,7 @@
 import { Server } from 'lucide-react'
 import { PlaceLink } from '../../place'
 import { Box, VStack } from '@chakra-ui/react'
-import { Button, EmptyState, PAGE_SIZE_MAX_W, Skeleton, UnderlineTabs } from '@blacksmith/ui-kit'
+import { Button, EmptyState, PAGE_SIZE_MAX_W, Skeleton, UnderlineTabs, useIsInPageRail } from '@blacksmith/ui-kit'
 import { MainHandoverConfirm } from '../../environments/tabs/server/components/main-handover-confirm'
 import { LinkMachineDialog } from '../../machines/components/link-machine-dialog'
 import { MachineEditDialogs } from '../../machines/components/machine-edit-dialogs'
@@ -15,6 +15,7 @@ import { useEnvironmentServer } from '../hooks/use-environment-server'
  *  it, its disk and its settings, a tab each. For whoever manages the workspace's servers. */
 export default function EnvironmentServerPage() {
   const server = useEnvironmentServer()
+  const isInPageRail = useIsInPageRail()
   if (server.isMissing) return <EnvironmentMissing />
   if (server.isLoading) return <Skeleton h="320px" m="lg" borderRadius="xl" />
   if (!server.canManageServers || !server.machine) {
@@ -40,7 +41,11 @@ export default function EnvironmentServerPage() {
     )
   }
   return (
-    <Box w="full" maxW={PAGE_SIZE_MAX_W.xl} mx="auto" px={{ base: 'md', md: 'xl' }} py="xl">
+    // In a page's rail, which already sets the width and padding, it adds neither.
+    <Box
+      w="full"
+      {...(isInPageRail ? {} : { maxW: PAGE_SIZE_MAX_W.xl, mx: 'auto', px: { base: 'md', md: 'xl' }, py: 'xl' })}
+    >
       <VStack align="stretch" spacing="lg">
         <ServerHead server={server} />
         <Box h="40px">

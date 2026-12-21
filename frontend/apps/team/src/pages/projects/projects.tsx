@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { FolderGit2 } from 'lucide-react'
 import { Flex } from '@chakra-ui/react'
 import { PageEmpty } from '@blacksmith/common/page-empty'
-import { Page, PageHeader } from '@blacksmith/ui-kit'
+import { ShellPage, ShellPageHead } from '@blacksmith/common/shell-page'
 import { ListToolbar } from '@/shared/components/list-toolbar'
 import { PagedRecordList } from '@/shared/components/paged-record-list'
 import { WorkProjectRow } from '@/shared/components/work-project-row'
@@ -21,17 +21,16 @@ export default function ProjectsPage() {
 
   if (page.isPageEmpty) {
     return (
-      <Page size="lg" isEmpty>
+      <ShellPage isEmpty>
         <PageEmpty icon={<FolderGit2 />} {...page.empty} action={page.canCreate ? firstProject : undefined} />
-      </Page>
+      </ShellPage>
     )
   }
 
   return (
-    <Page
-      size="lg"
+    <ShellPage
       header={
-        <PageHeader
+        <ShellPageHead
           title="Projects"
           actions={page.canCreate ? <NewProjectButton onClick={page.onNewProject} isSmall /> : undefined}
         />
@@ -72,6 +71,6 @@ export default function ProjectsPage() {
       </Flex>
       {/* A project the reader is not on, its roster over the list. */}
       <Outlet />
-    </Page>
+    </ShellPage>
   )
 }

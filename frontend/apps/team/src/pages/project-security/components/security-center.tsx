@@ -1,7 +1,6 @@
 import { Box, Center } from '@chakra-ui/react'
-import { PAGE_SIZE_MAX_W, Spinner } from '@blacksmith/ui-kit'
 import { FixDrawer, FixTicketPicker, SecurityEmpty, SecurityScanner } from '@/features/security'
-import { ShellPageHead } from '@/shared/components/shell-page-head'
+import { ShellPage, ShellPageHead } from '@blacksmith/common/shell-page'
 import { useSecurityCenter, useThreatsList } from '../hooks'
 import { threatTabs } from '../utils'
 import { SecurityThreats } from './security-threats'
@@ -22,28 +21,29 @@ export function SecurityCenter({ projectId }: Props) {
   const tabs = threats ? threatTabs(threats.views) : null
 
   if (center.isLoading || !overview || !grade) {
-    return (
-      <Center h="full" py="xxl">
-        <Spinner />
-      </Center>
-    )
+    return <ShellPage isLoading header={<ShellPageHead title="Security" />} />
   }
   if (!overview.latest_scan || !threats) {
     return (
-      <Center h="full" py="xxl">
-        <SecurityEmpty overview={overview} isScanning={center.isScanning} onScanNow={center.scanNow} />
-      </Center>
+      <ShellPage header={<ShellPageHead title="Security" />}>
+        <Center py="xxl">
+          <SecurityEmpty overview={overview} isScanning={center.isScanning} onScanNow={center.scanNow} />
+        </Center>
+      </ShellPage>
     )
   }
   return (
-    <Box h="full" overflowY="auto">
-      <Box w="full" maxW={PAGE_SIZE_MAX_W.xl} mx="auto" px={{ base: 'lg', md: 'xxl' }} pt="xl" pb="xxl">
+    <ShellPage
+      header={
         <ShellPageHead
           title="Security"
           actions={<SelectFixesButton selection={threats.selection} />}
           tabs={tabs?.tabs}
           activeTab={tabs?.active}
         />
+      }
+    >
+      <Box>
         <Box h="560px" display="flex" borderWidth="1px" borderColor="border.subtle" borderRadius="xl" overflow="hidden">
           <SecurityScanner
             overview={overview}
@@ -68,6 +68,6 @@ export function SecurityCenter({ projectId }: Props) {
         actions={threats.actions}
       />
       <FixTicketPicker actions={threats.actions} />
-    </Box>
+    </ShellPage>
   )
 }

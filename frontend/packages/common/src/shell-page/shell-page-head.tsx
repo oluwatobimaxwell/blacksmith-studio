@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PageHeader } from '@blacksmith/ui-kit'
-import { RouteTabs, type RouteTab } from '@blacksmith/common/route-tabs'
+import { RouteTabs, type RouteTab } from '../route-tabs'
 
 interface Props {
   title: string

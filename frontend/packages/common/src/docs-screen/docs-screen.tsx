@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { HStack } from '@chakra-ui/react'
 import { CheckCheck } from 'lucide-react'
-import { FileDropZone, Page, PageHeader, useDisclosure } from '@blacksmith/ui-kit'
+import { FileDropZone, Page, PageHeader, useDisclosure, type PageSize } from '@blacksmith/ui-kit'
 import { useComposeIntent } from '../hooks/use-compose-intent'
 import { useCurrentProject } from '../hooks/use-current-project'
 import { useProjectLinks } from '../project-links'
@@ -37,6 +37,8 @@ interface Props {
   /** The page's own head in place of the screen's, given the screen's actions (the view toggle, and New unless
    *  `showNew` is off). */
   renderHeader?: (actions: ReactNode) => ReactNode
+  /** The page's width, for a page that must line up with others; unset, cards get the room a list does not. */
+  size?: PageSize
 }
 
 /** The project's documents: what is out now, and a later sprint's reading
@@ -50,6 +52,7 @@ export function DocsScreen({
   onlyUnread = false,
   onNew,
   renderHeader,
+  size,
 }: Props) {
   const { projectId, project } = useCurrentProject()
   const links = useProjectLinks()
@@ -96,7 +99,7 @@ export function DocsScreen({
         isEmpty={isEmpty && !onlyUnread && !isEmptyFramed}
         breadcrumbActions={showHeader || renderHeader ? undefined : actions}
         // Cards want the room a list does not.
-        size={view === 'grid' ? 'lg' : 'md'}
+        size={size ?? (view === 'grid' ? 'lg' : 'md')}
         errorMessage={errorMessage ?? undefined}
         header={
           renderHeader ? (

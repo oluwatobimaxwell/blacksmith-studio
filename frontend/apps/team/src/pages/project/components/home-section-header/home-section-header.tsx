@@ -1,6 +1,6 @@
 import { Link as RouterLink } from 'react-router-dom'
 import { Button } from '@blacksmith/ui-kit'
-import { ShellPageHead } from '@/shared/components/shell-page-head'
+import { ShellPageHead } from '@blacksmith/common/shell-page'
 import { homeSectionInfo, homeSectionLink, homeTabs, type HomeSection, type HomeSectionGroup } from '../../utils'
 
 interface Props {

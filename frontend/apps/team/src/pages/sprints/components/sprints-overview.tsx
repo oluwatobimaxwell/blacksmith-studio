@@ -1,6 +1,6 @@
 import { Flex } from '@chakra-ui/react'
 import { LayoutGrid } from 'lucide-react'
-import { Page } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { PageEmpty } from '@blacksmith/common/page-empty'
 import { NewSprintButton } from '@/shared/components/new-sprint-button'
 import { WorkHead } from '@/shared/components/work-head'
@@ -14,7 +14,7 @@ import { SprintsTable } from './sprints-table'
 export function SprintsOverview() {
   const { projectId, drafts, isEmpty } = useSprintsPage()
   return (
-    <Page size="xl" isEmpty={isEmpty} header={<WorkHead actions={!isEmpty && <NewSprintButton />} />}>
+    <ShellPage isEmpty={isEmpty} header={<WorkHead actions={!isEmpty && <NewSprintButton />} />}>
       {isEmpty ? (
         <PageEmpty
           icon={<LayoutGrid />}
@@ -28,6 +28,6 @@ export function SprintsOverview() {
           <SprintsTable projectId={projectId} />
         </Flex>
       )}
-    </Page>
+    </ShellPage>
   )
 }

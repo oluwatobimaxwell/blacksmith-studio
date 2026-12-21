@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import { AddEnvironmentDialog, InfrastructuresScope } from '@blacksmith/common/infrastructures'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { DEVOPS_CHAT, StudioPanel } from '@/features/studio-panel'
 import { InfrastructuresHead } from './components'
 import { useInfrastructuresPage } from './hooks'
@@ -12,8 +13,9 @@ export default function ProjectInfrastructuresPage() {
   return (
     <InfrastructuresScope section={section}>
       <StudioPanel kind={DEVOPS_CHAT}>
-        <InfrastructuresHead />
-        <Outlet />
+        <ShellPage header={<InfrastructuresHead />}>
+          <Outlet />
+        </ShellPage>
       </StudioPanel>
       <AddEnvironmentDialog adding={section.adding} />
     </InfrastructuresScope>

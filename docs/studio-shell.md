@@ -27,6 +27,8 @@ place and the page fills the rest. There is one way around a project: the sideba
   can no longer open, it keeps the workspace's own frame.
 - **Apps** is a page of the project (`/[projectId]/apps`), listing the workspace's apps beside the sidebar; it is no
   longer in the account menu.
+- **One page frame:** every page beside the sidebar is a `ShellPage` (common), the kit's `Page` at one width (1040px)
+  starting just under the bar; what a page shows inside it (a settings section, a server) adds no frame of its own.
 - **No floating agent button:** the side chat panel opens from what hands it something (a dropped ticket, logs, a
   page's ask action).
 - **Notices** (who is working, what needs fixing) move from the project bar to the sidebar, as one line under the head

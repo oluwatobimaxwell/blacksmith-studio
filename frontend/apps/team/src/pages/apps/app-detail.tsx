@@ -1,5 +1,5 @@
 import { HStack } from '@chakra-ui/react'
-import { Page } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { PublishAppButton } from '@/features/app-builder'
 import { AppCardMenu, AppDetailBody, AppDetailHeading, AppNotFound } from './components'
 import { useAppDetailPage } from './hooks'
@@ -10,7 +10,7 @@ import { useAppDetailPage } from './hooks'
 export default function AppDetailPage() {
   const { workspaceId, app, isLoading, actions, toList, canUpload } = useAppDetailPage()
   return (
-    <Page size="md" isLoading={isLoading} header={app && <AppDetailHeading name={app.name} onBack={toList} />}>
+    <ShellPage isLoading={isLoading} header={app && <AppDetailHeading name={app.name} onBack={toList} />}>
       {app ? (
         <AppDetailBody
           app={app}
@@ -27,6 +27,6 @@ export default function AppDetailPage() {
       ) : (
         <AppNotFound />
       )}
-    </Page>
+    </ShellPage>
   )
 }

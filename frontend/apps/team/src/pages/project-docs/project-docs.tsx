@@ -1,4 +1,5 @@
 import { DocsScreen } from '@blacksmith/common/docs-screen'
+import { SHELL_PAGE_SIZE } from '@blacksmith/common/shell-page'
 import { AGENT_CHAT, StudioPanel } from '@/features/studio-panel'
 import { ArtifactsHead } from './components'
 import { useDocsListPage, useNewArtifact } from './hooks'
@@ -19,6 +20,7 @@ export default function ProjectDocsPage() {
         onlyUnread={onlyUnread}
         onNew={() => artifact.create()}
         renderHeader={(actions) => <ArtifactsHead actions={actions} />}
+        size={SHELL_PAGE_SIZE}
       />
     </StudioPanel>
   )
