@@ -104,7 +104,11 @@ def publish_app(*, publish_id: str) -> dict:
     from apps.studio_apps.models import AppPublish, AppPublishState
     from apps.studio_apps.publishing.app_publishing import AppPublishing
 
-    publish = AppPublish.objects.select_related('app__publisher', 'app__made_in', 'by').filter(pk=publish_id).first()
+    publish = (
+        AppPublish.objects.select_related('app__publisher', 'app__made_in', 'by', 'source')
+        .filter(pk=publish_id)
+        .first()
+    )
     if publish is None or publish.state != AppPublishState.BUILDING:
         return {'ok': False, 'reason': 'gone'}
     AppPublishing().run(publish)

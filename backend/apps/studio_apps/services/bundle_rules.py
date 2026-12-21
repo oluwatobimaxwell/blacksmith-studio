@@ -27,6 +27,15 @@ class BundleRules:
         return app
 
     @staticmethod
+    def check_built(manifest: Manifest, app: App, version: str) -> None:
+        """A bundle built in Studio is of the app it was built for, at the version asked, before anything is written."""
+        if manifest.id != app.key or manifest.version != version:
+            raise AppRefused(
+                f"The built app's manifest.json gives {manifest.id} {manifest.version}, not {app.key} {version}. "
+                'Put its id back and publish again.'
+            )
+
+    @staticmethod
     def uploaded(app: App | None, manifest: Manifest) -> AppVersion | None:
         """The version already uploaded with this number, which a removed app may bring back."""
         return app.versions.filter(version=manifest.version).first() if app else None

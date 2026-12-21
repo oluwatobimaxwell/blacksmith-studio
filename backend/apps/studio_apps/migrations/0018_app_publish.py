@@ -50,6 +50,15 @@ class Migration(migrations.Migration):
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
+                (
+                    'source',
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name='+',
+                        to='studio_apps.appsource',
+                    ),
+                ),
             ],
             options={
                 'ordering': ['-created_at'],

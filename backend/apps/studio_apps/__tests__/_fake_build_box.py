@@ -13,8 +13,9 @@ from apps.studio_apps.publishing.app_build_box import BUNDLE_ZIP, SOURCE_ZIP
 class FakeBuildBox:
     """What a build box would leave in the bucket: the save with the version written in, and its bundle."""
 
-    def __init__(self, bucket, *, fails: str = '', bundled_version: str = '') -> None:
-        self._bucket, self._fails, self._bundled_version = bucket, fails, bundled_version
+    def __init__(self, bucket, *, fails: str = '', bundled_version: str = '', bundled_id: str = '') -> None:
+        self._bucket, self._fails = bucket, fails
+        self._bundled_version, self._bundled_id = bundled_version, bundled_id
         self.version = ''
 
     def __call__(self, project):
@@ -52,4 +53,5 @@ class FakeBuildBox:
         return bundle_zip(manifest(version=self.version))
 
     def _bundle(self) -> bytes:
-        return bundle_zip(manifest(version=self._bundled_version or self.version))
+        over = {'version': self._bundled_version or self.version}
+        return bundle_zip(manifest(**over, **({'id': self._bundled_id} if self._bundled_id else {})))

@@ -21,6 +21,8 @@ class AppPublish(BaseModel):
     #: Why it was refused, for the admin; '' otherwise.
     message = models.CharField(max_length=500, blank=True, default='')
     by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
+    #: The save Publish was pressed on: the one built, refused if another came in meanwhile.
+    source = models.ForeignKey('studio_apps.AppSource', null=True, on_delete=models.SET_NULL, related_name='+')
     ended_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

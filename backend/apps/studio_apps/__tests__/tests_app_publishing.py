@@ -3,7 +3,10 @@ the upload's checks as the admin who pressed Publish, the save kept as the versi
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import patch
+
+from django.utils import timezone
 
 from apps.organizations.__tests__.factories import make_manager, make_user
 from apps.organizations.enums import ManagerRole
@@ -11,7 +14,7 @@ from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
 from apps.studio_apps.__tests__._bundles import bundle_zip, manifest
 from apps.studio_apps.__tests__._fake_build_box import FakeBuildBox
 from apps.studio_apps.exceptions import AppRefused
-from apps.studio_apps.models import AppInstallation, AppPublish, AppPublishState, AppSource
+from apps.studio_apps.models import App, AppInstallation, AppPublish, AppPublishState, AppSource
 from apps.studio_apps.publishing import AppPublishing
 from apps.studio_apps.sources import AppSourceHistory
 from apps.uploads.enums import UploadPurpose
@@ -51,7 +54,9 @@ class AppPublishingTests(AppUploadTestCase):
         )
 
     def _run(self, version: str, **box) -> AppPublish:
-        publish = AppPublishing().start(user=self.admin, app=self.app, version=version)
+        return self._build(AppPublishing().start(user=self.admin, app=self.app, version=version), **box)
+
+    def _build(self, publish: AppPublish, **box) -> AppPublish:
         with patch('apps.studio_apps.publishing.app_publishing.AppBuildBox', FakeBuildBox(self.bucket, **box)):
             AppPublishing().run(publish)
         publish.refresh_from_db()
@@ -116,13 +121,57 @@ class AppPublishingTests(AppUploadTestCase):
     def test_should_say_why_when_the_uploads_checks_or_the_build_turn_it_down(self) -> None:
         self._save('1.0.0')
 
+        saved = AppSourceHistory.latest(self.app)
+
         refused = self._run('1.0.1', bundled_version='1.0.0')
         failed = self._run('1.0.2', fails="The app couldn't be built: ui/main.tsx has an error.")
 
         self.assertEqual(refused.state, AppPublishState.REFUSED)
-        self.assertIn('already uploaded', refused.message)
+        self.assertIn('gives acme.roadmap 1.0.0, not acme.roadmap 1.0.1', refused.message)
         self.assertEqual(
             (failed.state, failed.message),
             (AppPublishState.FAILED, "The app couldn't be built: ui/main.tsx has an error."),
         )
         self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')
+        self.assertEqual(list(self.app.sources.all()), [saved])
+        self.assertEqual(self.client.get(self.url).data['saved'], '1.0.0')
+
+    def test_should_refuse_a_bundle_of_another_app_before_writing_anything(self) -> None:
+        self._save('1.0.0')
+
+        with patch('apps.studio_apps.services.bundle_publisher.BundlePublisher._write_screens') as written:
+            refused = self._run('1.0.1', bundled_id='acme.other')
+
+        self.assertEqual(refused.state, AppPublishState.REFUSED)
+        self.assertIn('gives acme.other 1.0.1, not acme.roadmap 1.0.1', refused.message)
+        written.assert_not_called()
+        self.assertFalse(App.objects.filter(key='acme.other').exists())
+
+    def test_should_build_the_save_publish_was_pressed_on_and_refuse_when_a_newer_came_in(self) -> None:
+        self._save('1.0.0')
+        publish = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        newer = self._save('1.0.4')
+
+        moved = self._build(publish)
+
+        self.assertEqual((moved.state, moved.message[:24]), (AppPublishState.REFUSED, 'A newer save came in whi'))
+        self.assertEqual(AppSourceHistory.latest(self.app), newer)
+        self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')
+
+    def test_should_free_publish_when_the_queue_refuses_it_or_its_worker_is_gone(self) -> None:
+        self._save('1.0.0')
+        with (
+            patch('apps.studio_apps.tasks.publish_app.delay', side_effect=OSError('broker down')),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            unqueued = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        unqueued.refresh_from_db()
+        abandoned = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        AppPublish.objects.filter(pk=abandoned.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+
+        again = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+
+        abandoned.refresh_from_db()
+        self.assertEqual(unqueued.state, AppPublishState.FAILED)
+        self.assertEqual(abandoned.state, AppPublishState.FAILED)
+        self.assertEqual(again.state, AppPublishState.BUILDING)

@@ -16,7 +16,7 @@ from apps.studio_apps.bundles import Bundle, OpenedBundle, ServerCallCheck
 from apps.studio_apps.bundles.bundle_review import BundleReview
 from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
-from apps.studio_apps.models import App, AppInstallation, AppSource, AppVersion, InstallationStatus
+from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 from apps.studio_apps.services.app_installation_service import AppInstallationService
 from apps.studio_apps.services.app_lifecycle import AppLifecycle
@@ -50,14 +50,17 @@ class BundlePublisher:
         optional: Iterable[str] | None = (),
         project_selection: str | None = None,
         projects: Iterable[UUID] = (),
-        source: AppSource | None = None,
+        built_for: tuple[App, str] | None = None,
     ) -> AppInstallation:
-        """`source`, for an app built in Studio, is the save the bundle was built from, kept with its new version.
-        `optional` None keeps the optional permissions the app has here that the new manifest still asks for."""
+        """`built_for`, for a bundle built in Studio, is the app and version it was built as: refused unless its
+        manifest says so. `optional` None keeps the optional permissions the app has here that the new manifest
+        still asks for."""
         opener = BundleOpener()
         upload = opener.check(user=user, organization=organization, upload_id=upload_id)
         opened = opener.open(upload)
         manifest = opened.manifest
+        if built_for is not None:
+            BundleRules.check_built(manifest, *built_for)
         known = BundleRules.own_app(manifest, organization)
         uploaded = BundleRules.uploaded(known, manifest)
         if uploaded is None:
@@ -70,7 +73,7 @@ class BundlePublisher:
             kept = BundleReview(manifest, installation).granted & manifest.optional
             granted = AppGrant.chosen(manifest, kept if optional is None else optional)
             before = InstallationSnapshot.of(installation)
-            version = uploaded or self._new_version(app, opened, upload.key, user, source)
+            version = uploaded or self._new_version(app, opened, upload.key, user)
             installed = self._install(installation, organization, app, version, granted, user)
             if project_selection is not None:
                 AppInstallationService().set_projects(installed, project_selection, projects)
@@ -96,7 +99,7 @@ class BundlePublisher:
                 default_storage.save(key, ContentFile(content))
 
     @staticmethod
-    def _new_version(app: App, opened: OpenedBundle, bundle_key: str, user: Any, source: AppSource | None) -> AppVersion:
+    def _new_version(app: App, opened: OpenedBundle, bundle_key: str, user: Any) -> AppVersion:
         bundle = opened.bundle
         return AppVersion.objects.create(
             app=app,
@@ -108,7 +111,6 @@ class BundlePublisher:
             size=sum(len(content) for content in bundle.files.values()),
             checks_calls=ServerCallCheck.checks_calls(bundle, opened.manifest),
             uploaded_by=user,
-            source=source,
         )
 
     @staticmethod

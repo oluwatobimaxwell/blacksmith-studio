@@ -41,9 +41,8 @@ class AppSourceHistory:
         is refused with `AppSourceMoved` unless that is still the newest: its upload is then left to be swept away."""
         with transaction.atomic():
             App.objects.select_for_update().filter(pk=app.pk).first()
-            latest = self.latest(app)
-            if based_on is not ANY and (str(latest.pk) if latest is not None else None) != based_on:
-                raise AppSourceMoved(latest)
+            if based_on is not ANY:
+                self.check_newest(app, based_on)
             try:
                 [upload] = UploadAttach(bucket=self._bucket).take(
                     user=user, purpose=UploadPurpose.APP_SOURCE, owner_id=str(app.pk), upload_ids=[upload_id]
@@ -54,6 +53,13 @@ class AppSourceHistory:
             upload.delete()
         self._trim(app)
         return saved
+
+    @classmethod
+    def check_newest(cls, app: App, source_id: str | None) -> None:
+        """Refused with `AppSourceMoved` unless the save `source_id`, or None for none, is still the app's newest."""
+        latest = cls.latest(app)
+        if (str(latest.pk) if latest is not None else None) != source_id:
+            raise AppSourceMoved(latest)
 
     def restore(self, *, user: Any, source: AppSource) -> AppSource:
         """`source`'s archive saved again as the newest, sharing its key. A chat on the app brings it in as its next
