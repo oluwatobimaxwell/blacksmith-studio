@@ -215,3 +215,40 @@ class AppPublishingTests(AppUploadTestCase):
 
         self.assertEqual((late.state, late.started_at), (AppPublishState.FAILED, None))
         self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')
+
+    def test_should_leave_an_attempt_a_worker_took_up_after_it_was_read_as_abandoned(self) -> None:
+        self._save('1.0.0')
+        queued = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        AppPublish.objects.filter(pk=queued.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+
+        def claimed_meanwhile(*_args, **_kwargs) -> None:
+            AppPublish.objects.filter(pk=queued.pk).update(started_at=timezone.now())
+
+        with patch('apps.studio_apps.publishing.app_publishing.logger.warning', side_effect=claimed_meanwhile):
+            AppPublishing().end_abandoned(self.app)
+
+        queued.refresh_from_db()
+        self.assertEqual(queued.state, AppPublishState.BUILDING)
+
+    def test_should_check_back_when_a_publish_would_expire_and_tell_an_open_dialog_it_ended(self) -> None:
+        from apps.studio_apps.tasks import end_abandoned_publishes
+
+        self._save('1.0.0')
+        with (
+            patch('apps.studio_apps.tasks.publish_app.delay'),
+            patch('apps.studio_apps.tasks.end_abandoned_publishes.apply_async') as check_back,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            publish = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        AppPublish.objects.filter(pk=publish.pk).update(created_at=timezone.now() - timedelta(minutes=21))
+
+        with (
+            patch('apps.studio_apps.publishing.app_publish_news.AppPublishNews.changed') as told,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            end_abandoned_publishes(app_id=str(self.app.pk))
+
+        publish.refresh_from_db()
+        self.assertEqual(check_back.call_args.kwargs, {'kwargs': {'app_id': str(self.app.pk)}, 'countdown': 1260.0})
+        self.assertEqual(publish.state, AppPublishState.FAILED)
+        self.assertEqual(told.call_args.args[0].state, AppPublishState.FAILED)

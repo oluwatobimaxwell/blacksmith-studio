@@ -113,3 +113,16 @@ def publish_app(*, publish_id: str) -> dict:
         return {'ok': False, 'reason': 'gone'}
     AppPublishing().run(publish)
     return {'ok': True, 'state': publish.state}
+
+
+@shared_task(name='studio_apps.end_abandoned_publishes', soft_time_limit=60, time_limit=90)
+def end_abandoned_publishes(*, app_id: str) -> dict:
+    """An app's publishes left building past their time ended, so a dialog open on one hears it ended."""
+    from apps.studio_apps.models import App
+    from apps.studio_apps.publishing.app_publishing import AppPublishing
+
+    app = App.objects.filter(pk=app_id).first()
+    if app is None:
+        return {'ok': False, 'reason': 'gone'}
+    AppPublishing().end_abandoned(app)
+    return {'ok': True}

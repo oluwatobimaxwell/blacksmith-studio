@@ -4,7 +4,7 @@ a new version, through the same checks as an upload, as the admin who pressed it
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -36,6 +36,8 @@ STOPPED = 'Publishing stopped before it finished. Publish again to retry.'
 QUEUED_FOR = timedelta(minutes=20)
 #: Past the build task's own time limit, from when its worker took it up: a worker still on it by then is gone.
 LEASED_FOR = timedelta(minutes=20)
+#: How long past either a publish is looked at again, so the check never comes before it.
+CHECK_BACK_SLACK = timedelta(minutes=1)
 
 
 class AppPublishing:
@@ -47,7 +49,7 @@ class AppPublishing:
     def plan(self, *, user: Any, app: App) -> dict[str, Any]:
         """The versions to show beside Publish, whether the person may press it, and how the last publish went: one its
         worker abandoned shows as ended, so Publish can be pressed again."""
-        self._end_abandoned(app)
+        self.end_abandoned(app)
         source = AppSourceHistory.latest(app)
         version = AppPublishVersion.of(app, source)
         return {
@@ -68,7 +70,7 @@ class AppPublishing:
         if source is None:
             raise AppRefused(NOTHING_SAVED)
         AppPublishVersion(saved='', published=AppPublishVersion.published_of(app)).check(version)
-        self._end_abandoned(app)
+        self.end_abandoned(app)
         try:
             with transaction.atomic():
                 publish = AppPublish.objects.create(app=app, version=version, by=user, source=source)
@@ -148,14 +150,14 @@ class AppPublishing:
             installation.version.save(update_fields=['source', 'updated_at'])
             self._end(publish, AppPublishState.PUBLISHED, '')
 
-    @staticmethod
-    def _claimed(publish: AppPublish) -> bool:
+    def _claimed(self, publish: AppPublish) -> bool:
         """The attempt taken up by this worker, its lease starting now; False when it ended while queued."""
         now = timezone.now()
         taken = AppPublish.objects.filter(pk=publish.pk, state=AppPublishState.BUILDING, started_at__isnull=True)
         if not taken.update(started_at=now, updated_at=now):
             return False
         publish.started_at = now
+        self._check_back(publish, after=LEASED_FOR)
         return True
 
     def _dispatch(self, publish: AppPublish) -> None:
@@ -167,15 +169,34 @@ class AppPublishing:
         except Exception:
             logger.exception('app publish: %s could not be queued', publish.pk)
             self._end(publish, AppPublishState.FAILED, STOPPED)
+            return
+        self._check_back(publish, after=QUEUED_FOR)
 
-    def _end_abandoned(self, app: App) -> None:
+    @staticmethod
+    def _check_back(publish: AppPublish, *, after: timedelta) -> None:
+        """Its app looked at again once `after` has passed, so a publish left building ends, and its news reaches any
+        dialog open on it, though no one reads the plan again."""
+        from apps.studio_apps.tasks import end_abandoned_publishes
+
+        try:
+            end_abandoned_publishes.apply_async(
+                kwargs={'app_id': str(publish.app_id)}, countdown=(after + CHECK_BACK_SLACK).total_seconds()
+            )
+        except Exception:
+            # The next read of the plan or Publish still ends it.
+            logger.warning('app publish: no check back on %s could be queued', publish.pk, exc_info=True)
+
+    def end_abandoned(self, app: App) -> None:
         """A publish of `app` that waited too long for a worker, or whose worker's lease ran out, ended."""
-        now = timezone.now()
-        queued = Q(started_at__isnull=True, created_at__lt=now - QUEUED_FOR)
-        leased = Q(started_at__lt=now - LEASED_FOR)
-        for publish in app.publishes.filter(queued | leased, state=AppPublishState.BUILDING):
+        for publish in app.publishes.filter(self._abandoned(timezone.now()), state=AppPublishState.BUILDING):
             logger.warning('app publish: %s was abandoned by its worker', publish.pk)
-            self._end(publish, AppPublishState.FAILED, STOPPED)
+            # Rechecked as it ends: a worker that took it up meanwhile keeps it.
+            self._end(publish, AppPublishState.FAILED, STOPPED, still=self._abandoned(timezone.now()))
+
+    @staticmethod
+    def _abandoned(now: datetime) -> Q:
+        """Waited past `QUEUED_FOR` for a worker, or leased past `LEASED_FOR`."""
+        return Q(started_at__isnull=True, created_at__lt=now - QUEUED_FOR) | Q(started_at__lt=now - LEASED_FOR)
 
     @staticmethod
     def _grant(user: Any, purpose: str, owner_id: str, name: str, size: int):
@@ -183,10 +204,12 @@ class AppPublishing:
             user=user, purpose=purpose, owner_id=owner_id, name=name, content_type='application/zip', size=size
         )
 
-    def _end(self, publish: AppPublish, state: str, message: str) -> None:
-        """Ended once: a publish already ended, as when its worker was given up on, keeps how it ended."""
+    def _end(self, publish: AppPublish, state: str, message: str, *, still: Q | None = None) -> None:
+        """Ended once: a publish already ended, as when its worker was given up on, keeps how it ended. With `still`,
+        only while the row still matches it."""
         now = timezone.now()
-        ended = AppPublish.objects.filter(pk=publish.pk, state=AppPublishState.BUILDING).update(
+        building = AppPublish.objects.filter(pk=publish.pk, state=AppPublishState.BUILDING)
+        ended = (building.filter(still) if still is not None else building).update(
             state=state, message=message[:500], ended_at=now, updated_at=now
         )
         publish.refresh_from_db(fields=['state', 'message', 'ended_at'])
