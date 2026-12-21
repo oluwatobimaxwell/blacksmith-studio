@@ -10,6 +10,7 @@ import { ServerCommandCard } from './server-command/server-command-card'
 import { ProposalInTurn } from './agent-proposal/proposal-in-turn'
 import { PreviewStepCard } from './preview-step/preview-step-card'
 import { ArtifactStepCard } from './artifact-step/artifact-step-card'
+import { AppStepCard } from './app-step/app-step-card'
 import { CardList } from './card-list'
 import { ProseBlock } from './prose-block'
 import { ToolLines } from './tool-lines'
@@ -26,7 +27,8 @@ interface Props {
 }
 
 /** A turn's blocks in order, as the CLI reads: what was said, the tool calls between, the skills it took up, what it
- *  asked, the commands it asked to run on the server, the steps of getting the work showing in Previews, the artifacts it wrote, the changes it proposed, and what it came to, each where it happened; how the chat's test cases
+ *  asked, the commands it asked to run on the server, the steps of getting the work showing in Previews, the artifacts it wrote, its work on
+ *  the chat's apps, the changes it proposed, and what it came to, each where it happened; how the chat's test cases
  *  stand right after the skill that last wrote them. */
 export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId, onSelect }: Props) {
   return (
@@ -76,6 +78,17 @@ export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId
                 step={segment.block.step}
                 isRunLive={turn.isLive}
                 answer={segment.block.answer}
+              />
+            )
+          case 'app':
+            return (
+              <AppStepCard
+                key={segment.block.id}
+                turn={turn}
+                block={segment.block}
+                isLive={liveId === segment.block.id}
+                selectedId={selectedId}
+                onSelect={onSelect}
               />
             )
           case 'skill':

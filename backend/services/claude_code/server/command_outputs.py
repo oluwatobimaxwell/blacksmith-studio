@@ -1,7 +1,7 @@
 """`CommandOutputs` — which tool results are shown, and which never leave the run."""
 from __future__ import annotations
 
-from services.claude_code.server.card_tools import artifact_tool_of, preview_tool_of
+from services.claude_code.server.card_tools import app_tool_of, artifact_tool_of, preview_tool_of
 from services.claude_code.server.events import TOOL, TOOL_RESULT, AgentEvent
 
 __all__ = ['CommandOutputs']
@@ -35,5 +35,5 @@ class CommandOutputs:
     @staticmethod
     def _is_shown(name: str) -> bool:
         """A command's, and what a step of getting the work showing in Previews answered: the deploy, the servers and
-        the site; and which artifact was written. Never the repository's content."""
-        return name == COMMAND_TOOL or preview_tool_of(name) is not None or artifact_tool_of(name) is not None
+        the site; which artifact was written; and whether an app was made or opened. Never the repository's content."""
+        return name == COMMAND_TOOL or any(of(name) is not None for of in (preview_tool_of, artifact_tool_of, app_tool_of))

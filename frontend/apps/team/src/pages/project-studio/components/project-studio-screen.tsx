@@ -43,6 +43,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
       openCode={studio.openCode}
       notesToChat={studio.notesToChat}
       actionsRequest={studio.actionsRequest}
+      appAgent={studio.appAgent}
       openThreat={studio.openThreat}
       openArtifact={studio.openArtifact}
     >

@@ -7,7 +7,9 @@ export function useChatAppEdits(sessionId: string) {
   const refused = useFailureToast()
   return {
     isPending: change.isPending,
-    add: (appId: string) => change.add(appId, { onError: refused('App not added') }),
+    /** Adds it, then does `then`, if given. */
+    add: (appId: string, then?: () => void) =>
+      change.add(appId, { onSuccess: () => then?.(), onError: refused('App not added') }),
     remove: (appId: string) => change.remove(appId, { onError: refused('App not removed') }),
   }
 }

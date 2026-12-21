@@ -19,6 +19,8 @@ export interface BridgeTools {
   context: HostContext
   state?: AppStateSlot
   answers: Partial<Record<string, BridgeAnswer>>
+  /** Studio's script for picking an element on the screen, offered where the person can edit the app. */
+  pickScript?: string
 }
 
 const keepState =
@@ -31,13 +33,14 @@ const keepState =
   }
 
 /** What a screen is told Studio offers it, from what it serves. */
-const capabilitiesOf = (served: BridgeTools['answers']): HostCapabilities => ({
+const capabilitiesOf = (served: BridgeTools['answers'], pickScript: string | undefined): HostCapabilities => ({
   ...(served[BridgeMethod.CallTool] ? { serverTools: {} } : {}),
   ...(served[BridgeMethod.Message] ? { message: {} } : {}),
   studio: {
     request: Boolean(served[BridgeMethod.Request]),
     state: Boolean(served[BridgeMethod.SaveState]),
     card: Boolean(served[BridgeMethod.PickCard]),
+    ...(pickScript ? { pick: pickScript } : {}),
   },
 })
 
@@ -45,7 +48,7 @@ const capabilitiesOf = (served: BridgeTools['answers']): HostCapabilities => ({
  *  wants no answer. */
 export async function bridgeAnswer(
   message: RpcMessage,
-  { context, state, answers }: BridgeTools,
+  { context, state, answers, pickScript }: BridgeTools,
 ): Promise<object | null> {
   if (message.id === undefined) return null
   const served: BridgeTools['answers'] = {
@@ -53,7 +56,7 @@ export async function bridgeAnswer(
     ...(state ? { [BridgeMethod.SaveState]: keepState(state) } : {}),
   }
   if (message.method === BridgeMethod.Initialize) {
-    return initialized(message.id, context, state?.read() ?? null, capabilitiesOf(served))
+    return initialized(message.id, context, state?.read() ?? null, capabilitiesOf(served, pickScript))
   }
   const answer = served[message.method ?? '']
   return answer

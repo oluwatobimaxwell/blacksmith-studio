@@ -33,7 +33,7 @@ class ChatCodebases:
         )
         addable = list(others) if AppSourceAccess.may_change(user, session.project.organization) else []
         return [
-            {'id': None, 'kind': CodebaseKind.REPOSITORY, 'name': 'Repository', 'on_chat': True},
-            *({'id': app.pk, 'kind': CodebaseKind.APP, 'name': app.name, 'on_chat': True} for app in chat_apps),
-            *({'id': app.pk, 'kind': CodebaseKind.APP, 'name': app.name, 'on_chat': False} for app in addable),
+            {'id': None, 'key': '', 'kind': CodebaseKind.REPOSITORY, 'name': 'Repository', 'on_chat': True},
+            *({'id': app.pk, 'key': app.key, 'kind': CodebaseKind.APP, 'name': app.name, 'on_chat': True} for app in chat_apps),
+            *({'id': app.pk, 'key': app.key, 'kind': CodebaseKind.APP, 'name': app.name, 'on_chat': False} for app in addable),
         ]

@@ -2,36 +2,9 @@ import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { AppServer } from '../app-server'
 import type { AppEvent } from '../app-event'
-import { CallSignature } from '../call-signature'
 import { StudioBackend } from '../studio-backend'
 import { sendJson } from '../utils'
-
-const STUDIO = { 'X-Studio-Token': 'person-token', 'X-Studio-Project': 'p1', 'X-Studio-Person': '7' }
-const KEY = 'backend-call-key'
-
-/** A call as Studio signs it, with the key given and at the time given. */
-const signed = (
-  path: string,
-  {
-    method = 'GET',
-    body = '',
-    who = STUDIO as Record<string, string>,
-    key = KEY,
-    time = Math.floor(Date.now() / 1000),
-  } = {},
-): RequestInit => {
-  const at = String(time)
-  const signature = CallSignature.sign(key, {
-    time: at,
-    method,
-    path,
-    body: new TextEncoder().encode(body),
-    token: who['X-Studio-Token'] ?? '',
-    project: who['X-Studio-Project'] ?? '',
-    person: who['X-Studio-Person'] ?? '',
-  })
-  return { method, headers: { ...who, 'X-Studio-Time': at, 'X-Studio-Signature': signature }, body: body || undefined }
-}
+import { KEY, signed, STUDIO } from './signed-call'
 
 describe('AppServer', () => {
   let server: Server

@@ -1,7 +1,8 @@
 import { jsonFile } from './json-file.js'
 import { starterManifest } from './starter-manifest.js'
 import { starterPackage } from './starter-package.js'
-import { starterServer } from './starter-server.js'
+import { reactScreenFiles } from './react-screen-files.js'
+import { starterServerFiles } from './starter-server-files.js'
 import { agentsGuide } from './agents-guide.js'
 import { STARTER_GITIGNORE } from './starter-gitignore.js'
 
@@ -21,7 +22,8 @@ const SCREEN_PACKAGES = {
 }
 const TYPE_PACKAGES = { '@types/react': '^19.1.0', '@types/react-dom': '^19.1.0', typescript: '^5.6.0' }
 
-/** `init`: a new app with its screen in React and TypeScript, on Studio's UI kit, and a typed backend. */
+/** `init`: a new app with its screen in React and TypeScript, on Studio's UI kit, and a typed backend, both laid out
+ *  as the app should grow. */
 export class ReactStarter {
   static files(id: string, name: string): Record<string, string> {
     return {
@@ -38,42 +40,10 @@ export class ReactStarter {
           skipLibCheck: true,
           lib: ['ES2022', 'DOM', 'DOM.Iterable'],
         },
-        include: ['ui', 'server'],
+        include: ['ui', 'server', 'shared'],
       }),
-      'ui/index.html': `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="main.tsx"></script>
-  </body>
-</html>
-`,
-      'ui/main.tsx': `import { renderApp } from '@blacksmith/apps-react'
-import { App } from './app'
-
-renderApp(App)
-`,
-      'ui/app.tsx': `import { useStudio } from '@blacksmith/apps-react'
-import { Heading, Skeleton, Text, VStack } from '@blacksmith/apps-ui'
-
-export function App() {
-  const studio = useStudio()
-  const tickets = studio.useGetTickets({ is_open: true })
-
-  return (
-    <VStack align="start" spacing="sm" p="lg">
-      <Heading size="md">${name}</Heading>
-      <Skeleton isLoaded={!tickets.isPending}>
-        <Text variant="muted">This project has {tickets.data?.count ?? 0} open tickets.</Text>
-      </Skeleton>
-    </VStack>
-  )
-}
-`,
-      'server/index.ts': starterServer(),
+      ...reactScreenFiles(name),
+      ...starterServerFiles('ts'),
       'AGENTS.md': agentsGuide(name, 'react'),
       '.gitignore': STARTER_GITIGNORE,
     }

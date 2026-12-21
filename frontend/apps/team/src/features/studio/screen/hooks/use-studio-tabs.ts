@@ -33,7 +33,7 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
   const chatId = subjectId(subject)
   const badges = tabBadges({ changedFiles, tests })
   useAppsTheAgentOpens(subject, open)
-  const all = [...studioPagesFor(subject.kind), ...useOutsideTabs(subject.kind).tabs].map((entry) => ({
+  const all = [...studioPagesFor(subject.kind), ...useOutsideTabs(subject).tabs].map((entry) => ({
     ...entry,
     onOpen: () => open(entry.value),
     badge: badges[entry.value],

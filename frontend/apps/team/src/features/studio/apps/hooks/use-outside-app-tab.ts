@@ -12,15 +12,18 @@ import { notRunningOf } from '../utils/not-running-of'
 import { useAppHostContext } from './use-app-host-context'
 import { useOutsideTabs } from './use-outside-tabs'
 import { useScreenReloads } from './use-screen-reloads'
+import { useAppTabEditing } from './use-app-tab-editing'
 
 /** What an outside app's tab shows: its screen, what it is told and who the app is; no screen where the app is not on
  *  for the project or does not show in this kind of chat, and none yet while the project's apps load. A dev install
- *  whose `dev` is not running says so instead, with a link to the chat it ran in for that chat's owner; `reloads` counts the times its screens changed while open. */
+ *  whose `dev` is not running says so instead, with a link to the chat it ran in for that chat's owner; `screenKey` changes whenever the screen must start again. Someone who can edit the app gets `editing`: its
+ *  floating bar, and the agent framed round it while it works on the app. */
 export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work: StudioBranch | null) {
-  const outside = useOutsideTabs(subject.kind)
+  const outside = useOutsideTabs(subject)
   const app = outside.appOf(page)
   const context = useAppHostContext(subject, work)
   const reloads = useScreenReloads(app?.app ?? '')
+  const editing = useAppTabEditing(app, subject)
   const installationId = app?.id ?? ''
   const studioApi = app?.outside.studio_api ?? ''
   const api = useMemo(() => ({ installationId, studioApi }), [installationId, studioApi])
@@ -33,7 +36,7 @@ export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work
   const screen = app && {
     src: app.outside.screen_url,
     title: outsideTabLabel(app.outside),
-    host: { context, api, state, writes },
+    host: { context, api, state, writes, pickScript: editing?.pickScript },
   }
   const p = useBuildPath()
   const stopped = notRunningOf(app?.outside)
@@ -41,5 +44,14 @@ export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work
     ...stopped,
     chatHref: stopped.chat ? p.build(Path.ProjectStudioChat, stopped.chat) : '',
   }
-  return { screen, identity: app && appIdentityOf(app.outside), isLoading: outside.isLoading, notRunning, reloads }
+  return {
+    screen,
+    identity: app && appIdentityOf(app.outside),
+    isLoading: outside.isLoading,
+    notRunning,
+    /** Changes whenever the screen must start again: its files changed, or it can now be offered picking, which a
+     *  screen is told only as it starts. */
+    screenKey: `${app?.outside.screen_url}#${reloads}#${editing?.pickScript ? 'pick' : ''}`,
+    editing,
+  }
 }

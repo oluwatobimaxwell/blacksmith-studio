@@ -138,6 +138,32 @@ class AppStartTests(_AppChatTestCase):
             [(call.args[1], call.kwargs['app']) for call in publish.call_args_list], [('open_app', self.app.key)]
         )
 
+    def test_should_open_the_dev_install_this_chat_runs_over_the_uploaded_app(self) -> None:
+        session = self._chat(self.admin)
+        dev = self._dev_install(running_in=session)
+
+        self.assertEqual(self._opened_in(session), dev)
+
+    def test_should_open_the_uploaded_app_when_another_chat_of_the_owner_runs_its_dev_install(self) -> None:
+        session = self._chat(self.admin)
+        self._dev_install(running_in=self._chat(self.admin))
+
+        self.assertEqual(self._opened_in(session), self.app.key)
+
+    def _dev_install(self, *, running_in: ProjectSession) -> str:
+        """The owner's dev install of acme.roadmap, on for the project beside the uploaded app, run by `running_in`."""
+        dev = App.dev_key(self.app.key, self.workspace.pk, self.admin.pk)
+        App.objects.filter(pk=self._publish_other().pk).update(key=dev, dev_chat=running_in)
+        return dev
+
+    def _opened_in(self, session: ProjectSession) -> str:
+        context = StudioContext(user=self.admin, project=self.project, surface=Surface.CODE, session=session)
+        publishing = patch('apps.realtime_v2.RealtimeBus.task_live.publish')
+        with publishing as publish, self.captureOnCommitCallbacks(execute=True):
+            opened = OpenAppTool().call(context, {'id': self.app.key})
+        self.assertTrue(opened.is_ok, opened)
+        return publish.call_args.kwargs['app']
+
     def test_should_suggest_ids_from_the_workspaces_handle_and_say_which_are_taken(self) -> None:
         App.objects.create(key=f'{self.workspace.slug}.savings', name='Savings', publisher=self.workspace)
         context = StudioContext(

@@ -1,7 +1,8 @@
 import type { PanelSelection } from './panel-selection'
 import { survivingWork } from './surviving-work'
 import { hasOutput, isFileChange } from './tool-summary'
-import type { TimelineItem, ToolStep, TurnBlock, TurnItem } from '../../conversation/utils/timeline-types'
+import type { TimelineItem, ToolStep, TurnItem, WorkBlock } from '../../conversation/utils/timeline-types'
+import { workOf } from '../../conversation/utils/work-of'
 
 /** A command, opened from its work: still running while it is that work's newest step and the work is live. */
 export function commandSelection(step: ToolStep, work: Extract<PanelSelection, { type: 'work' }>): PanelSelection {
@@ -22,7 +23,7 @@ export const selectionRef = (selection: PanelSelection) => `${selection.type}:${
 type WorkSelection = Extract<PanelSelection, { type: 'work' }>
 
 /** Work as the panel opens it. Only the latest part of a live run, and its last block, is live. */
-function workSelection(turn: TurnItem, index: number, block: Extract<TurnBlock, { type: 'work' }>): WorkSelection {
+function workSelection(turn: TurnItem, index: number, block: WorkBlock): WorkSelection {
   const isRunLive = turn.isLive
   return {
     type: 'work',
@@ -39,12 +40,12 @@ function workSelection(turn: TurnItem, index: number, block: Extract<TurnBlock, 
  * it wrote, or, for anything else, the stretch of work it was part of. The
  * file and the command go back to that work.
  */
-export function toolSelection(
-  turn: TurnItem,
-  block: Extract<TurnBlock, { type: 'work' }>,
-  step: ToolStep,
-): PanelSelection {
-  const work = workSelection(turn, turn.blocks.indexOf(block), block)
+export function toolSelection(turn: TurnItem, block: WorkBlock, step: ToolStep): PanelSelection {
+  const work = workSelection(
+    turn,
+    turn.blocks.findIndex((each) => workOf(each) === block),
+    block,
+  )
   if (isFileChange(step)) return { type: 'edit', id: step.id, step, isRunLive: work.isRunLive, back: work }
   if (hasOutput(step)) return commandSelection(step, work)
   return work
@@ -64,8 +65,9 @@ export function selectionFor(ref: string | null, items: readonly TimelineItem[])
 
   const turns = items.filter((item): item is TurnItem => item.type === 'turn')
   for (const turn of turns) {
-    for (const [index, block] of turn.blocks.entries()) {
-      if (block.type === 'work') {
+    for (const [index, each] of turn.blocks.entries()) {
+      const block = workOf(each)
+      if (block) {
         const work = workSelection(turn, index, block)
         if (type === 'work' && block.id === id) return work
         const step = type === 'edit' || type === 'command' ? block.steps.find((each) => each.id === id) : undefined

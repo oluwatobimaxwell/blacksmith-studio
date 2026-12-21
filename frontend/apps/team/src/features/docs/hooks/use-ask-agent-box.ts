@@ -7,14 +7,15 @@ import { pickedElementLine } from '../utils/picked-element-line'
 /** An element picked on the artifact, with its picture, to ask the change of. */
 export interface AskedElement {
   element: PickedElement
-  /** Its picture as drawn on the page, as a link the box can show. */
+  /** Its picture as drawn on the page, and as a link the box can show. */
+  picture: File
   pictureUrl: string
 }
 
 /** The box over an artifact's floating bar where a change is asked of the agent: open or not, what is typed, the
  *  element picked for it if any, the skill it runs if it starts with one, and sending it, which empties and closes it. Not available where nobody can be
  *  asked (`onAsk` left out). */
-export function useAskAgentBox(onAsk: ((request: string) => void) | undefined) {
+export function useAskAgentBox(onAsk: ((request: string, picture?: File) => void) | undefined) {
   const box = useDisclosure()
   const [request, setRequest] = useState('')
   const [asked, setAsked] = useState<AskedElement | null>(null)
@@ -39,7 +40,8 @@ export function useAskAgentBox(onAsk: ((request: string) => void) | undefined) {
     asked,
     /** An element picked on the artifact: the box opens on it, to describe the change. */
     askAbout: (element: PickedElement, picture: ArrayBuffer) => {
-      setAsked({ element, pictureUrl: URL.createObjectURL(new Blob([picture], { type: 'image/png' })) })
+      const file = new File([picture], 'picked-element.png', { type: 'image/png' })
+      setAsked({ element, picture: file, pictureUrl: URL.createObjectURL(file) })
       box.onOpen()
     },
     forgetElement: () => setAsked(null),
@@ -51,7 +53,7 @@ export function useAskAgentBox(onAsk: ((request: string) => void) | undefined) {
     canSend: text.length > 0,
     send: () => {
       if (!text || !onAsk) return
-      onAsk(asked ? `${text}\n\n${pickedElementLine(asked.element)}` : text)
+      onAsk(asked ? `${text}\n\n${pickedElementLine(asked.element)}` : text, asked?.picture)
       setRequest('')
       setAsked(null)
       box.onClose()

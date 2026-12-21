@@ -72,12 +72,16 @@ export function showTab(view: StudioView, key: string): Partial<StudioView> {
 }
 
 /** `closing` shut, the one beside it shown when it was the one shown, and what it kept let go, an app's saved view
- *  with it. */
+ *  and how its tab was shown with it. */
 export function closeTab(view: StudioView, closing: string): Partial<StudioView> {
   const tabs = tabsOf(view)
   const rest = tabs.filter((key) => key !== closing)
   const { [closing]: _closed, ...appStates } = view.appStates
-  const states = closing in view.appStates ? { appStates } : {}
+  const { [closing]: _closedView, ...appViews } = view.appViews
+  const states = {
+    ...(closing in view.appStates ? { appStates } : {}),
+    ...(closing in view.appViews ? { appViews } : {}),
+  }
   return { ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing), ...states, side: '' }
 }
 
@@ -96,6 +100,11 @@ export function moveTab(view: StudioView, moving: string, target: string): Parti
  *  go. */
 export function openCode(view: StudioView, path: string | null, line?: number): Partial<StudioView> {
   return { ...openTab(view, 'code'), diff: '', file: path ?? '', fileApp: '', line: path && line ? line : 0 }
+}
+
+/** The Code tab on a Studio app's code, its explorer turned to the app with no file open. */
+export function openAppCode(view: StudioView, appId: string): Partial<StudioView> {
+  return { ...openTab(view, 'code'), diff: '', file: '', fileApp: appId, line: 0 }
 }
 
 /** The Code tab with the cursor in its explorer's search. */

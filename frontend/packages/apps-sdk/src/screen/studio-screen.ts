@@ -6,6 +6,7 @@ import type { HostCapabilities, HostContext, HostInitialized } from '../protocol
 import type { ToolResult } from '../protocol/tool-result.js'
 import { bridgeTransport } from './bridge-transport.js'
 import { RpcChannel, type BridgeWindows } from './rpc-channel.js'
+import { loadPickScript } from './load-pick-script.js'
 import { ServerCalls } from './server-calls.js'
 
 // Its typed calls (`getTickets` and the rest) are given to each screen in its constructor.
@@ -46,6 +47,7 @@ export class StudioScreen<State = unknown> {
       appCapabilities: {},
     })
     channel.notify(BridgeMethod.Initialized)
+    loadPickScript(globalThis.document, started.hostCapabilities.studio.pick)
     return new StudioScreen<State>(channel, started)
   }
 

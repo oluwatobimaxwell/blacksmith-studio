@@ -58,7 +58,10 @@ describe('outside apps in the studio', () => {
   })
 
   it('should mark a dev install in its tab name', () => {
-    const dev = { ...roadmap, outside: { ...roadmap.outside, development: { developer: 'Ada', is_running: true, in_chat: false, chat: null } } }
+    const dev = {
+      ...roadmap,
+      outside: { ...roadmap.outside, development: { developer: 'Ada', is_running: true, in_chat: false, chat: null } },
+    }
 
     expect(outsideTabsOf([dev])[0]?.label).toBe('Roadmap (dev)')
   })

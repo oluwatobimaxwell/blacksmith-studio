@@ -37,9 +37,11 @@ import logging
 from typing import Any, Iterable, Iterator
 
 from services.developer.progress.stream_end import StreamEnd
+from services.developer.progress.app_work_steps import AppWorkSteps
 from services.developer.progress.connector_step import ConnectorStep
 from services.developer.progress.trail import (
     ANSWER,
+    APP,
     ARTIFACT,
     ASK,
     CONNECTOR,
@@ -56,7 +58,9 @@ from services.developer.progress.trail import (
 __all__ = ['WorkProgress']
 
 #: A tool call drawn as a card, by the key its event carries it under: kept whole, as the trail's kind of step.
-CARDS = {'ask': ASK, 'plan': PLAN, 'permit': PERMIT, 'preview': PREVIEW, 'artefact': ARTIFACT, 'security': SECURITY}
+CARDS = {
+    'ask': ASK, 'plan': PLAN, 'permit': PERMIT, 'preview': PREVIEW, 'artefact': ARTIFACT, 'security': SECURITY, 'app': APP,
+}
 
 #: The runner's event for a question of the agent's, settled.
 ANSWERED = 'answered'
@@ -100,6 +104,7 @@ class WorkProgress:
         self._owner_id = owner_id
         self._trail = trail or WorkTrail(self.kind)
         self._last: tuple[str, str] = ('', '')
+        self._apps = AppWorkSteps()
         #: Commands whose whole output has arrived. A command's output is
         #: followed from a file polled twice a second, so pieces of it can
         #: land after the result that already holds all of it.
@@ -155,7 +160,12 @@ class WorkProgress:
             if connector:
                 self._say(json.dumps(connector), CONNECTOR, ref=ref)
                 return
-            self._say(self.describe(event), ref=ref)
+            line = self.describe(event)
+            app = self._apps.of(event, line)
+            if app:
+                self._say(json.dumps(app), APP, ref=ref)
+                return
+            self._say(line, ref=ref)
         except Exception:
             logger.warning(
                 'progress: could not describe a step on %s/%s',

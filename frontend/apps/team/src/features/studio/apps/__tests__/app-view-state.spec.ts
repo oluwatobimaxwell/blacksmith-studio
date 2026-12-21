@@ -40,4 +40,15 @@ describe("an app's saved view", () => {
     expect(closeTab(studioActions.get('c5'), 'acme.roadmap').appStates).toEqual({})
     expect(closeTab(studioActions.get('c5'), 'tickets')).not.toHaveProperty('appStates')
   })
+
+  it("should let how the app's tab was shown go with it", () => {
+    studioActions.update('c6', {
+      tabs: ['acme.roadmap', 'tickets'],
+      page: 'tickets',
+      appViews: { 'acme.roadmap': { view: 'code', viewport: 'phone', file: 'ui/app.tsx' } },
+    })
+
+    expect(closeTab(studioActions.get('c6'), 'acme.roadmap').appViews).toEqual({})
+    expect(closeTab(studioActions.get('c6'), 'tickets')).not.toHaveProperty('appViews')
+  })
 })

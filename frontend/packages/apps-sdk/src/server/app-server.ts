@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { STUDIO_API } from '../api/generated/latest.js'
 import { rpcMessageOf } from '../protocol/rpc.js'
 import type { AppEvent } from './app-event.js'
+import type { AppRoute } from './app-route.js'
+import { AppRoutes } from './app-routes.js'
 import type { AppTool } from './app-tool.js'
 import { StudioBackend } from './studio-backend.js'
 import { CallSignature } from './call-signature.js'
@@ -15,7 +17,9 @@ export interface AppServerOptions {
   tools?: AppTool[]
   /** Each event Studio sends; until it settles, Studio is not told the event arrived. A throw has it sent again. */
   onEvent?: (event: AppEvent, backend: StudioBackend) => unknown
-  /** Every other request: a screen's call to `server/<path>`. */
+  /** The app's own routes, which its screens call through `studio.server`: one per file, in `server/routes/`. */
+  routes?: AppRoute[]
+  /** Every request no route answers: a screen's call to `server/<path>`. */
   handle?: (request: StudioRequest, response: ServerResponse, backend: StudioBackend) => unknown
   /** Defaults to the one Studio's environment gives. */
   backend?: StudioBackend
@@ -24,20 +28,22 @@ export interface AppServerOptions {
 }
 
 /** An app's backend, as Studio runs it: Studio's tool calls come to `/studio/mcp` and its events to
- *  `/studio/events`; everything else goes to `handle`, with who asked. Every request is first checked for
- *  Studio's signature, with the backend's own key: one Studio did not send is refused, and so is every one when the
- *  backend was started without its key. */
+ *  `/studio/events`; everything else goes to the route it matches, or to `handle`, with who asked. Every request is
+ *  first checked for Studio's signature, with the backend's own key: one Studio did not send is refused, and so is
+ *  every one when the backend was started without its key. */
 export class AppServer {
   static readonly MCP_PATH = '/studio/mcp'
   static readonly EVENTS_PATH = '/studio/events'
 
   readonly backend: StudioBackend
   private readonly tools: AppTools
+  private readonly routes: AppRoutes
   private readonly callKey: string
 
   constructor(private readonly options: AppServerOptions) {
     this.backend = options.backend ?? StudioBackend.fromEnv(options.studioApi ?? STUDIO_API)
     this.tools = appToolsOf(options.tools ?? [])
+    this.routes = new AppRoutes(options.routes ?? [])
     this.callKey = options.callKey ?? process.env.STUDIO_CALL_KEY ?? ''
   }
 
@@ -73,6 +79,7 @@ export class AppServer {
     const request = StudioRequest.of(incoming, path, body, this.backend)
     if (!request) return sendJson(response, 401, { detail: 'Only Studio calls this backend.' })
     if (incoming.method === 'POST' && path === AppServer.MCP_PATH) return this.mcp(request, response)
+    if (await this.routes.answer(request, response)) return
     if (!this.options.handle) return sendJson(response, 404, { detail: 'The app has no such page.' })
     await this.options.handle(request, response, this.backend)
   }

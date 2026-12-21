@@ -88,6 +88,38 @@ class RunProgressProseTests(SimpleTestCase):
         self.assertEqual(json.loads(trail.push.call_args.args[1]), called)
         self.assertEqual(trail.push.call_args.kwargs['kind'], 'artefact')
 
+    def test_should_keep_an_app_made_whole_for_its_card(self) -> None:
+        progress, trail = _run_progress()
+        called = {'tool': 'start_app', 'id': 'acme.savings', 'name': 'Savings'}
+
+        with mock.patch.object(RunProgress, 'announce_step'):
+            progress.step({'kind': 'tool', 'id': 'toolu_7', 'name': 'mcp__blacksmith__start_app', 'app': called})
+
+        self.assertEqual(json.loads(trail.push.call_args.args[1]), called)
+        self.assertEqual(trail.push.call_args.kwargs['kind'], 'app')
+
+    def test_should_keep_work_in_an_apps_folder_for_the_apps_card(self) -> None:
+        progress, trail = _run_progress()
+        path = '/workspace/.worktrees/apps/acme.savings/ui/app.tsx'
+
+        with mock.patch.object(RunProgress, 'announce_step'):
+            progress.step({'kind': 'tool', 'id': 'toolu_8', 'name': 'Edit', 'path': path, 'summary': f'file_path={path}'})
+
+        self.assertEqual(
+            json.loads(trail.push.call_args.args[1]),
+            {'tool': 'work', 'id': 'acme.savings', 'line': 'editing `ui/app.tsx`'},
+        )
+        self.assertEqual(trail.push.call_args.kwargs['kind'], 'app')
+
+    def test_should_keep_work_on_the_repository_as_a_step(self) -> None:
+        progress, trail = _run_progress()
+        path = '/workspace/.worktrees/job/tree/src/app.py'
+
+        with mock.patch.object(RunProgress, 'announce_step'):
+            progress.step({'kind': 'tool', 'id': 'toolu_9', 'name': 'Read', 'path': path, 'summary': f'file_path={path}'})
+
+        self.assertEqual(trail.push.call_args.kwargs['kind'], 'step')
+
     def test_should_keep_the_findings_the_agent_acted_on(self) -> None:
         progress, trail = _run_progress()
         called = {'tool': 'mute_security_findings', 'finding_ids': ['f-1']}

@@ -1,6 +1,7 @@
 import { useDisclosure, useToast } from '@blacksmith/ui-kit'
 import type { TaskRun } from '@blacksmith/api'
 import { useChatRunActions, type ChatTarget } from '@/api/hooks/chat'
+import { useStableCallback } from '@/shared/hooks'
 import { isEnding, isReplying, isSessionLive } from '../../conversation/utils/run-activity'
 
 interface Args {
@@ -17,6 +18,11 @@ export function useRunControls({ target, run }: Args) {
   const toast = useToast()
   const actions = useChatRunActions(target)
   const confirmEnd = useDisclosure()
+  const interrupt = useStableCallback(() =>
+    actions.interrupt({
+      onError: (error) => toast({ intent: 'danger', title: 'Could not stop the reply', description: error.message }),
+    }),
+  )
 
   return {
     /** A session is open in this chat. */
@@ -30,10 +36,7 @@ export function useRunControls({ target, run }: Args) {
     isEnding: actions.isStopping || isEnding(run),
     isTryingAgain: actions.isRetrying,
     confirmEnd,
-    interrupt: () =>
-      actions.interrupt({
-        onError: (error) => toast({ intent: 'danger', title: 'Could not stop the reply', description: error.message }),
-      }),
+    interrupt,
     tryAgain: () =>
       actions.retry({
         onError: (error) => toast({ intent: 'danger', title: 'Could not try again', description: error.message }),

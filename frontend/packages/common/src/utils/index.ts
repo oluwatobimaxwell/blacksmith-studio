@@ -49,6 +49,7 @@ export {
   type SecurityTool,
 } from './security-step'
 export { connectorCallText, parseConnectorCall, type ConnectorCall } from './connector-call'
+export { APP_STEP_KIND, APP_STEP_TOOLS, appStepText, parseAppStep, type AppStep, type AppStepTool } from './app-step'
 export { formatList } from './format-list'
 export { bucketPrefix, formatBucketLabel, type Granularity } from './format-bucket'
 export {

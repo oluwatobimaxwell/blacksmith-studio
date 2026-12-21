@@ -42,6 +42,15 @@ class AppDevInChatsTests(_AppChatTestCase):
         self.assertEqual(workspace_id, str(self.workspace.pk))
         self.assertEqual(DeveloperKeys().of(key).session, session)
 
+    def test_should_start_dev_again_after_a_reply_for_an_app_whose_dev_stopped(self) -> None:
+        session = self._chat(self.admin, app=self.app)
+        work = self._work(session)
+        work.ready(self.box, say=lambda line: None)
+
+        work.save(self.box, say=lambda line: None)
+
+        self.assertEqual([each[0] for each in self.box.devs], [AgentSandbox.app_folder(self.app.key)] * 2)
+
     def test_should_sign_dev_in_with_the_key_the_box_keeps(self) -> None:
         session = self._chat(self.admin, app=self.app)
         self.box.dev_key = 'kept'

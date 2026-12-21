@@ -84,6 +84,7 @@ function composer(over: Partial<ComposerState> = {}): ComposerState {
     sendDraft: vi.fn(),
     sendReference: vi.fn(),
     sendCommand: vi.fn(),
+    sendMessage: vi.fn(),
     designNotes: [],
     addDesignNotes: vi.fn(),
     removeDesignNote: vi.fn(),

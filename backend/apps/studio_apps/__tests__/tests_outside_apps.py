@@ -194,6 +194,7 @@ class OutsideAppTests(AppUploadTestCase):
         self.assertEqual(b''.join(answer.streaming_content), b'<h1>Roadmap</h1>')
         self.assertEqual(answer['Content-Type'], 'text/html')
         self.assertIn('frame-ancestors http://localhost:5176', answer['Content-Security-Policy'])
+        self.assertIn("script-src 'self' http://localhost:5176/snip.js", answer['Content-Security-Policy'])
         self.assertIn("connect-src 'self' https://api.acme.dev", answer['Content-Security-Policy'])
         self.assertNotIn('X-Frame-Options', answer)
 

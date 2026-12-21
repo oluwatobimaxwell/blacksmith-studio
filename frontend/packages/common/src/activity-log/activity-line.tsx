@@ -1,6 +1,9 @@
 import { Box, Flex } from '@chakra-ui/react'
 import { Text } from '@blacksmith/ui-kit'
 import {
+  APP_STEP_KIND,
+  appStepText,
+  parseAppStep,
   ARTIFACT_STEP_KIND,
   artifactStepText,
   parseArtifactStep,
@@ -35,7 +38,7 @@ interface Props {
   /** `said` for the agent's own words, set as prose rather than as a step; `ask` for a question, set as its words; `plan` for a plan it presented; `answer` for the developer's answer to either;
    *  `permit` for a command it asked to run on the server; `connector` for a call to one of the workspace's
    *  connectors; `preview` for a step of getting the work showing in Previews; `artifact` for one written or changed; `security` for
-   *  findings muted or given a fix ticket. */
+   *  findings muted or given a fix ticket; `app` for work on a Studio app, a step in its folder drawn as any other. */
   kind?: WorkStepKind
 }
 
@@ -69,6 +72,12 @@ export function ActivityLine({ line, isLatest, isLive, hasNext, kind: lineKind =
   if (lineKind === ARTIFACT_STEP_KIND) {
     const step = parseArtifactStep(line)
     return <SaidLine text={step ? artifactStepText(step, words) : ''} hasNext={hasNext} />
+  }
+  if (lineKind === APP_STEP_KIND) {
+    const step = parseAppStep(line)
+    if (step?.tool === 'work')
+      return <ActivityLine line={step.line} isLatest={isLatest} isLive={isLive} hasNext={hasNext} />
+    return <SaidLine text={step ? appStepText(step) : ''} hasNext={hasNext} />
   }
   if (lineKind === 'security') {
     const step = parseSecurityStep(line)

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 __all__ = [
-    'ARTIFACT_TOOLS', 'ASK_TOOL', 'PLAN_TOOL', 'PREVIEW_TOOLS', 'RUN_ON_SERVER_TOOL', 'SECURITY_TOOLS', 'artifact_tool_of',
-    'preview_tool_of', 'security_tool_of',
+    'APP_TOOLS', 'ARTIFACT_TOOLS', 'ASK_TOOL', 'PLAN_TOOL', 'PREVIEW_TOOLS', 'RUN_ON_SERVER_TOOL', 'SECURITY_TOOLS',
+    'app_tool_of', 'artifact_tool_of', 'preview_tool_of', 'security_tool_of',
 ]
 
 #: Asking the developer, with Claude Code's own tool: shown to them as a card they answer, inside the agent's turn.
@@ -18,6 +18,8 @@ RUN_ON_SERVER_TOOL = 'run_on_server'
 PREVIEW_TOOLS = ('deploy_branch', 'watch_deploy', 'server_health', 'check_preview')
 #: Writing the project's artifacts: each drawn as a card of the artifact, with what it answered (the new one's id).
 ARTIFACT_TOOLS = ('write_document', 'update_document', 'write_page', 'write_whiteboard', 'write_board')
+#: Making a Studio app and opening its tab: drawn on the app's card, with what they answered.
+APP_TOOLS = ('start_app', 'open_app')
 #: Acting on the project's security findings: each kept with the findings it acted on, for the chat's details.
 SECURITY_TOOLS = ('mute_security_findings', 'write_fix_ticket')
 
@@ -33,6 +35,10 @@ def preview_tool_of(name: str) -> str | None:
 
 def artifact_tool_of(name: str) -> str | None:
     return _tool_of(ARTIFACT_TOOLS, name)
+
+
+def app_tool_of(name: str) -> str | None:
+    return _tool_of(APP_TOOLS, name)
 
 
 def security_tool_of(name: str) -> str | None:

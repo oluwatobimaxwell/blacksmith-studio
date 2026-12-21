@@ -9,6 +9,18 @@ describe('apiRequestOf', () => {
     })
   })
 
+  it("should take PUT and DELETE for the app's own backend only", () => {
+    expect(apiRequestOf({ method: 'DELETE', path: 'server/kudos/k1' })).toEqual({
+      method: 'DELETE',
+      path: 'server/kudos/k1',
+      body: undefined,
+    })
+    expect(apiRequestOf({ method: 'PUT', path: 'server/kudos/k1', body: { text: 'x' } })).toMatchObject({
+      method: 'PUT',
+    })
+    expect(apiRequestOf({ method: 'PUT', path: 'tickets/t1/' })).toBeNull()
+  })
+
   it('should refuse other methods and absolute paths', () => {
     expect(apiRequestOf({ method: 'DELETE', path: 'tickets/' })).toBeNull()
     expect(apiRequestOf({ method: 'GET', path: '/api/users/' })).toBeNull()

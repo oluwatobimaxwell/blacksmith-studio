@@ -1,5 +1,4 @@
 import { Code2 } from 'lucide-react'
-import { CodebaseFileView } from '@blacksmith/common/codebase-explorer'
 import { Button, EmptyState, Flex } from '@blacksmith/ui-kit'
 import { useCodeView } from '../hooks/use-code-view'
 import { useFileEditing } from '../hooks/use-file-editing'
@@ -9,9 +8,7 @@ import { LineCommentCard } from './code-comments/line-comment-card'
 import { useCodeReviewContext } from '../../review/components/code-review/code-review-context'
 import { InnerPanelLayout } from '../../screen/components/layout/inner-panel-layout'
 import { CodeExplorer } from './code-explorer'
-import { EditFileButton } from './edit-file-button'
-import { FileConflict } from './file-conflict'
-import { FileEditor } from './file-editor'
+import { CodeFile } from './code-file'
 
 /**
  * The code on a ticket's or a chat's branch, read from GitHub so it is there after
@@ -47,26 +44,16 @@ export function CodeView({ work }: { work: StudioBranch }) {
       }
     >
       <Flex direction="column" flex={1} minH={0}>
-        {file && editing.draft && editing.conflict ? (
-          <FileConflict path={file} draft={editing.draft} conflict={editing.conflict} editing={editing} />
-        ) : file && editing.draft ? (
-          <FileEditor
+        {file ? (
+          <CodeFile
             path={file}
-            draft={editing.draft}
+            source={view.source}
             editing={editing}
             markedLines={view.markedLines}
             focusLine={view.focusLine}
-          />
-        ) : file ? (
-          <CodebaseFileView
-            source={view.source}
-            path={file}
+            onClose={view.closeFile}
             repoFullName={isRepoFile ? view.repoFullName : undefined}
             githubRef={isRepoFile ? view.ref : undefined}
-            markedLines={view.markedLines}
-            focusLine={view.focusLine}
-            actions={editing.canEdit ? <EditFileButton editing={editing} /> : undefined}
-            onCodeDoubleClick={editing.canEdit && !editing.needsMachine ? editing.start : undefined}
             lineWidget={
               review && isRepoFile
                 ? (range, close) => (
@@ -79,7 +66,6 @@ export function CodeView({ work }: { work: StudioBranch }) {
                   )
                 : undefined
             }
-            onClose={view.closeFile}
           />
         ) : (
           <EmptyState

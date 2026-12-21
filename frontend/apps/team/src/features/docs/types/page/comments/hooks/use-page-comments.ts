@@ -3,7 +3,7 @@ import type { ProjectDocument } from '@blacksmith/api'
 import { useShortcut } from '@blacksmith/common/shortcuts'
 import type { FrameAgent } from '@/features/studio/design/hooks/use-frame-agent'
 import { useArtifactComments, useCommentDraft, type PlacedComment } from '../../../../comments'
-import { useFramePick } from '../../hooks/use-frame-pick'
+import { useFramePick } from '@/features/studio/design/hooks/use-frame-pick'
 import { pageCommentType } from '../utils/page-comment-type'
 import { pickedQuote } from '../utils/picked-quote'
 

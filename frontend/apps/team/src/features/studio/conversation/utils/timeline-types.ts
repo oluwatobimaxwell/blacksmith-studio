@@ -33,6 +33,19 @@ export interface ToolStep {
   security?: SecurityStep
 }
 
+/** A stretch of the teammate's tool calls, drawn as lines. */
+export interface WorkBlock {
+  type: 'work'
+  id: string
+  steps: ToolStep[]
+}
+
+/** A call that made one of the chat's Studio apps or opened its tab: what it answered is kept under `ref`. */
+export interface AppCall {
+  tool: 'start_app' | 'open_app'
+  ref: string
+}
+
 /**
  * A turn is what the teammate said, and between those, the work it did:
  * every read, search, command and change. It ends on the pull request it
@@ -41,7 +54,7 @@ export interface ToolStep {
 export type TurnBlock =
   | { type: 'prose'; id: string; text: string; isTyping: boolean }
   | { type: 'interrupted'; id: string }
-  | { type: 'work'; id: string; steps: ToolStep[] }
+  | WorkBlock
   | { type: 'pull-request'; id: string; run: TaskRun }
   | { type: 'outcome'; id: string; run: TaskRun }
   /** The test cases the QA engineer wrote, for the developer to run. */
@@ -71,6 +84,9 @@ export type TurnBlock =
        *  Left out when the answer is kept by the chat's session. */
       answer?: string | null
     }
+  /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its
+   *  folder. One per app in a turn, moved on to where its work last was. */
+  | { type: 'app'; id: string; runId: string; key: string; name: string; calls: AppCall[]; work: WorkBlock }
   /** A skill the agent took up, by its name; the latest test-cases one draws how the chat's test cases stand after it. */
   | { type: 'skill'; id: string; name: string; drawsCases?: boolean }
   /** Changes to the project's environments the agent proposed, where in the turn it proposed them; the card reads the

@@ -1,14 +1,19 @@
 /** Putting the snip script on a test environment, so the Design page can pick elements on it and snip it straight
  *  from the page rather than by sharing the tab. The studio serves the script itself, at `/snip.js`. */
 
+/** Where the studio at `origin` serves the script. */
+export function snipScriptUrl(origin: string): string {
+  return `${origin}/snip.js`
+}
+
 /** The tag a test environment's pages load, from the studio at `origin`. */
 export function snipScriptTag(origin: string): string {
-  return `<script src="${origin}/snip.js" async></script>`
+  return `<script src="${snipScriptUrl(origin)}" async></script>`
 }
 
 /** The same tag answering a studio served from somewhere else too, such as one on a developer's machine. */
 export function snipScriptTagAllowing(origin: string, otherOrigin: string): string {
-  return `<script src="${origin}/snip.js" data-allow-origin="${otherOrigin}" async></script>`
+  return `<script src="${snipScriptUrl(origin)}" data-allow-origin="${otherOrigin}" async></script>`
 }
 
 /** What the teammate is asked, or a coding agent is given, to put the script on the test environment and check it. */

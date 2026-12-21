@@ -91,7 +91,10 @@ START_DEV = (
     f'if [ -n "$3" ]; then (umask 077; printf %s "$3" > {DEV_KEY}); fi; '
     'U="$0" W="$1" N="$2"; shift 3; '
     'for F; do '
-    f'P={DEV_HOME}/"$(basename "$F")".pid; [ -f "$P" ] && kill -0 "$(cat "$P")" 2>/dev/null && continue; '
+    # Running unless gone or a zombie: nothing in the box reaps a `dev` that exited, so its pid stays taken.
+    f'P={DEV_HOME}/"$(basename "$F")".pid; '
+    'Q=$(cat "$P" 2>/dev/null); S=$([ -n "$Q" ] && sed "s/.*) //" /proc/"$Q"/stat 2>/dev/null | cut -c1); '
+    '[ -n "$S" ] && [ "$S" != Z ] && continue; '
     'cd "$F" || exit 1; '
     f'BLACKSMITH_STUDIO_URL="$U" BLACKSMITH_APPS_WORKSPACE_ID="$W" BLACKSMITH_APPS_WORKSPACE_NAME="$N" '
     f'BLACKSMITH_APPS_KEY="$(cat {DEV_KEY})" setsid nohup blacksmith-apps dev . '

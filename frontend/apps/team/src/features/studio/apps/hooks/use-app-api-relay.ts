@@ -13,7 +13,7 @@ import { appApiUrl, type AppApiTarget } from '../utils/app-api-request'
 import { callAppApi, type AppApiAnswer } from '../utils/call-app-api'
 
 const BAD_REQUEST =
-  'Studio\'s API takes GET, POST or PATCH on a path under it, such as "tickets/" or "artifacts/<id>/", as the app\'s manifest dates it.'
+  'Studio\'s API takes GET, POST or PATCH on a path under it, such as "tickets/" or "artifacts/<id>/", as the app\'s manifest dates it; the app\'s own backend, under "server/", PUT and DELETE too.'
 const BAD_TOOL_CALL = 'A tool call names the tool ("name"), with its "arguments".'
 const NOT_HERE = "Studio's API is not open to this tab."
 

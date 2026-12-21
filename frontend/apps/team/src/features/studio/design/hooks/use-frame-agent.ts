@@ -15,6 +15,9 @@ const SNIP_TIMEOUT_MS = 20_000
 /** How long after a page loads its silence means the snip script is not on it. */
 const HELLO_WAIT_MS = 2_000
 
+/** For a page with no address of its own to follow, as one run from its HTML or an app's screen. */
+const STAYS_PUT = () => {}
+
 type Answer = Extract<AgentMessage, { type: 'snipped' | 'picked' }>
 
 interface FrameAgentOptions {
@@ -39,7 +42,7 @@ interface Waiting {
  */
 export function useFrameAgent(
   address: string,
-  onPage: (href: string) => void,
+  onPage: (href: string) => void = STAYS_PUT,
   { isInline = false }: FrameAgentOptions = {},
 ) {
   const frame = useRef<HTMLIFrameElement>(null)

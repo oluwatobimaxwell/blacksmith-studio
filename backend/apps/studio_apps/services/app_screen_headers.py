@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import mimetypes
+
 from django.http import HttpResponse
 
-from utils.instance import InstanceValues
-
+from apps.deployments.services.review_script import ReviewScript
 from apps.studio_apps.models import AppVersion
+from utils.instance import InstanceValues
 
 __all__ = ['AppScreenHeaders']
 
 
 class AppScreenHeaders:
     """Only Studio may frame a screen, and it reaches nothing but its own origin and the addresses its manifest lists.
-    A version's files never change, so browsers and any CDN keep them; a dev install's change in place, so none do."""
+    Its scripts are its own, and Studio's pick script, which Studio offers only to a screen whose app the person can
+    edit, so an element on it can be picked to ask the agent about. A version's files never change, so browsers and
+    any CDN keep them; a dev install's change in place, so none do."""
 
     def apply(self, response: HttpResponse, version: AppVersion) -> HttpResponse:
         response['Content-Security-Policy'] = self._policy(version)
@@ -32,9 +35,12 @@ class AppScreenHeaders:
     @staticmethod
     def _policy(version: AppVersion) -> str:
         connect = ' '.join(f'https://{host}' for host in version.declared.connect)
+        studio = InstanceValues.address('TEAM_APP_URL')
+        pick_script = ReviewScript.settings()['script']
         return '; '.join(
             [
                 "default-src 'self'",
+                f"script-src 'self' {pick_script}",
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",
@@ -43,6 +49,6 @@ class AppScreenHeaders:
                 "object-src 'none'",
                 "base-uri 'none'",
                 "form-action 'none'",
-                f'frame-ancestors {InstanceValues.address("TEAM_APP_URL")}',
+                f'frame-ancestors {studio}',
             ]
         )

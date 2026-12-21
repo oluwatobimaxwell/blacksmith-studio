@@ -14,7 +14,7 @@ import { useAppMessage } from './use-app-message'
  *  the kit's frame channel, so only that frame on the app's own origin is heard, and no faster than the channel's
  *  budget; replies go to that origin alone. With no origin, nothing is said either way. */
 export function useAppBridge(frame: RefObject<HTMLIFrameElement | null>, origin: string, host: AppBridgeHost) {
-  const { context, api, state, writes, onCard } = host
+  const { context, api, state, writes, onCard, pickScript } = host
   const latest = useRef(context)
   latest.current = context
   const serialized = JSON.stringify(context)
@@ -29,7 +29,7 @@ export function useAppBridge(frame: RefObject<HTMLIFrameElement | null>, origin:
       [BridgeMethod.Message]: message,
       [BridgeMethod.PickCard]: onCard && appCardAnswer(onCard),
     }
-    void bridgeAnswer(data as RpcMessage, { context: latest.current, state, answers }).then(post)
+    void bridgeAnswer(data as RpcMessage, { context: latest.current, state, answers, pickScript }).then(post)
   })
 
   useEffect(() => {

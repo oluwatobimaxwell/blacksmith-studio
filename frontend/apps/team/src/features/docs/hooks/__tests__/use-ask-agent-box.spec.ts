@@ -19,7 +19,10 @@ describe('useAskAgentBox', () => {
     act(() => result.current.setRequest('Make it green'))
     act(() => result.current.send())
 
-    expect(onAsk).toHaveBeenCalledWith('Make it green\n\nThe element it is about: #swap · “Swap a day” · 109×36 px')
+    expect(onAsk).toHaveBeenCalledWith(
+      'Make it green\n\nThe element it is about: #swap · “Swap a day” · 109×36 px',
+      expect.any(File),
+    )
     expect([result.current.isOpen, result.current.asked, result.current.request]).toEqual([false, null, ''])
   })
 
@@ -32,7 +35,7 @@ describe('useAskAgentBox', () => {
     act(() => result.current.setRequest('Add Thursday'))
     act(() => result.current.send())
 
-    expect(onAsk).toHaveBeenCalledWith('Add Thursday')
+    expect(onAsk).toHaveBeenCalledWith('Add Thursday', undefined)
   })
 
   it('should not be on offer where nobody can be asked', () => {
