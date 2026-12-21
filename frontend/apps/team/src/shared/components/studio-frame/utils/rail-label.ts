@@ -7,10 +7,3 @@ export interface RailBadge {
 
 /** A dot on a rail icon: something is working there, or there is something new. */
 export type RailMark = 'working' | 'new'
-
-/** A rail icon's name, with what its mark means said after it for anyone who cannot see the dot. */
-export function railLabel(label: string, mark: RailMark | undefined): string {
-  if (mark === 'new') return `${label}, new messages`
-  if (mark === 'working') return `${label}, working`
-  return label
-}

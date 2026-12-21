@@ -27,7 +27,7 @@ export function ChatsSidebarRow({ title, isCurrent, start, end, isMenuPinned, on
       align="center"
       gap="sm"
       h="34px"
-      pl="xs"
+      pl="sm"
       pr="4px"
       borderRadius="md"
       cursor="pointer"

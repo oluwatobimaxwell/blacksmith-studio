@@ -14,7 +14,7 @@ export function InstallerFooter({ installer, onClose }: Props) {
     return (
       <>
         {pageLink && (
-          <Button variant="secondary" as={Link} to={pageLink.to} state={pageLink.state} onClick={onClose}>
+          <Button variant="secondary" as={Link} to={pageLink.to} onClick={onClose}>
             View its page
           </Button>
         )}

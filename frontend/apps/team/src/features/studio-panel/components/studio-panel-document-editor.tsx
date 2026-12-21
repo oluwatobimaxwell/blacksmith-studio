@@ -5,10 +5,9 @@ import { PANEL_WIDTH, PANEL_WIDTH_KEY } from '../utils/panel-keys'
 import type { StudioPanelKind } from '../utils/studio-panel-kind'
 import { StudioPanelContent } from './studio-panel-content'
 import { StudioPanelHeader } from './studio-panel-header'
-import { StudioPanelLauncher } from './studio-panel-launcher'
 import { StudioPanelProviders } from './studio-panel-providers'
 
-interface Props extends Omit<AssistedDocumentEditorProps, 'sidePanel' | 'floating'> {
+interface Props extends Omit<AssistedDocumentEditorProps, 'sidePanel'> {
   /** The plain chat as this editor has it: its openers, and how the agent's writing shows in it. */
   kind: StudioPanelKind
 }
@@ -22,7 +21,6 @@ export function StudioPanelDocumentEditor({ kind, ...editor }: Props) {
     <StudioPanelProviders panel={panel} drops={drops}>
       <AssistedDocumentEditor
         {...editor}
-        floating={hasPanel && !panel.isOpen && <StudioPanelLauncher panel={panel} drop={drops.task} />}
         sidePanel={
           hasPanel
             ? {

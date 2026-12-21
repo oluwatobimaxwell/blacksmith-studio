@@ -2,7 +2,7 @@ import { SquarePen } from 'lucide-react'
 import { IconButton, Tooltip } from '@blacksmith/ui-kit'
 import type { PlainChatPanel } from '../hooks/use-plain-chat-panel'
 
-/** Starts a new plain chat and shows it. */
+/** Shows the project's new plain chat, made on its first message. */
 export function NewPlainChatButton({ panel }: { panel: PlainChatPanel }) {
   return (
     <Tooltip label="New chat">
@@ -11,7 +11,6 @@ export function NewPlainChatButton({ panel }: { panel: PlainChatPanel }) {
         icon={<SquarePen size={15} aria-hidden />}
         variant="subtle"
         size="sm"
-        isLoading={panel.isStarting}
         onClick={panel.startNew}
       />
     </Tooltip>

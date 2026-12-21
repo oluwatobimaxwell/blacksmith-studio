@@ -16,6 +16,7 @@ import { useStudioWorkspace } from '@/features/studio/screen/hooks/use-studio-wo
 import { studioStatus } from '@/features/studio/screen/utils/studio-status'
 import { useLiveSessionTickets } from '@/api/ws-v2'
 import { environmentLinks } from '@/features/studio/run/utils/environment-links'
+import { useIsMadeChat } from '@/stores'
 
 interface Args {
   projectId: string
@@ -28,9 +29,10 @@ interface Args {
 /** The codebase studio on one chat, with everything a ticket's studio has but the ticket: the chat, its branch's
  *  code, change, test cases, design and preview, its pull request, and its machine against GitHub. */
 export function useProjectStudio({ projectId, projectName, repoName, session }: Args) {
+  const isMade = useIsMadeChat(session.id)
   const chat = useAgentWorker({
     projectId,
-    subject: sessionSubject(projectId, session),
+    subject: sessionSubject(projectId, session, isMade),
     projectName,
     config: STUDIO_CHAT,
   })

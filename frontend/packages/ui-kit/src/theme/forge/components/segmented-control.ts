@@ -36,5 +36,6 @@ export const SegmentedControl = defineMultiStyleConfig({
     label: { fontWeight: 500 },
   }),
   sizes: classic.sizes,
-  defaultProps: { size: 'sm' },
+  variants: classic.variants,
+  defaultProps: { size: 'sm', variant: 'well' },
 })

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { useProjectSessions } from '@/api/hooks/project-sessions'
-import { AGENT_SESSION_KIND } from '@/features/agent-worker'
+import { AGENT_SESSION_KIND, useProjectSessions } from '@/api/hooks/project-sessions'
 import { studioStanding } from '@/features/studio-panel'
 
 /** How the person's studio chats on the project stand together, kept live. */

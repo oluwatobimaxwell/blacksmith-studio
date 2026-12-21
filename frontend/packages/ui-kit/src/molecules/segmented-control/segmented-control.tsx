@@ -7,6 +7,9 @@ import { useSegmentIndicator } from './use-segment-indicator'
 
 export type SegmentedControlSize = 'xs' | 'sm' | 'md' | 'lg'
 
+/** `well`: a recessed round well with a lifted pill. `quiet`: a softly tinted track with a borderless pill. */
+export type SegmentedControlVariant = 'well' | 'quiet'
+
 export interface SegmentedControlOption<T extends string | number> {
   value: T
   /** Visible label. Pass empty string for icon-only segments + an
@@ -25,6 +28,7 @@ export interface SegmentedControlProps<T extends string | number> extends Omit<F
   value: T
   onChange: (next: T) => void
   size?: SegmentedControlSize
+  variant?: SegmentedControlVariant
   /** Equal-width segments that fill the parent. Default `true` — the
    *  toggle reads as a single unit instead of a row of chips. Set
    *  `false` for content-hugging segments (e.g. dense toolbars). */
@@ -51,11 +55,12 @@ export function SegmentedControl<T extends string | number>({
   value,
   onChange,
   size = 'sm',
+  variant = 'well',
   isFullWidth = true,
   ariaLabel,
   ...rest
 }: SegmentedControlProps<T>) {
-  const styles = useMultiStyleConfig('SegmentedControl', { size })
+  const styles = useMultiStyleConfig('SegmentedControl', { size, variant })
   const { wellRef, indicator } = useSegmentIndicator(String(value))
 
   return (

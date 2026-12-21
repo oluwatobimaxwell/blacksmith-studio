@@ -4,7 +4,7 @@ import type { ChatView } from '@blacksmith/common/chat-view'
 import { useGrantedUpload } from '@blacksmith/common/queries/uploads'
 import { allOf } from '@blacksmith/common/utils'
 import { chatOwnerId, usePostChatMessage, type ChatTarget } from '@/api/hooks/chat'
-import { useHandInTicket } from '@/api/hooks/project-sessions'
+import { useHandInTicket, useMakeNewChat } from '@/api/hooks/project-sessions'
 import { useStableCallback } from '@/shared/hooks'
 import { outboxActions, pendingMessage, usePending, type PendingMessage } from '@/stores'
 import { briefOf } from '../utils/task-brief'
@@ -17,22 +17,32 @@ import type { TicketRef } from '../../composer/utils/ticket-ref'
  * what went wrong, to be sent again or removed. A ticket handed to a codebase
  * chat goes the same way, shown as its brief while the server claims it.
  * Kept in the outbox store by chat, so a chat left and come back to still
- * shows what it was sending, and the answer lands there meanwhile.
+ * shows what it was sending, and the answer lands there meanwhile. A new chat
+ * is made first, on its first message.
  */
 export function usePendingMessages(target: ChatTarget, messages: readonly TaskMessage[], view?: ChatView) {
   const chatId = chatOwnerId(target)
   const post = usePostChatMessage(target)
   const handing = useHandInTicket(target.kind === 'session' ? target.sessionId : '')
   const upload = useGrantedUpload('task_message')
+  const make = useMakeNewChat(target)
   const pending = usePending(chatId)
 
   // Before paint, so a message never shows twice: pending and as the server's copy.
   useLayoutEffect(() => outboxActions.settle(chatId, messages), [chatId, messages, pending])
 
-  /** Its files up first, unless they went up on an earlier try; then the message, kept or failed. */
+  /** The chat made, if it is new; its files up next, unless they went up on an earlier try; then the message, kept or
+   *  failed. */
   const deliver = (message: PendingMessage) => {
     const update = (patch: Partial<PendingMessage>) => outboxActions.update(chatId, message.key, patch)
     const fail = (error: Error) => update({ status: 'failed', error: toApiMutationError(error).message })
+    make({ onSuccess: () => carry(message, update, fail), onError: fail })
+  }
+  const carry = (
+    message: PendingMessage,
+    update: (patch: Partial<PendingMessage>) => void,
+    fail: (error: Error) => void,
+  ) => {
     const submit = (uploadIds: string[]) => {
       const callbacks = { onSuccess: (saved?: TaskMessage) => update({ messageId: saved?.id ?? null }), onError: fail }
       if (message.ticket) return handing.handIn(message.ticket.id, message.ticket.note, callbacks)

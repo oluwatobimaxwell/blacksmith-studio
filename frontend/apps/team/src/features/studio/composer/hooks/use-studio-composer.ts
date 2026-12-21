@@ -27,7 +27,7 @@ import { useReviewIssues } from './use-review-issues'
 import { useSlashActions } from './use-slash-actions'
 import { useFileMention } from './use-file-mention'
 import { usePlusMenu } from './use-plus-menu'
-import { draftActions } from '@/stores'
+import { draftActions, useDraftKey } from '@/stores'
 import { carriesTask, readTaskRefDrag } from '@/features/studio-panel'
 import { ticketRefOf } from '../utils/ticket-ref'
 import { usePendingMessages } from '../../conversation/hooks/use-pending-messages'
@@ -53,8 +53,9 @@ interface Args {
  *  codebase chat, a ticket picked waits there too, and the message hands it to the chat to work. */
 export function useStudioComposer({ target, teammateName, canChat, hasTeammate, messages, view }: Args) {
   const ownerId = chatOwnerId(target)
+  const draftId = useDraftKey(ownerId)
   const outbox = usePendingMessages(target, messages, view)
-  const setDraft = (text: string) => draftActions.set(ownerId, text)
+  const setDraft = (text: string) => draftActions.set(draftId, text)
   const [focusSignal, setFocusSignal] = useState(0)
   const { references, addReference, removeReference, clearReferences } = useCodeReferences(ownerId)
   const { designNotes, addDesignNotes, removeDesignNote, clearDesignNotes } = useComposerDesignNotes(target)
@@ -77,7 +78,7 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     refocus()
   })
   const plusMenu = usePlusMenu()
-  const mention = useFileMention(ownerId, attachReference, refocus, plusMenu)
+  const mention = useFileMention(draftId, attachReference, refocus, plusMenu)
   const sendReference = useStableCallback((reference: CodeReference) => outbox.send(formatMessage([reference], '')))
   const sendCommand = useStableCallback((command: string) => outbox.send(command))
   const sendMessage = useStableCallback((text: string, files: File[] = []) => outbox.send(text, files))
@@ -91,7 +92,7 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
 
   return {
     /** Whose draft the box shows: it reads it from the drafts store itself, so a keystroke redraws the box alone. */
-    draftId: ownerId,
+    draftId,
     /** What is typed, a `\` starting a word opening the file picker. */
     setDraft: mention.onDraftChange,
     /** The `+` menu, with what can go with the message and how the agent works. */

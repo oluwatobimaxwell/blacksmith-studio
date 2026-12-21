@@ -20,7 +20,6 @@ export function UploadedAppRow({ app, actions }: Props) {
     <HStack
       as={Link}
       to={link.to}
-      state={link.state}
       spacing="sm"
       px="sm"
       py="sm"

@@ -7,7 +7,9 @@ const { definePartsStyle, defineMultiStyleConfig } = createMultiStyleConfigHelpe
 /**
  * The kit `SegmentedControl`. `segment[data-lifted]` is the active
  * segment painting the pill itself, before the sliding indicator has
- * been measured.
+ * been measured. The `quiet` variant is a softly tinted track with
+ * small corners and a borderless pill, for a switch that sits in
+ * chrome such as a sidebar.
  */
 export const SegmentedControl = defineMultiStyleConfig({
   baseStyle: definePartsStyle({
@@ -62,5 +64,39 @@ export const SegmentedControl = defineMultiStyleConfig({
     md: definePartsStyle({ segment: { px: 'lg', py: 'sm', gap: 'xs', minH: '36px' }, label: { fontSize: '13.5px' } }),
     lg: definePartsStyle({ segment: { px: 'lg', py: '10px', gap: 'sm', minH: '44px' }, label: { fontSize: '14.5px' } }),
   },
-  defaultProps: { size: 'sm' },
+  variants: {
+    well: {},
+    quiet: definePartsStyle({
+      well: {
+        borderRadius: 'md',
+        border: 'none',
+        boxShadow: 'none',
+        bg: 'blackAlpha.50',
+        p: '2px',
+        gap: '2px',
+        _dark: { bg: 'whiteAlpha.50' },
+      },
+      indicator: {
+        top: '2px',
+        bottom: '2px',
+        borderRadius: 'sm',
+        border: 'none',
+        bg: 'surface.paper',
+        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+        _dark: { bg: 'whiteAlpha.100', boxShadow: 'none' },
+      },
+      segment: {
+        borderRadius: 'sm',
+        border: 'none',
+        '&[data-lifted]': {
+          bg: 'surface.paper',
+          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+          _dark: { bg: 'whiteAlpha.100', boxShadow: 'none' },
+        },
+        '&:not([aria-selected=true]):not([aria-disabled=true]):hover': { bg: 'transparent', opacity: 1 },
+      },
+      label: { '[aria-selected=true] > &': { fontWeight: 500 } },
+    }),
+  },
+  defaultProps: { size: 'sm', variant: 'well' },
 })

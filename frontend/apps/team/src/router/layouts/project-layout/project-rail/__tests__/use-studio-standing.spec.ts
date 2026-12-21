@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { useStudioStanding } from '../use-studio-standing'
 
 const { sessionsOf } = vi.hoisted(() => ({ sessionsOf: vi.fn() }))
-vi.mock('@/api/hooks/project-sessions', () => ({ useProjectSessions: sessionsOf }))
+vi.mock('@/api/hooks/project-sessions', () => ({ AGENT_SESSION_KIND: 'agent', useProjectSessions: sessionsOf }))
 
 const working = { latest_run: { state: 'running', phase: 'replying', kind: 'session', end_asked_at: null } }
 

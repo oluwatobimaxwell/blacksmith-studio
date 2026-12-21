@@ -39,8 +39,9 @@ const session = {
   prNumber: null,
   base: '',
   apps: [],
+  isMade: true,
 }
-const ticket = { target: taskTarget('t1'), branch: 'feat/s1-001', hasPr: true, prNumber: 7, base: '', apps: [] }
+const ticket = { target: taskTarget('t1'), branch: 'feat/s1-001', hasPr: true, prNumber: 7, base: '', apps: [], isMade: true }
 
 describe('DesignView', () => {
   beforeEach(() => {

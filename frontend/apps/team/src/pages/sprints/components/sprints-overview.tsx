@@ -1,19 +1,20 @@
-import { Box, Flex } from '@chakra-ui/react'
+import { Flex } from '@chakra-ui/react'
 import { LayoutGrid } from 'lucide-react'
-import { Page } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { PageEmpty } from '@blacksmith/common/page-empty'
 import { NewSprintButton } from '@/shared/components/new-sprint-button'
+import { WorkHead } from '@/shared/components/work-head'
 import { SPRINT_EMPTY_DESCRIPTION } from '@/shared/utils'
 import { useSprintsPage } from '../hooks'
 import { DraftsSection } from './drafts-section'
 import { SprintsTable } from './sprints-table'
 
-/** The project's sprints as a table, a tab for each stage, wherever the work is open. Before a first sprint, the way
- *  to plan one. */
+/** The project's sprints under Work's head: the drafts still being planned, then the sprints as a table, a tab for
+ *  each stage. Before a first sprint, the way to plan one. */
 export function SprintsOverview() {
   const { projectId, drafts, isEmpty } = useSprintsPage()
   return (
-    <Page size="xl" isEmpty={isEmpty}>
+    <ShellPage isEmpty={isEmpty} header={<WorkHead actions={!isEmpty && <NewSprintButton />} />}>
       {isEmpty ? (
         <PageEmpty
           icon={<LayoutGrid />}
@@ -23,16 +24,10 @@ export function SprintsOverview() {
         />
       ) : (
         <Flex direction="column" gap="lg">
-          {/* The sidebar beside it lists the drafts and starts a new sprint; on a phone, where it folds away, the page does. */}
-          <Flex display={{ base: 'flex', md: 'none' }} direction="column" gap="md">
-            <Box alignSelf="flex-end">
-              <NewSprintButton />
-            </Box>
-            <DraftsSection drafts={drafts} />
-          </Flex>
+          <DraftsSection drafts={drafts} />
           <SprintsTable projectId={projectId} />
         </Flex>
       )}
-    </Page>
+    </ShellPage>
   )
 }

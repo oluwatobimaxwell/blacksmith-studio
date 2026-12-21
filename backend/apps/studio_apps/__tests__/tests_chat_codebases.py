@@ -37,6 +37,18 @@ class ChatCodebasesTests(_AppChatTestCase):
 
         self.assertEqual([row['name'] for row in ChatCodebases.of(session, member)], ['Repository'])
 
+    def test_should_list_a_new_chats_codebases_before_it_is_made(self) -> None:
+        self._publish_other()
+
+        asked = {'project': str(self.project.pk), 'kind': 'agent'}
+        response = self.client.get('/api/project-sessions/new-codebases/', asked)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [(row['name'], row['on_chat']) for row in response.json()],
+            [('Repository', True), ('Notes', False), ('Roadmap', False)],
+        )
+
     def _codebases(self, session) -> list[dict]:
         response = self.client.get(f'/api/project-sessions/{session.pk}/codebases/')
         self.assertEqual(response.status_code, 200, response.content)

@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns'
 import type { DeployTarget, ProjectDocument } from '@blacksmith/api'
 import { useLocalStorage } from '@blacksmith/ui-kit'
 import { useProjectDashboardStats } from '@/api/hooks/projects'
+import { useStudioHref } from '@/features/studio-panel'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { sinceLastLook } from '../utils'
@@ -20,6 +21,7 @@ interface Options {
  */
 export function useSinceLastLook({ projectId, docs, environments }: Options) {
   const p = useBuildPath()
+  const studioHref = useStudioHref(projectId ?? '')
   const [seenAt, setSeenAt] = useLocalStorage<string | null>(projectId ? `project:${projectId}:seen-at` : null, null)
 
   useEffect(() => {
@@ -42,13 +44,13 @@ export function useSinceLastLook({ projectId, docs, environments }: Options) {
             environments,
             hrefs: {
               sprints: p.build(Path.Sprints),
-              codebase: p.build(Path.ProjectStudio),
+              codebase: studioHref,
               docs: p.build(Path.ProjectDocs),
               infrastructures: p.build(Path.ProjectInfrastructures),
             },
           })
         : [],
-    [seenAt, countsDays, stats.data, docs, environments, p],
+    [seenAt, countsDays, stats.data, docs, environments, p, studioHref],
   )
 
   return { seenAt, items, markSeen: () => setSeenAt(new Date().toISOString()) }

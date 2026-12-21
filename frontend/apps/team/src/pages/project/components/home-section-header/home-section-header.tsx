@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router-dom'
-import { Button, PageHeader } from '@blacksmith/ui-kit'
-import { homeSectionInfo, homeSectionLink, type HomeSection } from '../../utils'
+import { Button } from '@blacksmith/ui-kit'
+import { ShellPageHead } from '@blacksmith/common/shell-page'
+import { homeSectionInfo, homeSectionLink, homeTabs, type HomeSection, type HomeSectionGroup } from '../../utils'
 
 interface Props {
   section: HomeSection
@@ -8,24 +9,31 @@ interface Props {
   projectDescription: string
   codebaseHref: string
   infrastructuresHref: string
+  /** The home's sections, for its tabs. */
+  groups: readonly HomeSectionGroup[]
+  /** Whether the section open says what it shows here; one that heads itself does not. */
+  showsIntro: boolean
 }
 
-/** The open section's heading: the project itself on the overview, else the section's name, what it shows, and the
- *  page it summarises. */
+/** The home's head: the project's name, what the open section shows and the page it summarises, then the sections as
+ *  tabs, each with how many wait there. */
 export function HomeSectionHeader({
   section,
   projectName,
   projectDescription,
   codebaseHref,
   infrastructuresHref,
+  groups,
+  showsIntro,
 }: Props) {
   const info = homeSectionInfo(section)
   const isOverview = section === 'overview'
   const opens = homeSectionLink(section, { codebase: codebaseHref, infrastructures: infrastructuresHref })
+  const tabs = homeTabs(groups)
   return (
-    <PageHeader
-      title={isOverview ? projectName : info.label}
-      description={isOverview ? projectDescription || info.description : info.description}
+    <ShellPageHead
+      title={projectName}
+      description={isOverview ? projectDescription : showsIntro ? info.description : undefined}
       actions={
         opens && (
           <Button as={RouterLink} to={opens.href} variant="secondary" size="sm">
@@ -33,6 +41,8 @@ export function HomeSectionHeader({
           </Button>
         )
       }
+      tabs={tabs.tabs}
+      activeTab={tabs.active}
     />
   )
 }

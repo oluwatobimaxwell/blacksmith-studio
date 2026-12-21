@@ -59,6 +59,7 @@ from apps.sprints.serializers.sandbox_rebuild import SandboxRebuildSerializer
 from apps.sprints.serializers.task_usage import TaskUsageSerializer
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
+from apps.sprints.services.chats.session_draft import SessionDraft
 from apps.sprints.services.chats.task_to_chat import TaskToChat
 from apps.sprints.services.task_usage import TaskUsage
 from apps.sprints.views.session_artifact_ask import SessionArtifactAskMixin
@@ -131,13 +132,6 @@ class ProjectSessionViewSet(
         sessions = ProjectSessionService.history(project, request.user, kind)
         return Response(ProjectSessionSerializer(sessions, many=True).data)
 
-    @extend_schema(parameters=[PROJECT, KIND], responses={200: ProjectSessionSerializer})
-    @action(detail=False, methods=['get'], url_path='current')
-    def current(self, request: Request) -> Response:
-        project, kind = self._scope(request.query_params)
-        session = ProjectSessionService.current(project, request.user, kind)
-        return Response(ProjectSessionSerializer(session).data)
-
     @extend_schema(parameters=[PROJECT, KIND, TASK], responses={200: ProjectSessionSerializer(many=True)})
     @action(detail=False, methods=['get'], url_path='worked-on')
     def worked_on(self, request: Request) -> Response:
@@ -171,15 +165,20 @@ class ProjectSessionViewSet(
 
     @extend_schema(request=StartSessionSerializer, responses={201: ProjectSessionSerializer})
     def create(self, request: Request) -> Response:
-        """A new chat, started from one of the person's plain chats on the project when `origin_conversation` names it."""
+        """A new chat, started from one of the person's plain chats on the project when `origin_conversation` names it,
+        with the id, base branch and apps its draft had in the studio."""
         asked = StartSessionSerializer(data=request.data)
         asked.is_valid(raise_exception=True)
         kind = asked.validated_data['kind']
         project = self._allowed(asked.validated_data['project'], kind)
+        from apps.studio_apps.exceptions import AppRefused
+
+        data = asked.validated_data
+        draft = SessionDraft(id=data.get('id'), base_branch=data['base_branch'], app_ids=tuple(data['apps']))
         try:
-            session = ProjectSessionService().start(project, request.user, kind, asked.validated_data.get('origin_conversation'))
-        except TaskMutationError as exc:
-            raise ValidationError({'origin_conversation': exc.said}) from exc
+            session = ProjectSessionService().start(project, request.user, kind, data.get('origin_conversation'), draft)
+        except (TaskMutationError, AppRefused) as exc:
+            raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data, status=201)
 
     @extend_schema(parameters=[PROJECT], responses={200: ProjectSessionSerializer(many=True)})
@@ -232,6 +231,15 @@ class ProjectSessionViewSet(
         from apps.studio_apps.builds.chat_codebases import ChatCodebases
 
         return Response(ChatCodebaseSerializer(ChatCodebases.of(self.get_object(), request.user), many=True).data)
+
+    @extend_schema(parameters=[PROJECT, KIND], responses={200: ChatCodebaseSerializer(many=True)})
+    @action(detail=False, methods=['get'], url_path='new-codebases', pagination_class=None, filter_backends=[])
+    def new_codebases(self, request: Request) -> Response:
+        """A new chat's codebases, before its first message makes it: the repository, and the apps it could work on."""
+        from apps.studio_apps.builds.chat_codebases import ChatCodebases
+
+        project, _kind = self._scope(request.query_params)
+        return Response(ChatCodebaseSerializer(ChatCodebases.for_new(project, request.user), many=True).data)
 
     @extend_schema(request=SessionAppPickSerializer, responses={200: ProjectSessionSerializer})
     @action(detail=True, methods=['post'], url_path='apps')

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
+import { useStudioHref } from '@/features/studio-panel'
 import { useNewSprint } from '@/shared/components/new-sprint-button'
 import { useCurrentProject } from '@/shared/hooks'
 
@@ -10,6 +11,7 @@ export function useProjectStart() {
   const p = useBuildPath()
   const { projectId, project } = useCurrentProject()
   const sprint = useNewSprint(projectId)
+  const studioHref = useStudioHref(projectId ?? '')
   const go = (path: Path) => () => navigate(p.build(path))
   return {
     canPlanSprints: Boolean(project?.can_manage_sprints),
@@ -17,7 +19,7 @@ export function useProjectStart() {
     isStarting: sprint.isStarting,
     openDocs: go(Path.ProjectDocs),
     openInfrastructures: go(Path.ProjectInfrastructures),
-    openCode: go(Path.ProjectStudio),
+    openCode: () => navigate(studioHref),
     openTeam: go(Path.ProjectSettingsMembers),
   }
 }

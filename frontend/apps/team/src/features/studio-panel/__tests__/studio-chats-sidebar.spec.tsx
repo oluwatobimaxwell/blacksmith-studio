@@ -47,7 +47,17 @@ function show(area: ChatsArea = 'code') {
   const onHide = vi.fn()
   const onArea = vi.fn()
   render(
-    <StudioChatsSidebar projectId="p1" panel={panel} area={area} onArea={onArea} onOpened={onOpened} onHide={onHide} />,
+    <StudioChatsSidebar
+      projectId="p1"
+      panel={panel}
+      area={area}
+      onArea={onArea}
+      onOpened={onOpened}
+      onHide={onHide}
+      notices={null}
+      pages={<span>Project pages</span>}
+      foot={<span>Account</span>}
+    />,
   )
   return { panel, onOpened, onHide, onArea }
 }

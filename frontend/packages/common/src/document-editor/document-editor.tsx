@@ -36,8 +36,6 @@ export interface DocumentEditorProps {
   closeHint?: string
   /** A panel beside the whole document, header to bottom. */
   sidePanel?: SidePanel
-  /** Floating over the page under its header, such as the way to ask its teammate while the side panel is closed. */
-  floating?: ReactNode
   /** Someone else writing in the document now, marked where they are writing. */
   presence?: DocumentPresence
   /** The document's `DocumentSection`s. */
@@ -63,7 +61,6 @@ export function DocumentEditor({
   onClose,
   closeHint,
   sidePanel,
-  floating,
   presence,
   children,
 }: DocumentEditorProps) {
@@ -110,7 +107,6 @@ export function DocumentEditor({
                 </DocumentContext.Provider>
               </Grid>
             </Box>
-            {floating}
           </Box>
         </Box>
       )}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from unittest import mock
 
 from django.urls import reverse
@@ -32,7 +33,7 @@ class ProjectSessionApiTests(StandInTeam, APITestCase):
     def setUp(self) -> None:
         self.project = seed_starter_project()
         self.client.force_authenticate(self.project.user)
-        self.session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.DEVOPS)
+        self.session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.DEVOPS)
 
     def url(self, rest: str = '') -> str:
         return f'/api/project-sessions/{self.session.pk}/{rest}'
@@ -55,10 +56,26 @@ class ProjectSessionApiTests(StandInTeam, APITestCase):
 
         self.assertEqual((started['kind'], started['agent_slug']), ('agent', AgentSlug.MAYA))
 
-    def test_should_go_back_to_the_chat_they_were_last_in(self) -> None:
-        current = self.client.get('/api/project-sessions/current/', {'project': str(self.project.pk), 'kind': 'devops'}).json()
+    def test_should_make_the_chat_with_the_id_its_draft_had(self) -> None:
+        draft = str(uuid.uuid4())
+        body = {'project': str(self.project.pk), 'kind': 'agent', 'id': draft}
 
-        self.assertEqual(current['id'], str(self.session.pk))
+        started = self.client.post('/api/project-sessions/', body, format='json')
+        again = self.client.post('/api/project-sessions/', body, format='json')
+
+        self.assertEqual((started.status_code, started.json()['id']), (201, draft))
+        self.assertEqual(again.json()['id'], draft)
+        self.assertEqual(ProjectSession.objects.filter(pk=draft).count(), 1)
+
+    def test_should_refuse_a_draft_id_that_is_someone_elses_chat(self) -> None:
+        other = seed_user('kofi@example.com')
+        taken = ProjectSessionService().start(self.project, other, ProjectSessionKind.AGENT)
+
+        body = {'project': str(self.project.pk), 'kind': 'agent', 'id': str(taken.pk)}
+        refused = self.client.post('/api/project-sessions/', body, format='json')
+
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(ProjectSession.objects.get(pk=taken.pk).user, other)
 
     def test_should_start_an_empty_chat_and_end_the_open_session_of_the_last(self) -> None:
         TaskRun.objects.create(session=self.session, agent_slug=AgentSlug.YUSUF)
@@ -222,7 +239,7 @@ class ProjectSessionApiTests(StandInTeam, APITestCase):
     def test_should_keep_devops_and_security_chats_for_whoever_manages_the_project(self) -> None:
         member = seed_user('ama@example.com')
         ProjectMembership.objects.create(project=self.project, user=member)
-        kept = ProjectSessionService.current(self.project, member, ProjectSessionKind.DEVOPS)
+        kept = ProjectSessionService().start(self.project, member, ProjectSessionKind.DEVOPS)
         self.client.force_authenticate(member)
 
         for kind in ('devops', 'security'):
@@ -233,7 +250,7 @@ class ProjectSessionApiTests(StandInTeam, APITestCase):
 class SessionRunContextTests(StandInTeam, APITestCase):
     def setUp(self) -> None:
         self.project = seed_starter_project()
-        self.session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.DEVOPS)
+        self.session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.DEVOPS)
         self.run = TaskRun.objects.create(session=self.session, agent_slug=AgentSlug.YUSUF)
 
     def test_should_answer_for_the_session_where_a_ticket_run_reads_its_ticket(self) -> None:
@@ -277,7 +294,7 @@ class SessionRunContextTests(StandInTeam, APITestCase):
         self.assertIn('Are we on track?', first)
 
     def test_should_give_an_agent_chat_its_own_branch_and_a_teammate_who_can_change(self) -> None:
-        session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.AGENT)
+        session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.AGENT)
 
         self.assertEqual(session.agent_slug, 'maya')
         self.assertTrue(SessionWork.of(session).github_branch.startswith('agent/'))
@@ -288,7 +305,7 @@ class SessionRunContextTests(StandInTeam, APITestCase):
 class SessionToolsTests(APITestCase):
     def setUp(self) -> None:
         self.project = seed_starter_project()
-        session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.DEVOPS)
+        session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.DEVOPS)
         sandbox = Sandbox.objects.create(project=self.project, session=session, state=SandboxState.READY)
         # `<gate>/<token>/agent`: the token the session's tools call with.
         self.token = GitGrants().open(sandbox=sandbox, branch='devops/x').agent_tools_url.rstrip('/').split('/')[-2]

@@ -1,30 +1,25 @@
-import { useStateParam } from '@blacksmith/common/hooks'
-import { useCurrentProjectSession, useProjectSessions } from '@/api/hooks/project-sessions'
-import { AGENT_SESSION_KIND } from '@/features/agent-worker'
-import { CHAT_PARAM } from '../utils/panel-keys'
+import { AGENT_SESSION_KIND, useProjectSessions } from '@/api/hooks/project-sessions'
 import type { ChatSource } from '../utils/chat-source'
+import { useNewStudioChat } from './use-new-studio-chat'
 
-/** The agent's chat the panel shows, kept in the URL (by the page, as the studio's path does, or else in the query)
- *  and the one they were last in by default, among their chats
- *  with it. One named that the list is still being read for, as a chat just handed work is, waits for it rather
- *  than showing the last one in its place. */
-export function usePanelSession(projectId: string, source?: ChatSource) {
-  const current = useCurrentProjectSession(projectId, AGENT_SESSION_KIND)
-  const [queried, setQueried] = useStateParam(CHAT_PARAM, current?.id ?? '')
-  const sessionId = source ? source.sessionId : queried
-  const setSessionId = source ? source.show : setQueried
+/** The code chat the studio shows, named in its path, among the person's chats with the agent; with none named, a
+ *  new one. One named that the list is still being read for, as a chat just handed work is, waits for it; one the list
+ *  does not have once read is gone. */
+export function usePanelSession(projectId: string, source: ChatSource) {
   const history = useProjectSessions(projectId, AGENT_SESSION_KIND)
-  const named = history.sessions.find((each) => each.id === sessionId)
-  const isAwaited = !named && !!sessionId && sessionId !== current?.id && history.isFetching
-  const session = named ?? (isAwaited ? null : current)
+  const fresh = useNewStudioChat(projectId, source, history.sessions)
+  const named = history.sessions.find((each) => each.id === source.sessionId)
+  const session = source.sessionId ? (named ?? null) : fresh
   return {
-    session: session ?? null,
-    sessionId: sessionId || null,
+    session,
+    sessionId: source.sessionId || null,
     title: session?.title || 'New chat',
     sessions: history.sessions,
     isLoadingHistory: history.isLoading,
-    show: setSessionId,
-    /** Back to the one they were last in, the default. */
-    showDefault: () => setSessionId(''),
+    /** The chat the path names is not one of theirs, or was deleted. */
+    isGone: !!source.sessionId && !named && !history.isLoading && !history.isFetching,
+    show: source.show,
+    /** A new chat. */
+    showNew: () => source.show(''),
   }
 }

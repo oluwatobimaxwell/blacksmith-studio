@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useApiQuery } from '@blacksmith/api'
 import type { ChatTarget } from './chat-target'
 import { chatEndpoints } from './chat-endpoints'
+import { useChatQuery } from './use-chat-query'
 
 interface Args {
   /** What is searched for; nothing is asked of the server for less than two characters. */
@@ -15,7 +15,7 @@ interface Args {
 export function useChatCodeSearch(target: ChatTarget, { query, matchCase, regex }: Args) {
   const api = chatEndpoints(target)
   const asked = { q: query.trim(), match_case: matchCase, regex }
-  return useApiQuery({
+  return useChatQuery(target, {
     queryKey: api.searchKey(asked),
     queryFn: ({ signal }) => api.search(asked, signal),
     enabled: asked.q.length >= 2,

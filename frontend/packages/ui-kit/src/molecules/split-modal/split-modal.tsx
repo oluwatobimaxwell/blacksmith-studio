@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Box, type BoxProps } from '@chakra-ui/react'
 import { Flex } from '../../atoms'
 import { SplitScreen } from '../../layouts/split-screen'
-import { ModalShell } from '../modal-shell'
+import { ModalShell, ModalShellControls } from '../modal-shell'
 
 export type SplitModalSize = 'md' | 'lg' | 'xl'
 
@@ -58,8 +58,9 @@ export interface SplitModalProps {
  * The composed two-pane modal every "sidebar + detail" surface should
  * reach for — a wide, centered dialog split into a full-height left rail
  * and an independently scrolling content region. Builds on `ModalShell`
- * (the shared big-modal chrome + pinned close button) and adds the kit's
- * width scale and the two-pane split.
+ * (the shared big-modal chrome) and adds the kit's width scale and the
+ * two-pane split. The full-screen and close buttons sit in a bar across the
+ * top of the content, so what scrolls never passes under them.
  *
  *   ┌──────────┬──────────────────────┐ [×]
  *   │          │                      │
@@ -96,38 +97,49 @@ export function SplitModal({
       onClose={onClose}
       maxW={maxW ?? SIZE_TO_MAX_W[size]}
       height={height}
-      hideCloseButton={hideCloseButton}
       isFullScreen={isFullScreen}
-      onToggleFullScreen={onToggleFullScreen}
+      hideControls
     >
       <Flex h="full">
         {sidebar}
-        {split ? (
-          <>
-            <SplitScreen
-              flex={1}
-              minW={0}
-              h="full"
-              isOpen={split.isOpen}
-              onClose={split.onClose}
-              right={split.content}
-              rightHeader={split.header}
-              rightWidth={split.width ?? '440px'}
-              minRightWidth={320}
-              rightBg="surface.canvas"
-              persistWidthKey={split.persistWidthKey}
-            >
-              <Box flex={1} h="full" position="relative" overflowY="auto" bg={contentBg}>
+        <Flex direction="column" flex={1} minW={0} h="full" bg={contentBg}>
+          <Flex justify="flex-end" align="center" flexShrink={0} h="52px" px="md">
+            <ModalShellControls
+              onClose={onClose}
+              hideCloseButton={hideCloseButton}
+              isFullScreen={isFullScreen}
+              onToggleFullScreen={onToggleFullScreen}
+            />
+          </Flex>
+          <Flex flex={1} minH={0}>
+            {split ? (
+              <>
+                <SplitScreen
+                  flex={1}
+                  minW={0}
+                  h="full"
+                  isOpen={split.isOpen}
+                  onClose={split.onClose}
+                  right={split.content}
+                  rightHeader={split.header}
+                  rightWidth={split.width ?? '440px'}
+                  minRightWidth={320}
+                  rightBg="surface.canvas"
+                  persistWidthKey={split.persistWidthKey}
+                >
+                  <Box flex={1} h="full" position="relative" overflowY="auto" bg={contentBg}>
+                    {children}
+                  </Box>
+                </SplitScreen>
+                {!split.isOpen && split.closed}
+              </>
+            ) : (
+              <Box flex={1} position="relative" overflowY="auto" bg={contentBg}>
                 {children}
               </Box>
-            </SplitScreen>
-            {!split.isOpen && split.closed}
-          </>
-        ) : (
-          <Box flex={1} position="relative" overflowY="auto" bg={contentBg}>
-            {children}
-          </Box>
-        )}
+            )}
+          </Flex>
+        </Flex>
       </Flex>
     </ModalShell>
   )

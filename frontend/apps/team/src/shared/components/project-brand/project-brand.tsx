@@ -73,6 +73,7 @@ export function ProjectBrand({
           project={currentProject}
           settingsPath={brand.settingsPath}
           githubSettingsPath={brand.githubSettingsPath}
+          settingsLinkState={brand.settingsLinkState}
           repoUrl={brand.repoUrl}
           repoFullName={brand.repoFullName}
           status={brand.status}

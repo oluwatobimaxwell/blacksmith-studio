@@ -1,12 +1,13 @@
-import { useApiMutation, useApiQuery, type Result8CfEnum } from '@blacksmith/api'
+import { useApiMutation, type Result8CfEnum } from '@blacksmith/api'
 import { taskQueryKeyPrefix } from '../tasks/run-keys'
 import type { ChatTarget } from './chat-target'
 import { chatDesignEndpoints } from './chat-design-endpoints'
+import { useChatQuery } from './use-chat-query'
 
 /** Whether the ticket or the chat needs a design review, every verdict on it, newest first, and its notes. */
 export function useChatDesignReview(target: ChatTarget, { enabled = true }: { enabled?: boolean } = {}) {
   const api = chatDesignEndpoints(target)
-  const query = useApiQuery({ queryKey: api.reviewKey, queryFn: ({ signal }) => api.review(signal), enabled })
+  const query = useChatQuery(target, { queryKey: api.reviewKey, queryFn: ({ signal }) => api.review(signal), enabled })
   return { state: query.data ?? null, isLoading: query.isLoading }
 }
 

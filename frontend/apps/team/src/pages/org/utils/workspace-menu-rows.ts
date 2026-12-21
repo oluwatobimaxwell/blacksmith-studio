@@ -6,11 +6,10 @@ const OVERVIEW_SLUG = 'overview'
 const MEMBERS_SLUG = 'members'
 
 /** The account menu's rows for a workspace, one for each part of its settings modal so the two read alike without
- *  the menu listing every page: its home, its members, the pages only the menu opens (such as Apps), its billing
- *  (opening its first page) and its other settings (opening theirs). Only what this person may open. */
+ *  the menu listing every page: its home, its members, its billing (opening its first page) and its other settings
+ *  (opening theirs). Only what this person may open. */
 export function workspaceMenuRows(
   workspacePages: WorkspaceMenuPage[],
-  menuPages: WorkspaceMenuPage[],
   settings: OrgGroupTab[],
   billing: OrgGroupTab[],
 ): { pages: WorkspaceMenuPage[]; folds: WorkspaceMenuFold[] } {
@@ -19,7 +18,6 @@ export function workspaceMenuRows(
     pages: [
       ...workspacePages.filter((page) => page.key === OVERVIEW_SLUG),
       ...(members ? [{ key: members.slug, label: members.label, icon: members.icon, href: members.href }] : []),
-      ...menuPages,
     ],
     folds: [
       { key: 'billing', label: 'Billing', icon: Wallet, tabs: billing },

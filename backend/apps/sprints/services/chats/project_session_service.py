@@ -20,6 +20,7 @@ from apps.sprints.services.chats.hand_over_events import HandOverEvents
 from apps.ai.utils.chat_title import chat_title
 
 from apps.sprints.services.chats.origin_chat import OriginChat
+from apps.sprints.services.chats.session_draft import SessionDraft
 from apps.sprints.services.chats.session_kinds import SessionKinds
 from apps.sprints.services.chats.studio_notices import StudioNotices
 from apps.sprints.services.chats.task_message_service import TaskMessageService
@@ -73,19 +74,31 @@ class ProjectSessionService:
         sessions = cls.of_person(project, user).filter(agent_slug=agent_slug)
         return sessions.filter(kind=kind) if kind else sessions
 
-    @classmethod
-    def current(cls, project, user, kind: str) -> ProjectSession:
-        """The chat of this kind they were last in on the project, or a first one."""
-        return cls.history(project, user, kind).first() or cls._create(project, user, kind)
-
-    def start(self, project, user, kind: str, origin_id=None) -> ProjectSession:
+    def start(self, project, user, kind: str, origin_id=None, draft: SessionDraft | None = None) -> ProjectSession:
         """A new, empty chat, remembering the plain chat it was started from when `origin_id` names one of the
         person's on the project; refused when it is not. Their other chats' open sessions end, so a sandbox is not kept
-        for a chat they left."""
+        for a chat they left. With a `draft`, what the studio's new chat held before its first message: the chat is
+        made with its id, base branch and apps, all or nothing; their chat of that id when it is made already, so a
+        retry makes no second one; refused when the id is anyone else's."""
+        draft = draft or SessionDraft()
+        if draft.id and (made := ProjectSession.objects.filter(pk=draft.id).first()):
+            return self._made_already(made, project, user, kind)
+        from apps.studio_apps.builds.app_builds import AppBuilds
+
         origin = OriginChat.of(project, user, origin_id) if origin_id else None
-        for each in self.history(project, user, kind):
+        with transaction.atomic():
+            session = self._create(project, user, kind, origin, draft)
+            for app_id in draft.app_ids:
+                AppBuilds().add(session, user, app_id)
+        for each in self.history(project, user, kind).exclude(pk=session.pk):
             self._end(each)
-        return self._create(project, user, kind, origin)
+        return session
+
+    @staticmethod
+    def _made_already(made: ProjectSession, project, user, kind: str) -> ProjectSession:
+        if made.user_id != user.pk or made.project_id != project.pk or made.kind != kind or made.deleted_at:
+            raise TaskMutationError('This chat could not be started. Start a new one.')
+        return made
 
     def start_with(self, project, user, agent_slug: str, kind: str = '') -> ProjectSession:
         """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have."""
@@ -126,9 +139,12 @@ class ProjectSessionService:
             raise TaskMutationError(f'No such teammate: {agent_slug!r}.')
 
     @staticmethod
-    def _create(project, user, kind: str, origin=None) -> ProjectSession:
+    def _create(project, user, kind: str, origin=None, draft: SessionDraft | None = None) -> ProjectSession:
+        draft = draft or SessionDraft()
+        made = {'pk': draft.id} if draft.id else {}
         return ProjectSession.objects.create(
             project=project, user=user, kind=kind, agent_slug=SessionKinds.of(kind).teammate, origin_conversation=origin,
+            base_branch=draft.base_branch.strip(), **made,
         )
 
     def delete(self, session: ProjectSession) -> None:

@@ -6,7 +6,6 @@ import type { AgentWorkerConfig } from '@/features/agent-worker'
 import { useOpenNamedChat } from './use-open-named-chat'
 import { usePanelDelete } from './use-panel-delete'
 import { usePanelSession } from './use-panel-session'
-import { usePanelStart } from './use-panel-start'
 import { usePanelView } from './use-panel-view'
 
 /**
@@ -15,7 +14,7 @@ import { usePanelView } from './use-panel-view'
  * branch's changes, each in a modal kept in the URL; and starting a chat or deleting one. A link naming one of its chats opens it.
  * A page that names the chat itself, as the studio does in its path, passes where it keeps it.
  */
-export function useStudioPanel(projectId: string, config: AgentWorkerConfig, source?: ChatSource) {
+export function useStudioPanel(projectId: string, config: AgentWorkerConfig, source: ChatSource) {
   const view = usePanelView()
   useOpenNamedChat(view)
   const shown = usePanelSession(projectId, source)
@@ -26,6 +25,7 @@ export function useStudioPanel(projectId: string, config: AgentWorkerConfig, sou
     if (modals.isHistoryOpen) modals.closeHistory()
   }
   useLiveHandOver(projectId, { kind: AGENT_SESSION_KIND }, (event) => {
+    if (source.isShown === false) return
     if (event.session_id) shown.show(event.session_id)
     view.open()
   })
@@ -39,10 +39,12 @@ export function useStudioPanel(projectId: string, config: AgentWorkerConfig, sou
     title: shown.title,
     sessions: shown.sessions,
     isLoadingHistory: shown.isLoadingHistory,
+    isGone: shown.isGone,
     ...modals,
     select,
-    ...usePanelStart(projectId, select),
-    ...usePanelDelete(useDeleteProjectSession(), shown.sessionId, shown.showDefault),
+    /** A new chat, made on its first message. */
+    startNew: shown.showNew,
+    ...usePanelDelete(useDeleteProjectSession(), shown.sessionId, shown.showNew),
   }
 }
 

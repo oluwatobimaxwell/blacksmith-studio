@@ -8,11 +8,11 @@ import { DetailSection } from '../../screen/components/details/detail-section'
 import { useChatApps } from '../hooks/use-chat-apps'
 
 /** The Studio apps the agent works on in this chat, beside the repository, a row each; owners and admins add one from
- *  the workspace's own and take one off. Shown to others only once the chat works on an app. */
+ *  the workspace's own and take one off. Shown only once the chat works on an app, or there is one to add. */
 export function AppsSection({ session }: { session: ProjectSession }) {
   const chat = useChatApps(session)
   const count = chat.apps.length
-  if (!chat.canManage && count === 0) return null
+  if (!chat.isShown) return null
   return (
     <DetailSection
       id="apps"

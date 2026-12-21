@@ -1,5 +1,5 @@
 import type { ComposerSendPayload } from '@blacksmith/ui-kit'
-import { draftActions } from '@/stores'
+import { draftActions, useDraftKey } from '@/stores'
 import { plainChatDraftId } from '../utils/panel-keys'
 import type { PlainChatAttached } from './use-plain-chat-attached'
 
@@ -15,7 +15,7 @@ interface Args {
 /** Writing to a plain chat in the studio's box: its own draft, what waits above the box folded into the message sent,
  *  and taken off once it went. */
 export function usePlainChatComposer({ chatId, attached, send, disabledReason = '' }: Args) {
-  const draftId = plainChatDraftId(chatId)
+  const draftId = plainChatDraftId(useDraftKey(chatId))
   return {
     draftId,
     setDraft: (text: string) => draftActions.set(draftId, text),

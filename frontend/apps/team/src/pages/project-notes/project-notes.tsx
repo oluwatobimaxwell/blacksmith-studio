@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Page, PageHeader, useDisclosure } from '@blacksmith/ui-kit'
+import { PageHeader, useDisclosure } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import type { ProjectNote } from '@/api/hooks/projects'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
@@ -37,7 +38,7 @@ export default function ProjectNotesPage() {
 
   return (
     <>
-      <Page
+      <ShellPage
         isEmpty={page.isEmpty}
         breadcrumbLinkAs={Link}
         breadcrumbItems={[
@@ -67,7 +68,7 @@ export default function ProjectNotesPage() {
           onNoteClick={openView}
           onAdd={openAdd}
         />
-      </Page>
+      </ShellPage>
 
       <NoteModal
         isOpen={modal.isOpen}

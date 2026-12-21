@@ -20,9 +20,10 @@ export const colors = {
     line: '#262626',
     lineStrong: '#333333',
     ink: '#f2f2f0',
-    inkSubtle: '#d4d4d1',
-    inkMuted: '#a6a6a3',
-    inkFaint: '#7f7f7c',
+    // Secondary text kept bright enough to read at a glance on the near-black canvas, as Claude's is.
+    inkSubtle: '#e0e0dd',
+    inkMuted: '#b8b8b5',
+    inkFaint: '#999996',
   },
   day: {
     canvas: '#fbfbf9',

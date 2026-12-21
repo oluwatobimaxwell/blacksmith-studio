@@ -206,6 +206,7 @@ class ConversationViewSet(ConversationRecentMixin, ModelViewSet):
                 title=data.get('title', ''),
                 topic=data.get('topic', ''),
                 extra_user_ids=data.get('extra_user_ids') or None,
+                conversation_id=data.get('id'),
             )
         except UnknownAgentError as exc:
             return Response({'detail': exc.said}, status=status.HTTP_400_BAD_REQUEST)

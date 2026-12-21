@@ -3,7 +3,6 @@ import { http, HttpResponse } from 'msw'
 import type { AppAuditEntry } from '@blacksmith/api'
 import { act, renderRoute, screen, waitFor, within } from '@blacksmith/test-utils'
 import { server } from '@/__tests__/mocks/server'
-import { PageModal } from '@/shared/components/page-modal'
 import { Path } from '@/router/paths'
 import AppDetailPage from '../app-detail'
 import { uploaded } from '../utils/__tests__/fixtures'
@@ -75,20 +74,9 @@ describe('App detail audit log', () => {
       }),
     )
 
-    const closePage = vi.fn()
-    const { user } = renderRoute(
-      [
-        {
-          path: Path.AppDetail,
-          element: (
-            <PageModal title="Apps" onClose={closePage}>
-              <AppDetailPage />
-            </PageModal>
-          ),
-        },
-      ],
-      { initialEntries: ['/w/apps/acme.roadmap'] },
-    )
+    const { user } = renderRoute([{ path: Path.AppDetail, element: <AppDetailPage /> }], {
+      initialEntries: ['/w/projects/p/apps/acme.roadmap'],
+    })
     expect(await screen.findByText('Updated to v1.2.0')).toBeInTheDocument()
     expect(screen.getByText('Permissions changed')).toBeInTheDocument()
     expect(screen.queryByText('GET tickets/')).not.toBeInTheDocument()
@@ -130,6 +118,5 @@ describe('App detail audit log', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Audit log/ })).not.toBeInTheDocument())
     await waitFor(() => expect(trigger).toHaveFocus())
-    expect(closePage).not.toHaveBeenCalled()
   })
 })

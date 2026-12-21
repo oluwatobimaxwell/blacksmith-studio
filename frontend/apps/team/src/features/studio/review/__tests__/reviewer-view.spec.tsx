@@ -20,7 +20,7 @@ vi.mock('@blacksmith/common/review-drawer', async (actual) => ({
   CancelReviewButton: () => <button type="button">Stop the review</button>,
 }))
 
-const work = { target: sessionTarget('p1', 's1'), branch: 'chat/tidy', hasPr: true, prNumber: 80, base: '', apps: [] }
+const work = { target: sessionTarget('p1', 's1'), branch: 'chat/tidy', hasPr: true, prNumber: 80, base: '', apps: [], isMade: true }
 
 describe('ReviewerView', () => {
   it('should show the review reading the pull request, step by step, and stopping it', () => {

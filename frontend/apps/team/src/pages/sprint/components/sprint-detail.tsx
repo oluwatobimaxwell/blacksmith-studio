@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Page } from '@blacksmith/ui-kit'
+import { ShellPage } from '@blacksmith/common/shell-page'
 import { PlaceRedirect, usePlace } from '@blacksmith/common/place'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
@@ -24,8 +24,7 @@ export function SprintDetail({ sprintId, breadcrumbItems }: Props) {
   if (sprint?.is_backlog) return <PlaceRedirect to={p.build(Path.Backlog)} />
 
   return (
-    <Page
-      size="xl"
+    <ShellPage
       widenKey={SPRINT_WIDEN_KEY}
       hasOwnWidthToggle
       breadcrumbLinkAs={Link}
@@ -35,6 +34,6 @@ export function SprintDetail({ sprintId, breadcrumbItems }: Props) {
       loadingState={<HeaderSkeleton />}
     >
       {sprint && <SprintView sprint={sprint} onDeleted={() => go(p.build(Path.Sprints))} />}
-    </Page>
+    </ShellPage>
   )
 }

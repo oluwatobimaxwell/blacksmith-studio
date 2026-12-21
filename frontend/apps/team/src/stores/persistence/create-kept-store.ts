@@ -9,11 +9,13 @@ interface Options<S> {
   initial: S
   /** What of it is kept, when not all of it. */
   partialize?: (state: S) => S
+  /** Its shape's number: raised when the shape changes, so a copy kept in an older shape is left unread. */
+  version?: number
 }
 
 /** A store made once and kept in this browser, written down once changes rest. The first time it is made, it is
  *  written down at once, so whatever was carried into `initial` is kept and is not looked for again. */
-export function createKeptStore<S extends object>({ name, initial, partialize }: Options<S>) {
+export function createKeptStore<S extends object>({ name, initial, partialize, version = 1 }: Options<S>) {
   const storage = debouncedLocalStorage<S>()
   let isNew = false
   try {
@@ -22,7 +24,7 @@ export function createKeptStore<S extends object>({ name, initial, partialize }:
     // Unreachable storage: nothing to write down either.
   }
   const useStore = create<S>()(
-    persist(() => initial, { name, version: 1, storage, ...(partialize ? { partialize } : {}) }),
+    persist(() => initial, { name, version, migrate: () => initial, storage, ...(partialize ? { partialize } : {}) }),
   )
   if (isNew) useStore.setState({})
   return { useStore, storage }

@@ -12,6 +12,7 @@ import logging
 from datetime import timedelta
 from collections.abc import Callable
 from typing import Any
+from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Prefetch, QuerySet
@@ -41,6 +42,7 @@ from apps.ai.services.agent_router import AgentCandidate, AgentRouter, RoutingVi
 from apps.ai.services.attachment_extraction_service import AttachmentExtractionService
 from apps.ai.services.channel_routing import build_channel_routing_request
 from apps.ai.services.channel_title_builder import ChannelTitleBuilder
+from apps.ai.services.drafted_conversation import DraftedConversation
 from apps.ai.services.conversation_authority import ConversationAuthority
 from apps.ai.services.exceptions import (
     AgentNotInConversation,
@@ -115,8 +117,12 @@ class AgentService:
         title: str = '',
         topic: str = '',
         extra_user_ids: list[str] | None = None,
+        conversation_id: UUID | None = None,
     ) -> Conversation:
         """Create a conversation + participants + one `AgentRun` per agent.
+
+        With `conversation_id`, the id the studio gave its draft: the conversation is made with it, or, when it is
+        made already, found again (see `DraftedConversation`).
 
         The calling `user` is added as the owner-participant. `agent_slugs`
         are validated against the registry so a typo errors out here, not
@@ -142,6 +148,8 @@ class AgentService:
         if not title and topic:
             title = ChannelTitleBuilder().build(topic)
 
+        if conversation_id and (made := DraftedConversation.made_already(conversation_id, user, kind, project_id)):
+            return made
         project = self._fetch_project_for_user(user, project_id) if project_id else None
         # A joining member must have their own archetype + focus set
         # before the EM interview, or it would calibrate against the
@@ -154,6 +162,7 @@ class AgentService:
         if kind == ConversationKind.ONE_TO_ONE and not agent_slugs:
             self._validate_human_dm(project, extra_user_ids or [])
         conversation = Conversation.objects.create(
+            **({'pk': conversation_id} if conversation_id else {}),
             kind=kind,
             title=title,
             topic=topic,

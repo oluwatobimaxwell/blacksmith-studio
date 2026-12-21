@@ -1,10 +1,10 @@
-import { useMatches } from 'react-router-dom'
 import { BrandMark } from '@blacksmith/ui-kit'
 import { RouteOutlet } from '@blacksmith/common/route-outlet'
 import { NotificationsDrawer, useNotificationsDrawer } from '@blacksmith/common/notifications'
 import { WorkspaceBrand, WorkspaceLayout, WorkspacePrimaryNav } from '@blacksmith/common'
 import { useCurrentWorkspace } from '@blacksmith/common/hooks'
 import { BRAND_NAME } from '@/shared/brand'
+import { useRouteFlag } from '@/router/use-route-flag'
 import { WorkspaceAccountSwitcher } from './account-switcher'
 import { GithubDisconnectedBanner } from './banners'
 import { useWorkspaceNav, YourProjectsNav } from './workspace-sidebar'
@@ -27,11 +27,10 @@ const SIDEBAR_COLLAPSED_KEY = 'project-sidebar:collapsed'
  * account needs reconnecting.
  */
 export function WorkspaceOrgLayout() {
-  const matches = useMatches()
   const sections = useWorkspaceNav()
   const notifications = useNotificationsDrawer()
   const { workspace } = useCurrentWorkspace()
-  const hideRail = matches.some((m) => (m.handle as { hideRail?: boolean } | undefined)?.hideRail)
+  const hideRail = useRouteFlag('hideRail')
 
   if (hideRail) {
     return <RouteOutlet />

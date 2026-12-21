@@ -6,15 +6,18 @@ import { addableApps } from '../utils/addable-apps'
 import { useChatAppEdits } from './use-chat-app-edits'
 
 /** The Studio apps a chat works on beside the repository, and, for the workspace's owners and admins, the apps it could
- *  work on too, as the server lists them, with adding one and taking one off. */
+ *  work on too, as the server lists them, with adding one and taking one off. Worth showing only when there is an app
+ *  on it, or one to add. */
 export function useChatApps(session: ProjectSession) {
   const { project } = useCurrentProject()
   const canManage = useCanBuildApps(project?.organization ?? '')
   const { data: codebases } = useChatCodebases(canManage ? session.id : '')
+  const choices = canManage ? addableApps(codebases ?? []) : []
   return {
     apps: session.apps,
     canManage,
-    choices: canManage ? addableApps(codebases ?? []) : [],
+    choices,
+    isShown: session.apps.length > 0 || choices.length > 0,
     ...useChatAppEdits(session.id),
   }
 }

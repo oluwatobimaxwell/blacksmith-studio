@@ -1,8 +1,9 @@
 import { PageEmpty } from '../page-empty'
 import { Link, useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { HStack } from '@chakra-ui/react'
 import { CheckCheck } from 'lucide-react'
-import { FileDropZone, Page, PageHeader, useDisclosure } from '@blacksmith/ui-kit'
+import { FileDropZone, Page, PageHeader, useDisclosure, type PageSize } from '@blacksmith/ui-kit'
 import { useComposeIntent } from '../hooks/use-compose-intent'
 import { useCurrentProject } from '../hooks/use-current-project'
 import { useProjectLinks } from '../project-links'
@@ -33,6 +34,11 @@ interface Props {
   onlyUnread?: boolean
   /** Writes a new doc somewhere of the app's own, in place of the editor modal. */
   onNew?: () => void
+  /** The page's own head in place of the screen's, given the screen's actions (the view toggle, and New unless
+   *  `showNew` is off). */
+  renderHeader?: (actions: ReactNode) => ReactNode
+  /** The page's width, for a page that must line up with others; unset, cards get the room a list does not. */
+  size?: PageSize
 }
 
 /** The project's documents: what is out now, and a later sprint's reading
@@ -45,6 +51,8 @@ export function DocsScreen({
   showNew = true,
   onlyUnread = false,
   onNew,
+  renderHeader,
+  size,
 }: Props) {
   const { projectId, project } = useCurrentProject()
   const links = useProjectLinks()
@@ -84,15 +92,19 @@ export function DocsScreen({
     <>
       <Page
         breadcrumbLinkAs={Link}
-        breadcrumbItems={[{ label: project?.name || 'Project', to: links.project }, { label: words.Docs }]}
+        breadcrumbItems={
+          renderHeader ? undefined : [{ label: project?.name || 'Project', to: links.project }, { label: words.Docs }]
+        }
         // Nothing at all, not merely nothing unread, leaves the page to its empty state.
         isEmpty={isEmpty && !onlyUnread && !isEmptyFramed}
-        breadcrumbActions={showHeader ? undefined : actions}
+        breadcrumbActions={showHeader || renderHeader ? undefined : actions}
         // Cards want the room a list does not.
-        size={view === 'grid' ? 'lg' : 'md'}
+        size={size ?? (view === 'grid' ? 'lg' : 'md')}
         errorMessage={errorMessage ?? undefined}
         header={
-          showHeader ? (
+          renderHeader ? (
+            renderHeader(actions)
+          ) : showHeader ? (
             <PageHeader eyebrow={words.Docs} title={words.heading} description={description} actions={actions} />
           ) : undefined
         }

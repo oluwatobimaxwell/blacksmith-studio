@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Box } from '@chakra-ui/react'
 import { Flex, Text, Tooltip } from '@blacksmith/ui-kit'
 import { GithubMark } from '@blacksmith/common'
+import type { OverlayRouteState } from '@blacksmith/common/hooks'
 import { GithubPopup } from './github-popup'
 import type { RepoStatusMeta } from './use-project-brand'
 
@@ -10,6 +11,7 @@ interface RepoLineProps {
   repoFullName: string
   status: RepoStatusMeta
   githubSettingsPath: string
+  settingsLinkState: OverlayRouteState
   onNavigate: () => void
 }
 
@@ -25,7 +27,14 @@ const LINE = {
 
 /** The project's repository under its name, with a dot for how its GitHub connection stands: it opens the repo, or,
  *  with none linked, the GitHub settings to link one. The tooltip says how it stands and why. */
-export function RepoLine({ repoUrl, repoFullName, status, githubSettingsPath, onNavigate }: RepoLineProps) {
+export function RepoLine({
+  repoUrl,
+  repoFullName,
+  status,
+  githubSettingsPath,
+  settingsLinkState,
+  onNavigate,
+}: RepoLineProps) {
   const body = (
     <>
       <span>
@@ -56,7 +65,14 @@ export function RepoLine({ repoUrl, repoFullName, status, githubSettingsPath, on
           {body}
         </Flex>
       ) : (
-        <Flex as={Link} to={githubSettingsPath} onClick={onNavigate} aria-label="Fix the GitHub connection" {...LINE}>
+        <Flex
+          as={Link}
+          to={githubSettingsPath}
+          state={settingsLinkState}
+          onClick={onNavigate}
+          aria-label="Fix the GitHub connection"
+          {...LINE}
+        >
           {body}
         </Flex>
       )}

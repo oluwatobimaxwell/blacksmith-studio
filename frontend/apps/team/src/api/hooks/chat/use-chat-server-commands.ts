@@ -1,6 +1,7 @@
-import { useApiMutation, useApiQuery, type ServerCommand } from '@blacksmith/api'
+import { useApiMutation, type ServerCommand } from '@blacksmith/api'
 import type { ChatTarget } from './chat-target'
 import { chatServerCommandEndpoints } from './chat-server-command-endpoints'
+import { useChatQuery } from './use-chat-query'
 
 /** The same empty list on every render, so what is worked out from it is not worked out again. */
 const NONE: ServerCommand[] = []
@@ -9,7 +10,7 @@ const NONE: ServerCommand[] = []
  *  after. */
 export function useChatServerCommands(target: ChatTarget) {
   const api = chatServerCommandEndpoints(target)
-  return useApiQuery({ queryKey: api.listKey, queryFn: ({ signal }) => api.list(signal) }).data ?? NONE
+  return useChatQuery(target, { queryKey: api.listKey, queryFn: ({ signal }) => api.list(signal) }).data ?? NONE
 }
 
 /** Allowing a command runs it on the server; declining tells the teammate it did not run. */

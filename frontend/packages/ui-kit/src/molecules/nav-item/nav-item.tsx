@@ -47,7 +47,11 @@ export const NavItem = forwardRef<HTMLDivElement, NavItemProps>(function NavItem
           {icon}
         </Box>
       )}
-      {label != null && <Box flex={1}>{label}</Box>}
+      {label != null && (
+        <Box flex={1} textAlign="start">
+          {label}
+        </Box>
+      )}
       {badge && <Box flexShrink={0}>{badge}</Box>}
     </Box>
   )

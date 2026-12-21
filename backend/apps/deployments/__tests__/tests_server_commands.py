@@ -41,7 +41,7 @@ class _SessionChat(APITestCase):
         self.machine = _online_machine(self.project)
         DeploySetups().update(self.project, **_targets(self.machine))
         self.staging = Environments.staging(self.project)
-        self.session = ProjectSessionService.current(self.project, self.project.user, ProjectSessionKind.DEVOPS)
+        self.session = ProjectSessionService().start(self.project, self.project.user, ProjectSessionKind.DEVOPS)
         self.run = TaskRun.objects.create(session=self.session, agent_slug='yusuf')
         sandbox = Sandbox.objects.create(project=self.project, session=self.session, state=SandboxState.READY)
         self.token = GitGrants().open(sandbox=sandbox, branch='devops/x').agent_tools_url.rstrip('/').split('/')[-2]

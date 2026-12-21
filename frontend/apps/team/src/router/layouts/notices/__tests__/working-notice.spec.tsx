@@ -11,7 +11,7 @@ import { RunDrawerProvider } from '@/shared/components/run-drawer'
 import { ProjectNotices } from '../components/project-notices'
 import { useWorkingNotice } from '../hooks'
 
-/** The working notice alone, as the bar's middle shows it. */
+/** The working notice alone, as the sidebar shows it. */
 function Working() {
   const working = useWorkingNotice()
   return <ProjectNotices notices={{ github: null, codeSandbox: null, working, hasAny: Boolean(working) }} />
@@ -85,6 +85,13 @@ function renderNotice() {
   )
 }
 
+/** Renders the notice and opens its chip to what it says and offers. */
+async function openNotice() {
+  const rendered = renderNotice()
+  await rendered.user.click(await screen.findByRole('button'))
+  return rendered
+}
+
 describe('WorkingNotice', () => {
   it('should stay quiet when nobody is working', async () => {
     mockRuns([])
@@ -95,14 +102,14 @@ describe('WorkingNotice', () => {
 
   it('should name the agent while it works', async () => {
     mockRuns([run()])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/Agent is working on TXN-001/)).toBeInTheDocument()
   })
 
   it('should show runs by different agents as the one agent, with one face', async () => {
     mockRuns([run(), run({ run_id: 'r-2', task_id: 't-2', agent_slug: 'adaeze' })])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/is working on 2 tickets/)).toBeInTheDocument()
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
@@ -110,7 +117,7 @@ describe('WorkingNotice', () => {
 
   it('should not claim anybody is working while everything waits', async () => {
     mockRuns([run({ state: 'queued', sandbox_state: '' })])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/queued to work on TXN-001/)).toBeInTheDocument()
     expect(screen.queryByText(/is working on TXN-001/)).not.toBeInTheDocument()
@@ -128,7 +135,7 @@ describe('WorkingNotice', () => {
         agent_slug: 'adaeze',
       }),
     ])
-    const { user } = renderNotice()
+    const { user } = await openNotice()
 
     await user.click(await screen.findByRole('button', { name: 'View all' }))
 
@@ -143,7 +150,7 @@ describe('WorkingNotice', () => {
 
   it('should say a container coming up is not somebody working yet', async () => {
     mockRuns([run({ sandbox_state: 'pending' })])
-    const { user } = renderNotice()
+    const { user } = await openNotice()
 
     await user.click(await screen.findByRole('button', { name: 'View work' }))
 
@@ -153,11 +160,11 @@ describe('WorkingNotice', () => {
   it('should say a review in the same chip', async () => {
     mockRuns([])
     mockReviews([review()])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/Agent is reviewing TXN-009 \(PR #19\)/)).toBeInTheDocument()
     expect(screen.queryByText(/watch the work/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'View review' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'View review' })).toBeInTheDocument()
   })
 
   it("should count a review among the agent's work", async () => {
@@ -166,7 +173,7 @@ describe('WorkingNotice', () => {
       run({ run_id: 'r-2', task_id: 't-2', task_code: 'TXN-002', agent_slug: 'adaeze' }),
     ])
     mockReviews([review()])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/is working on 3 things/)).toBeInTheDocument()
   })
@@ -174,7 +181,7 @@ describe('WorkingNotice', () => {
   it('should list tickets and reviews in the one drawer', async () => {
     mockRuns([run({ agent_slug: 'adaeze' })])
     mockReviews([review()])
-    const { user } = renderNotice()
+    const { user } = await openNotice()
 
     await user.click(await screen.findByRole('button', { name: 'View all' }))
 
@@ -186,7 +193,7 @@ describe('WorkingNotice', () => {
   it('should stop claiming a stopped review is still running', async () => {
     mockRuns([])
     mockReviews([review({ state: 'cancelled' })])
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/Stopping the review on TXN-009/)).toBeInTheDocument()
     expect(await screen.findByText(/nothing will be posted/i)).toBeInTheDocument()

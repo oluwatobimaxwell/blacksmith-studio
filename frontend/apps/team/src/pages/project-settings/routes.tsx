@@ -1,5 +1,6 @@
 import { lazy } from 'react'
-import { Navigate, type RouteObject } from 'react-router-dom'
+import type { RouteObject } from 'react-router-dom'
+import { FirstSectionRedirect } from '@/shared/components/first-section-redirect'
 import { Path } from '@/router/paths'
 
 const ProjectSettingsPage = lazy(() => import('./project-settings'))
@@ -18,7 +19,7 @@ export const projectSettingsRoutes: RouteObject[] = [
     path: Path.ProjectSettings,
     element: <ProjectSettingsPage />,
     children: [
-      { index: true, element: <Navigate to="general" replace /> },
+      { index: true, element: <FirstSectionRedirect to="general" /> },
       { path: 'general', element: <GeneralSection /> },
       { path: 'work', element: <WorkSection /> },
       { path: 'workspace', element: <WorkspaceSection /> },

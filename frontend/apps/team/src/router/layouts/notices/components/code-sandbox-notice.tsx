@@ -1,19 +1,16 @@
-import type { ReactNode } from 'react'
 import { FileCode2 } from 'lucide-react'
 import { Button, Spinner } from '@blacksmith/ui-kit'
 import type { ProjectNoticesState } from '../hooks'
-import { BarNotice } from './bar-notice'
+import { NoticeChip } from './notice-chip'
 
 interface Props {
   notice: NonNullable<ProjectNoticesState['codeSandbox']>
-  isCompact?: boolean
-  addon?: ReactNode
 }
 
 /** The Code Sandbox when it is not ready, with the rebuild, or the cancel of one. */
-export function CodeSandboxNotice({ notice, isCompact, addon }: Props) {
+export function CodeSandboxNotice({ notice }: Props) {
   return (
-    <BarNotice
+    <NoticeChip
       variant={notice.isPending ? 'neutral' : 'warning'}
       leading={notice.isPending ? <Spinner size="xs" color="ink.muted" /> : <FileCode2 size={16} aria-hidden />}
       title={notice.copy.title}
@@ -41,8 +38,6 @@ export function CodeSandboxNotice({ notice, isCompact, addon }: Props) {
           </Button>
         )
       }
-      addon={addon}
-      isCompact={isCompact}
     />
   )
 }

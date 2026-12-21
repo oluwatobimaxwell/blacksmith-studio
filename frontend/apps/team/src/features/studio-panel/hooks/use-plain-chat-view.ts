@@ -25,7 +25,7 @@ interface Args {
 export function usePlainChatView({ projectId, chatId, starters, cardViews, studio, attached }: Args) {
   const { cast, currentUserId } = useSessionCast(projectId, PLAIN_CHAT_AGENT)
   const pageCardTools = useMemo(() => Object.keys(cardViews ?? {}), [cardViews])
-  const thread = usePlainChatThread({ chatId, currentUserId, pageCardTools })
+  const thread = usePlainChatThread({ projectId, chatId, currentUserId, pageCardTools })
   const composer = usePlainChatComposer({ chatId, attached, send: thread.send })
   const renderToolUse = usePlainChatRenderer(studio, cardViews)
   const tools = useMemo<ChatTools>(() => ({ projectId, renderToolUse }), [projectId, renderToolUse])

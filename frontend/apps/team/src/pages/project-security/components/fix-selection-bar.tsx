@@ -3,7 +3,7 @@ import { Ticket } from 'lucide-react'
 import { Button, Flex, Text } from '@blacksmith/ui-kit'
 import type { FixSelection } from '../hooks'
 
-/** At the sidebar's foot while fixes are being picked: how many, picking the rest, cancelling, and writing their
+/** Under the threats while fixes are being picked: how many, picking the rest, cancelling, and writing their
  *  tickets together. */
 export function FixSelectionBar({ selection }: { selection: FixSelection }) {
   if (!selection.isPicking) return null

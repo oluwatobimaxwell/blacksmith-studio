@@ -4,7 +4,7 @@ import { Flex } from '../../atoms/flex'
 import { Heading } from '../../atoms/heading'
 import { Skeleton } from '../../atoms/skeleton'
 import { Text } from '../../atoms/text'
-import { useSettingsPageWidth } from './settings-page-width'
+import { useIsInPageRail } from '../../layouts/page/page-rail-context'
 
 interface SettingsSectionPageProps {
   /** Above the title, for a section opened from another: the way back up, the last crumb being this one. */
@@ -21,8 +21,8 @@ interface SettingsSectionPageProps {
   isLoading?: boolean
   /** Custom skeleton to render while loading. Defaults to a generic shape. */
   loadingState?: ReactNode
-  /** Caps the heading and content to a page's measure, centred; the footer still spans the whole width. Unset, the
-   *  width a `SettingsPageWidth` around it gives, or it fills it. */
+  /** Caps the heading and content to a page's measure, centred; the footer still spans the whole width. Unset, it
+   *  fills it. Inside a `Page`, whose rail already sets the width and padding, neither is added. */
   contentMaxW?: string
   children: ReactNode
 }
@@ -39,19 +39,18 @@ export function SettingsSectionPage({
   contentMaxW,
   children,
 }: SettingsSectionPageProps) {
-  const inherited = useSettingsPageWidth()
-  const width = contentMaxW ?? inherited
+  const isInPageRail = useIsInPageRail()
   return (
     <Flex direction="column" minH="full" flex={1}>
       <Flex
         direction="column"
         gap="xl"
-        px={{ base: 'lg', md: 'xl' }}
-        pt="xl"
+        px={isInPageRail ? 0 : { base: 'lg', md: 'xl' }}
+        pt={isInPageRail ? 0 : 'xl'}
         pb="xl"
         flex={1}
         w="full"
-        maxW={width}
+        maxW={isInPageRail ? undefined : contentMaxW}
         mx="auto"
       >
         <Flex direction="column" gap="sm">

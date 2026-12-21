@@ -18,8 +18,6 @@ export enum Path {
   // overview; every other page of it sits beside its projects.
   Overview = '/:workspaceId',
   Projects = '/:workspaceId/projects',
-  Apps = '/:workspaceId/apps',
-  AppDetail = '/:workspaceId/apps/:appId',
   // A project you are not on, its roster and daily updates over the list.
   ProjectRoster = '/:workspaceId/projects/roster/:orgProjectId',
   Setup = '/:workspaceId/setup',
@@ -37,6 +35,9 @@ export enum Path {
   // Any page of a project this app does not have: it opens the project.
   ProjectPageFallback = '/:workspaceId/projects/:projectId/*',
   ProjectSettings = '/:workspaceId/projects/:projectId/settings',
+  // The workspace's apps, as a page beside the project's sidebar.
+  Apps = '/:workspaceId/projects/:projectId/apps',
+  AppDetail = '/:workspaceId/projects/:projectId/apps/:appId',
   ProjectSettingsGeneral = '/:workspaceId/projects/:projectId/settings/general',
   ProjectSettingsGithub = '/:workspaceId/projects/:projectId/settings/github',
   ProjectSettingsCodebaseAccess = '/:workspaceId/projects/:projectId/settings/codebase-access',
@@ -123,8 +124,9 @@ export enum Path {
   // The codebase studio on one chat, and on a tab beside it.
   ProjectStudioChat = '/:workspaceId/projects/:projectId/studio/:sessionId',
   ProjectStudioChatView = '/:workspaceId/projects/:projectId/studio/:sessionId/:view',
-  // A plain chat with the agent, in the studio beside the sidebar.
+  // A plain chat with the agent, in the studio beside the sidebar; a new one, made on its first message.
   ProjectStudioPlainChat = '/:workspaceId/projects/:projectId/studio/chats/:chatId',
+  ProjectStudioPlainChats = '/:workspaceId/projects/:projectId/studio/chats',
 
   // Infrastructures: where each kind of the project's environments deploys, its servers and what it overrides.
   ProjectInfrastructures = '/:workspaceId/projects/:projectId/infrastructures',

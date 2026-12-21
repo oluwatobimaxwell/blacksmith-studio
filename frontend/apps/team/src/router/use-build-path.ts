@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useParams } from 'react-router-dom'
+import { useShownProjectId } from '@blacksmith/common/hooks'
 import { buildPath, type Path, type ProjectLike } from './paths'
 
 export interface BuildPathApi {
@@ -21,16 +22,14 @@ export interface BuildPathApi {
 }
 
 /**
- * URL builder that inherits `workspaceId` and `projectId` from the
- * current URL. The everyday helper inside components — pure
+ * URL builder that inherits `workspaceId` from the current URL and
+ * `projectId` from it or, where it names none, from the frame's project. The everyday helper inside components — pure
  * `buildPath` is still the primitive for utility modules, tests, and
  * anywhere a hook can't run.
  */
 export function useBuildPath(): BuildPathApi {
-  const { workspaceId, projectId } = useParams<{
-    workspaceId: string
-    projectId: string
-  }>()
+  const { workspaceId } = useParams<{ workspaceId: string }>()
+  const projectId = useShownProjectId()
 
   const build = useCallback(
     (

@@ -1,14 +1,14 @@
 import { useParams } from 'react-router-dom'
 import type { Project } from '@blacksmith/api'
 import { useProject } from '../queries/projects'
+import { useShownProjectId } from './use-shown-project-id'
 
 export interface UseCurrentProjectResult {
   /** Workspace id read from the URL — the project's owning org.
    *  Undefined when the active route has no `:workspaceId` segment. */
   workspaceId: string | undefined
-  /** Project id read from the URL. Empty when the active route has no
-   *  `:projectId` segment — callers should treat that as "no project
-   *  open" and route away. */
+  /** Project id read from the URL, else the one the frame shows (`ProjectScopeContext`). Empty when there is neither:
+   *  callers should treat that as "no project open" and route away. */
   projectId: string
   project: Project | undefined
   isLoading: boolean
@@ -24,14 +24,12 @@ export interface UseCurrentProjectResult {
  * each re-derive both pieces.
  */
 export function useCurrentProject(): UseCurrentProjectResult {
-  const { workspaceId, projectId } = useParams<{
-    workspaceId: string
-    projectId: string
-  }>()
-  const query = useProject(projectId)
+  const { workspaceId } = useParams<{ workspaceId: string }>()
+  const projectId = useShownProjectId()
+  const query = useProject(projectId || undefined)
   return {
     workspaceId,
-    projectId: projectId ?? '',
+    projectId,
     project: query.data,
     isLoading: query.isLoading,
     isError: query.isError,

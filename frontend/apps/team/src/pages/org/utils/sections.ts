@@ -31,8 +31,8 @@ export interface OrgSection {
 export const WORKSPACE_GROUP = 'Workspace'
 /** Its settings and its people, one row in the account menu and tabs on each other in the settings modal. */
 export const SETTINGS_GROUP = 'Settings'
-/** Full-screen pages of the workspace, opened from the account menu over the page the reader is on. */
-export const MENU_GROUP = 'Menu'
+/** Pages of the workspace reached from a project's sidebar, gated here by who may open them. */
+export const SIDEBAR_GROUP = 'Sidebar'
 /** What it costs, in the account menu. */
 export const BILLING_GROUP = 'Billing'
 
@@ -72,7 +72,7 @@ export const ORG_SECTIONS: OrgSection[] = [
     label: 'Apps',
     icon: LayoutGrid,
     path: Path.Apps,
-    group: MENU_GROUP,
+    group: SIDEBAR_GROUP,
     capability: 'can_manage_apps',
   },
 

@@ -4,6 +4,7 @@ import { Alert } from '../../atoms/alert'
 import { IconButton } from '../../atoms/icon-button'
 import { WidthToggle } from '../../atoms/width-toggle'
 import { useLocalStorage } from '../../hooks/use-local-storage'
+import { PageRailContext } from './page-rail-context'
 import { PageWidthContext } from './page-width-context'
 import { Breadcrumb, type BreadcrumbItemData } from '../../atoms/breadcrumb'
 import { Flex, type FlexProps } from '../../atoms/flex'
@@ -239,7 +240,7 @@ export function Page({
         footer={footer}
         {...rest}
       >
-        {children}
+        <PageRailContext.Provider value>{children}</PageRailContext.Provider>
       </PageContent>
     </PageWidthContext.Provider>
   )
