@@ -1,7 +1,7 @@
 import { useStateParam } from '@/shared/hooks'
 import { fixTabOf, PLACE_PARAM, TAB_PARAM, THREAT_PARAM, togglePlace } from '@/features/security'
 
-/** What the security center shows, kept in the address so the page and its sidebar, drawn apart, read the same: the
+/** What the security center shows, kept in the address so links and the chat open it as it was: the
  *  tab of threats, the place picked on the map, and the fix open in the drawer. */
 export function useThreatParams() {
   const [tab] = useStateParam(TAB_PARAM, '')

@@ -5,16 +5,19 @@ import { FIX_TAB_ICONS, type ThreatView } from '../utils'
 export function ThreatViewItems<To extends string | (() => void)>({ views }: { views: readonly ThreatView<To>[] }) {
   return (
     <>
-      {views.map((view) => (
-        <InnerSidebarItem
-          key={view.tab}
-          to={view.to}
-          label={view.label}
-          meta={view.meta}
-          icon={FIX_TAB_ICONS[view.tab]}
-          isActive={view.isActive}
-        />
-      ))}
+      {views.map((view) => {
+        const Icon = FIX_TAB_ICONS[view.tab]
+        return (
+          <InnerSidebarItem
+            key={view.tab}
+            to={view.to}
+            label={view.label}
+            meta={view.meta}
+            icon={<Icon size={14} aria-hidden />}
+            isActive={view.isActive}
+          />
+        )
+      })}
     </>
   )
 }

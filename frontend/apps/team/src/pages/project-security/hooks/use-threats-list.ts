@@ -17,10 +17,10 @@ import {
   useSecurityData,
 } from '@/features/security'
 
-/** The security center's inner sidebar: its tabs, To fix, Fixed and Muted, then the threats of the one shown by how
- *  bad, at the place picked on the map or everywhere, each opening its fix in the page's drawer; and picking fixes to
- *  write their tickets together. None before the first scan, when the page's empty state starts one. */
-export function useThreatsSidebar() {
+/** The security center's threats: its tabs, To fix, Fixed and Muted, then the threats of the one shown by how bad, at
+ *  the place picked on the map or everywhere, each opening its fix in the page's drawer; and picking fixes to write
+ *  their tickets together. None before the first scan, when the page's empty state starts one. */
+export function useThreatsList() {
   const { projectId = '' } = useCurrentProject()
   const p = useBuildPath()
   const params = useThreatParams()
@@ -55,4 +55,4 @@ export function useThreatsSidebar() {
   }
 }
 
-export type ThreatsSidebarState = NonNullable<ReturnType<typeof useThreatsSidebar>>
+export type ThreatsListState = NonNullable<ReturnType<typeof useThreatsList>>

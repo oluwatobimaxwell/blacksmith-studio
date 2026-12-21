@@ -4,7 +4,6 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { render } from '@blacksmith/test-utils'
 import ProjectSecurityPage from '../project-security'
-import SecurityRailSidebar from '../components/security-rail-sidebar'
 import { useCurrentProject } from '@/shared/hooks'
 import {
   useCreateFixTicket,
@@ -85,13 +84,7 @@ const createTicket = vi.fn()
 
 /** The page as the frame draws it: its inner sidebar beside it. */
 function renderCenter(options?: Parameters<typeof render>[1]) {
-  return render(
-    <>
-      <SecurityRailSidebar />
-      <ProjectSecurityPage />
-    </>,
-    options,
-  )
+  return render(<ProjectSecurityPage />, options)
 }
 
 function given(overview: object, findings: object[] = []) {
@@ -126,21 +119,20 @@ describe('ProjectSecurityPage', () => {
     } as never)
   })
 
-  it('should list the threats in the sidebar by how bad, under its tabs', () => {
+  it('should list the threats under the radar by how bad, To fix picked among its tabs', () => {
     given(OVERVIEW, [FINDING])
     renderCenter()
 
-    const sidebar = within(screen.getByRole('navigation', { name: 'Threats' }))
-    expect(sidebar.getByRole('link', { name: 'To fix' })).toHaveAttribute('aria-current', 'page')
-    expect(sidebar.getByText('Critical')).toBeInTheDocument()
-    expect(sidebar.getByRole('link', { name: /^tinypool/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /To fix/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByText('Critical').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /^tinypool/ })).toBeInTheDocument()
   })
 
-  it('should leave the sidebar out before the first scan', () => {
+  it('should leave the tabs and the threats out before the first scan', () => {
     given({ ...OVERVIEW, latest_scan: null })
     renderCenter()
 
-    expect(screen.queryByRole('navigation', { name: 'Threats' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /To fix/ })).not.toBeInTheDocument()
   })
 
   it('should grade the project, and open a fix on what to upgrade and every issue it clears', async () => {
@@ -353,7 +345,7 @@ describe('ProjectSecurityPage', () => {
     given(OVERVIEW, [FINDING])
 
     renderCenter()
-    await userEvent.click(screen.getByRole('link', { name: 'Fixed' }))
+    await userEvent.click(screen.getByRole('tab', { name: /Fixed/ }))
 
     expect(screen.getByText(/Nothing fixed yet/)).toBeInTheDocument()
   })
