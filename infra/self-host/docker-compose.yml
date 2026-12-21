@@ -135,8 +135,9 @@ services:
     environment:
       <<: *django-env
       ROLE: web
-    # Also on the sandbox network: the git gate and the model gate are served here.
-    networks: [default, sandbox]
+    # Also on the sandbox network: the git gate and the model gate are served here. And the apps' network, to
+    # pass calls on to apps' backends.
+    networks: [default, sandbox, apps]
     volumes:
       - codebase_workspace:/workspace:ro
       - worktree_workspace:/workspace/.worktrees:ro
@@ -163,7 +164,8 @@ services:
     environment:
       <<: *django-env
       ROLE: codebase
-    networks: [default, sandbox]
+    # And the apps' network, to deliver events to apps' backends and check on them.
+    networks: [default, sandbox, apps]
     volumes:
       - codebase_workspace:/workspace
       - scaffold_workspace:/workspace/scaffold
@@ -205,6 +207,8 @@ services:
       SECURITY_SCANNER_IMAGE: *scanner-image
       APP_SERVER_IMAGE: *app-server-image
       AGENT_SANDBOX_NETWORK: blacksmith-studio-sandbox
+      # Apps' backends join a network of their own, which no sandbox does.
+      APP_SERVER_NETWORK: blacksmith-studio-apps
       SANDBOX_EGRESS_PROXY: http://egress:8888
       APP_EGRESS_PROXY: http://app-egress:8888
       SANDBOX_NO_PROXY: backend,codebase
@@ -237,7 +241,7 @@ services:
       EGRESS_APPS: "1"
       STUDIO_URL: http://backend:8000
       APP_EGRESS_KEY: ${APP_EGRESS_KEY:?run install.sh again to add APP_EGRESS_KEY}
-    networks: [default, sandbox]
+    networks: [default, apps]
     restart: unless-stopped
 
   # Images the launcher starts containers from, never run here: listed so
@@ -253,6 +257,10 @@ networks:
   default:
   sandbox:
     name: blacksmith-studio-sandbox
+    internal: true
+  # Where apps' backends run: internal, and apart from the sandboxes.
+  apps:
+    name: blacksmith-studio-apps
     internal: true
 
 volumes:

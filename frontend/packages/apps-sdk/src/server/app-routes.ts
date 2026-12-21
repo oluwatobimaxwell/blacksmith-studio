@@ -2,7 +2,7 @@ import type { ServerResponse } from 'node:http'
 import type { AppRoute } from './app-route.js'
 import { RouteRefusal } from './route-refusal.js'
 import type { StudioRequest } from './studio-request.js'
-import { readJson, sendJson } from './utils/index.js'
+import { sendJson } from './utils/index.js'
 
 /** The app's routes, matched by method and path. */
 export class AppRoutes {
@@ -13,7 +13,7 @@ export class AppRoutes {
     for (const route of this.routes) {
       const params = route.method === request.method ? AppRoutes.paramsOf(route.path, request.path) : null
       if (!params) continue
-      const body = request.method === 'GET' ? undefined : await readJson(request.incoming)
+      const body = request.method === 'GET' ? undefined : request.json()
       try {
         const answer = await route.run({ request, params, body })
         if (answer === undefined) response.writeHead(204).end()

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
+import { useCanBuildApps } from '@/features/app-builder'
 import { appDetailOf } from '../utils'
 import { useAppActions } from './use-app-actions'
 import { useAppsNavigation } from './use-apps-navigation'
@@ -14,5 +15,6 @@ export function useAppDetailPage() {
     app: useMemo(() => appDetailOf(installations, appId), [installations, appId]),
     actions: useAppActions(workspaceId),
     toList: useAppsNavigation().toList,
+    canUpload: useCanBuildApps(workspaceId),
   }
 }

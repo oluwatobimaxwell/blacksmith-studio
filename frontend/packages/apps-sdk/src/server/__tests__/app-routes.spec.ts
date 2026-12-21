@@ -4,8 +4,7 @@ import { AppServer } from '../app-server'
 import { RouteRefusal } from '../route-refusal'
 import { StudioBackend } from '../studio-backend'
 import { sendJson } from '../utils'
-
-const STUDIO = { 'X-Studio-Token': 'person-token', 'X-Studio-Project': 'p1', 'X-Studio-Person': '7' }
+import { KEY, signed } from './signed-call'
 
 describe('AppServer routes', () => {
   let server: Server
@@ -14,6 +13,7 @@ describe('AppServer routes', () => {
   beforeAll(async () => {
     const app = new AppServer({
       backend: new StudioBackend('http://studio.test', '2026-12', 'b1-secret'),
+      callKey: KEY,
       routes: [
         { method: 'GET', path: '/notes', run: ({ request }) => ({ project: request.projectId }) },
         { method: 'GET', path: '/notes/:id', run: ({ params }) => ({ id: params.id }) },
@@ -37,7 +37,8 @@ describe('AppServer routes', () => {
 
   afterAll(() => new Promise((done) => server.close(done)))
 
-  const ask = (path: string, init: RequestInit = {}) => fetch(`${url}${path}`, { ...init, headers: STUDIO })
+  const ask = (path: string, init: { method?: string; body?: string } = {}) =>
+    fetch(`${url}${path}`, signed(path, init))
 
   it('should answer a route with what it returns, as JSON', async () => {
     const answer = await ask('/notes')

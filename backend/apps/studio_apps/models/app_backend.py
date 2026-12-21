@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.db import models
+from django.utils.crypto import salted_hmac
 
 from apps.studio_apps.models.enums.backend_state import BackendState
 from utils.models import BaseModel
@@ -20,7 +21,7 @@ class AppBackend(BaseModel):
     version = models.ForeignKey('studio_apps.AppVersion', on_delete=models.CASCADE, related_name='backends')
     state = models.CharField(max_length=16, choices=BackendState.choices, default=BackendState.STARTING)
     container_id = models.CharField(max_length=128, blank=True)
-    #: Where Studio reaches it, on the sandbox network.
+    #: Where Studio reaches it, on the apps' network.
     endpoint = models.CharField(max_length=255, blank=True)
     secret_hash = models.CharField(max_length=64, blank=True)
     #: Why it failed, for the app's page.
@@ -62,3 +63,9 @@ class AppBackend(BaseModel):
 
     def answers_to(self, secret: str) -> bool:
         return SecretToken.matches(self.secret_hash, secret)
+
+    @property
+    def call_key(self) -> str:
+        """What Studio signs its calls to this backend with: worked out from Studio's own secret and this container's,
+        so it is kept nowhere and changes as the backend starts again. The container is given it as it boots."""
+        return salted_hmac('studio-app-calls', f'{self.pk}:{self.secret_hash}', algorithm='sha256').hexdigest()

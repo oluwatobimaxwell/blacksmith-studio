@@ -122,6 +122,11 @@ class Config:
     #: resolve names on.
     NETWORK = os.environ.get('AGENT_SANDBOX_NETWORK', '')
 
+    #: The network an app's backend joins: its own, which Studio's backend
+    #: and the apps' egress proxy join and no sandbox does, so nothing an
+    #: agent runs can call one. Empty: the sandboxes' network, as before.
+    APP_SERVER_NETWORK = os.environ.get('APP_SERVER_NETWORK', '') or NETWORK
+
     #: Who may ask. Without it anything that can reach this service
     #: can start containers, which is the thing being prevented.
     AUTH_TOKEN_VAR = 'LAUNCHER_TOKEN'

@@ -19105,6 +19105,7 @@ export type OutsideApp = {
     readonly calls: Array<string>;
     readonly composer_cards: Array<AppCard>;
     readonly development: AppDevelopment | null;
+    readonly is_behind_on_security: boolean;
 };
 
 export type ProjectApp = {

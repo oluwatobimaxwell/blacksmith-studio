@@ -12,7 +12,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 
-from apps.studio_apps.bundles import Bundle, OpenedBundle
+from apps.studio_apps.bundles import Bundle, OpenedBundle, ServerCallCheck
 from apps.studio_apps.grants import AppGrant
 from apps.studio_apps.manifests import Manifest
 from apps.studio_apps.models import App, AppInstallation, AppVersion, InstallationStatus
@@ -101,6 +101,7 @@ class BundlePublisher:
             skills=opened.skills,
             bundle_key=bundle_key,
             size=sum(len(content) for content in bundle.files.values()),
+            checks_calls=ServerCallCheck.checks_calls(bundle, opened.manifest),
             uploaded_by=user,
         )
 

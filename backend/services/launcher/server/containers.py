@@ -212,7 +212,8 @@ class Containers:
     @staticmethod
     def limits(role: str = 'agent') -> dict[str, Any]:
         """What holds anything this service runs: no new privileges, its
-        role's share of the node, and the sandbox network."""
+        role's share of the node, and its network: an app's backend its own,
+        anything else the sandboxes'."""
         small = role == 'app-server'
         cpus = config.APP_SERVER_CPUS if small else config.CPUS
         memory = config.APP_SERVER_MEMORY_MB if small else config.MEMORY_MB
@@ -225,8 +226,9 @@ class Containers:
             'memswap_limit': f'{memory}m',
             'pids_limit': config.APP_SERVER_PIDS_LIMIT if small else config.PIDS_LIMIT,
         }
-        if config.NETWORK:
-            limits['network'] = config.NETWORK
+        network = config.APP_SERVER_NETWORK if small else config.NETWORK
+        if network:
+            limits['network'] = network
         return limits
 
     @staticmethod
