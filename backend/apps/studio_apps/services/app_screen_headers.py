@@ -8,6 +8,7 @@ from django.http import HttpResponse
 
 from apps.deployments.services.review_script import ReviewScript
 from apps.studio_apps.models import AppVersion
+from apps.studio_apps.services.app_hosting import AppHosting
 from utils.instance import InstanceValues
 
 __all__ = ['AppScreenHeaders']
@@ -37,10 +38,16 @@ class AppScreenHeaders:
         connect = ' '.join(f'https://{host}' for host in version.declared.connect)
         studio = InstanceValues.address('TEAM_APP_URL')
         pick_script = ReviewScript.settings()['script']
+        # A dev install runs Vite's dev server: its live updates arrive on a websocket to the app's own origin, and the
+        # React refresh it adds to the page is an inline script. A published version allows neither.
+        scripts = f"'self' {pick_script}"
+        if version.app.is_in_development:
+            connect = f'{AppHosting.origin_of(version.app).replace("http", "ws", 1)} {connect}'
+            scripts = f"{scripts} 'unsafe-inline'"
         return '; '.join(
             [
                 "default-src 'self'",
-                f"script-src 'self' {pick_script}",
+                f'script-src {scripts}',
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",

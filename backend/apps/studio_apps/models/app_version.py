@@ -10,6 +10,7 @@ from django.db import models
 from utils.models import BaseModel
 
 from apps.studio_apps.manifests.manifest import Manifest
+from apps.studio_apps.models.enums.installation_status import InstallationStatus
 from apps.studio_apps.models.enums.review_status import ReviewStatus
 
 __all__ = ['AppVersion']
@@ -44,6 +45,15 @@ class AppVersion(BaseModel):
 
     def __str__(self) -> str:
         return f'{self.app_id} {self.version}'
+
+    @classmethod
+    def served(cls, origin_label: str, version: str) -> AppVersion | None:
+        """The version whose screens an app's origin serves at `/<version>/`: only one some workspace runs."""
+        return (
+            cls.objects.select_related('app')
+            .filter(app__origin_label=origin_label, version=version, installations__status=InstallationStatus.ACTIVE)
+            .first()
+        )
 
     @property
     def is_behind_on_security(self) -> bool:

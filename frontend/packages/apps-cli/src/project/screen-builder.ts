@@ -1,14 +1,15 @@
-import { readFile, realpath } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Rollup } from 'vite'
 import { CliError } from '../core/cli-error.js'
+import { ScreenConfig } from './screen-config.js'
 
 const SCRIPT_FILE = /\.(?:[cm]?js|[cm]?ts|tsx|jsx)$/
 
 /** The app's screens, everything under `ui/` its bundle carries: the files carried as they are, such as the logo, and
  *  every page built together with Vite, each page's scripts and styles with what they import, shared code in chunks of
  *  its own and a lazy import in its own file, under `ui/assets/`. Paths are relative, as a version's screens are served
- *  under its own folder. The CLI owns the config: an app keeps none. */
+ *  under its own folder. */
 export class ScreenBuilder {
   constructor(private readonly dir: string) {}
 
@@ -46,22 +47,15 @@ export class ScreenBuilder {
     if (pages.length === 0) return []
     // Loaded here, so commands that build no screens never pay for Vite.
     const { build } = await import('vite')
-    // Vite names each page by its path under the root, which must be the folder's real path, behind any link.
-    const dir = await realpath(this.dir)
+    const config = await ScreenConfig.of(this.dir)
     const built = (await build({
-      root: join(dir, 'ui'),
+      ...config,
       base: './',
-      configFile: false,
-      publicDir: false,
-      logLevel: 'silent',
-      esbuild: { jsx: 'automatic' },
-      // Inline, so no PostCSS config above the app's folder is picked up.
-      css: { postcss: {} },
       build: {
         write: false,
         target: 'es2022',
         modulePreload: { polyfill: false },
-        rollupOptions: { input: pages.map((page) => join(dir, page)) },
+        rollupOptions: { input: pages.map((page) => join(config.root ?? '', '..', page)) },
       },
     }).catch((error: Error) => {
       throw new CliError(`The screens could not be built: ${error.message}`)

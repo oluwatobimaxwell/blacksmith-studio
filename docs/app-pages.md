@@ -1,6 +1,6 @@
 # App pages
 
-**Status:** step 1 built, steps 2–4 planned · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
+**Status:** steps 1–2 built, steps 3–4 planned · **Builds on:** [the apps framework](apps-framework.md) (`blacksmith-apps`, the
 manifest, dev installs, the tunnel, `@blacksmith/apps-react`), [the app builder](app-builder.md) (apps built in a chat)
 
 A React app is one app with one entry point and many pages. Each place it shows in Studio, its tab and each of its
@@ -64,7 +64,8 @@ ui/
 
 1. Vite builds the screens: `build`, `upload` and `dev` use it; the server stays on esbuild; the sandbox image carries
    Vite.
-2. Vite serves the screens in `dev`: the dev server behind the tunnel, its websocket allowed on dev installs.
+2. Vite serves the screens in `dev`: the dev server behind the tunnel, its live-update websocket relayed through
+   the CLI's connection, and allowed (with the React refresh script) on dev installs only.
 3. One entry: the manifest's `route` for the tab and cards, checked by Studio; Studio loads the entry on that route;
    `renderApp(routes)` and `buildPath` in `@blacksmith/apps-react`; the React starter and `AGENTS.md`;
    `blacksmith-apps add page`.

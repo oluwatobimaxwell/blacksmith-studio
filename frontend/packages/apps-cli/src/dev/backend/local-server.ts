@@ -96,8 +96,7 @@ export class LocalServer {
           body,
           redirect: 'manual',
         })
-        const type = answer.headers.get('content-type') ?? 'application/octet-stream'
-        return TunnelAnswers.bytes(answer.status, type, new Uint8Array(await answer.arrayBuffer()))
+        return await TunnelAnswers.of(answer)
       } catch {
         if (Date.now() > until) return TunnelAnswers.text(502, "The app's backend did not answer: see the terminal.")
         await new Promise((resolve) => setTimeout(resolve, RETRY_MS))

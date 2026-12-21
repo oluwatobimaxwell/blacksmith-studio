@@ -1,8 +1,8 @@
 import { appChanges } from '../app-changes.js'
 
 describe('appChanges', () => {
-  it('should restart the backend for server/ and reload tabs for ui/', () => {
-    expect(appChanges(['server/index.ts', 'ui/app.ts'], false)).toEqual(new Set(['server', 'ui']))
+  it('should restart the backend for server/ and leave ui/ to the dev server', () => {
+    expect(appChanges(['server/index.ts', 'ui/app.ts'], false)).toEqual(new Set(['server']))
   })
 
   it('should tell Studio again when the manifest, a skill or the file list changed', () => {

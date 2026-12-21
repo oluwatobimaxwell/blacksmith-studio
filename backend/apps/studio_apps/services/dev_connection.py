@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from apps.organizations.workspace.workspace import Workspace
 from apps.studio_apps.models import AppInstallation
+from apps.studio_apps.services.app_hosting import AppHosting
 
 __all__ = ['DevConnection']
 
@@ -17,6 +18,11 @@ class DevConnection:
     token: str
     #: The connection this one took over from, to close; '' when there was none.
     replaced: str
+
+    @property
+    def screens_url(self) -> str:
+        """Where its screens are served, which the CLI's dev server is based at, and reached by for its updates."""
+        return AppHosting.screen_url(self.installation.version, '')
 
     @property
     def page_url(self) -> str:

@@ -5,7 +5,6 @@ import { AppProject } from '../../project/app-project.js'
 import { BundleBuilder } from '../bundle-builder.js'
 import { CliError } from '../../core/cli-error.js'
 import { appFolder } from '../../__tests__/app-folder.js'
-import { scriptSrcOf } from '../../__tests__/script-src-of.js'
 
 const FILES: Record<string, string> = {
   'manifest.json': JSON.stringify({ id: 'acme.roadmap', version: '1.2.0', server: { entry: 'server/index.ts' } }),
@@ -54,7 +53,8 @@ describe('BundleBuilder', () => {
     expect(built.some((path) => path.endsWith('.css'))).toBe(true)
     const zip = await JSZip.loadAsync(bundle.bytes)
     const page = (await zip.file('ui/index.html')?.async('string')) ?? ''
-    expect(await zip.file(`ui/${scriptSrcOf(page)}`)?.async('string')).toContain('Ada')
+    const script = /src="\.\/([^"]+\.js)"/.exec(page)?.[1] ?? ''
+    expect(await zip.file(`ui/${script}`)?.async('string')).toContain('Ada')
     expect(await zip.file('ui/cards/milestone.html')?.async('string')).toContain('src="../assets/')
     expect(await zip.file('server/index.js')?.async('string')).toContain('8080')
     expect(JSON.parse((await zip.file('manifest.json')?.async('string')) ?? '{}').server.entry).toBe('server/index.js')
