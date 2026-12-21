@@ -23,6 +23,8 @@ class AppPublish(BaseModel):
     by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     #: The save Publish was pressed on: the one built, refused if another came in meanwhile.
     source = models.ForeignKey('studio_apps.AppSource', null=True, on_delete=models.SET_NULL, related_name='+')
+    #: When a worker took it up: its lease runs from here; before, it waits in the queue.
+    started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

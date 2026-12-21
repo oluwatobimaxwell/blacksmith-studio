@@ -8,10 +8,11 @@ from datetime import timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.sprints.services.task_work.step_context import StepContext
-from apps.studio_apps.exceptions import AppBuildFailed, AppRefused, AppSourceMoved
+from apps.studio_apps.exceptions import AppBuildFailed, AppPublishReplaced, AppRefused, AppSourceMoved
 from apps.studio_apps.models import App, AppPublish, AppPublishState
 from apps.studio_apps.publishing.app_build_box import BUNDLE_ZIP, SOURCE_ZIP, AppBuildBox
 from apps.studio_apps.publishing.app_publish_news import AppPublishNews
@@ -31,8 +32,10 @@ NOTHING_SAVED = 'Nothing of this app is saved yet. Build it in a chat first.'
 BUSY = 'This app is being published already.'
 MOVED = 'A newer save came in while it was building. Publish again to publish that one.'
 STOPPED = 'Publishing stopped before it finished. Publish again to retry.'
-#: Past the build task's own time limit: a publish still building by then has no worker left on it.
-ABANDONED_AFTER = timedelta(minutes=20)
+#: Waiting this long for a worker, a publish is given up: one that turns up after finds it ended and stops.
+QUEUED_FOR = timedelta(minutes=20)
+#: Past the build task's own time limit, from when its worker took it up: a worker still on it by then is gone.
+LEASED_FOR = timedelta(minutes=20)
 
 
 class AppPublishing:
@@ -42,7 +45,9 @@ class AppPublishing:
         return AppSourceAccess.refusal(user, app) is None
 
     def plan(self, *, user: Any, app: App) -> dict[str, Any]:
-        """The versions to show beside Publish, whether the person may press it, and how the last publish went."""
+        """The versions to show beside Publish, whether the person may press it, and how the last publish went: one its
+        worker abandoned shows as ended, so Publish can be pressed again."""
+        self._end_abandoned(app)
         source = AppSourceHistory.latest(app)
         version = AppPublishVersion.of(app, source)
         return {
@@ -74,9 +79,14 @@ class AppPublishing:
         return publish
 
     def run(self, publish: AppPublish) -> None:
-        """The build and the install, ending the publish as published, refused with why, or failed. Never raises."""
+        """The build and the install, ending the publish as published, refused with why, or failed. Never raises. A
+        worker takes the attempt up first, and does nothing with one ended meanwhile."""
+        if not self._claimed(publish):
+            return
         try:
             self._built(publish)
+        except AppPublishReplaced:
+            logger.info('app publish: %s ended before its worker finished', publish.pk)
         except AppSourceMoved:
             self._end(publish, AppPublishState.REFUSED, MOVED)
         except (AppRefused, UploadRefused) as exc:
@@ -86,8 +96,6 @@ class AppPublishing:
         except Exception:
             logger.exception('app publish: %s stopped', publish.pk)
             self._end(publish, AppPublishState.FAILED, STOPPED)
-        else:
-            self._end(publish, AppPublishState.PUBLISHED, '')
 
     def _built(self, publish: AppPublish) -> None:
         """The save Publish was pressed on built and installed. A new save, of its version written into manifest.json,
@@ -116,6 +124,13 @@ class AppPublishing:
             )
             box.put(BUNDLE_ZIP, bundled.put_url)
         with transaction.atomic():
+            # Held to the end, so an attempt given up meanwhile never installs, and none is given up while it does.
+            if (
+                not AppPublish.objects.select_for_update()
+                .filter(pk=publish.pk, state=AppPublishState.BUILDING)
+                .exists()
+            ):
+                raise AppPublishReplaced()
             installation = BundlePublisher().publish(
                 user=user,
                 organization=app.publisher,
@@ -131,6 +146,17 @@ class AppPublishing:
                 )
             installation.version.source = source
             installation.version.save(update_fields=['source', 'updated_at'])
+            self._end(publish, AppPublishState.PUBLISHED, '')
+
+    @staticmethod
+    def _claimed(publish: AppPublish) -> bool:
+        """The attempt taken up by this worker, its lease starting now; False when it ended while queued."""
+        now = timezone.now()
+        taken = AppPublish.objects.filter(pk=publish.pk, state=AppPublishState.BUILDING, started_at__isnull=True)
+        if not taken.update(started_at=now, updated_at=now):
+            return False
+        publish.started_at = now
+        return True
 
     def _dispatch(self, publish: AppPublish) -> None:
         """The build handed to a worker; when the queue can't take it, the publish ends, so Publish works again."""
@@ -143,9 +169,11 @@ class AppPublishing:
             self._end(publish, AppPublishState.FAILED, STOPPED)
 
     def _end_abandoned(self, app: App) -> None:
-        """A publish of `app` still building past any worker's time ended, its worker gone without ending it."""
-        stale = app.publishes.filter(state=AppPublishState.BUILDING, created_at__lt=timezone.now() - ABANDONED_AFTER)
-        for publish in stale:
+        """A publish of `app` that waited too long for a worker, or whose worker's lease ran out, ended."""
+        now = timezone.now()
+        queued = Q(started_at__isnull=True, created_at__lt=now - QUEUED_FOR)
+        leased = Q(started_at__lt=now - LEASED_FOR)
+        for publish in app.publishes.filter(queued | leased, state=AppPublishState.BUILDING):
             logger.warning('app publish: %s was abandoned by its worker', publish.pk)
             self._end(publish, AppPublishState.FAILED, STOPPED)
 
@@ -156,6 +184,12 @@ class AppPublishing:
         )
 
     def _end(self, publish: AppPublish, state: str, message: str) -> None:
-        publish.state, publish.message, publish.ended_at = state, message[:500], timezone.now()
-        publish.save(update_fields=['state', 'message', 'ended_at', 'updated_at'])
-        AppPublishNews().changed(publish)
+        """Ended once: a publish already ended, as when its worker was given up on, keeps how it ended."""
+        now = timezone.now()
+        ended = AppPublish.objects.filter(pk=publish.pk, state=AppPublishState.BUILDING).update(
+            state=state, message=message[:500], ended_at=now, updated_at=now
+        )
+        publish.refresh_from_db(fields=['state', 'message', 'ended_at'])
+        if ended:
+            # Once it holds: whoever reads the plan again then reads it as ended.
+            transaction.on_commit(lambda: AppPublishNews().changed(publish))

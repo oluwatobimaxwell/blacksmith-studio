@@ -34,6 +34,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ('message', models.CharField(blank=True, default='', max_length=500)),
+                ('started_at', models.DateTimeField(blank=True, null=True)),
                 ('ended_at', models.DateTimeField(blank=True, null=True)),
                 (
                     'app',

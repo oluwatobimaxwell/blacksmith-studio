@@ -13,8 +13,10 @@ from apps.studio_apps.publishing.app_build_box import BUNDLE_ZIP, SOURCE_ZIP
 class FakeBuildBox:
     """What a build box would leave in the bucket: the save with the version written in, and its bundle."""
 
-    def __init__(self, bucket, *, fails: str = '', bundled_version: str = '', bundled_id: str = '') -> None:
-        self._bucket, self._fails = bucket, fails
+    def __init__(
+        self, bucket, *, fails: str = '', bundled_version: str = '', bundled_id: str = '', on_bundle=None
+    ) -> None:
+        self._bucket, self._fails, self._on_bundle = bucket, fails, on_bundle
         self._bundled_version, self._bundled_id = bundled_version, bundled_id
         self.version = ''
 
@@ -38,6 +40,8 @@ class FakeBuildBox:
         return 'c0ffee', len(self._source())
 
     def bundle(self) -> int:
+        if self._on_bundle:
+            self._on_bundle()
         if self._fails:
             raise AppBuildFailed(self._fails)
         return len(self._bundle())

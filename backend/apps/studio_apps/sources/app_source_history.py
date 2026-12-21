@@ -51,7 +51,9 @@ class AppSourceHistory:
                 raise AppRefused(exc.said) from exc
             saved = AppSource.objects.create(app=app, key=upload.key, size=upload.size, saved_by=user, commit=commit)
             upload.delete()
-        self._trim(app)
+        # Once committed: within a caller's transaction that rolls back, an archive removed would leave its save
+        # with nothing to download.
+        transaction.on_commit(lambda: self._trim(app))
         return saved
 
     @classmethod

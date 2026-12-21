@@ -175,3 +175,43 @@ class AppPublishingTests(AppUploadTestCase):
         self.assertEqual(unqueued.state, AppPublishState.FAILED)
         self.assertEqual(abandoned.state, AppPublishState.FAILED)
         self.assertEqual(again.state, AppPublishState.BUILDING)
+
+    def test_should_show_an_abandoned_publish_as_ended_so_the_dialog_can_publish_again(self) -> None:
+        self._save('1.0.0')
+        abandoned = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        AppPublish.objects.filter(pk=abandoned.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+
+        plan = self.client.get(self.url).data
+        with patch('apps.studio_apps.tasks.publish_app.delay'), self.captureOnCommitCallbacks(execute=True):
+            retried = self.client.post(self.url, {'version': plan['suggested']}, format='json')
+
+        self.assertEqual((plan['latest']['state'], plan['can_publish']), (AppPublishState.FAILED, True))
+        self.assertEqual(retried.status_code, 202, retried.content)
+
+    def test_should_never_install_from_a_worker_whose_attempt_was_given_up_on(self) -> None:
+        self._save('1.0.0')
+        slow = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        replaced = []
+
+        def given_up_on() -> None:
+            AppPublish.objects.filter(pk=slow.pk).update(started_at=timezone.now() - timedelta(minutes=30))
+            replaced.append(AppPublishing().start(user=self.admin, app=self.app, version='1.0.2'))
+
+        late = self._build(slow, on_bundle=given_up_on)
+
+        replaced[0].refresh_from_db()
+        self.assertEqual((late.state, late.message[:24]), (AppPublishState.FAILED, 'Publishing stopped befor'))
+        self.assertEqual(replaced[0].state, AppPublishState.BUILDING)
+        self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')
+        self.assertEqual(self.app.sources.count(), 1)
+
+    def test_should_do_nothing_with_an_attempt_that_ended_while_it_waited(self) -> None:
+        self._save('1.0.0')
+        queued = AppPublishing().start(user=self.admin, app=self.app, version='1.0.1')
+        AppPublish.objects.filter(pk=queued.pk).update(created_at=timezone.now() - timedelta(minutes=30))
+        AppPublishing().plan(user=self.admin, app=self.app)
+
+        late = self._build(queued)
+
+        self.assertEqual((late.state, late.started_at), (AppPublishState.FAILED, None))
+        self.assertEqual(AppInstallation.objects.get(app=self.app).version.version, '1.0.0')

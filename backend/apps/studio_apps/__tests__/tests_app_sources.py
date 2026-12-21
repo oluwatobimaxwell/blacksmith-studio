@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from django.db import transaction
+
 from apps.organizations.__tests__.factories import make_manager, make_user
 from apps.organizations.enums import ManagerRole
 from apps.studio_apps.__tests__._app_upload_test_case import AppUploadTestCase
@@ -91,14 +93,28 @@ class AppSourceTests(AppUploadTestCase):
         published = self._save()
         self.app.versions.update(source=published)
         dropped = self._save()
-        for _ in range(KEPT):
-            self._save()
+        with self.captureOnCommitCallbacks(execute=True):
+            for _ in range(KEPT):
+                self._save()
 
         kept = set(AppSource.objects.filter(app=self.app).values_list('pk', flat=True))
         self.assertEqual(len(kept), KEPT + 1)
         self.assertIn(published.pk, kept)
         self.assertNotIn(dropped.pk, kept)
         self.assertIn(dropped.key, self.bucket.deleted)
+
+    def test_should_remove_old_archives_only_once_the_save_commits(self) -> None:
+        oldest = self._save()
+        for _ in range(KEPT - 1):
+            self._save()
+
+        with self.captureOnCommitCallbacks(execute=True), self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                self._save()
+                raise RuntimeError('the publish around it failed')
+
+        self.assertTrue(AppSource.objects.filter(pk=oldest.pk).exists())
+        self.assertNotIn(oldest.key, self.bucket.deleted)
 
     def test_should_restore_an_older_save_as_the_newest_and_keep_its_archive_while_a_save_uses_it(self) -> None:
         older = self._save(100)
@@ -109,8 +125,9 @@ class AppSourceTests(AppUploadTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         restored = AppSourceHistory.latest(self.app)
         self.assertEqual((restored.key, restored.restored_from_id), (older.key, older.pk))
-        for _ in range(KEPT - 1):
-            self._save()
+        with self.captureOnCommitCallbacks(execute=True):
+            for _ in range(KEPT - 1):
+                self._save()
         self.assertFalse(AppSource.objects.filter(pk=older.pk).exists())
         self.assertNotIn(older.key, self.bucket.deleted)
 
