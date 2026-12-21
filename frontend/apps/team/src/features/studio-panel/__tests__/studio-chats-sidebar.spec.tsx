@@ -54,6 +54,7 @@ function show(area: ChatsArea = 'code') {
       onArea={onArea}
       onOpened={onOpened}
       onHide={onHide}
+      notices={null}
       pages={<span>Project pages</span>}
       foot={<span>Account</span>}
     />,

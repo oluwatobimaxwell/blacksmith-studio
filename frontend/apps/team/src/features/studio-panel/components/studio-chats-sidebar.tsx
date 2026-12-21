@@ -18,20 +18,23 @@ interface Props {
   onOpened: () => void
   /** Shuts the sidebar, from the switch in its head. */
   onHide: () => void
+  /** Under its head, when there are any. */
+  notices: ReactNode
   /** The project's pages, under New chat. */
   pages: ReactNode
   /** At its foot: the person and their account. */
   foot: ReactNode
 }
 
-/** Down the project's left: its head with the switch that shuts it, then the switch between the plain chats and the
+/** Down the project's left: its head with the switch that shuts it, the project's notices, then the switch between the plain chats and the
  *  code's, a new chat, the project's pages, a search, and the person's recent chats of that kind, more as the list is
  *  scrolled; the person's account at its foot. */
-export function StudioChatsSidebar({ projectId, panel, area, onArea, onOpened, onHide, pages, foot }: Props) {
+export function StudioChatsSidebar({ projectId, panel, area, onArea, onOpened, onHide, notices, pages, foot }: Props) {
   const areaSwitch = <ChatsAreaSwitch area={area} onChange={onArea} />
   return (
     <Flex direction="column" h="full" minH={0}>
       <ChatsSidebarHead onHide={onHide} />
+      {notices}
       {area === 'code' ? (
         <CodeChats projectId={projectId} panel={panel} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
       ) : (

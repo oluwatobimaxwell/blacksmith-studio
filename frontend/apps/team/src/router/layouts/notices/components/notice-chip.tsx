@@ -19,11 +19,11 @@ interface Props {
   actions: ReactNode
 }
 
-/** A notice folded to its face or icon beside the bar's buttons, opening to what it says and offers. */
-export function BarNoticeChip({ variant, leading, title, description, actions }: Props) {
+/** A notice folded to its face or icon, under the sidebar's head, opening to what it says and offers. */
+export function NoticeChip({ variant, leading, title, description, actions }: Props) {
   const tone = BANNER_VARIANTS[variant]
   return (
-    <Popover placement="bottom-end" isLazy>
+    <Popover placement="bottom-start" isLazy>
       <PopoverTrigger>
         <IconButton
           aria-label={title}

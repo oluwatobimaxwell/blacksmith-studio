@@ -16,6 +16,7 @@ import { ProjectBar } from './project-bar'
 import { ProjectPage } from './project-page'
 import { WorkspaceAccountSwitcher } from '@/router/layouts/account-switcher'
 import { ProjectPageRows } from './project-page-rows'
+import { ProjectSidebarNotices } from './project-sidebar-notices'
 import { useProjectRail } from './project-rail'
 
 export function ProjectLayout() {
@@ -64,7 +65,8 @@ export function ProjectLayout() {
                 beside them changes; a studio page draws its own bar, any other the project's bar over it. */}
             <StudioShell
               projectId={projectId}
-              pages={<ProjectPageRows entries={railEntries} />}
+              notices={<ProjectSidebarNotices projectId={projectId} />}
+              pages={<ProjectPageRows projectId={projectId} entries={railEntries} />}
               foot={<WorkspaceAccountSwitcher isCollapsed={false} />}
             >
               {isStudio ? (
@@ -74,7 +76,7 @@ export function ProjectLayout() {
                 </>
               ) : (
                 <StudioLayout
-                  header={<ProjectBar project={project} />}
+                  header={<ProjectBar />}
                   railEntries={railEntries}
                   main={
                     <ProjectPage>

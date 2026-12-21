@@ -5,7 +5,7 @@ import { patchMockState } from '@/__tests__/mocks/state'
 import { ProjectNotices } from '../components/project-notices'
 import { useCodeSandboxNotice } from '../hooks'
 
-/** The Code Sandbox notice alone, as the bar's middle shows it. */
+/** The Code Sandbox notice alone, as the sidebar shows it. */
 function CodeSandbox() {
   const codeSandbox = useCodeSandboxNotice(PROJECT_ID)
   return <ProjectNotices notices={{ github: null, codeSandbox, working: null, hasAny: Boolean(codeSandbox) }} />
@@ -13,6 +13,13 @@ function CodeSandbox() {
 
 function renderNotice() {
   return render(<CodeSandbox />)
+}
+
+/** Renders the notice and opens its chip to what it says and offers. */
+async function openNotice() {
+  const rendered = renderNotice()
+  await rendered.user.click(await screen.findByRole('button'))
+  return rendered
 }
 
 describe('CodeSandboxNotice', () => {
@@ -30,16 +37,16 @@ describe('CodeSandboxNotice', () => {
 
   it('should offer a rebuild when the checkout is missing', async () => {
     patchMockState({ codebaseAccess: buildCodebaseAccess({ snapshot_state: 'missing', is_ready: false }) })
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText('Rebuild the Code Sandbox')).toBeInTheDocument()
     expect(await screen.findByText(/nobody can read your code/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^rebuild$/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^rebuild$/i })).toBeInTheDocument()
   })
 
   it('should offer a retry when the build failed', async () => {
     patchMockState({ codebaseAccess: buildCodebaseAccess({ snapshot_state: 'failed', is_ready: false }) })
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByRole('button', { name: /^retry$/i })).toBeInTheDocument()
   })
@@ -52,14 +59,14 @@ describe('CodeSandboxNotice', () => {
         failure_reason: 'We could not reach octo/repo on GitHub.',
       }),
     })
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByText(/we could not reach octo\/repo on github/i)).toBeInTheDocument()
   })
 
   it('should offer a cancel and no rebuild while a rebuild runs', async () => {
     patchMockState({ codebaseAccess: buildCodebaseAccess({ snapshot_state: 'pending', is_ready: false }) })
-    renderNotice()
+    await openNotice()
 
     expect(await screen.findByRole('button', { name: /^cancel$/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^(rebuild|retry)$/i })).not.toBeInTheDocument()
@@ -67,7 +74,7 @@ describe('CodeSandboxNotice', () => {
 
   it('should turn into a rebuild in progress after rebuilding', async () => {
     patchMockState({ codebaseAccess: buildCodebaseAccess({ snapshot_state: 'missing', is_ready: false }) })
-    const { user } = renderNotice()
+    const { user } = await openNotice()
 
     await user.click(await screen.findByRole('button', { name: /^rebuild$/i }))
 

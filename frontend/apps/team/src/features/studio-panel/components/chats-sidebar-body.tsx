@@ -24,16 +24,7 @@ export function ChatsSidebarBody({ tabs, onNew, pages, search, children }: Props
         {tabs}
       </Box>
       <Box px="sm" flexShrink={0}>
-        <NavItem
-          as="button"
-          tone="canvas"
-          w="full"
-          justifyContent="flex-start"
-          textAlign="left"
-          icon={<Plus size={16} />}
-          label="New chat"
-          onClick={onNew}
-        />
+        <NavItem as="button" tone="canvas" w="full" icon={<Plus size={16} />} label="New chat" onClick={onNew} />
         <Box mt="2px">{pages}</Box>
       </Box>
       <Box px="sm" pt="md" pb="xs" flexShrink={0}>

@@ -14,29 +14,25 @@ import { useSearchLauncher } from '../search-provider'
  * at all — an icon in the frame's rail could open the palette but had
  * nowhere to say how else to reach it, so nobody learned the
  * shortcut.
- *
- * `isCompact` draws it as the icon alone, for a bar whose page has taken the
- * room the field would fill; `isRound` draws that icon small and round, to sit
- * inside a pill such as a notice in the bar.
  */
-export function SearchTrigger({ isCompact = false, isRound = false }: { isCompact?: boolean; isRound?: boolean }) {
+export function SearchTrigger() {
   const { isCollapsed } = useNavRailContext()
   const { open } = useSearchLauncher()
 
-  if (isCollapsed || isCompact) {
+  if (isCollapsed) {
     return (
-      <Tooltip label="Search — ⌘K" placement={isCompact ? 'bottom' : 'right'} openDelay={120}>
+      <Tooltip label="Search — ⌘K" placement="right" openDelay={120}>
         <Flex
           as="button"
           type="button"
           onClick={() => open()}
           aria-label="Search"
-          w={isRound ? '32px' : '40px'}
-          h={isRound ? '32px' : '40px'}
+          w="40px"
+          h="40px"
           mx="auto"
           align="center"
           justify="center"
-          borderRadius={isRound ? 'full' : 'md'}
+          borderRadius="md"
           color="ink.muted"
           _hover={{ bg: 'surface.subtle', color: 'ink' }}
           transition="background 0.15s ease, color 0.15s ease"
