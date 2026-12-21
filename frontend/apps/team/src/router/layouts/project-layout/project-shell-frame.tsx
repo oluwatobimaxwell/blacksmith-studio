@@ -28,7 +28,7 @@ export function ProjectShellFrame({ projectId, isStudio, children }: Props) {
       <StudioShell
         projectId={projectId}
         notices={<ProjectSidebarNotices projectId={projectId} />}
-        pages={<ProjectPageRows projectId={projectId} entries={railEntries} />}
+        pages={<ProjectPageRows entries={railEntries} />}
         foot={<WorkspaceAccountSwitcher isCollapsed={false} />}
       >
         {isStudio ? (

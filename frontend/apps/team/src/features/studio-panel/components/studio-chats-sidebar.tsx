@@ -27,7 +27,7 @@ interface Props {
 }
 
 /** Down the project's left: its head with the switch that shuts it, the project's notices, then the switch between the plain chats and the
- *  code's, a new chat, the project's pages, a search, and the person's recent chats of that kind, more as the list is
+ *  code's, a new chat, the project's pages, and the person's recent chats of that kind, more as the list is
  *  scrolled; the person's account at its foot. */
 export function StudioChatsSidebar({ projectId, panel, area, onArea, onOpened, onHide, notices, pages, foot }: Props) {
   const areaSwitch = <ChatsAreaSwitch area={area} onChange={onArea} />
@@ -36,7 +36,7 @@ export function StudioChatsSidebar({ projectId, panel, area, onArea, onOpened, o
       <ChatsSidebarHead onHide={onHide} />
       {notices}
       {area === 'code' ? (
-        <CodeChats projectId={projectId} panel={panel} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
+        <CodeChats panel={panel} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
       ) : (
         <PlainChats projectId={projectId} tabs={areaSwitch} pages={pages} onOpened={onOpened} />
       )}

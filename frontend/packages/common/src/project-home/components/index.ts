@@ -1,2 +1,2 @@
 export * from './notifications-panel'
-export * from './project-notifications'
+export * from './project-bar-notifications'

@@ -15,7 +15,7 @@ place and the page fills the rest. There is one way around a project: the sideba
   - Chat or Code, with the small switch between them;
   - the pages, a row each with its rail icon: New chat, Search, Home, Projects, Work (sprints and tickets), Artifacts,
     Infrastructure, Security, Apps;
-  - the chats search, then Recents, the chats of the kind the switch shows;
+  - Recents, the chats of the kind the switch shows;
   - its foot: the person and their account menu, which the rail's foot holds today.
 - **A page's row is current while it is open**, as a chat's row is while it is shown. Opening a page keeps the
   sidebar's switch, search and scroll as they were.
@@ -25,8 +25,8 @@ place and the page fills the rest. There is one way around a project: the sideba
 - **Projects** opens the workspace's projects page beside the sidebar; picking one opens that project with its own
   sidebar. Projects and Apps show the sidebar of the project last opened in the workspace; before any, or when that
   project can no longer open, they keep the workspace's own frame.
-- **Notices and notifications** (who is working, what needs fixing, the bell) move from the project bar to the
-  sidebar: notifications as a row with its count, notices as one line under the head when there are any.
+- **Notices** (who is working, what needs fixing) move from the project bar to the sidebar, as one line under the head
+  when there are any. **Notifications** stay on the bar's right, the bell opening their panel.
 - **A page takes the form Claude's pages do:** it fills the space beside the sidebar as a chat does, with its title,
   then its own views as tabs and filters across its top (as Claude's Library has Recents, Artifacts, Code, and Plugins
   has All, Connectors, Skills), then its content. A page's own sidebar today (Work's sprints, Artifacts' folders,
@@ -45,5 +45,5 @@ place and the page fills the rest. There is one way around a project: the sideba
    go; the page rows, current as their page is open; the account at the sidebar's foot.
 2. **The pages take Claude's form,** a page at a time: Work, Artifacts, Infrastructure, Security, Apps, Home; each
    page's own sidebar becomes tabs and filters across its top.
-3. **Search, notices and notifications** move into the sidebar.
+3. **Search and notices** move into the sidebar.
 4. **Projects** beside the sidebar.

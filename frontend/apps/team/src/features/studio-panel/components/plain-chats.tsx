@@ -1,6 +1,5 @@
 import { useStudioPlainChats } from '../hooks/use-studio-plain-chats'
 import type { ReactNode } from 'react'
-import { ChatsSearch } from './chats-search'
 import { ChatsSidebarBody } from './chats-sidebar-body'
 import { PlainChatsList } from './plain-chats-list'
 import { StudioPanelDeleteConfirm } from './studio-panel-delete-confirm'
@@ -26,7 +25,6 @@ export function PlainChats({ projectId, tabs, pages, onOpened }: Props) {
           chats.startNew()
           onOpened()
         }}
-        search={<ChatsSearch query={chats.query} onChange={chats.setQuery} placeholder="Search chats by title" />}
       >
         <PlainChatsList chats={chats} onOpened={onOpened} />
       </ChatsSidebarBody>

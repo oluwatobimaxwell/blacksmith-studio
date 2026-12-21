@@ -2,7 +2,6 @@ import { RecordList } from '@blacksmith/ui-kit'
 import type { StudioPlainChats } from '../hooks/use-studio-plain-chats'
 import { ChatsEmptyState } from './chats-empty-state'
 import { ChatsSidebarRow } from './chats-sidebar-row'
-import { ChatsUnmatched } from './chats-unmatched'
 
 interface Props {
   chats: StudioPlainChats
@@ -10,13 +9,12 @@ interface Props {
   onOpened: () => void
 }
 
-/** The sidebar's plain chats that match the search, latest first, older ones coming in as the list is scrolled. */
+/** The sidebar's plain chats, latest first, older ones coming in as the list is scrolled. */
 export function PlainChatsList({ chats, onOpened }: Props) {
-  if (chats.isUnmatched) return <ChatsUnmatched query={chats.query} />
   return (
     <RecordList
       isFrameless
-      items={chats.matches}
+      items={chats.chats}
       isLoading={chats.isLoading}
       skeletonRows={8}
       emptyState={<ChatsEmptyState />}
