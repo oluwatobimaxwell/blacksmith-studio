@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Shapes } from 'lucide-react'
 import { ActionMenu, CanvasPreview, ConfirmModal, IconButton } from '@blacksmith/ui-kit'
 import { MoreHorizontal, Trash2 } from 'lucide-react'
 import { useCanvasAttachments, useDetachCanvas, useMessageCanvas } from '@/api/hooks/ai'
 import { useCanvasViewer } from '@/shared/components/canvas-viewer'
 import { OtherViews } from './other-views'
-import { DashboardCard } from '@/shared/components/dashboard-card'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 
 interface ViewsSectionProps {
   sprintId: string
@@ -40,9 +39,9 @@ export function ViewsSection({ sprintId }: ViewsSectionProps) {
 
   return (
     <>
-      <DashboardCard
-        title="Views"
-        icon={<Shapes size={13} strokeWidth={1.75} />}
+      <FoldingGroup
+        label="Views"
+        isOnPage
         action={
           selected && (
             <ActionMenu
@@ -88,7 +87,7 @@ export function ViewsSection({ sprintId }: ViewsSectionProps) {
         {attachments.length > 1 && (
           <OtherViews attachments={attachments} selectedId={selected?.id} onSelect={setSelectedId} />
         )}
-      </DashboardCard>
+      </FoldingGroup>
       {canvasModal}
       {selected && (
         <ConfirmModal

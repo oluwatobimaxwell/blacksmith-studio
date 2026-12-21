@@ -1,21 +1,21 @@
-import { TrendingUp } from 'lucide-react'
 import { Flex, LineChart, Text, useChartTheme } from '@blacksmith/ui-kit'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 import type { SprintBurnup } from '@/shared/utils'
-import { ChartLegend, DashboardCard } from '@/shared/components/dashboard-card'
+import { ChartLegend } from '@/shared/components/dashboard-card'
 import { burnupToday } from '../../utils'
 
 /** Tasks done day by day against an even pace to the sprint's end, and where they stand today against it. Above the
  *  pace is ahead; under it, behind. */
-export function BurnupCard({ burnup }: { burnup: SprintBurnup }) {
+export function BurnupGroup({ burnup }: { burnup: SprintBurnup }) {
   const theme = useChartTheme()
   const today = burnupToday(burnup)
   return (
-    <DashboardCard
-      title="Burn-up"
-      icon={<TrendingUp size={13} strokeWidth={1.75} />}
+    <FoldingGroup
+      label="Burn-up"
+      isOnPage
       action={
         today && (
-          <Text as="span" fontSize="12px" color="ink.faint">
+          <Text as="span" fontSize="13px" color="ink.faint">
             Today: {today.done} done, {today.onPace} on pace
           </Text>
         )
@@ -39,6 +39,6 @@ export function BurnupCard({ burnup }: { burnup: SprintBurnup }) {
         <ChartLegend color={theme.key} label="Done" />
         <ChartLegend color={theme.inkFaint} label="Even pace" />
       </Flex>
-    </DashboardCard>
+    </FoldingGroup>
   )
 }

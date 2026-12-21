@@ -1,11 +1,11 @@
 import { VStack } from '@chakra-ui/react'
 import { Text } from '@blacksmith/ui-kit'
 import type { DeployTarget } from '@blacksmith/api'
-import type { SprintBurnup, StatusShare } from '@/shared/utils'
+import { stageTotals, type SprintBurnup, type StatusShare } from '@/shared/utils'
 import { PullRequestMix } from '@/shared/components/pull-request-mix'
 import { Signal } from '@/shared/components/signal'
 import { SprintPaceBars, StageBar } from '@/shared/components/sprint-glance'
-import { mainEnvironments, pullRequestCounts, stageTotals, type OpenPullRequest, type ProjectHealth } from '../../utils'
+import { mainEnvironments, pullRequestCounts, type OpenPullRequest, type ProjectHealth } from '../../utils'
 import { useHomeSectionHrefs } from '../../hooks'
 import { EnvironmentDots } from './environment-dots'
 

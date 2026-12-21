@@ -8,7 +8,7 @@ import { LiveCard } from './live'
 import { RecentArtifacts } from './recent-artifacts'
 import { TeamGroup } from './team-group'
 import { WaitingOnYou } from './waiting-on-you'
-import { byPage } from '@/shared/utils'
+import { PAGE_WITH_FACTS } from '@/shared/utils'
 
 type Props = ReturnType<typeof useOverview> & {
   since: ReturnType<typeof useSinceLastLook>
@@ -23,15 +23,7 @@ export function OverviewSection({ since, onOpenMyTasks, ...overview }: Props) {
   const p = useBuildPath()
   const live = useLiveRail(overview.projectId ?? '', overview.sprint?.id, overview.environments)
   return (
-    <Grid
-      sx={byPage({
-        base: { gridTemplateColumns: 'minmax(0, 1fr)' },
-        lg: { gridTemplateColumns: 'minmax(0, 1fr) 280px' },
-      })}
-      columnGap="xxl"
-      rowGap="xl"
-      alignItems="start"
-    >
+    <Grid sx={PAGE_WITH_FACTS} columnGap="xxl" rowGap="xl" alignItems="start">
       <Flex direction="column" gap="xl" minW={0}>
         <WaitingOnYou needs={overview.needs} />
         <TeamGroup team={overview.team} teamHref={p.build(Path.ProjectSettingsMembers)} onOpenMyTasks={onOpenMyTasks} />

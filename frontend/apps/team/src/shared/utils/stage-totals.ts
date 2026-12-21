@@ -1,4 +1,4 @@
-import type { StatusShare } from '@/shared/utils'
+import type { StatusShare } from './status-breakdown'
 
 /** The sprint's tasks counted: how many are done, of how many. */
 export function stageTotals(stages: StatusShare[]): { done: number; total: number } {

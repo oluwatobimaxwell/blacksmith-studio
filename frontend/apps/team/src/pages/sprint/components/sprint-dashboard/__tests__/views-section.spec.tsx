@@ -15,7 +15,7 @@ describe('ViewsSection', () => {
      * for a line of prose. */
     render(<ViewsSection sprintId="sprint-1" />)
     await screen.findByTitle('Service topology')
-    expect(screen.getByRole('heading', { name: 'Views' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Views' })).toBeInTheDocument()
   })
 
   it('should offer to expand it', async () => {

@@ -82,6 +82,8 @@ export {
 } from './design-review-choice'
 export { sprintBurnup, type SprintBurnup } from './sprint-burnup'
 export { statusBreakdown, type StatusShare } from './status-breakdown'
+export { stageTotals } from './stage-totals'
+export { PAGE_WITH_FACTS } from './page-with-facts'
 export { isOpenTask } from './is-open-task'
 export { needsAttention, type AttentionItem } from './needs-attention'
 export * from './my-tasks-panel'

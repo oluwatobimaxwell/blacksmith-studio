@@ -5,7 +5,7 @@ import { Flex, Text } from '@blacksmith/ui-kit'
 export function PaceBar({ label, share, color }: { label: string; share: number; color: string }) {
   return (
     <Flex align="center" gap="sm">
-      <Text as="span" fontSize="11.5px" color="ink.faint" w="34px" flexShrink={0}>
+      <Text as="span" fontSize="12px" color="ink.faint" w="34px" flexShrink={0}>
         {label}
       </Text>
       <Box flex={1} h="6px" borderRadius="full" bg="surface.subtle" overflow="hidden">
@@ -18,7 +18,16 @@ export function PaceBar({ label, share, color }: { label: string; share: number;
           transition="width 0.6s cubic-bezier(0.2, 0, 0, 1)"
         />
       </Box>
-      <Text as="span" fontFamily="mono" fontSize="11px" color="ink.muted" w="32px" textAlign="right" flexShrink={0}>
+      <Text
+        as="span"
+        fontSize="12px"
+        color="ink.muted"
+        minW="40px"
+        textAlign="right"
+        whiteSpace="nowrap"
+        flexShrink={0}
+        sx={{ fontVariantNumeric: 'tabular-nums' }}
+      >
         {Math.round(share * 100)}%
       </Text>
     </Flex>

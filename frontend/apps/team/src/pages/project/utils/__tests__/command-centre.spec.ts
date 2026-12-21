@@ -4,7 +4,6 @@ import { projectHeadline } from '../project-headline'
 import { sprintDay } from '../sprint-day'
 import { sprintPace } from '@/shared/utils'
 import { liveRail } from '../live-rail'
-import { stageTotals } from '../stage-totals'
 import type { NeedItem } from '../need-item'
 
 const need = (kind: NeedItem['kind'], code = 'X'): NeedItem => ({
@@ -155,16 +154,5 @@ describe('liveRail', () => {
       ['', 'Staging deploy failed', 'danger'],
       ['Ada', 'started the sprint', 'primary'],
     ])
-  })
-})
-
-describe('stageTotals', () => {
-  it('should count what is done of everything', () => {
-    expect(
-      stageTotals([
-        { id: 'todo', value: 3 },
-        { id: 'done', value: 1 },
-      ] as never),
-    ).toEqual({ done: 1, total: 4 })
   })
 })

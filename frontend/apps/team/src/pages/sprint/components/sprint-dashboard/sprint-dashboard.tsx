@@ -1,42 +1,33 @@
 import { Flex, Grid } from '@chakra-ui/react'
 import type { Sprint } from '@blacksmith/api'
+import { PAGE_WITH_FACTS } from '@/shared/utils'
 import { useSprintDashboard } from '../../hooks'
-import { DASHBOARD_PAIR } from '../../utils'
-import { AttentionCard } from './attention-card'
-import { BurnupCard } from './burnup-card'
-import { LatestCard } from './latest-card'
-import { SprintGlance } from './sprint-glance'
+import { AttentionGroup } from './attention-group'
+import { BurnupGroup } from './burnup-group'
+import { LatestGroup } from './latest-group'
+import { SprintDashboardFacts } from './sprint-dashboard-facts'
 import { ViewsSection } from './views-section'
-import { WorkloadCard } from './workload-card'
+import { WorkloadGroup } from './workload-group'
 
 interface SprintDashboardProps {
   sprint: Sprint
 }
 
-/**
- * The sprint's dashboard:
- *
- *   Pace · Where the work is
- *   Needs attention ········  Who's on what
- *   Burn-up ················  Latest
- *   Views (full width)
- *
- * Narrow, by the page's own width, they stack in that order.
- */
+/** The sprint's dashboard, as Home lays a page out: what needs attention, who is on what, the burn-up, the latest and
+ *  the views drawn for it, a folding group each; beside them, its pace and where its work is. Narrow, the facts come
+ *  under the lists. */
 export function SprintDashboard({ sprint }: SprintDashboardProps) {
   const dashboard = useSprintDashboard(sprint)
   return (
-    <Flex direction="column" gap="md">
-      <SprintGlance sprint={sprint} burnup={dashboard.burnup} stages={dashboard.stages} />
-      <Grid sx={DASHBOARD_PAIR} gap="md">
-        <AttentionCard items={dashboard.attention} sprintId={sprint.id} />
-        <WorkloadCard rows={dashboard.workload} sprintId={sprint.id} />
-      </Grid>
-      <Grid sx={DASHBOARD_PAIR} gap="md">
-        <BurnupCard burnup={dashboard.burnup} />
-        <LatestCard sprintId={sprint.id} />
-      </Grid>
-      <ViewsSection sprintId={sprint.id} />
-    </Flex>
+    <Grid sx={PAGE_WITH_FACTS} columnGap="xxl" rowGap="xl" alignItems="start">
+      <Flex direction="column" gap="xl" minW={0}>
+        <AttentionGroup items={dashboard.attention} sprintId={sprint.id} />
+        <WorkloadGroup rows={dashboard.workload} sprintId={sprint.id} />
+        <BurnupGroup burnup={dashboard.burnup} />
+        <LatestGroup sprintId={sprint.id} />
+        <ViewsSection sprintId={sprint.id} />
+      </Flex>
+      <SprintDashboardFacts sprint={sprint} burnup={dashboard.burnup} stages={dashboard.stages} />
+    </Grid>
   )
 }

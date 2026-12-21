@@ -1,5 +1,4 @@
-import { Text } from '@blacksmith/ui-kit'
-import { FoldingGroup } from '@blacksmith/common/folding-group'
+import { FoldingGroup, FoldingGroupEmpty } from '@blacksmith/common/folding-group'
 import { CappedList } from '@/shared/components/dashboard-card'
 import type { NeedItem } from '../../utils'
 import { NeedList } from './need-list'
@@ -13,9 +12,7 @@ export function WaitingOnYou({ needs }: { needs: NeedItem[] }) {
   return (
     <FoldingGroup label="Waiting on you" count={needs.length || undefined} isOnPage>
       {needs.length === 0 ? (
-        <Text py="sm" fontSize="14px" color="ink.muted">
-          You are all caught up. Nothing here waits on you.
-        </Text>
+        <FoldingGroupEmpty>You are all caught up. Nothing here waits on you.</FoldingGroupEmpty>
       ) : (
         <CappedList
           items={needs}
