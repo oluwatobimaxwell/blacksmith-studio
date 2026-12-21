@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import type { StudioBranch } from '../../utils/studio-branch'
@@ -8,6 +8,9 @@ import { appIdentityOf } from '../utils/app-identity'
 import { outsideTabLabel } from '../utils/outside-tab-label'
 import { chatCallOf } from '../utils/app-message'
 import { appStateSlot } from '../utils/app-view-state'
+import { onRoute } from '../utils/app-tab-route'
+import { changeAppTabView } from '../utils/app-tab-view'
+import { useAppTabView } from './use-app-tab-view'
 import { notRunningOf } from '../utils/not-running-of'
 import { useAppHostContext } from './use-app-host-context'
 import { useOutsideTabs } from './use-outside-tabs'
@@ -29,14 +32,16 @@ export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work
   const api = useMemo(() => ({ installationId, studioApi }), [installationId, studioApi])
   const chatId = subjectId(subject)
   const state = useMemo(() => appStateSlot(chatId, page), [chatId, page])
+  const [{ route }] = useAppTabView(chatId, page)
+  const keepRoute = useCallback((next: string) => changeAppTabView(chatId, page, { route: next }), [chatId, page])
   const writes =
     app && app.outside.calls.includes(chatCallOf(subject.kind))
       ? { appName: app.outside.name, draftId: subjectDraftId(subject) }
       : undefined
   const screen = app && {
-    src: app.outside.screen_url,
+    src: onRoute(app.outside.screen_url, route),
     title: outsideTabLabel(app.outside),
-    host: { context, api, state, writes, pickScript: editing?.pickScript },
+    host: { context, api, state, writes, pickScript: editing?.pickScript, keepRoute },
   }
   const p = useBuildPath()
   const stopped = notRunningOf(app?.outside)

@@ -8,6 +8,7 @@ import {
   type RpcMessage,
 } from '@blacksmith/apps-sdk/protocol'
 import { initialized } from './app-bridge'
+import { APP_ROUTE_REFUSED, appRouteOf } from './app-tab-route'
 import { APP_STATE_REFUSED, appStateOf, type AppStateSlot } from './app-view-state'
 
 /** Studio's answer to one request, from its id and params. */
@@ -18,6 +19,8 @@ export type BridgeAnswer = (id: string | number, params: unknown) => object | Pr
 export interface BridgeTools {
   context: HostContext
   state?: AppStateSlot
+  /** Where the screen's route is kept, if anywhere. */
+  keepRoute?: (route: string) => void
   answers: Partial<Record<string, BridgeAnswer>>
   /** Studio's script for picking an element on the screen, offered where the person can edit the app. */
   pickScript?: string
@@ -32,6 +35,15 @@ const keepState =
     return rpcResult(id, {})
   }
 
+const keepRouteAnswer =
+  (keep: (route: string) => void): BridgeAnswer =>
+  (id, params) => {
+    const route = appRouteOf(params)
+    if (route === null) return rpcFailure(id, RpcErrorCode.InvalidParams, APP_ROUTE_REFUSED)
+    keep(route)
+    return rpcResult(id, {})
+  }
+
 /** What a screen is told Studio offers it, from what it serves. */
 const capabilitiesOf = (served: BridgeTools['answers'], pickScript: string | undefined): HostCapabilities => ({
   ...(served[BridgeMethod.CallTool] ? { serverTools: {} } : {}),
@@ -39,6 +51,7 @@ const capabilitiesOf = (served: BridgeTools['answers'], pickScript: string | und
   studio: {
     request: Boolean(served[BridgeMethod.Request]),
     state: Boolean(served[BridgeMethod.SaveState]),
+    route: Boolean(served[BridgeMethod.SaveRoute]),
     card: Boolean(served[BridgeMethod.PickCard]),
     ...(pickScript ? { pick: pickScript } : {}),
   },
@@ -48,12 +61,13 @@ const capabilitiesOf = (served: BridgeTools['answers'], pickScript: string | und
  *  wants no answer. */
 export async function bridgeAnswer(
   message: RpcMessage,
-  { context, state, answers, pickScript }: BridgeTools,
+  { context, state, keepRoute, answers, pickScript }: BridgeTools,
 ): Promise<object | null> {
   if (message.id === undefined) return null
   const served: BridgeTools['answers'] = {
     ...answers,
     ...(state ? { [BridgeMethod.SaveState]: keepState(state) } : {}),
+    ...(keepRoute ? { [BridgeMethod.SaveRoute]: keepRouteAnswer(keepRoute) } : {}),
   }
   if (message.method === BridgeMethod.Initialize) {
     return initialized(message.id, context, state?.read() ?? null, capabilitiesOf(served, pickScript))

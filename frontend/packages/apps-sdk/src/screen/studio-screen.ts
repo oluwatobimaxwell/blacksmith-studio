@@ -75,6 +75,12 @@ export class StudioScreen<State = unknown> {
     return this.channel.request<object>(BridgeMethod.SaveState, { state })
   }
 
+  /** Tells Studio the route the screen is on, so its tab opens there again; nothing where Studio keeps none. */
+  saveRoute(route: string) {
+    if (!this.capabilities.studio.route) return Promise.resolve({})
+    return this.channel.request<object>(BridgeMethod.SaveRoute, { route })
+  }
+
   /** In a card's picker: hands back what was picked, a title for its chip and the text the agent reads. */
   pickCard(title: string, text: string) {
     return this.channel.request<object>(BridgeMethod.PickCard, { title, text })

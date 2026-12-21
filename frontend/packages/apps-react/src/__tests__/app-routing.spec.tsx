@@ -1,5 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import type { Studio } from '../root/studio'
+import { StudioValueContext } from '../root/studio-value-context'
 import { appRouting } from '../router/app-routing'
 import { buildPath } from '../router/build-path'
 import { startRoute } from '../router/start-route'
@@ -18,8 +21,21 @@ const routes = [
   { path: Path.Ticket, lazy: async () => ({ Component: TicketPage }) },
 ]
 
+const saveRoute = vi.fn(async () => ({}))
+
+/** Inside Studio's line, as `renderApp` puts it. */
+const inStudio = (routed: ReactNode) =>
+  render(
+    <StudioValueContext.Provider value={{ studio: { saveRoute } as unknown as Studio, context: {} as never }}>
+      {routed}
+    </StudioValueContext.Provider>,
+  )
+
 describe('appRouting', () => {
-  afterEach(() => window.history.replaceState(null, '', '/'))
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+    saveRoute.mockClear()
+  })
 
   it('should start on the route in the address fragment, and on / without one', () => {
     expect(startRoute('#/cards/milestone')).toBe('/cards/milestone')
@@ -30,25 +46,32 @@ describe('appRouting', () => {
   it("should open the app's pages on the route Studio names, loading the page when it opens", async () => {
     window.history.replaceState(null, '', '/#/tickets/t1')
 
-    render(<>{appRouting(routes)}</>)
+    inStudio(appRouting(routes))
 
     expect(await screen.findByText('Ticket t1')).toBeTruthy()
   })
 
   it('should link to a page with its parameters filled in', async () => {
-    render(<>{appRouting(routes)}</>)
+    inStudio(appRouting(routes))
 
     expect((await screen.findByText('First')).getAttribute('href')).toBe('/tickets/t%201')
   })
 
+  it('should tell Studio each route the app goes to, and follow Studio to another', async () => {
+    inStudio(appRouting(routes))
+
+    fireEvent.click(await screen.findByText('First'))
+    expect(await screen.findByText('Ticket t 1')).toBeTruthy()
+    await waitFor(() => expect(saveRoute).toHaveBeenLastCalledWith('/tickets/t%201'))
+
+    act(() => {
+      window.location.hash = '#/'
+    })
+    expect(await screen.findByText('First')).toBeTruthy()
+  })
+
   it('should still route one component, as apps made before pages are', () => {
-    render(
-      <>
-        {appRouting(() => (
-          <p>One screen</p>
-        ))}
-      </>,
-    )
+    inStudio(appRouting(() => <p>One screen</p>))
 
     expect(screen.getByText('One screen')).toBeTruthy()
   })

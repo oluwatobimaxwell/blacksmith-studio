@@ -21,4 +21,6 @@ export interface AppBridgeHost {
   onCard?: (picked: PickedCard) => void
   /** Studio's script for picking an element on the screen; only where the person can edit the app. */
   pickScript?: string
+  /** Keeps the route the screen is on; only in an app's tab, which opens on it again. */
+  keepRoute?: (route: string) => void
 }
