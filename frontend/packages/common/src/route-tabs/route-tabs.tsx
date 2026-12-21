@@ -13,6 +13,8 @@ export interface RouteTab {
 interface RouteTabsProps {
   tabs: readonly RouteTab[]
   ariaLabel: string
+  /** The tab picked, when the address alone does not say, as for views in its query. */
+  active?: string
 }
 
 /**
@@ -20,9 +22,10 @@ interface RouteTabsProps {
  * is a route of its own, so a link to one is a link to it and the back
  * button walks the tabs. One tab is not a choice, so it draws nothing.
  */
-export function RouteTabs({ tabs, ariaLabel }: RouteTabsProps) {
+export function RouteTabs({ tabs, ariaLabel, active: picked }: RouteTabsProps) {
   const navigate = useNavigate()
-  const active = useActiveRouteTab(tabs.map((tab) => tab.href))
+  const routed = useActiveRouteTab(tabs.map((tab) => tab.href))
+  const active = picked ?? routed
   if (tabs.length < 2 || !active) return null
 
   return (
