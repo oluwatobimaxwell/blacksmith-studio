@@ -37,4 +37,6 @@ export interface AppDetail {
   outside: UploadedAppRow['outside']
   /** At the foot of its page: who made it and how Studio keeps it apart. */
   notice: string
+  /** The version it runs was built before Studio signed its calls, and should be uploaded again. */
+  isBehindOnSecurity: boolean
 }

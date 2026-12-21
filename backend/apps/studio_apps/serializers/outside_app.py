@@ -37,6 +37,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
     calls = serializers.ListField(child=serializers.CharField(), source='declared.calls', read_only=True)
     composer_cards = serializers.SerializerMethodField()
     development = serializers.SerializerMethodField()
+    is_behind_on_security = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = AppVersion
@@ -58,6 +59,7 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             'calls',
             'composer_cards',
             'development',
+            'is_behind_on_security',
         ]
         read_only_fields = fields
 

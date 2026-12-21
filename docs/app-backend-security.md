@@ -1,6 +1,6 @@
 # App backend security
 
-**Status:** steps 1–3 built, step 4 planned · **Builds on:** [the apps framework](apps-framework.md) (app backends,
+**Status:** built · **Builds on:** [the apps framework](apps-framework.md) (app backends,
 events, dev installs, the tunnel), the launcher (`backend/services/launcher`)
 
 An app's backend answers only Studio. Today it trusts any request that carries an `X-Studio-Token` header, and takes
@@ -33,7 +33,8 @@ Who can send one:
   makes for that run, and signs each request it passes on from the tunnel. The tunnel to Studio stays signed in with the
   developer's key, as now.
 - **Studio says when an app is behind.** An installed version whose SDK does not check signatures shows "Upload again
-  to update its security" on the app's page, for whoever can upload it.
+  to update its security" on the app's page, for whoever can upload it. Studio tells at upload: a server that checks
+  carries the signature header's name in its files under `server/`. Dev installs never show it.
 
 ## Steps
 
