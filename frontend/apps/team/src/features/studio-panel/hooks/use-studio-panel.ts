@@ -25,6 +25,7 @@ export function useStudioPanel(projectId: string, config: AgentWorkerConfig, sou
     if (modals.isHistoryOpen) modals.closeHistory()
   }
   useLiveHandOver(projectId, { kind: AGENT_SESSION_KIND }, (event) => {
+    if (source.isShown === false) return
     if (event.session_id) shown.show(event.session_id)
     view.open()
   })

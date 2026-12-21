@@ -12,7 +12,6 @@ export {
   StudioInnerSidebar,
 } from './inner-sidebar'
 export { StudioLayout } from './studio-layout'
-export { StudioRailBar } from './studio-rail-bar'
 export {
   BAR_HEIGHT,
   SUB_BAR_HEIGHT,

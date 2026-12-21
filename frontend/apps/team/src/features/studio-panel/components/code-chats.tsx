@@ -11,16 +11,19 @@ interface Props {
   panel: StudioPanelState
   /** The tabs between the plain chats and the code's. */
   tabs: ReactNode
+  /** The project's pages, under New chat. */
+  pages: ReactNode
   onOpened: () => void
 }
 
 /** The sidebar on the code: the person's studio chats, and starting one. */
-export function CodeChats({ projectId, panel, tabs, onOpened }: Props) {
+export function CodeChats({ projectId, panel, tabs, pages, onOpened }: Props) {
   const history = useStudioPanelHistory(projectId, panel)
   return (
     <>
       <ChatsSidebarBody
         tabs={tabs}
+        pages={pages}
         onNew={() => {
           panel.startNew()
           onOpened()

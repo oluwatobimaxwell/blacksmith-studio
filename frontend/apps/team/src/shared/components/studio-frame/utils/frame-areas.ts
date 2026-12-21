@@ -1,7 +1,6 @@
-/** Where a studio's rail, inner sidebar, bar and page sit: on a phone the bar on top, the page, then the rail along
- *  the foot, the sidebar a sheet over them; wider, the rail down the left the whole height, the open page's sidebar beside it the
- *  whole height too, and the bar and the page beside that. */
+/** Where a studio's inner sidebar, bar and page sit: on a phone the bar on top and the page under it, the sidebar a
+ *  sheet over them; wider, the open page's sidebar down the left the whole height, and the bar and the page beside it. */
 export const FRAME_AREAS = {
-  base: `"header" "main" "rail"`,
-  md: `"rail sidebar header" "rail sidebar main"`,
+  base: `"header" "main"`,
+  md: `"sidebar header" "sidebar main"`,
 }

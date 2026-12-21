@@ -14,10 +14,9 @@ import { BAR_HEIGHT, FRAME_AREAS, type RailEntry } from './utils'
 
 interface Props {
   header: ReactNode
-  rail: ReactNode
-  /** The rail's pages, for the inner sidebar each brings: the open page's beside it, another's from its entry. */
+  /** The project's pages, for the inner sidebar each brings: the open page's is drawn beside it. */
   railEntries?: readonly RailEntry[]
-  /** The page the rail has open. */
+  /** The page open. */
   main: ReactNode
   /** Beside every page; dragged wider or narrower. A studio without one hosts the panels its pages and bar open
    *  instead, the whole height of the frame like this one. */
@@ -30,14 +29,12 @@ interface Props {
   children?: ReactNode
 }
 
-/** A studio's frame, for a ticket, a chat or a project: its rail down the left the whole height, the open page's inner
- *  sidebar beside it the whole height too, its bar across the top beside them, the page it has open under the bar, and the panel beside them, from the top of the frame, its header level
- *  with the bar. The frame draws the inner sidebar: the open page's, or, folded away, the one whose rail entry the
- *  pointer is on. On a phone the rail runs along the foot instead, and the open page's sidebar comes out as a sheet from
- *  a button at the head of the bar. */
+/** A project page's frame beside the studio's sidebar: the open page's inner sidebar down the left the whole height,
+ *  its bar across the top beside it, the page under the bar, and the panel beside them, from the top of the frame, its
+ *  header level with the bar. On a phone the open page's sidebar comes out as a sheet from a button at the head of the
+ *  bar. */
 export function StudioLayout({
   header,
-  rail,
   railEntries = [],
   main,
   panel,
@@ -74,21 +71,10 @@ export function StudioLayout({
       flex={1}
       minW={0}
       templateAreas={FRAME_AREAS}
-      templateColumns={{ base: 'minmax(0, 1fr)', md: 'auto auto minmax(0, 1fr)' }}
-      templateRows={{ base: 'auto minmax(0, 1fr) auto', md: 'auto minmax(0, 1fr)' }}
+      templateColumns={{ base: 'minmax(0, 1fr)', md: 'auto minmax(0, 1fr)' }}
+      templateRows="auto minmax(0, 1fr)"
     >
-      {/* The rail over the sidebar, which slides under it; the sidebar over the page, which slides after it. */}
-      <GridItem
-        area="rail"
-        minH={0}
-        display="flex"
-        position="relative"
-        zIndex={2}
-        onMouseEnter={() => innerSidebar.hover(null)}
-        onMouseLeave={innerSidebar.unpeek}
-      >
-        {rail}
-      </GridItem>
+      {/* The sidebar over the page, which slides after it. */}
       {!isPhone && (
         <GridItem ref={columnRef} area="sidebar" display="flex" minH={0} position="relative" zIndex={1}>
           <InnerSidebarShell fold={innerSidebar}>{sidebar}</InnerSidebarShell>
@@ -118,7 +104,7 @@ export function StudioLayout({
   return (
     <StudioBarContext.Provider value={bar}>
       <InnerSidebarContext.Provider value={innerSidebar}>
-        <Flex h="100dvh" minH={0} bg="surface.canvas" onDragStart={onDragStart}>
+        <Flex flex={1} minW={0} h="100dvh" minH={0} bg="surface.canvas" onDragStart={onDragStart}>
           {panel === undefined ? (
             <PanelHost headerHeight={BAR_HEIGHT}>{frame}</PanelHost>
           ) : (

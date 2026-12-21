@@ -7,7 +7,7 @@ import { StudioPane } from '@/features/studio/screen/components/pane/studio-pane
 import type { StudioSideState } from '@/features/studio/screen/hooks/use-studio-side'
 import type { StudioTabsState } from '@/features/studio/screen/hooks/use-studio-tabs'
 import type { StudioStatus } from '@/features/studio/screen/utils/studio-status'
-import type { ChatsSidebarState } from '../hooks/use-chats-sidebar'
+import type { ChatsSidebarState } from '@/features/studio-shell'
 
 interface Props {
   title: string

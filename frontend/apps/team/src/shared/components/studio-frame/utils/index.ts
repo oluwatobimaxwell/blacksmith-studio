@@ -1,6 +1,6 @@
 export { BAR_HEIGHT, SUB_BAR_HEIGHT } from './bar-height'
 export type { RailEntry } from './rail-entry'
-export { railLabel, type RailBadge, type RailMark } from './rail-label'
+export type { RailBadge, RailMark } from './rail-label'
 export { isRailActive } from './rail-active'
 export { FRAME_AREAS } from './frame-areas'
 export { innerSidebarGroups, type InnerSidebarGroup, type InnerSidebarLink } from './inner-sidebar-groups'

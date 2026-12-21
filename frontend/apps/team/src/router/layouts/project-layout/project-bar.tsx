@@ -4,6 +4,8 @@ import type { Project } from '@blacksmith/api'
 import { ProjectBarNotifications } from '@blacksmith/common/project-home'
 import { BAR_HEIGHT, StudioBarSlot, useStudioBar } from '@/shared/components/studio-frame'
 import { SearchTrigger } from '@/shared/search'
+import { ChatsBarSwitch } from '@/features/studio-panel'
+import { useStudioShell } from '@/features/studio-shell'
 import { ProjectNotices, useProjectNotices } from '../notices'
 import { PROJECT_BAR_WIDE } from './project-bar-wide'
 
@@ -16,6 +18,7 @@ import { PROJECT_BAR_WIDE } from './project-bar-wide'
 export function ProjectBar({ project }: { project: Project }) {
   const isPageBar = useStudioBar()?.isFilled ?? false
   const notices = useProjectNotices(project.id)
+  const { sidebar } = useStudioShell()
   const isNoticeBar = !isPageBar && notices.hasAny
   return (
     <Flex
@@ -31,6 +34,7 @@ export function ProjectBar({ project }: { project: Project }) {
       {!isPageBar && (
         <Box display="none" w="260px" flexShrink={1} aria-hidden sx={{ [PROJECT_BAR_WIDE]: { display: 'block' } }} />
       )}
+      <ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />
       <StudioBarSlot />
       {!isPageBar && (
         <Flex flex={1} justify="center" minW={0}>

@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+import { Box } from '@chakra-ui/react'
+import { AGENT_STUDIO_TRANSITION } from '@/features/agent-worker'
+import { StudioChatsSidebar } from '@/features/studio-panel'
+import { StudioNavFrame } from '@/features/studio/screen/components/layout/studio-nav-frame'
+import { TransitionNavigateProvider } from '@/shared/components/transition-navigate'
+import { useStudioShellState } from '../hooks/use-studio-shell-state'
+import { StudioShellContext } from '../studio-shell-context'
+
+interface Props {
+  projectId: string
+  /** The project's pages, as rows under New chat. */
+  pages: ReactNode
+  /** At the sidebar's foot: the person and their account. */
+  foot: ReactNode
+  /** The page open beside the sidebar: a chat, or any other of the project's. */
+  children: ReactNode
+}
+
+/** A project's frame: the person's chats and the project's pages down the left, kept as the page beside them changes,
+ *  and the studio's links and tabs going as transitions. */
+export function StudioShell({ projectId, pages, foot, children }: Props) {
+  const shell = useStudioShellState(projectId)
+  const { sidebar } = shell
+  return (
+    <StudioShellContext.Provider value={shell}>
+      <Box sx={AGENT_STUDIO_TRANSITION}>
+        <StudioNavFrame
+          nav={
+            <StudioChatsSidebar
+              projectId={projectId}
+              panel={shell.chats}
+              area={sidebar.area}
+              onArea={sidebar.showArea}
+              onOpened={sidebar.closeOnPhone}
+              onHide={sidebar.toggle}
+              pages={pages}
+              foot={foot}
+            />
+          }
+          isNavOpen={sidebar.isOpen}
+          isPhone={sidebar.isPhone}
+          isSwitching={shell.route.isSwitching}
+        >
+          <TransitionNavigateProvider>{children}</TransitionNavigateProvider>
+        </StudioNavFrame>
+      </Box>
+    </StudioShellContext.Provider>
+  )
+}

@@ -9,16 +9,19 @@ interface Props {
   projectId: string
   /** The tabs between the plain chats and the code's. */
   tabs: ReactNode
+  /** The project's pages, under New chat. */
+  pages: ReactNode
   onOpened: () => void
 }
 
 /** The sidebar on the plain chats: the person's chats with the agent, and starting one. */
-export function PlainChats({ projectId, tabs, onOpened }: Props) {
+export function PlainChats({ projectId, tabs, pages, onOpened }: Props) {
   const chats = useStudioPlainChats(projectId)
   return (
     <>
       <ChatsSidebarBody
         tabs={tabs}
+        pages={pages}
         onNew={() => {
           chats.startNew()
           onOpened()

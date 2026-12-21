@@ -5,14 +5,15 @@ import { studioActions, useChatsShown } from '@/stores'
 
 /** Whether the chats run down the studio's left, kept with the studio: shown on a wide screen, hidden on a narrow one
  *  until asked for. On a phone, where they cover the studio, they go away once a chat is picked. They list the kind of
- *  chat the studio shows, `shown`, until switched to the other, and again whenever the studio turns to the other. */
-export function useChatsSidebar(shown: ChatsArea) {
+ *  chat the studio shows, `shown`, until switched to the other, and again whenever the studio turns to the other; on
+ *  another page, `shown` is null and they keep the kind they had. */
+export function useChatsSidebar(shown: ChatsArea | null) {
   const isNarrow = useBelowBreakpoint('lg')
   const isPhone = useBelowBreakpoint('md')
   const isOpen = useChatsShown() ?? !isNarrow
-  const [area, setArea] = useState(shown)
+  const [area, setArea] = useState<ChatsArea>(shown ?? 'code')
   const [lastShown, setLastShown] = useState(shown)
-  if (shown !== lastShown) {
+  if (shown && shown !== lastShown) {
     setLastShown(shown)
     setArea(shown)
   }

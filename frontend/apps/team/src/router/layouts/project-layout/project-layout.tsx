@@ -1,8 +1,10 @@
-import { Navigate, useMatches } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { RouteOutlet } from '@blacksmith/common/route-outlet'
 import { useCurrentProject } from '@/shared/hooks'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
+import { useRouteFlag } from '@/router/use-route-flag'
+import { StudioShell } from '@/features/studio-shell'
 import { StudioLayout } from '@/shared/components/studio-frame'
 import { AppProjectLinks } from '@/shared/project-links'
 import { RunDrawerProvider } from '@/shared/components/run-drawer'
@@ -12,15 +14,17 @@ import { projectEntryRedirect } from './project-entry-redirect'
 import { ProjectStreams } from './project-streams'
 import { ProjectBar } from './project-bar'
 import { ProjectPage } from './project-page'
-import { ProjectRail, useProjectRail } from './project-rail'
+import { WorkspaceAccountSwitcher } from '@/router/layouts/account-switcher'
+import { ProjectPageRows } from './project-page-rows'
+import { useProjectRail } from './project-rail'
 
 export function ProjectLayout() {
-  const matches = useMatches()
   const { workspaceId, projectId, project, isLoading, isError } = useCurrentProject()
   const p = useBuildPath()
   const railEntries = useProjectRail(projectId ?? '')
 
-  const hideRail = matches.some((m) => (m.handle as { hideRail?: boolean } | undefined)?.hideRail)
+  const hideRail = useRouteFlag('hideRail')
+  const isStudio = useRouteFlag('isStudio')
 
   if (!projectId || !workspaceId || isError) {
     return <Navigate to={p.build(Path.Projects)} replace />
@@ -56,19 +60,31 @@ export function ProjectLayout() {
           </>
         ) : (
           <TourProvider tours={TOURS} store={TOUR_STORE}>
-            {/* The project as a studio: its bar across the top, the project and its pages on a rail down the left, and the page the
-                rail has open, the whole width beside it. */}
-            <StudioLayout
-              header={<ProjectBar project={project} />}
-              rail={<ProjectRail project={project} entries={railEntries} />}
-              railEntries={railEntries}
-              main={
-                <ProjectPage>
+            {/* The project in the studio's frame: the person's chats and the project's pages down the left, kept as the page
+                beside them changes; a studio page draws its own bar, any other the project's bar over it. */}
+            <StudioShell
+              projectId={projectId}
+              pages={<ProjectPageRows entries={railEntries} />}
+              foot={<WorkspaceAccountSwitcher isCollapsed={false} />}
+            >
+              {isStudio ? (
+                <>
                   <ProjectStreams projectId={projectId} />
                   <RouteOutlet />
-                </ProjectPage>
-              }
-            />
+                </>
+              ) : (
+                <StudioLayout
+                  header={<ProjectBar project={project} />}
+                  railEntries={railEntries}
+                  main={
+                    <ProjectPage>
+                      <ProjectStreams projectId={projectId} />
+                      <RouteOutlet />
+                    </ProjectPage>
+                  }
+                />
+              )}
+            </StudioShell>
           </TourProvider>
         )}
       </RunDrawerProvider>
