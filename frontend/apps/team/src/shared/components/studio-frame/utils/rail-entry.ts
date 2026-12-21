@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { RailBadge, RailMark } from './rail-label'
 
 /** One page on a studio's rail. */
@@ -19,9 +19,6 @@ export interface RailEntry {
   atFoot?: boolean
   /** The guided tour's name for it, when a step points at it. */
   tourId?: string
-  /** Its page's inner sidebar, drawn by the frame beside the page while it is open, and from the rail while the sidebar
-   *  is folded away and the pointer rests on the entry; kept open once the page is opened from here. */
-  sidebar?: ComponentType
-  /** Not drawn in the rail, reached from elsewhere; its page still has its sidebar while open. */
+  /** Not listed, reached from elsewhere, such as the settings from the project's menu. */
   isHidden?: boolean
 }

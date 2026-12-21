@@ -48,12 +48,19 @@ describe('forge nav item', () => {
     expect(declarations(link, ':hover').color).toBe(token('colors', 'ink'))
   })
 
-  it('should draw the canvas tone the same way, so the row reads on any sidebar', () => {
+  it('should raise the active canvas row as the rail does', () => {
     render(<NavItem label="Docs" href="#" tone="canvas" isActive />)
     expect(declarations(screen.getByRole('link'))).toMatchObject({
       background: token('colors', 'surface.raised'),
       color: token('colors', 'ink'),
     })
+  })
+
+  it('should draw an inactive canvas row in ink, washed while it is hovered', () => {
+    render(<NavItem label="Docs" href="#" tone="canvas" />)
+    const link = screen.getByRole('link')
+    expect(declarations(link).color).toBe(token('colors', 'ink'))
+    expect(declarations(link, ':hover').background).toBe(token('colors', 'surface.subtle'))
   })
 
   it('should set the row at 13.5px with 8px 10px padding and 8px corners', () => {

@@ -15,15 +15,21 @@ const activeBar = {
   borderRadius: '2px',
 }
 
-const tone = ({ isActive }: NavItemStyleProps) =>
+const rail = ({ isActive }: NavItemStyleProps) =>
   isActive
     ? { color: 'ink', bg: 'surface.raised' }
     : { color: 'ink.faint', bg: 'transparent', _hover: { color: 'ink' } }
 
+/** A sidebar beside the page, such as the studio's: every row in ink, the one hovered washed, the active raised. */
+const canvas = ({ isActive }: NavItemStyleProps) =>
+  isActive
+    ? { color: 'ink', bg: 'surface.raised' }
+    : { color: 'ink', bg: 'transparent', _hover: { bg: 'surface.subtle' } }
+
 /**
- * The site's `.nv`: 13.5px at 8px 10px, 8px corners, faint until hovered,
- * the active row raised with ink text. Both tones look the same, since
- * the sidebar now follows the colour mode instead of assuming a dark rail.
+ * The site's `.nv`: 13.5px at 8px 10px, 8px corners, the active row raised
+ * with ink text. On the rail a row is faint until hovered; on the canvas,
+ * a sidebar beside the page, it is in ink, as Claude's sidebar is.
  */
 export const NavItem = defineStyleConfig({
   baseStyle: ({ isActive, iconOnly }: NavItemStyleProps) => ({
@@ -47,6 +53,6 @@ export const NavItem = defineStyleConfig({
       height: iconOnly ? '17px' : '15px',
     },
   }),
-  variants: { rail: tone, canvas: tone },
+  variants: { rail, canvas },
   defaultProps: { variant: 'rail' },
 })

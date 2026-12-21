@@ -39,7 +39,6 @@ export function ProjectShellFrame({ projectId, isStudio, children }: Props) {
         ) : (
           <StudioLayout
             header={<ProjectBar />}
-            railEntries={railEntries}
             main={
               <ProjectPage>
                 <ProjectStreams projectId={projectId} />

@@ -14,11 +14,10 @@ describe('PROJECT_RAIL_PAGES', () => {
     expect(drawn[drawn.length - 1]).toMatchObject({ path: Path.ProjectStudio, label: 'Studio', section: 'foot' })
   })
 
-  it('should keep the settings off the rail but with their sidebar, for their pages opened from the project menu', () => {
+  it('should keep the settings off the list, for their pages opened from the project menu', () => {
     const settings = PROJECT_RAIL_PAGES.find((page) => page.path === Path.ProjectSettings)
 
     expect(settings).toMatchObject({ isHidden: true })
-    expect(settings?.sidebar).toBeDefined()
   })
 })
 

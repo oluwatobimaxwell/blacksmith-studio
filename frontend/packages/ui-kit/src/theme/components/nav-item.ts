@@ -52,9 +52,9 @@ export const NavItem = defineStyleConfig({
       isActive
         ? { color: 'accent', bg: 'accent.soft' }
         : {
-            color: 'ink.subtle',
+            color: 'ink',
             bg: 'transparent',
-            _hover: { bg: 'surface.subtle', color: 'ink' },
+            _hover: { bg: 'surface.subtle' },
           },
   },
   defaultProps: { variant: 'rail' },

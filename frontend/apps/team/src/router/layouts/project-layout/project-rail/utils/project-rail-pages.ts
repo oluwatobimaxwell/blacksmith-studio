@@ -1,4 +1,4 @@
-import { createElement, lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { Home, ListTodo, Monitor, Server, Settings, ShieldCheck } from 'lucide-react'
 import { Path } from '@/router/paths'
 import { ARTIFACT_WORDS } from '@blacksmith/common/docs-screen'
@@ -20,27 +20,14 @@ export interface ProjectRailPage {
   /** Other pages it is open on, as one part of the project. */
   alsoOn?: readonly Path[]
   tourId?: string
-  /** Its inner sidebar, loaded when first shown from the rail. */
-  sidebar?: LazyExoticComponent<ComponentType>
-  /** Not drawn in the rail, reached from the project's menu; its page keeps its sidebar. */
+  /** Not listed, reached from the project's menu. */
   isHidden?: boolean
 }
 
 const icon = (Icon: typeof Home): ReactNode => createElement(Icon, { size: 18, 'aria-hidden': true })
 
-/** Each page's inner sidebar, loaded apart from the page: the rail shows one before its page is opened. */
-const SIDEBAR_LOADERS = {
-  settings: () => import('@/pages/project-settings/components/settings-rail-sidebar'),
-}
-
-/** Every page's sidebar fetched ahead, so the first one shown from the rail is there at once. */
-export function preloadRailSidebars(): void {
-  Object.values(SIDEBAR_LOADERS).forEach((load) => void load())
-}
-
 /** The project's pages, as its rail lists them: the work and its docs first, then where the code runs, and the studio
- *  at the foot, each with its inner sidebar. The project's settings open from the project's menu, not the rail, and
- *  keep their sidebar. */
+ *  at the foot. The project's settings open from the project's menu, not the list. */
 export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
   {
     path: Path.Project,
@@ -82,7 +69,6 @@ export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
     label: 'Settings',
     icon: icon(Settings),
     section: 'foot',
-    sidebar: lazy(SIDEBAR_LOADERS.settings),
     isHidden: true,
   },
 ]
