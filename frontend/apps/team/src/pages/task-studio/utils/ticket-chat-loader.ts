@@ -15,7 +15,8 @@ export async function ticketChatLoader({ params }: LoaderFunctionArgs) {
   const options = projectSessionsWorkedOnListOptions({
     query: { project: projectId, task: taskId, kind: AGENT_SESSION_KIND },
   })
-  const chats = await queryClient.fetchQuery(options).catch(() => [])
+  // A failed lookup is not an empty one: it goes to the route's error screen, whose reload asks again.
+  const chats = await queryClient.fetchQuery(options)
   const sessionId = chats[0]?.id
   if (!sessionId) return redirect(ticketStudioHref(buildPath(Path.ProjectStudio, { workspaceId, projectId }), taskId))
   const page = studioPageOf(view)

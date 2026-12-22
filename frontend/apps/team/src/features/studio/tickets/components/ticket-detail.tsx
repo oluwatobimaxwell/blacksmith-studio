@@ -1,6 +1,7 @@
 import { ListTodo } from 'lucide-react'
+import { HStack } from '@chakra-ui/react'
 import { Flex, Text } from '@blacksmith/ui-kit'
-import { TaskDetailContent, useTaskDetailsRail, useTaskView } from '@/features/task-detail'
+import { TaskDetailContent, TicketActions, useTaskDetailsRail, useTaskView } from '@/features/task-detail'
 import { InnerSidebarToggle } from '@/shared/components/studio-frame'
 import { BackBar } from '../../components/back-bar'
 import { ticketRefOf, type TicketRef } from '../../composer/utils/ticket-ref'
@@ -27,12 +28,15 @@ export function TicketDetail({ taskId, onBack, onPick }: Props) {
         icon={<ListTodo size={14} aria-hidden />}
         trailing={
           task && (
-            <InnerSidebarToggle
-              isCollapsed={!rail.isOpen}
-              onToggle={rail.toggle}
-              side="right"
-              label={rail.isOpen ? "Hide the ticket's details" : "Show the ticket's details"}
-            />
+            <HStack spacing="xs">
+              <TicketActions view={view} onDeleted={onBack} />
+              <InnerSidebarToggle
+                isCollapsed={!rail.isOpen}
+                onToggle={rail.toggle}
+                side="right"
+                label={rail.isOpen ? "Hide the ticket's details" : "Show the ticket's details"}
+              />
+            </HStack>
           )
         }
       >

@@ -36,6 +36,7 @@ export {
 } from '@blacksmith/common/hooks'
 export * from '@blacksmith/common/hooks/use-conversation-thread'
 export * from './use-create-project'
+export { useCopyWithToast } from './use-copy-with-toast'
 export { useQuotaFailureHrefs } from './use-quota-failure-hrefs'
 export { useDateRange, type DateRange } from '@blacksmith/common'
 export { useTaskRuns, type TaskRunRow } from '@blacksmith/common/task-runs'

@@ -5,13 +5,17 @@ import { ticketChatLoader } from '../utils/ticket-chat-loader'
 
 const params = { workspaceId: 'w', projectId: 'p', sprintId: 's', taskId: 't1' }
 
-async function landing(chats: { id: string }[], view?: string) {
-  vi.spyOn(queryClient, 'fetchQuery').mockResolvedValue(chats)
+async function arrive(view?: string) {
   const response = (await ticketChatLoader({
     params: { ...params, view },
     request: new Request('http://x/'),
   } as never)) as Response
   return response.headers.get('Location')
+}
+
+async function landing(chats: { id: string }[], view?: string) {
+  vi.spyOn(queryClient, 'fetchQuery').mockResolvedValue(chats)
+  return arrive(view)
 }
 
 describe('ticketChatLoader', () => {
@@ -39,6 +43,15 @@ describe('ticketChatLoader', () => {
   it('should open the tab the address names in that chat', async () => {
     await landing([{ id: 'c2' }], 'code')
     expect(studioActions.get('c2').page).toBe('code')
+  })
+
+  it('should not take a failed lookup for a ticket no chat worked, and find the chat when asked again', async () => {
+    vi.spyOn(queryClient, 'fetchQuery')
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValueOnce([{ id: 'c5' }])
+
+    await expect(arrive()).rejects.toThrow('503')
+    expect(await arrive()).toBe('/w/projects/p/studio/c5')
   })
 
   it('should start a new chat with the ticket in the box when none of theirs worked it', async () => {

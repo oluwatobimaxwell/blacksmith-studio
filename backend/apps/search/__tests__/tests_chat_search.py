@@ -1,31 +1,53 @@
-"""Chats in search: found by title or by what was said in them, and only the caller's own."""
+"""Chats in search: found by title or by what was said in them, and only the caller's own that the studio opens."""
 
 from __future__ import annotations
+
+from unittest import mock
 
 from django.test import TestCase
 
 from apps.ai.agent_slugs import AgentSlug
 from apps.ai.models import Conversation, ConversationKind, ConversationParticipant, Message, MessageRole
 from apps.search.services import ProjectSearchService
-from apps.sprints.models import ProjectSession
+from apps.sprints.models import ProjectSession, TaskMessage
+from apps.sprints.services.chats.project_session_service import ProjectSessionService
+from apps.sprints.services.runs.task_run_service import TaskRunService
 from apps.sprints.utils.enums import ProjectSessionKind
 
 from apps.search.__tests__._seed import make_user, seed_project
 
 
+@mock.patch.object(TaskRunService, 'queue')
+@mock.patch.object(ProjectSessionService, '_require_sendable')
 class ChatSearchTests(TestCase):
     def setUp(self) -> None:
         self.user, self.project, _ = seed_project()
         self.service = ProjectSearchService()
 
-    def search(self, query: str, user=None):
-        return self.service.search(user=user or self.user, project=self.project, query=query).hits
+    def search(self, query: str):
+        return self.service.search(user=self.user, project=self.project, query=query).hits
 
-    def code_chat(self, title: str = '', user=None) -> ProjectSession:
-        conversation = Conversation.objects.create(project=self.project, kind=ConversationKind.PROJECT_SESSION)
+    def hits(self, query: str, kind: str = 'session'):
+        return [hit for hit in self.search(query) if hit.kind == kind]
+
+    def code_chat(self, title: str = '', user=None, kind: str = ProjectSessionKind.AGENT) -> ProjectSession:
         return ProjectSession.objects.create(
-            project=self.project, user=user or self.user, kind=ProjectSessionKind.AGENT,
-            agent_slug=AgentSlug.RAVI, conversation=conversation, title=title,
+            project=self.project, user=user or self.user, kind=kind, agent_slug=AgentSlug.RAVI, title=title,
+        )
+
+    def send(self, session: ProjectSession, text: str) -> None:
+        ProjectSessionService().send(session, author=self.user, body=text)
+
+    @staticmethod
+    def reply(session: ProjectSession, text: str) -> None:
+        if session.conversation is None:
+            session.conversation = Conversation.objects.create(
+                project=session.project, kind=ConversationKind.PROJECT_SESSION,
+            )
+            session.save(update_fields=['conversation'])
+        Message.objects.create(
+            conversation=session.conversation, role=MessageRole.ASSISTANT,
+            content_blocks=[{'type': 'text', 'text': text}],
         )
 
     def plain_chat(self, title: str = '') -> Conversation:
@@ -33,50 +55,78 @@ class ChatSearchTests(TestCase):
         ConversationParticipant.objects.create(conversation=chat, user=self.user)
         return chat
 
-    @staticmethod
-    def say(conversation: Conversation, text: str) -> None:
-        Message.objects.create(
-            conversation=conversation, role=MessageRole.USER, content_blocks=[{'type': 'text', 'text': text}],
-        )
-
-    def test_should_find_a_code_chat_by_its_title(self) -> None:
+    def test_should_find_a_code_chat_by_its_title(self, *_) -> None:
         chat = self.code_chat('Speed up the invoice list')
 
-        hits = [hit for hit in self.search('invoice') if hit.kind == 'session']
+        hits = self.hits('invoice')
 
         self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
         self.assertEqual(hits[0].snippet, '')
 
-    def test_should_find_a_code_chat_by_what_was_said_and_show_the_line(self) -> None:
-        chat = self.code_chat('Payments')
-        self.say(chat.conversation, 'Check the Stripe signature first')
-        self.say(chat.conversation, 'Unrelated')
+    def test_should_find_a_chat_by_a_later_message_sent_before_any_turn_ran(self, *_) -> None:
+        chat = self.code_chat()
+        self.send(chat, 'Speed up the invoice list')
+        self.send(chat, 'Check the Stripe signature first')
+        chat.refresh_from_db()
 
-        hits = [hit for hit in self.search('signature') if hit.kind == 'session']
+        hits = self.hits('signature')
 
+        self.assertIsNone(chat.conversation_id)
         self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
+        self.assertEqual(hits[0].title, 'Speed up the invoice list')
         self.assertEqual(hits[0].snippet, 'Check the Stripe signature first')
 
-    def test_should_rank_a_title_match_above_a_message_match(self) -> None:
-        said = self.code_chat('Payments')
-        self.say(said.conversation, 'the invoice total is off')
-        titled = self.code_chat('Invoice reminders')
+    def test_should_find_a_chat_by_what_the_teammate_answered(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.send(chat, 'Fix the webhook')
+        self.reply(chat, 'I will verify the signature before reading the event')
 
-        hits = [hit.id for hit in self.search('invoice') if hit.kind == 'session']
-
-        self.assertEqual(hits, [str(titled.pk), str(said.pk)])
-
-    def test_should_find_a_plain_chat_by_what_was_said(self) -> None:
-        chat = self.plain_chat('Questions')
-        self.say(chat, 'How do refunds reach the ledger?')
-
-        hits = [hit for hit in self.search('refunds') if hit.kind == 'chat']
+        hits = self.hits('signature')
 
         self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
+        self.assertEqual(hits[0].snippet, 'I will verify the signature before reading the event')
 
-    def test_should_leave_out_somebody_elses_and_deleted_and_hidden_chats(self) -> None:
-        other = make_user('other@example.com')
-        self.code_chat('Invoice export', user=other)
+    def test_should_show_the_latest_line_said_of_either_side(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.reply(chat, 'The signature check is in')
+        self.send(chat, 'Now log every bad signature')
+
+        self.assertEqual(self.hits('signature')[0].snippet, 'Now log every bad signature')
+
+    def test_should_rank_a_title_match_above_a_message_match(self, *_) -> None:
+        said = self.code_chat('Payments')
+        self.send(said, 'the invoice total is off')
+        titled = self.code_chat('Invoice reminders')
+
+        self.assertEqual([hit.id for hit in self.hits('invoice')], [str(titled.pk), str(said.pk)])
+
+    def test_should_still_find_an_older_chat_beside_a_very_active_one(self, *_) -> None:
+        older = self.code_chat('Reports')
+        self.send(older, 'the ledger export is slow')
+        busy = self.code_chat('Ledger cleanup')
+        TaskMessage.objects.bulk_create([
+            TaskMessage(session=busy, author=self.user, body=f'ledger row {n}') for n in range(400)
+        ])
+
+        found = {hit.id for hit in self.hits('ledger')}
+
+        self.assertEqual(found, {str(older.pk), str(busy.pk)})
+
+    def test_should_find_a_plain_chat_by_what_was_said(self, *_) -> None:
+        chat = self.plain_chat('Questions')
+        Message.objects.create(
+            conversation=chat, role=MessageRole.USER,
+            content_blocks=[{'type': 'text', 'text': 'How do refunds reach the ledger?'}],
+        )
+
+        hits = self.hits('refunds', kind='chat')
+
+        self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
+        self.assertEqual(hits[0].snippet, 'How do refunds reach the ledger?')
+
+    def test_should_leave_out_chats_the_studio_does_not_open_for_the_caller(self, *_) -> None:
+        self.code_chat('Invoice export', user=make_user('other@example.com'))
+        self.code_chat('Invoice docs', kind=ProjectSessionKind.DOCS)
         deleted = self.code_chat('Invoice cleanup')
         deleted.deleted_at = deleted.created_at
         deleted.save(update_fields=['deleted_at'])
@@ -84,9 +134,9 @@ class ChatSearchTests(TestCase):
         hidden.hidden = True
         hidden.save(update_fields=['hidden'])
 
-        self.assertEqual([hit for hit in self.search('invoice') if hit.kind == 'session'], [])
+        self.assertEqual(self.hits('invoice'), [])
 
-    def test_should_group_chats_in_their_own_family(self) -> None:
+    def test_should_group_chats_in_their_own_family(self, *_) -> None:
         self.code_chat('Invoice reminders')
 
         result = self.service.search(user=self.user, project=self.project, query='invoice', families=['chats'])

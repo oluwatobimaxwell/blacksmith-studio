@@ -67,6 +67,7 @@ vi.mock('@/pages/backlog', () => ({ BacklogBoard: () => <p>The backlog board</p>
 vi.mock('@/features/task-detail', () => ({
   useTaskView: () => ({ task: ticket }),
   useTaskDetailsRail: () => ({ isOpen: true, toggle: () => {} }),
+  TicketActions: () => null,
   TaskDetailContent: ({ chat }: { chat?: { label: string; add: () => void } }) => (
     <button type="button" onClick={chat?.add}>
       {chat?.label}

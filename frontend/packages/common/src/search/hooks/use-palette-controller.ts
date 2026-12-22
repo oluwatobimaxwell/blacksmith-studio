@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuthUser } from '@blacksmith/auth'
 import { useSearch, type SearchRequest } from '../../queries/search'
 import { useDebounce } from '../../hooks'
 import { parseCommandQuery, usePaletteCommands, type PaletteCommand } from '../commands'
@@ -35,7 +36,8 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
   const navigate = useNavigate()
   const { hitHref, familyLabels } = useSearchRoutes()
   const { projectId, projectName } = useSearchScope()
-  const recents = useRecentHits(projectId)
+  const { user } = useAuthUser()
+  const recents = useRecentHits(user?.id, projectId)
 
   // A local echo of the URL, so a keystroke paints the field instead of
   // navigating the router. The param is still what the field is *for*
