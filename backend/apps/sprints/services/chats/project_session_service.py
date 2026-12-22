@@ -209,7 +209,9 @@ class ProjectSessionService:
             owner_id=str(ticket.pk) if ticket else session.pk,
             upload_ids=upload_ids,
         )
-        message = TaskMessage.objects.create(session=session, author=author, body=text, view=view or {}, ticket=ticket)
+        message = TaskMessage.objects.create(
+            session=session, author=author, body=text, view=view or {}, ticket=ticket, brief=ticket is not None
+        )
         if not session.title:
             session.title = chat_title(text)
         session.save(update_fields=['title', 'updated_at'])

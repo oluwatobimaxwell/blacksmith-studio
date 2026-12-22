@@ -47,12 +47,15 @@ class TaskMessageService:
         turn when none is running. Refused with the reason when no turn can
         start, and then nothing is written. Said in `chat`, or else the
         ticket's current chat, started for its assignee when it has none."""
+        from apps.sprints.services.flow.flow_entry import FlowEntry
         from apps.sprints.services.runs.task_run_service import TaskRunService
 
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
         self.require_credit(task.sprint.project, task.assignee_user)
+        # On Flow, never to a ticket code may not be written on now, even with its session open.
+        FlowEntry.require_buildable(task)
         runs = TaskRunService()
         if runs.live_run_for(task) is None:
             # Refused when the ticket cannot be worked, and nothing is written.
@@ -139,8 +142,8 @@ class TaskMessageService:
 
     @staticmethod
     def held_for(run: TaskRun) -> QuerySet[TaskMessage]:
-        """The messages `waiting_for` holds back: each hands on a ticket that, on Flow, may not be worked now."""
-        return TaskMessageService._undelivered(run).filter(TaskMessageService._held()).select_related('ticket')
+        """The messages `waiting_for` holds back (`_held`)."""
+        return TaskMessageService._undelivered(run).filter(TaskMessageService._held()).select_related('ticket', 'task')
 
     @classmethod
     def refusal_to_deliver(cls, run: TaskRun) -> str:
@@ -150,7 +153,10 @@ class TaskMessageService:
             return ''
         from apps.sprints.services.flow.flow_entry import FlowEntry
 
-        return f'{held.ticket.code}: {FlowEntry.refusal_to_build(held.ticket)}'
+        held_on = held.ticket or held.task
+        if held_on is None:
+            return 'The ticket this chat was handed was deleted.'
+        return f'{held_on.code}: {FlowEntry.refusal_to_build(held_on)}'
 
     @staticmethod
     def _undelivered(run: TaskRun) -> QuerySet[TaskMessage]:
@@ -158,9 +164,14 @@ class TaskMessageService:
 
     @staticmethod
     def _held() -> Q:
+        """On Flow: a brief whose ticket may not be worked now or was deleted, and a message in a ticket's own chat
+        while that ticket may not be worked."""
         from apps.sprints.services.flow.flow_entry import FlowEntry
+        from apps.sprints.services.flow.flow_mode import FlowMode
 
-        return Q(ticket__isnull=False) & FlowEntry.unworkable('ticket__')
+        orphaned = Q(ticket__isnull=True) & FlowMode.projects('session__project__')
+        brief = Q(brief=True) & (orphaned | FlowEntry.unworkable('ticket__'))
+        return brief | FlowEntry.unworkable('task__')
 
     def deliver(self, message_id: str, run: TaskRun) -> None:
         """Record that the message reached this turn's session. Once only."""

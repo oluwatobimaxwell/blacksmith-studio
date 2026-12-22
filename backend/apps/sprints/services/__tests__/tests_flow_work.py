@@ -86,14 +86,56 @@ class FlowWorkTests(StandInTeam, FlowCase):
                 self.assertEqual(run.state, TaskRunState.CANCELLED)
                 self.assertIn(ticket.code, run.message)
 
-    def test_should_still_deliver_the_chats_other_messages_while_a_brief_is_held_back(self) -> None:
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
-        session, run = self.handed_over(ticket)
-        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.CANCELLED)
-        asked = TaskMessage.objects.create(session=session, author=self.owner, body='What does the header do?')
+    def test_should_still_deliver_the_chats_other_work_while_a_brief_is_held_back(self) -> None:
+        held_back = (
+            TaskStatus.BACKLOG,
+            TaskStatus.PLAN,
+            TaskStatus.DESIGN,
+            TaskStatus.MAINTAIN,
+            TaskStatus.CANCELLED,
+            TaskStatus.DRAFT,
+        )
+        for status in held_back:
+            ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+            session, run = self.handed_over(ticket)
+            other = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+            with mock.patch.object(TaskMessageService, 'require_credit'):
+                SessionTickets().hand_in(session=session, user=self.owner, task=other)
+            Task.objects.filter(pk=ticket.pk).update(status=status)
+            asked = TaskMessage.objects.create(session=session, author=self.owner, body='What does the header do?')
 
-        self.assertEqual(TaskRunService().refusal_to_run(run), '')
-        self.assertEqual(list(TaskMessageService.waiting_for(run)), [asked])
+            with self.subTest(status=status):
+                waiting = list(TaskMessageService.waiting_for(run))
+                self.assertEqual([each.ticket_id for each in waiting], [other.pk, None])
+                self.assertEqual(waiting[1], asked)
+                self.assertEqual(TaskRunService().refusal_to_run(run), '')
+            Task.objects.filter(pk=other.pk).update(status=TaskStatus.DONE)
+
+    def test_should_never_deliver_the_brief_of_a_ticket_deleted_before_its_turn_starts(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        _, run = self.handed_over(ticket)
+        TaskService().delete_task(actor=self.actor, task=ticket)
+
+        self.assertEqual(list(TaskMessageService.waiting_for(run)), [])
+        self.assertEqual(TaskRunService().refusal_to_run(run), 'the ticket left Build')
+        run.refresh_from_db()
+        self.assertEqual(
+            (run.state, run.message), (TaskRunState.CANCELLED, 'The ticket this chat was handed was deleted.')
+        )
+
+    def test_should_keep_a_tickets_own_chat_from_its_running_session_once_it_went_back_before_build(self) -> None:
+        ticket = self.ticket(TaskStatus.BUILD, assignee_agent_slug=AgentSlug.RAVI)
+        run = TaskRunService().queue(ticket, TaskRunKind.TURN, agent_slug=AgentSlug.RAVI)
+        TaskRun.objects.filter(pk=run.pk).update(state=TaskRunState.RUNNING)
+        sent = TaskMessage.objects.create(task=ticket, author=self.owner, body='Also the footer.')
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.PLAN)
+        ticket.refresh_from_db()
+
+        with mock.patch.object(TaskMessageService, 'require_credit'):
+            with self.assertRaisesMessage(TaskMutationError, 'This ticket is in Plan'):
+                TaskMessageService().post(actor=self.actor, task=ticket, body='And the sidebar.')
+        self.assertNotIn(sent, TaskMessageService.waiting_for(run))
+        self.assertEqual(TaskMessage.objects.filter(task=ticket).count(), 1)
 
     def test_should_cancel_a_chats_queued_turn_once_its_ticket_went_back_before_build(self) -> None:
         ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)

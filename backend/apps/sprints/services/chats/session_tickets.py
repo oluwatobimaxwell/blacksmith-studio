@@ -19,7 +19,6 @@ from apps.sprints.services.chats.ticket_claim import TicketClaim
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.flow.flow_entry import FlowEntry
 from apps.sprints.services.flow.flow_mode import FlowMode
-from apps.sprints.services.flow.flow_stages import FlowStages
 from apps.sprints.services.tasks.task_service import TaskService
 
 __all__ = ['SessionTickets']
@@ -118,18 +117,6 @@ class SessionTickets:
             github_pr_number=session.github_pr_number,
             github_pr_url=session.github_pr_url or None,
         )
-
-    @staticmethod
-    def refusal_to_work(session: ProjectSession) -> str:
-        """Why the chat's next turn may not write code, or '': one of its tickets went back before Build on Flow.
-        Drafts and cancelled tickets are not being worked, so they hold nothing up, nor does a chat with no tickets."""
-        ticket = (
-            SessionTicket.objects.filter(session=session, task__status__in=FlowStages.BEFORE_BUILD)
-            .select_related('task__sprint__project')
-            .first()
-        )
-        refusal = FlowEntry.refusal_to_build(ticket.task) if ticket else ''
-        return f'{ticket.task.code}: {refusal}' if refusal else ''
 
     @transaction.atomic
     def admit(self, task: Task, user) -> None:
