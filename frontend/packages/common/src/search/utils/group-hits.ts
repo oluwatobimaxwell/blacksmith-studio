@@ -1,12 +1,11 @@
-import { FAMILY_LABEL, FAMILY_ORDER, KIND_FAMILY, type SearchFamily, type SearchHit } from '../../queries/search'
+import { FAMILY_ORDER, KIND_FAMILY, type SearchFamily, type SearchHit } from '../../queries/search'
 
 export interface HitGroup {
   family: SearchFamily
   label: string
   hits: SearchHit[]
-  /** Before the per-family cap, so the heading can say "3 of 9". */
-  total: number
 }
+import { familyLabel, type FamilyLabels } from './family-label'
 
 /**
  * Group into families in fixed reading order, optionally capping each.
@@ -16,7 +15,7 @@ export interface HitGroup {
  * family below the fold, and the reader concludes there were no
  * people or docs when in fact there were four of each.
  */
-export function groupHits(hits: SearchHit[], perFamily?: number): HitGroup[] {
+export function groupHits(hits: SearchHit[], perFamily?: number, labels?: FamilyLabels): HitGroup[] {
   const buckets = new Map<SearchFamily, SearchHit[]>()
   for (const hit of hits) {
     const family = KIND_FAMILY[hit.kind]
@@ -31,9 +30,8 @@ export function groupHits(hits: SearchHit[], perFamily?: number): HitGroup[] {
     return [
       {
         family,
-        label: FAMILY_LABEL[family],
+        label: familyLabel(family, labels),
         hits: perFamily ? bucket.slice(0, perFamily) : bucket,
-        total: bucket.length,
       },
     ]
   })

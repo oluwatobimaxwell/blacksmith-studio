@@ -141,3 +141,28 @@ export const KEPT_FIELDS = [
   'appViews',
   'appTabs',
 ] as const satisfies readonly (keyof StudioView)[]
+
+/** The parts of a chat's view that say where in the studio it is, which the browser's Back and Forward step through:
+ *  its tabs, the one shown, and what each has open. How a page is scrolled, searched or sized is left out, and so is
+ *  the page the Design frame shows, which follows the site's own links. */
+export const PLACE_FIELDS = [
+  'page',
+  'tabs',
+  'tabViews',
+  'side',
+  'step',
+  'file',
+  'fileApp',
+  'diff',
+  'turn',
+  'reviews',
+  'tickets',
+  'work',
+  'ticket',
+  'testCase',
+  'artifacts',
+  'artifact',
+  'security',
+  'threat',
+  'infrastructures',
+] as const satisfies readonly (keyof StudioView)[]

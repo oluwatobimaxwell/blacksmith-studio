@@ -53,7 +53,7 @@ export function needsYou({
     ...securityNeeds(threats, securityHref),
     ...environmentNeeds(environments, canManage, infrastructuresHref),
   ]
-  for (const { task, reason } of needsAttention(tasks)) {
+  for (const { task, reason, tone } of needsAttention(tasks)) {
     const blocked = task.status === 'blocked'
     if (!blocked && !isMine(task, currentUserId)) continue
     items.push({
@@ -62,6 +62,7 @@ export function needsYou({
       code: task.code,
       title: task.title,
       why: blocked ? 'Blocked' : reason,
+      tone,
       action: blocked ? 'Unblock' : 'Open',
       href: taskHref(task),
       task,

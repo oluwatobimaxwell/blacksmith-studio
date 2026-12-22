@@ -6,10 +6,6 @@ export const SPRINT_CHAT_VIEW: ChatViewHandle = {
   chatView: (params) => (params.sprintId ? { kind: 'sprint', sprint: params.sprintId } : undefined),
 }
 
-export const TASK_CHAT_VIEW: ChatViewHandle = {
-  chatView: (params) => (params.taskId ? { kind: 'task', task: params.taskId } : undefined),
-}
-
 export const BACKLOG_CHAT_VIEW: ChatViewHandle = { chatView: () => ({ kind: 'backlog' }) }
 
 export const CODEBASE_CHAT_VIEW: ChatViewHandle = { chatView: () => ({ kind: 'codebase' }) }

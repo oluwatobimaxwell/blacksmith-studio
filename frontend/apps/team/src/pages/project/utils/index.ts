@@ -26,3 +26,4 @@ export { featureEnvironmentRows, type FeatureEnvironmentRow } from './feature-en
 export { sprintPaceLine } from './sprint-pace-line'
 export { projectAlert } from './project-alert'
 export { headlineWorst } from './headline-worst'
+export { needColor } from './need-color'

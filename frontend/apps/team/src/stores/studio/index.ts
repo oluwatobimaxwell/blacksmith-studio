@@ -1,6 +1,8 @@
+export { changesNothing } from './changes-nothing'
 export { studioActions } from './studio-actions'
 export { useChatsShown } from './use-chats-shown'
 export { useStudioField } from './use-studio-field'
+export { useStudioHistory } from './use-studio-history'
 export { usePlainChatGo, useStudioGo } from './use-studio-go'
 export { useStudioView } from './use-studio-view'
 export { VIEW_PARAMS, viewFromAddress } from './view-from-address'

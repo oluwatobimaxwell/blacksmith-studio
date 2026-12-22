@@ -10,4 +10,5 @@ export const SEARCH_ROUTES: SearchRoutes = {
     return buildPath(path, params)
   },
   hitHref,
+  familyLabels: { knowledge: 'Artifacts' },
 }

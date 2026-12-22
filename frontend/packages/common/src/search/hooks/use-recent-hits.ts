@@ -21,23 +21,17 @@ export type RecentHit = Pick<RowHit, 'id' | 'kind' | 'title' | 'trail' | 'avatar
  * cheaper than the row a query chip would cost, and the thing itself
  * is what you were going back for.
  *
- * One slot per project, because a recent is a thing inside one. A
- * shared slot put project A's work at the top of project B's palette,
- * where every row led somewhere the reader had not asked to go.
+ * One slot per person and project: a recent is a thing inside one project, and some, like chats, are the person's own,
+ * so another person signing in on the same browser must not see them.
  */
-export function useRecentHits(projectId: string | undefined) {
-  const [hits, setHits] = useLocalStorage<RecentHit[]>(projectId ? `${HITS_KEY}:${projectId}` : null, NO_HITS)
+export function useRecentHits(userId: string | undefined, projectId: string | undefined) {
+  const [hits, setHits] = useLocalStorage<RecentHit[]>(
+    userId && projectId ? `${HITS_KEY}:${userId}:${projectId}` : null,
+    NO_HITS,
+  )
 
-  // The slot every project used to share. Nothing reads it now, so
-  // dropping it is only about not leaving one project's rows sitting
-  // in the browser under a key that says they belong to all of them.
-  useEffect(() => {
-    try {
-      window.localStorage.removeItem(HITS_KEY)
-    } catch {
-      /* private mode — nothing to clean up anyway */
-    }
-  }, [])
+  // The slots kept before they were each person's own: whose rows they hold is not known, so they go.
+  useEffect(() => dropUnownedSlots(), [])
 
   const rememberHit = useCallback(
     (hit: RowHit) => {
@@ -56,4 +50,16 @@ export function useRecentHits(projectId: string | undefined) {
   const clear = useCallback(() => setHits([]), [setHits])
 
   return { hits, rememberHit, clear }
+}
+
+/** Every recents slot not keyed by a person and a project. */
+function dropUnownedSlots() {
+  try {
+    const keys = Array.from({ length: window.localStorage.length }, (_, at) => window.localStorage.key(at) ?? '')
+    keys
+      .filter((key) => key === HITS_KEY || (key.startsWith(`${HITS_KEY}:`) && key.split(':').length < 4))
+      .forEach((key) => window.localStorage.removeItem(key))
+  } catch {
+    /* private mode: nothing kept to drop */
+  }
 }

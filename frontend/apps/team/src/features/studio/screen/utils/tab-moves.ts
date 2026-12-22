@@ -1,5 +1,6 @@
 import { EMPTY_STUDIO_VIEW, type StudioView } from '@/stores'
 import { openTabsOf, tabAfterClosing } from './open-tabs'
+import { sideAfterMove } from './studio-side'
 import { repeatsOf, type StudioPage } from './studio-pages'
 import { newTabKey, tabPageOf } from './tab-keys'
 import { tabField, tabShowing } from './tab-showing'
@@ -56,19 +57,24 @@ export function openTab(
 ): Partial<StudioView> {
   const tabs = tabsOf(view)
   const key = next ? tabFor(view, tabs, next, more) : ''
-  return { ...shown(view, key, key && !tabs.includes(key) ? [...tabs, key] : tabs), ...more, side: '', step: '' }
+  return {
+    ...shown(view, key, key && !tabs.includes(key) ? [...tabs, key] : tabs),
+    side: sideAfterMove(view.side),
+    step: '',
+    ...more,
+  }
 }
 
 /** A new tab of `page`, beside the others, starting fresh. */
 export function openNewTab(view: StudioView, page: StudioPage): Partial<StudioView> {
   const tabs = tabsOf(view)
   const key = newTabKey(page, tabs)
-  return { ...shown(view, key, [...tabs, key]), side: '', step: '' }
+  return { ...shown(view, key, [...tabs, key]), side: sideAfterMove(view.side), step: '' }
 }
 
 /** The open tab `key` shown, as it was left. */
 export function showTab(view: StudioView, key: string): Partial<StudioView> {
-  return { ...shown(view, key, tabsOf(view)), side: '', step: '' }
+  return { ...shown(view, key, tabsOf(view)), side: sideAfterMove(view.side), step: '' }
 }
 
 /** `closing` shut, the one beside it shown when it was the one shown, and what it kept let go, an app's saved view
@@ -82,7 +88,11 @@ export function closeTab(view: StudioView, closing: string): Partial<StudioView>
     ...(closing in view.appStates ? { appStates } : {}),
     ...(closing in view.appViews ? { appViews } : {}),
   }
-  return { ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing), ...states, side: '' }
+  return {
+    ...shown(view, tabAfterClosing(tabs, view.page, closing), rest, closing),
+    ...states,
+    side: sideAfterMove(view.side),
+  }
 }
 
 /** `moving` put where `target` is, the tabs between them shifting over; the tab shown stays shown. */

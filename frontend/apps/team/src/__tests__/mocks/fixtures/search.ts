@@ -12,18 +12,25 @@ import type { SearchHit } from '@blacksmith/api'
 export const SEARCH_PROJECT_ID = 'p-1'
 const WORKSPACE_ID = 'w-1'
 
-function trail(parentId = '', parentLabel = '') {
+/** A hit's trail: Atlas's, with whatever `over` replaces. */
+export function searchTrail(over: Partial<SearchHit['trail']> = {}): SearchHit['trail'] {
   return {
     workspace_id: WORKSPACE_ID,
     workspace_name: 'Northwind',
     project_id: SEARCH_PROJECT_ID,
     project_name: 'Atlas',
-    parent_id: parentId,
-    parent_label: parentLabel,
+    parent_id: '',
+    parent_label: '',
+    ...over,
   }
 }
 
-function hit(over: Partial<SearchHit> & Pick<SearchHit, 'id' | 'kind' | 'title'>): SearchHit {
+function trail(parentId = '', parentLabel = '') {
+  return searchTrail({ parent_id: parentId, parent_label: parentLabel })
+}
+
+/** A hit in the wire's shape, Atlas's unless `over` names another trail. */
+export function buildSearchHit(over: Partial<SearchHit> & Pick<SearchHit, 'id' | 'kind' | 'title'>): SearchHit {
   return {
     snippet: '',
     trail: trail(),
@@ -38,7 +45,15 @@ function hit(over: Partial<SearchHit> & Pick<SearchHit, 'id' | 'kind' | 'title'>
 }
 
 export const SEARCH_CORPUS: SearchHit[] = [
-  hit({
+  buildSearchHit({
+    id: 'ch-1',
+    kind: 'session',
+    title: 'Fix the login loop',
+    snippet: 'The token expired while the page was open, so it kept bouncing.',
+    matched_terms: ['token'],
+    score: 7.5,
+  }),
+  buildSearchHit({
     id: 't-1',
     kind: 'task',
     title: 'Refresh the access token before it expires',
@@ -48,7 +63,7 @@ export const SEARCH_CORPUS: SearchHit[] = [
     meta: [{ label: 'In review', tone: 'warning' }],
     score: 8,
   }),
-  hit({
+  buildSearchHit({
     id: 's-1',
     kind: 'sprint',
     title: 'Sprint 4 — Harden the session layer',
@@ -58,7 +73,7 @@ export const SEARCH_CORPUS: SearchHit[] = [
     matched_terms: [],
     score: 5,
   }),
-  hit({
+  buildSearchHit({
     id: 'd-1',
     kind: 'doc',
     title: 'Auth flow — decisions and dead ends',
@@ -68,7 +83,7 @@ export const SEARCH_CORPUS: SearchHit[] = [
     meta: [{ label: 'Decision record', tone: 'neutral' }],
     score: 7,
   }),
-  hit({
+  buildSearchHit({
     id: 'c-1',
     kind: 'channel',
     title: '#code-review',
@@ -76,7 +91,7 @@ export const SEARCH_CORPUS: SearchHit[] = [
     matched_terms: ['review'],
     score: 6,
   }),
-  hit({
+  buildSearchHit({
     id: 'tp-1',
     kind: 'topic',
     title: 'Token-based authentication',
@@ -85,7 +100,7 @@ export const SEARCH_CORPUS: SearchHit[] = [
     matched_terms: ['token'],
     score: 4,
   }),
-  hit({
+  buildSearchHit({
     id: 'tech-1',
     kind: 'tech',
     title: 'pgvector',

@@ -1,3 +1,5 @@
+import type { RowHit } from '../types'
+
 /**
  * Emphasis is driven by the terms the ranker reports it matched, not
  * by splitting the query. On a semantic hit those two disagree
@@ -35,6 +37,16 @@ export function focusSnippet(text: string, terms: string[] | undefined, radius =
   if (at < radius) return text
   const start = text.indexOf(' ', at - radius) + 1
   return `…${text.slice(start)}`
+}
+
+/** The hit's snippet, centred on a match, when it holds a matched word its title does not; '' otherwise. */
+export function matchLine(hit: RowHit): string {
+  const title = hit.title.toLowerCase()
+  const snippet = (hit.snippet ?? '').toLowerCase()
+  const terms = (hit.matchedTerms ?? []).filter(
+    (term) => snippet.includes(term.toLowerCase()) && !title.includes(term.toLowerCase()),
+  )
+  return terms.length ? focusSnippet(hit.snippet ?? '', terms) : ''
 }
 
 function escapeRegex(value: string): string {

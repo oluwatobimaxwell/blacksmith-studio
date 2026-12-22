@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { DragEventHandler, ElementType, ReactNode } from 'react'
 import { Flex } from '@chakra-ui/react'
 import { Text } from '../../atoms/text'
 import { quietFocusRing } from '../../theme/utils/quiet-focus-ring'
@@ -11,17 +11,28 @@ export interface PictureCardProps {
   label?: string
   /** At the foot's end, in grey: when it changed, its code. */
   end?: ReactNode
-  onClick: () => void
+  /** Where it opens, as a link; the card is a button for `onClick` without one. */
+  to?: string
+  /** The router's link the card renders as when it has `to`. */
+  linkAs?: ElementType
+  onClick?: () => void
+  /** Picks it up, to drop it somewhere that takes it. */
+  onDragStart?: DragEventHandler
 }
 
 /** One thing in a row of cards, as Claude lists its recent artifacts under the chat box: a picture on top, then the
- *  title and a grey word on one line. The whole card is the button. */
-export function PictureCard({ picture, title, label, end, onClick }: PictureCardProps) {
+ *  title and a grey word on one line. The whole card is the link, or the button, and may be
+ *  picked up and dropped. */
+export function PictureCard({ picture, title, label, end, to, linkAs = 'a', onClick, onDragStart }: PictureCardProps) {
+  const asLink = to
+    ? { as: linkAs, to, href: linkAs === 'a' ? to : undefined }
+    : { as: 'button' as const, type: 'button' as const }
   return (
     <Flex
-      as="button"
-      type="button"
+      {...asLink}
       onClick={onClick}
+      draggable={onDragStart ? true : undefined}
+      onDragStart={onDragStart}
       aria-label={title}
       direction="column"
       textAlign="left"

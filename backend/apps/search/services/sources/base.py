@@ -77,9 +77,8 @@ class SearchSource(ABC):
             return {}
 
         query = Q()
-        for term in terms:
-            for name in self.lexical_fields:
-                query |= Q(**{f'{name}__icontains': term})
+        for name in self.lexical_fields:
+            query |= self.saying(name, terms)
 
         scored: dict[Any, tuple[float, list[str]]] = {}
         for obj in self.scoped(ctx).filter(query)[:60]:
@@ -89,11 +88,9 @@ class SearchSource(ABC):
                 value = (self._read(obj, name) or '').lower()
                 if not value:
                     continue
-                weight = TITLE_WEIGHT if index == 0 else BODY_WEIGHT
-                for term in terms:
-                    if term in value:
-                        score += weight
-                        hits.append(term)
+                found = self.terms_in(value, terms)
+                score += (TITLE_WEIGHT if index == 0 else BODY_WEIGHT) * len(found)
+                hits.extend(found)
             if score:
                 scored[obj.pk] = (score, hits)
         return scored
@@ -142,6 +139,19 @@ class SearchSource(ABC):
         """Normalise one row into the shared shape."""
 
     # ── Helpers for subclasses ───────────────────────────────────────
+
+    @staticmethod
+    def saying(field: str, terms: Iterable[str]) -> Q:
+        """Rows whose `field` holds any of `terms`."""
+        query = Q()
+        for term in terms:
+            query |= Q(**{f'{field}__icontains': term})
+        return query
+
+    @staticmethod
+    def terms_in(text: str, terms: Iterable[str]) -> list[str]:
+        """The `terms` that `text`, already lowercased, holds."""
+        return [term for term in terms if term in text]
 
     @staticmethod
     def _read(obj, path: str) -> str:

@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import { Alert, HostedPanel } from '@blacksmith/ui-kit'
 import type { TaskView } from '../hooks/use-task-view'
 import type { TaskChat } from '../utils/task-chat'
@@ -7,19 +6,19 @@ import { TaskCaseHeader } from './task-case-header'
 import { TaskCasePanel } from './task-case-panel'
 import { TaskLayout } from './task-layout'
 import { TaskSkeleton } from './task-skeleton'
-import { TaskTabs, type TaskTabsHandle } from './task-tabs'
+import { TaskTabs } from './task-tabs'
 
 interface Props {
   view: TaskView
-  /** The discussion tabs, for the page's shortcut to the comments. */
-  tabsRef?: Ref<TaskTabsHandle>
   /** Shown beside another chat: the next step puts the ticket in that one. */
   chat?: TaskChat
+  /** Whether its facts' rail is shown beside the work, as the bar above says. */
+  isRailOpen: boolean
 }
 
 /** One ticket, whole, wherever it is opened: what is wrong loading it, its skeleton while it loads, then its work beside
  *  its facts, its discussion, the test case opened from it, and the dialog that closes it. */
-export function TaskDetailContent({ view, tabsRef, chat }: Props) {
+export function TaskDetailContent({ view, chat, isRailOpen }: Props) {
   const { task } = view
   return (
     <>
@@ -29,7 +28,7 @@ export function TaskDetailContent({ view, tabsRef, chat }: Props) {
         </Alert>
       )}
       {!task ? (
-        view.isLoading && <TaskLayout main={<TaskSkeleton />} />
+        view.isLoading && <TaskLayout main={<TaskSkeleton />} isRailOpen={false} />
       ) : (
         <TaskBody
           task={task}
@@ -40,9 +39,9 @@ export function TaskDetailContent({ view, tabsRef, chat }: Props) {
           onChangeStatus={view.actions.changeStatus}
           linkHref={view.linkHref}
           chat={chat}
+          isRailOpen={isRailOpen}
           tabs={
             <TaskTabs
-              ref={tabsRef}
               task={task}
               focus={view.focus}
               onFocusChange={view.setFocus}

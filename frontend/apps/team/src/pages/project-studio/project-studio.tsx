@@ -1,9 +1,10 @@
 import { Navigate } from 'react-router-dom'
-import { useStudioShell } from '@/features/studio-shell'
+import { StudioChatSkeleton, useStudioShell } from '@/features/studio-shell'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCloseOverlayRoute, useCurrentProject } from '@/shared/hooks'
-import { ProjectStudioScreen, StudioChatSkeleton, StudioPlainChatScreen } from './components'
+import { useStudioHistory } from '@/stores'
+import { ProjectStudioScreen, StudioPlainChatScreen } from './components'
 import { useAddressIntoStudio } from './hooks/use-address-into-studio'
 import { useShownPlainChat } from './hooks/use-shown-plain-chat'
 
@@ -19,6 +20,7 @@ export default function ProjectStudioPage() {
   const { route, chats, sidebar } = useStudioShell()
   const plainChatId = useShownPlainChat(projectId ?? '', route)
   const isArriving = useAddressIntoStudio(route.sessionId)
+  useStudioHistory(plainChatId ?? chats.session?.id ?? '')
 
   if (isArriving) return null
   if (!projectId || !workspaceId || !project) return null

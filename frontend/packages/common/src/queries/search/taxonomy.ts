@@ -8,6 +8,8 @@
 import type { SearchFamily, SearchKind } from './types'
 
 export const KIND_FAMILY: Record<SearchKind, SearchFamily> = {
+  session: 'chats',
+  chat: 'chats',
   task: 'work',
   sprint: 'work',
   feature: 'work',
@@ -29,9 +31,18 @@ export const KIND_FAMILY: Record<SearchKind, SearchFamily> = {
  * headings, or the list reshuffles under the cursor on every
  * keystroke and nothing is ever where you last saw it.
  */
-export const FAMILY_ORDER: SearchFamily[] = ['work', 'knowledge', 'conversation', 'people', 'learning', 'places']
+export const FAMILY_ORDER: SearchFamily[] = [
+  'chats',
+  'work',
+  'knowledge',
+  'conversation',
+  'people',
+  'learning',
+  'places',
+]
 
 export const FAMILY_LABEL: Record<SearchFamily, string> = {
+  chats: 'Chats',
   work: 'Work',
   knowledge: 'Docs & notes',
   conversation: 'Conversations',
@@ -40,25 +51,10 @@ export const FAMILY_LABEL: Record<SearchFamily, string> = {
   places: 'Projects',
 }
 
-export const KIND_LABEL: Record<SearchKind, string> = {
-  task: 'Task',
-  sprint: 'Sprint',
-  feature: 'Feature',
-  doc: 'Doc',
-  note: 'Note',
-  channel: 'Channel',
-  message: 'Message',
-  walkthrough: 'Walkthrough',
-  meeting: 'Meeting',
-  teammate: 'Teammate',
-  member: 'Member',
-  topic: 'Topic',
-  tech: 'Tech',
-  project: 'Project',
-}
-
 /** Plural form, for facet rows and result counts. */
 export const KIND_LABEL_PLURAL: Record<SearchKind, string> = {
+  session: 'Code chats',
+  chat: 'Chats',
   task: 'Tasks',
   sprint: 'Sprints',
   feature: 'Features',
@@ -80,6 +76,9 @@ export const KIND_LABEL_PLURAL: Record<SearchKind, string> = {
  * `in:docs` and `in:task` both work and neither needs explaining.
  */
 export const KIND_ALIASES: Record<string, SearchKind> = {
+  chat: 'chat',
+  session: 'session',
+  sessions: 'session',
   task: 'task',
   tasks: 'task',
   issue: 'task',
@@ -115,8 +114,10 @@ export const KIND_ALIASES: Record<string, SearchKind> = {
 }
 
 export const FAMILY_ALIASES: Record<string, SearchFamily> = {
+  chats: 'chats',
   work: 'work',
   knowledge: 'knowledge',
+  artifacts: 'knowledge',
   conversation: 'conversation',
   conversations: 'conversation',
   people: 'people',

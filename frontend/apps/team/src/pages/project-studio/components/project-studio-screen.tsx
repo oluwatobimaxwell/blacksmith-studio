@@ -34,7 +34,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
   const studio = useProjectStudio({ projectId, projectName, repoName, session })
   const { chat, page, side, work } = studio
   const { panel } = chat
-  useTicketFromAddress(chat.composer.pickTicket)
+  useTicketFromAddress(chat.composer.pickTicket, chat.composer.openTickets)
   useFileFromAddress(studio.openCode)
 
   return (
@@ -84,12 +84,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
                 <OriginChatCard origin={session.origin_conversation} onOpen={studio.tabs.origin.onOpen} />
               )
             }
-            emptyBelow={
-              <ChatRecent
-                onPickTicket={chat.composer.canPickTicket ? chat.composer.pickTicket : undefined}
-                onPickDoc={chat.composer.addDoc}
-              />
-            }
+            emptyBelow={<ChatRecent showsTickets={chat.composer.canPickTicket} />}
           />
         }
         tabs={studio.tabs}

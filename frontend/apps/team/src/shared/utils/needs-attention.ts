@@ -1,13 +1,14 @@
 import { differenceInCalendarDays, parseISO, startOfDay } from 'date-fns'
 import type { Task } from '@blacksmith/api'
 import { isOpenTask } from './is-open-task'
+import { REVIEW_RESULT_META } from '@blacksmith/common/utils'
 
 export interface AttentionItem {
   task: Task
   /** Why it needs someone, in a few words. */
   reason: string
-  /** Danger outranks warning, and the list is ordered by it. */
-  tone: 'danger' | 'warning'
+  /** Its colour token; danger outranks the rest, and the list is ordered by it. */
+  tone: string
 }
 
 const DUE_SOON_DAYS = 2
@@ -24,9 +25,10 @@ export function needsAttention(tasks: Task[], now: Date = new Date()): Attention
     const daysLeft = task.due_date ? differenceInCalendarDays(parseISO(task.due_date), today) : null
     if (task.status === 'blocked') items.push({ task, reason: 'Blocked', tone: 'danger' })
     else if (daysLeft !== null && daysLeft < 0) items.push({ task, reason: `Overdue by ${-daysLeft}d`, tone: 'danger' })
-    else if (task.latest_review_result === 'changes_requested')
-      items.push({ task, reason: 'Changes requested', tone: 'warning' })
-    else if (daysLeft !== null && daysLeft <= DUE_SOON_DAYS) {
+    else if (task.latest_review_result === 'changes_requested') {
+      const review = REVIEW_RESULT_META.changes_requested
+      items.push({ task, reason: review.label, tone: review.tone })
+    } else if (daysLeft !== null && daysLeft <= DUE_SOON_DAYS) {
       items.push({ task, reason: daysLeft === 0 ? 'Due today' : `Due in ${daysLeft}d`, tone: 'warning' })
     }
   }

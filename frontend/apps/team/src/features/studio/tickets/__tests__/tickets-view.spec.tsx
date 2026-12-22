@@ -66,6 +66,8 @@ vi.mock('@/pages/sprint', () => ({
 vi.mock('@/pages/backlog', () => ({ BacklogBoard: () => <p>The backlog board</p>, useBacklogPage: () => ({}) }))
 vi.mock('@/features/task-detail', () => ({
   useTaskView: () => ({ task: ticket }),
+  useTaskDetailsRail: () => ({ isOpen: true, toggle: () => {} }),
+  TicketActions: () => null,
   TaskDetailContent: ({ chat }: { chat?: { label: string; add: () => void } }) => (
     <button type="button" onClick={chat?.add}>
       {chat?.label}
@@ -101,7 +103,7 @@ describe('TicketsView', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Backlog' }))
     expect(screen.getByText('The backlog board')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Sprints' }))
+    await userEvent.click(screen.getByRole('button', { name: 'All sprints' }))
     expect(screen.getByText('Every sprint')).toBeInTheDocument()
     expect(first.router.state.location.pathname).toBe('/w1/projects/p1/chat')
     first.unmount()
@@ -114,7 +116,7 @@ describe('TicketsView', () => {
     renderTab('s3')
 
     await userEvent.click(await screen.findByRole('button', { name: /This chat/ }))
-    await userEvent.click(screen.getByText('S1-007 Show the version'))
+    await userEvent.click(screen.getByText('Show the version'))
 
     expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
@@ -124,7 +126,7 @@ describe('TicketsView', () => {
     renderTab('s4', onPick)
 
     await userEvent.click(await screen.findByRole('button', { name: /This chat/ }))
-    await userEvent.click(screen.getByText('S1-007 Show the version'))
+    await userEvent.click(screen.getByText('Show the version'))
     await userEvent.click(await screen.findByRole('button', { name: 'Add to chat' }))
     expect(onPick).toHaveBeenCalledWith({ key: 't2', id: 't2', code: 'S1-007', title: 'Show the version' })
 

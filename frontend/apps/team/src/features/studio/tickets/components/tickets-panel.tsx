@@ -6,7 +6,6 @@ import { NewSprintButton } from '@/shared/components/new-sprint-button'
 import {
   InnerSidebarItem,
   InnerSidebarPanel,
-  InnerSidebarSection,
   InnerSidebarToggle,
   SUB_BAR_HEIGHT,
 } from '@/shared/components/studio-frame'
@@ -22,8 +21,9 @@ interface Props {
   onFold: () => void
 }
 
-/** Beside the work in the Tickets tab, as the app's work sidebar: the tickets this chat works first, then the backlog,
- *  every sprint and each sprint by where it stands, each opening beside it, and a way to plan a new sprint. */
+/** Beside the work in the Tickets tab, as the app's work sidebar: the tickets this chat works, the backlog and every
+ *  sprint in one group at the top, then each sprint by where it stands, each opening beside it, and a way to plan a new
+ *  sprint. */
 export function TicketsPanel({ sidebar, inChat, isChat, onShowChat, onFold }: Props) {
   return (
     <InnerSidebarPanel
@@ -36,22 +36,24 @@ export function TicketsPanel({ sidebar, inChat, isChat, onShowChat, onFold }: Pr
         </HStack>
       }
     >
-      {onShowChat && (
-        <InnerSidebarSection>
-          <InnerSidebarItem
-            to={onShowChat}
-            label="This chat"
-            icon={<ListChecks size={14} aria-hidden />}
-            end={
-              <Text as="span" fontSize="11px" color="ink.faint">
-                {inChat}
-              </Text>
-            }
-            isActive={isChat}
-          />
-        </InnerSidebarSection>
-      )}
-      <SprintsSidebarBody {...sidebar} />
+      <SprintsSidebarBody
+        {...sidebar}
+        lead={
+          onShowChat && (
+            <InnerSidebarItem
+              to={onShowChat}
+              label="This chat"
+              icon={<ListChecks size={14} aria-hidden />}
+              end={
+                <Text as="span" fontSize="11px" color="ink.faint">
+                  {inChat}
+                </Text>
+              }
+              isActive={isChat}
+            />
+          )
+        }
+      />
     </InnerSidebarPanel>
   )
 }

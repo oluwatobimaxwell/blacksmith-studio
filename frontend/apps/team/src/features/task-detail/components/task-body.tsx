@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react'
-import { Box } from '@chakra-ui/react'
 import type { Sprint, Task, TaskLink, TaskStatusEnum } from '@blacksmith/api'
-import { useIsTaskSplit } from '../hooks/use-is-task-split'
 import { useTaskProgress } from '../hooks/use-task-progress'
 import { developmentSteps } from '../utils'
 import type { TaskChat } from '../utils/task-chat'
-import { FoldSection } from './fold-section'
 import { TaskDetails } from './task-details'
 import { TaskDevelopment } from './task-development'
 import { TaskLayout } from './task-layout'
@@ -25,10 +22,12 @@ interface Props {
   tabs: ReactNode
   /** Shown beside another chat: the next step puts the ticket in that one, rather than opening its own studio. */
   chat?: TaskChat
+  /** Whether its facts' rail is shown beside the work, as the bar above says. */
+  isRailOpen: boolean
 }
 
-/** A loaded ticket: the work beside its facts, or with them folded under its status on a narrow screen, with what is
- *  happening on it read once for the band and the rows. */
+/** A loaded ticket: the work beside its facts' rail, with what is happening on it read once for the band and the
+ *  rows. */
 export function TaskBody({
   task,
   sprint,
@@ -39,9 +38,9 @@ export function TaskBody({
   linkHref,
   tabs,
   chat,
+  isRailOpen,
 }: Props) {
   const progress = useTaskProgress({ task, projectId, isReadOnly, onChangeStatus, chat })
-  const isSplit = useIsTaskSplit()
   const details = (
     <TaskDetails
       task={task}
@@ -70,17 +69,11 @@ export function TaskBody({
                 />
               )
             }
-            details={
-              !isSplit && (
-                <FoldSection title="Details">
-                  <Box pb="lg">{details}</Box>
-                </FoldSection>
-              )
-            }
             tabs={tabs}
           />
         }
-        rail={isSplit ? details : undefined}
+        rail={details}
+        isRailOpen={isRailOpen}
       />
       {progress.dialogs}
     </>

@@ -22,16 +22,18 @@ interface Props {
 /** A chat's Tickets tab: the project's work as the app's own pages show it, managed from here (every sprint,
  *  the backlog, a sprint's board, dashboard and steps), moved between in the tab, with the work sidebar in a panel
  *  beside it, as wide as it is dragged, or folded away; or the tickets this chat works. A ticket opens whole in the
- *  tab, to read and add to the chat; a card dragged off a board onto the composer is added to it too. */
+ *  tab, to read and add to the chat, its own details in the panel's place; a card dragged off a board onto the
+ *  composer is added to it too. */
 export function TicketsView({ projectId, target, onPick }: Props) {
   const work = useStudioWork(projectId, target)
   const panel = useDisclosure({ defaultIsOpen: true })
   const dropTarget = useChatTaskTarget(subjectId(target), onPick)
+  const isWorkShown = panel.isOpen && !work.ticket.taskId
   return (
     <PlaceScope place={work.place}>
       <StudioPanelTaskTargetContext.Provider value={dropTarget}>
         <SplitScreen
-          isOpen={panel.isOpen}
+          isOpen={isWorkShown}
           right={
             <TicketsPanel
               sidebar={work.sidebar}
@@ -50,7 +52,7 @@ export function TicketsView({ projectId, target, onPick }: Props) {
           persistWidthKey="studio:tickets-panel-width"
         >
           <Flex position="relative" direction="column" flex={1} minH={0} overflowY="auto">
-            {!panel.isOpen && (
+            {!panel.isOpen && !work.ticket.taskId && (
               <Box position="absolute" top="sm" right="sm" zIndex={1}>
                 <InnerSidebarToggle isCollapsed onToggle={panel.onOpen} side="right" label="Show the sprints" />
               </Box>

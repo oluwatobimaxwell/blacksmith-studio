@@ -19,13 +19,11 @@ interface PaletteLaunchpadProps {
 export function PaletteLaunchpad({ controller }: PaletteLaunchpadProps) {
   const { recents } = controller
 
-  // Nothing opened yet is not an empty state to dress — the tips
-  // card under the panel is already saying what to do, and a second
-  // message here would be the same advice twice.
+  // Before anything was opened from here, the panel is the box alone.
   if (!controller.rows.length) return null
 
   return (
-    <Box pb="sm">
+    <Box px="sm" pb="sm">
       <PaletteGroupHeader
         label="Recent"
         action={
@@ -41,10 +39,10 @@ export function PaletteLaunchpad({ controller }: PaletteLaunchpadProps) {
           </Button>
         }
       />
-      <Box px="sm" role="listbox" aria-label="Recently opened">
+      <Box role="listbox" aria-label="Recently opened">
         {controller.rows.map((hit, index) => (
           <PaletteRow
-            key={hit.id}
+            key={`${hit.kind}-${hit.id}`}
             hit={hit}
             isActive={index === controller.activeIndex}
             onHover={() => controller.setActiveIndex(index)}

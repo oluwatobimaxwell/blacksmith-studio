@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from django.db.models import QuerySet, TextField
-from django.db.models.functions import Cast
+from django.db.models import QuerySet
 
 from apps.ai.models import Call, Conversation, ConversationKind, Message
 
 from apps.search.services.search_hit import HitMeta, SearchHit
 from apps.search.services.sources.base import SearchSource
 from apps.search.services.sources.context import SearchContext
+from apps.search.services.sources.message_text import MessageText
 
 
 def channel_label(conversation) -> str:
@@ -57,22 +57,16 @@ class ChannelSource(SearchSource):
 
 
 class MessageSource(SearchSource):
-    requires_parent = True
-    """Message bodies are typed JSON blocks, not a text column.
+    """What was said in channels, matched through `MessageText`."""
 
-    `icontains` straight onto a JSONField renders Postgres' `->`
-    operator, which SQLite cannot parse — so the blocks are cast to
-    text first and matched there. It matches the odd block key along
-    with the prose, which is a cheaper wrong than a search that only
-    works on one backend.
-    """
+    requires_parent = True
 
     kind = 'message'
     model = Message
     lexical_fields = ('_text',)
 
     def scoped(self, ctx: SearchContext) -> QuerySet:
-        return (
+        return MessageText.annotated(
             Message.objects
             .filter(
                 conversation__project=ctx.project,
@@ -83,10 +77,7 @@ class MessageSource(SearchSource):
                 conversation__participants__user=ctx.user,
                 deleted_at__isnull=True,
             )
-            .annotate(_text=Cast('content_blocks', TextField()))
-            .select_related('conversation', 'sender_user')
-            .distinct()
-        )
+        ).select_related('conversation', 'sender_user').distinct()
 
     def to_hit(self, obj, ctx: SearchContext) -> SearchHit:
         return SearchHit(

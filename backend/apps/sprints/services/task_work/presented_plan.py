@@ -8,12 +8,18 @@ __all__ = ['PresentedPlan']
 
 
 class PresentedPlan:
-    @staticmethod
-    def as_text(line: str) -> str:
+    @classmethod
+    def as_text(cls, line: str) -> str:
         """The plan as the agent wrote it, or the line as kept when it is not one."""
+        plan = cls.plan(line)
+        return f'The plan I presented:\n\n{plan}' if plan else line
+
+    @staticmethod
+    def plan(line: str) -> str:
+        """The plan's own words, or '' when the line is not one."""
         try:
             presented = json.loads(line)
         except (TypeError, ValueError):
-            return line
+            return ''
         plan = presented.get('plan') if isinstance(presented, dict) else None
-        return f'The plan I presented:\n\n{plan.strip()}' if isinstance(plan, str) and plan.strip() else line
+        return plan.strip() if isinstance(plan, str) else ''

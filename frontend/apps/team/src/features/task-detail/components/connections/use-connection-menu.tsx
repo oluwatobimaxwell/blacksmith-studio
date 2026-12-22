@@ -1,5 +1,6 @@
 import { Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react'
-import { type ActionMenuItem, useToast } from '@blacksmith/ui-kit'
+import type { ActionMenuItem } from '@blacksmith/ui-kit'
+import { useCopyWithToast } from '@/shared/hooks'
 import { track } from '@/shared/measurement'
 
 interface UseConnectionMenuArgs {
@@ -35,23 +36,8 @@ export function useConnectionMenu({
   onEdit,
   onRemove,
 }: UseConnectionMenuArgs): ActionMenuItem[] {
-  const toast = useToast()
-
-  const copy = () => {
-    navigator.clipboard.writeText(copyValue).then(
-      () =>
-        toast({
-          intent: 'success',
-          title: `${copyLabel.replace(/^Copy /, '')} copied`,
-          description: copyValue,
-        }),
-      () =>
-        toast({
-          intent: 'danger',
-          title: `Couldn't copy`,
-        }),
-    )
-  }
+  const copyWithToast = useCopyWithToast()
+  const copy = () => copyWithToast(copyValue, copyLabel.replace(/^Copy /, ''))
 
   const openExternal = () => {
     if (!externalUrl) return
