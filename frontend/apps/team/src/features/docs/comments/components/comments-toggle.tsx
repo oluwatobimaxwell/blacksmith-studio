@@ -1,35 +1,22 @@
-import { Box } from '@chakra-ui/react'
 import { MessageSquare } from 'lucide-react'
-import { IconButton, NotificationBadge, Tooltip } from '@blacksmith/ui-kit'
+import { Button } from '@blacksmith/ui-kit'
 import type { ArtifactCommentsState } from '../hooks/use-artifact-comments'
 
-/** Opens and closes the Comments panel; a dot says some comments are still open. */
+/** Opens and closes the Comments panel, named, with how many comments are still open beside it. */
 export function CommentsToggle({ comments }: { comments: ArtifactCommentsState }) {
+  const { isOpen, toggle } = comments.panel
   return (
-    <Tooltip label={comments.panel.isOpen ? 'Hide comments' : 'Comments'}>
-      <Box position="relative">
-        <IconButton
-          aria-label="Comments"
-          aria-pressed={comments.panel.isOpen}
-          icon={<MessageSquare size={15} aria-hidden />}
-          size="xs"
-          variant="ghost"
-          color={comments.panel.isOpen ? 'ink' : 'ink.faint'}
-          _hover={{ color: 'ink' }}
-          onClick={comments.panel.toggle}
-        />
-        {comments.openCount > 0 && (
-          <NotificationBadge
-            label="Open comments"
-            size="sm"
-            withHalo
-            position="absolute"
-            top="3px"
-            right="3px"
-            pointerEvents="none"
-          />
-        )}
-      </Box>
-    </Tooltip>
+    <Button
+      size="xs"
+      variant="ghost"
+      aria-pressed={isOpen}
+      leftIcon={<MessageSquare size={14} aria-hidden />}
+      color={isOpen ? 'ink' : 'ink.muted'}
+      bg={isOpen ? 'surface.subtle' : undefined}
+      _hover={{ color: 'ink', bg: 'surface.subtle' }}
+      onClick={toggle}
+    >
+      {comments.openCount > 0 ? `Comments · ${comments.openCount}` : 'Comments'}
+    </Button>
   )
 }

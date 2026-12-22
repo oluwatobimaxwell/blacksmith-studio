@@ -1,5 +1,5 @@
 export { DocBarActions } from './doc-bar-actions'
 export { DocBarButton } from './doc-bar-button'
 export { DocEditorModal } from './doc-editor-modal'
-export { DocOptionsMenu } from './doc-options-menu'
+export { DocActionDialogs } from './doc-action-dialogs'
 export { DocsActions } from './docs-actions'
