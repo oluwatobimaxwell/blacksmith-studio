@@ -5,11 +5,11 @@ import { ticketStudioHref } from '@/features/studio-panel'
 import { studioPageOf } from '@/features/studio/screen/utils/studio-pages'
 import { openTab } from '@/features/studio/screen/utils/tab-moves'
 import { buildPath, Path } from '@/router/paths'
-import { studioActions } from '@/stores'
+import { changesNothing, studioActions } from '@/stores'
 
 /** A ticket's address, settled before anything is drawn so the page it is left from stays until the chat shows: the
  *  reader's chat that worked it last, on the tab the address names, or on the ticket in its Tickets tab when it names
- *  none; or, worked in none of theirs, a new chat with the ticket waiting in its composer. */
+ *  none, the full width with the chat folded away unless the chat already had it open; or, worked in none of theirs, a new chat with the ticket waiting in its composer. */
 export async function ticketChatLoader({ params }: LoaderFunctionArgs) {
   const { workspaceId = '', projectId = '', taskId = '', view } = params
   const options = projectSessionsWorkedOnListOptions({
@@ -19,6 +19,9 @@ export async function ticketChatLoader({ params }: LoaderFunctionArgs) {
   const sessionId = chats[0]?.id
   if (!sessionId) return redirect(ticketStudioHref(buildPath(Path.ProjectStudio, { workspaceId, projectId }), taskId))
   const page = studioPageOf(view)
-  studioActions.move(sessionId, (shown) => openTab(shown, page ?? 'tickets', page ? {} : { ticket: taskId }))
+  studioActions.move(sessionId, (shown) => {
+    const { side: _side, step: _step, ...place } = openTab(shown, page ?? 'tickets', page ? {} : { ticket: taskId })
+    return changesNothing(shown, place) ? {} : { ...place, side: 'full', step: '' }
+  })
   return redirect(buildPath(Path.ProjectStudioChat, { workspaceId, projectId, sessionId }))
 }

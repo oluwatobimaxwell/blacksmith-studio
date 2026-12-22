@@ -2,8 +2,12 @@
  *  nothing. */
 export type StudioSide = 'details' | 'pane' | 'full' | 'none'
 
-/** The sides a chat's view names; the full width is not one, but kept in this browser for every tab. */
-const PLACED_SIDES: readonly StudioSide[] = ['details', 'pane', 'none']
+/** The sides a chat's view names. The full width is also kept in this browser for every tab; a chat's view names it
+ *  when the chat was opened on a page from outside the studio, to be read before the chat. */
+const PLACED_SIDES: readonly StudioSide[] = ['details', 'pane', 'full', 'none']
+
+/** The side a tab move leaves: the full width kept, else the tabs' own. */
+export const sideAfterMove = (side: string) => (side === 'full' ? side : '')
 
 /** The side a chat's view names, or `fallback` for none, or one the studio does not have. The tabs are the full width
  *  wherever they are shown, while `isFull`. */

@@ -22,6 +22,20 @@ describe('ticketChatLoader', () => {
     expect(studioActions.get('c1')).toMatchObject({ page: 'tickets', ticket: 't1' })
   })
 
+  it('should fold the conversation away so the ticket is read first', async () => {
+    await landing([{ id: 'c3' }])
+    expect(studioActions.get('c3').side).toBe('full')
+  })
+
+  it('should leave the chat as it was kept when it already had the ticket open', async () => {
+    await landing([{ id: 'c4' }])
+    studioActions.update('c4', { side: 'pane' })
+
+    await landing([{ id: 'c4' }])
+
+    expect(studioActions.get('c4')).toMatchObject({ page: 'tickets', ticket: 't1', side: 'pane' })
+  })
+
   it('should open the tab the address names in that chat', async () => {
     await landing([{ id: 'c2' }], 'code')
     expect(studioActions.get('c2').page).toBe('code')

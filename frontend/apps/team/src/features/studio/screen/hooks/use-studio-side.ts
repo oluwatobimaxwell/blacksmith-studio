@@ -12,13 +12,18 @@ export function useStudioSide(subject: StudioSubject, hasTab: boolean) {
   const id = subjectId(subject)
   const isPhone = useBelowBreakpoint('md')
   const [isFull, setFull] = useLocalStorage('studio:tabs-full-width', false)
-  const side = studioSideOf(useStudioView(id, 'side'), hasTab ? 'pane' : isPhone ? 'none' : 'details', isFull)
+  const named = useStudioView(id, 'side')
+  const side = studioSideOf(named, hasTab ? 'pane' : isPhone ? 'none' : 'details', isFull)
   const show = useStableCallback((next: StudioSide) =>
     studioActions.update(id, { side: next === side ? 'none' : next }),
   )
   const togglePane = useStableCallback(() => studioActions.update(id, { side: isPaneShown(side) ? 'none' : 'pane' }))
-  /** The tabs the full width with the chat folded away, or back beside it. */
-  const toggleFull = useStableCallback(() => setFull(!isFull))
+  /** The tabs the full width with the chat folded away, or back beside it, this chat's own full width let go too. */
+  const toggleFull = useStableCallback(() => {
+    if (side !== 'full') return setFull(true)
+    setFull(false)
+    if (named === 'full') studioActions.update(id, { side: 'pane' })
+  })
   /** Brings the chat into view: on a phone, by putting away what covers it. */
   const showChat = useStableCallback(() => {
     if (isPhone) studioActions.update(id, { side: 'none' })
