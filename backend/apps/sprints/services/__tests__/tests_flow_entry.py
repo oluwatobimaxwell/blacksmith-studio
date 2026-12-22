@@ -75,6 +75,25 @@ class FlowEntryTests(FlowCase):
         with self.assertRaisesMessage(TaskMutationError, 'waiting in Deploy'):
             self.move(self.ticket(), TaskStatus.BUILD)
 
+    def test_should_send_work_back_from_deploy_while_its_owner_has_two_there(self) -> None:
+        returned, _ = self.fill(TaskStatus.DEPLOY, 2)
+
+        TaskService().set_task_status(actor=self.actor, task=returned, status=TaskStatus.BUILD)
+
+        returned.refresh_from_db()
+        self.assertEqual(returned.status, TaskStatus.BUILD)
+
+    def test_should_read_the_status_afresh_so_a_stale_copy_cannot_pass_as_sent_back(self) -> None:
+        self.fill(TaskStatus.BUILD, 2)
+        stale = self.ticket(TaskStatus.DEPLOY)
+        Task.objects.filter(pk=stale.pk).update(status=TaskStatus.BACKLOG)
+
+        with self.assertRaises(StageFull):
+            TaskService().set_task_status(actor=self.actor, task=stale, status=TaskStatus.BUILD)
+
+        stale.refresh_from_db()
+        self.assertEqual(stale.status, TaskStatus.BACKLOG)
+
     def test_should_take_a_ticket_whose_owner_has_room(self) -> None:
         other = self.people(2)[1]
         self.fill(TaskStatus.DEPLOY, 2)

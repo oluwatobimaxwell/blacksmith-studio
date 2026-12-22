@@ -6,9 +6,9 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 
-from apps.sprints.filters.task import TaskFilter
 from apps.sprints.models import Task
 from apps.sprints.utils.task_ordering import TaskOrdering
+from apps.studio_apps.filters.app_ticket_filter import AppTicketFilter
 from apps.studio_apps.models import DataArea
 from apps.studio_apps.serializers.api import AppTicketCreateSerializer, AppTicketSerializer
 from apps.studio_apps.services.app_ticket_writer import AppTicketWriter
@@ -22,10 +22,10 @@ class AppTicketListView(AppApiView, ListAPIView):
     serializer_class = AppTicketSerializer
     queryset = Task.objects.select_related('sprint')
     project_field = 'sprint__project'
-    filterset_class = TaskFilter
+    filterset_class = AppTicketFilter
 
     def get_queryset(self):
-        return TaskFilter.listed(TaskOrdering.ordered(super().get_queryset()), self.request.query_params)
+        return AppTicketFilter.listed(TaskOrdering.ordered(super().get_queryset()), self.request.query_params)
 
     @extend_schema(request=AppTicketCreateSerializer, responses={201: AppTicketSerializer})
     def post(self, request, **kwargs):

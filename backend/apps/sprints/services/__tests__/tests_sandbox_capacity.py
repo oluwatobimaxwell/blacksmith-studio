@@ -33,6 +33,13 @@ class SandboxCapacityTests(TestCase):
             self.assertEqual(SandboxCapacity().limit(), 4)
 
     @override_settings(WORKSPACE_MAX_SANDBOXES=4)
+    def test_should_hold_a_workspace_to_the_server_when_it_runs_fewer(self) -> None:
+        with mock.patch('services.developer.container.launcher_engine.LauncherEngine') as engine:
+            engine.return_value.capacity.return_value = (0, 2)
+
+            self.assertEqual(SandboxCapacity().limit(), 2)
+
+    @override_settings(WORKSPACE_MAX_SANDBOXES=4)
     def test_should_fall_back_to_the_allowance_when_the_launcher_does_not_answer(self) -> None:
         with mock.patch('services.developer.container.launcher_engine.LauncherEngine') as engine:
             engine.return_value.capacity.side_effect = ContainerError('down')

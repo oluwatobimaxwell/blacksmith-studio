@@ -13,6 +13,17 @@ class FlowStageRoute(StageRoute):
     BEFORE_REVIEW = (TaskStatus.BUILD,)
     WAITS_FOR_CI = True
 
+    @staticmethod
+    def review_passed(task: Task) -> bool:
+        """Approved on the pull request's head: a push since the approval waits for the review of the new commits."""
+        from apps.github.services.code_review import ReviewFreshness
+
+        return StageRoute.review_passed(task) and not ReviewFreshness.is_stale(task)
+
+    def approval_holds(self, task: Task) -> bool:
+        """Read again: a push may have come in while the review ran."""
+        return self.review_passed(task)
+
     def past_review(self, task: Task) -> str | None:
         return TaskStatus.DEPLOY if self._tested(task) else None
 

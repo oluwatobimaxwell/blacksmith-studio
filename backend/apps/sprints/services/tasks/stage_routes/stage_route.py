@@ -32,6 +32,10 @@ class StageRoute:
         """Where an accepted ticket goes back to."""
         raise NotImplementedError
 
+    def approval_holds(self, task: Task) -> bool:
+        """Whether an approval just given still stands when the ticket is moved on it."""
+        return True
+
     def refusal_to_enter(self, task: Task, status: str) -> str:
         """Why the ticket may not be moved into `status` by hand yet, or '' when it may."""
         raise NotImplementedError

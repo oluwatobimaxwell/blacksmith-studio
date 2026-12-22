@@ -47,8 +47,9 @@ class SessionTickets:
     ) -> TaskMessage:
         """The ticket worked in this chat: claimed, recorded on it, its brief and what the person added sent as their
         message, with the files uploaded for it."""
-        task = self._claim.of(user, task)
         with transaction.atomic():
+            task = self._claim.of(user, task)
+            self.admit(task, user)
             message = self._sessions.send(
                 session,
                 author=user,
@@ -63,7 +64,7 @@ class SessionTickets:
         """The ticket on the chat, once, given the chat's branch and pull request where it has them, and moved to In
         progress when it was waiting to be started. On Flow it is pulled into Build first: a ticket that may not enter
         is refused before the chat takes it."""
-        self._pull(task, user)
+        self.admit(task, user)
         ticket, added = SessionTicket.objects.get_or_create(session=session, task=task, defaults={'added_by': user})
         if added:
             SessionTicketEvents.changed(session)
@@ -116,9 +117,10 @@ class SessionTickets:
             github_pr_url=session.github_pr_url or None,
         )
 
-    def _pull(self, task: Task, user) -> None:
+    def admit(self, task: Task, user) -> None:
         """On Flow: a ticket in Design moves into Build, as any move does, so its limit and rules hold and a refusal
-        stops the hand-over. Earlier than Design, it is refused."""
+        stops the hand-over. Anywhere else code may not be written, it is refused. Called before a chat is started or
+        sent to, so a refusal touches nothing."""
         if not FlowMode.applies(task.sprint.project):
             return
         if task.status == TaskStatus.DESIGN:

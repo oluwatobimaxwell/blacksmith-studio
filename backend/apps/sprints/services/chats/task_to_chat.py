@@ -32,9 +32,10 @@ class TaskToChat:
     ) -> ProjectSession:
         """The ticket worked in a new chat of `kind` by its teammate, or by the kind's own where none can be put on it,
         with what the person added and the files they sent, uploaded for the ticket."""
-        task = self._claim.of(user, task)
-        # One change: a ticket Flow refuses leaves no chat behind.
+        # One change: a ticket Flow refuses is not claimed, and no chat is started or ended for it.
         with transaction.atomic():
+            task = self._claim.of(user, task)
+            self._tickets.admit(task, user)
             session = self._sessions.hand_over(
                 task.sprint.project,
                 user,

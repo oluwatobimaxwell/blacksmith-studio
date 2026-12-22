@@ -6,7 +6,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.sprints.models import Task
-from apps.studio_apps.utils.app_ticket_status import APP_STATUS_CHOICES, app_ticket_status
+from apps.studio_apps.services.app_ticket_status import AppTicketStatus
+from apps.studio_apps.utils.app_ticket_status import APP_STATUS_CHOICES
 
 __all__ = ['AppTicketSerializer']
 
@@ -35,4 +36,4 @@ class AppTicketSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.ChoiceField(choices=APP_STATUS_CHOICES))
     def get_status(self, task: Task) -> str:
-        return app_ticket_status(task.status)
+        return AppTicketStatus.read(task.status)

@@ -49,6 +49,8 @@ class TaskStageRouter:
         from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 
         route = StageRoutes.of(task)
+        if reviewed and not route.approval_holds(task):
+            return
         for ticket in PullRequestTickets.of(task, statuses=(route.REVIEWING,)):
             if reviewed or route.review_passed(ticket):
                 self.move(ticket, route.past_review(ticket))

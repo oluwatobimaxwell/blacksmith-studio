@@ -8,8 +8,8 @@ from apps.sprints.services.flow.sandbox_capacity import SandboxCapacity
 
 
 class FlowLimits:
-    """Each stage's limit on a Flow project: the people who count times a number per person, Build no higher than the
-    sandboxes the workspace may have, or the fixed number somebody set. Backlog, Done and Maintain have none."""
+    """Each stage's limit on a Flow project: the people who count times a number per person, or the fixed number
+    somebody set, and Build never above the sandboxes the workspace may have. Backlog, Done and Maintain have none."""
 
     def __init__(self, project: Project, *, sandboxes: SandboxCapacity | None = None) -> None:
         self._project = project
@@ -33,12 +33,18 @@ class FlowLimits:
         return self._limit(stage, self.people())
 
     def _limit(self, stage: str, people: int) -> FlowLimit:
+        """The fixed number or the team's, and Build never above the sandboxes, whichever set the number."""
         per_person = FlowStages.PER_PERSON[stage]
         fixed = getattr(self._settings, f'{stage}_limit', None) if self._settings else None
-        if fixed is not None:
-            return FlowLimit(stage=stage, limit=fixed, people=people, per_person=per_person, fixed=True)
-        limit = people * per_person
+        wanted = fixed if fixed is not None else people * per_person
         sandboxes = self._sandboxes.limit() if stage == TaskStatus.BUILD else None
-        if sandboxes is not None and sandboxes < limit:
-            return FlowLimit(stage=stage, limit=sandboxes, people=people, per_person=per_person, sandboxes=sandboxes)
-        return FlowLimit(stage=stage, limit=limit, people=people, per_person=per_person)
+        capped = sandboxes is not None and sandboxes < wanted
+        return FlowLimit(
+            stage=stage,
+            limit=sandboxes if capped else wanted,
+            people=people,
+            per_person=per_person,
+            wanted=wanted,
+            sandboxes=sandboxes if capped else None,
+            fixed=fixed is not None,
+        )

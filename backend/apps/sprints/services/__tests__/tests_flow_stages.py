@@ -5,10 +5,14 @@ from __future__ import annotations
 
 from unittest import mock
 
-from apps.github.models import PullRequest
+from django.utils import timezone
+
+from apps.github.models import PullRequest, ReviewResult, ReviewRound
 from apps.github.models.pull_request import PullRequestStatus
-from apps.sprints.models import TaskStatus
+from apps.github.services.code_review import ReviewPlan
+from apps.sprints.models import DesignReviewResult, TaskStatus
 from apps.sprints.services.__tests__._flow_case import FlowCase
+from apps.sprints.services.checks.design_review_service import DesignReviewService
 from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
@@ -34,6 +38,14 @@ class FlowStageRouterTests(FlowCase):
         )
         return ticket, pr
 
+    @staticmethod
+    def approve(pr) -> None:
+        """The code review approved the pull request's head."""
+        PullRequest.objects.filter(pk=pr.pk).update(head_sha='a' * 40)
+        ReviewRound.objects.create(
+            pull_request=pr, commit_sha='a' * 40, posted_at=timezone.now(), result=ReviewResult.APPROVED
+        )
+
     def status(self, ticket) -> str:
         ticket.refresh_from_db()
         return ticket.status
@@ -50,7 +62,8 @@ class FlowStageRouterTests(FlowCase):
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
     def test_should_send_a_reviewed_and_tested_ticket_to_deploy(self) -> None:
-        ticket, _ = self.reviewed(ci='passed')
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
 
         self.router.after_review(ticket, approved=True)
 
@@ -59,7 +72,8 @@ class FlowStageRouterTests(FlowCase):
     def test_should_keep_it_in_test_while_deploy_is_full(self) -> None:
         # Two people: Deploy holds four, all the other person's.
         self.fill(TaskStatus.DEPLOY, 4, owner=self.people(2)[1])
-        ticket, _ = self.reviewed(ci='passed')
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
 
         self.router.after_review(ticket, approved=True)
 
@@ -71,6 +85,30 @@ class FlowStageRouterTests(FlowCase):
         self.router.back_to_work(ticket)
 
         self.assertEqual(self.status(ticket), TaskStatus.BUILD)
+
+    def test_should_keep_a_ticket_in_test_when_ci_passes_on_commits_pushed_after_the_approval(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+        PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            self.router.after_review(ticket, approved=True)
+            self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def test_should_keep_design_feedback_and_send_the_ticket_back_while_its_owner_has_two_in_deploy(self) -> None:
+        sent_back, _ = self.fill(TaskStatus.DEPLOY, 2)
+
+        DesignReviewService().review(
+            sent_back,
+            result=DesignReviewResult.CHANGES_REQUESTED,
+            note='The button is cut off.',
+            user=self.owner,
+        )
+
+        sent_back.refresh_from_db()
+        self.assertEqual((sent_back.status, sent_back.design_reviews.count()), (TaskStatus.BUILD, 1))
 
     def test_should_keep_changes_the_review_asked_for_in_test(self) -> None:
         ticket, _ = self.reviewed(ci='passed')

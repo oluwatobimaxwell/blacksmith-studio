@@ -48,6 +48,8 @@ class TaskStatusChanges:
         """
         if status not in TaskStatus.values:
             raise TaskMutationError(f'Unknown task status {status!r}.')
+        # On Flow every decision below, and the history written, reads the status as it is now, under the board's lock.
+        FlowEntry.lock(task)
         if task.status == status:
             return task
         from apps.github.services.code_review import MergedPrDone

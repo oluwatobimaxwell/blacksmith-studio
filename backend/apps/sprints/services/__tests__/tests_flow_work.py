@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from apps.ai.agent_slugs import AgentSlug
-from apps.sprints.models import ProjectSession, SessionTicket, TaskStatus
+from apps.sprints.models import ProjectSession, SessionTicket, SprintEvent, Task, TaskRunState, TaskStatus
 from apps.sprints.services.__tests__._flow_case import FlowCase
 from apps.sprints.services.chats.session_tickets import SessionTickets
+from apps.sprints.services.chats.task_to_chat import TaskToChat
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.flow.stage_full import StageFull
 from apps.sprints.services.runs.task_run_service import TaskRunService
 from apps.sprints.services.tasks.task_service import TaskDraftSpec, TaskService
-from apps.sprints.utils.enums import ProjectSessionKind
+from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 
 
 class FlowWorkTests(FlowCase):
@@ -31,6 +32,42 @@ class FlowWorkTests(FlowCase):
             ticket = self.ticket(status, assignee_agent_slug=AgentSlug.RAVI)
             with self.subTest(status=status), self.assertRaisesMessage(TaskMutationError, 'before any code is written'):
                 TaskRunService.require_workable(ticket)
+
+    def test_should_refuse_code_on_a_draft_by_a_run_or_a_chat(self) -> None:
+        draft = self.ticket(TaskStatus.DRAFT, assignee_agent_slug=AgentSlug.RAVI)
+
+        with self.assertRaisesMessage(TaskMutationError, 'Code is written once it is in Build'):
+            TaskRunService.require_workable(draft)
+        with self.assertRaisesMessage(TaskMutationError, 'Code is written once it is in Build'):
+            SessionTickets().record(session=self.session, task=draft, user=self.owner)
+        self.assertFalse(SessionTicket.objects.filter(task=draft).exists())
+
+    def test_should_cancel_a_queued_run_whose_ticket_went_back_before_build(self) -> None:
+        ticket = self.ticket(TaskStatus.BUILD, assignee_agent_slug=AgentSlug.RAVI)
+        runs = TaskRunService()
+        run = runs.queue(ticket, TaskRunKind.TURN, agent_slug=AgentSlug.RAVI)
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.PLAN)
+        run.refresh_from_db()
+
+        refusal = runs.refusal_to_run(run)
+
+        run.refresh_from_db()
+        self.assertEqual((refusal, run.state), ('the ticket left Build', TaskRunState.CANCELLED))
+
+    def test_should_leave_the_ticket_and_chats_untouched_when_build_refuses_the_hand_over(self) -> None:
+        self.fill(TaskStatus.BUILD, 2)
+        ticket = self.ticket()
+        Task.objects.filter(pk=ticket.pk).update(assignee_user=None)
+        ticket.refresh_from_db()
+        chats = ProjectSession.objects.count()
+
+        with self.assertRaises(StageFull):
+            TaskToChat().hand_over(user=self.owner, task=ticket, kind=ProjectSessionKind.CODE)
+
+        ticket.refresh_from_db()
+        self.assertIsNone(ticket.assignee_user_id)
+        self.assertEqual(ProjectSession.objects.count(), chats)
+        self.assertFalse(SprintEvent.objects.filter(task=ticket).exists())
 
     def test_should_pull_a_ticket_with_an_approved_spec_into_build_when_a_chat_takes_it(self) -> None:
         ticket = self.ticket()

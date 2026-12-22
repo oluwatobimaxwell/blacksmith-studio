@@ -41,6 +41,9 @@ class FlowStages:
     }
     #: Where nothing is built yet: the intent and spec are written here, and a watcher's ticket is triaged.
     BEFORE_BUILD: tuple[str, ...] = (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.MAINTAIN)
+    #: Where code may be written: Build and the stages after it, and Done for a follow-up (a merged pull request is
+    #: refused on its own).
+    CODE_WORK: tuple[str, ...] = (TaskStatus.BUILD, TaskStatus.TEST, TaskStatus.DEPLOY, TaskStatus.DONE)
 
     @classmethod
     def is_back(cls, from_status: str, to_status: str) -> bool:

@@ -13,11 +13,20 @@ class FlowEntry:
     ticket never enters Flow's own; a Flow ticket enters a stage once it has what the stage needs, and there is room.
 
     Work sent back always gets in, and so does an urgent ticket. `force` skips the limit only for work GitHub has
-    merged already. The board row is locked before counting, so two people cannot take the last place.
+    merged already. The board is locked and the ticket's status read afresh before anything is decided, so two
+    moves on one board happen one after the other.
     """
 
     #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
     OWNER_DEPLOY_SHARE = 2
+
+    @staticmethod
+    def lock(task: Task) -> None:
+        """On Flow: the board locked, and `task.status` read again under it, for the rest of the transaction."""
+        if not FlowMode.applies(task.sprint.project):
+            return
+        list(Sprint.with_backlog.select_for_update().filter(pk=task.sprint_id).values_list('pk', flat=True))
+        task.status = Task.objects.select_for_update().values_list('status', flat=True).get(pk=task.pk)
 
     def check(self, task: Task, status: str, *, force: bool = False) -> None:
         label = TaskStatus(status).label
@@ -27,23 +36,36 @@ class FlowEntry:
             return
         if status not in FlowStages.ON_FLOW:
             raise TaskMutationError(f'Flow has no {label} column, so a ticket cannot move there.')
+        self.lock(task)
         if status == task.status or status in (TaskStatus.DRAFT, TaskStatus.CANCELLED):
             return
         self._require_ready(task, status)
         if task.expedite or FlowStages.is_back(task.status, status) or (force and self._merged(task)):
             return
+        if status == TaskStatus.BUILD:
+            self._require_owner_share(task)
         self._require_room(task, status)
 
     @staticmethod
-    def require_buildable(task: Task) -> None:
-        """Code is written only in Build and after it: a Flow ticket before it needs its spec approved and a place."""
-        if FlowMode.applies(task.sprint.project) and task.status in FlowStages.BEFORE_BUILD:
-            stage = TaskStatus(task.status).label
-            raise TaskMutationError(
-                f'This ticket is in {stage}. It needs an approved spec and a place in Build before any code is written.',
+    def refusal_to_build(task: Task) -> str:
+        """Why code may not be written on this ticket now, or ''. On Flow only in Build and after it."""
+        if not FlowMode.applies(task.sprint.project) or task.status in FlowStages.CODE_WORK:
+            return ''
+        stage = TaskStatus(task.status).label
+        if task.status in FlowStages.BEFORE_BUILD:
+            return (
+                f'This ticket is in {stage}. It needs an approved spec and a place in Build before any code is written.'
             )
+        return f'This ticket is {stage.lower()}. Code is written once it is in Build.'
 
-    def _require_ready(self, task: Task, stage: str) -> None:
+    @classmethod
+    def require_buildable(cls, task: Task) -> None:
+        refusal = cls.refusal_to_build(task)
+        if refusal:
+            raise TaskMutationError(refusal)
+
+    @staticmethod
+    def _require_ready(task: Task, stage: str) -> None:
         if stage == TaskStatus.DESIGN and not task.intent_approved_at:
             raise TaskMutationError('Approve the intent before the ticket moves to Design.')
         if stage != TaskStatus.BUILD:
@@ -56,11 +78,16 @@ class FlowEntry:
         if unfinished.exists():
             codes = ', '.join(unfinished.values_list('depends_on__code', flat=True))
             raise TaskMutationError(f'This ticket waits on {codes}. Finish or cancel those first.')
-        waiting = Task.objects.filter(
-            sprint_id=task.sprint_id,
-            assignee_user_id=task.assignee_user_id,
-            status=TaskStatus.DEPLOY,
-        ).count()
+
+    def _require_owner_share(self, task: Task) -> None:
+        """New work waits while its owner has their share waiting in Deploy. Never this ticket itself."""
+        waiting = (
+            Task.objects.filter(
+                sprint_id=task.sprint_id, assignee_user_id=task.assignee_user_id, status=TaskStatus.DEPLOY
+            )
+            .exclude(pk=task.pk)
+            .count()
+        )
         if waiting >= self.OWNER_DEPLOY_SHARE:
             raise TaskMutationError(
                 f'Its owner has {waiting} tickets waiting in Deploy. Accept one of those before starting another.',
@@ -68,11 +95,11 @@ class FlowEntry:
 
     @staticmethod
     def _require_room(task: Task, stage: str) -> None:
+        """Counted under the board's lock, taken in `check`."""
         limit = FlowLimits(task.sprint.project).of(stage)
         if limit is None:
             return
-        board = Sprint.with_backlog.select_for_update().get(pk=task.sprint_id)
-        holding = board.tasks.filter(status=stage).exclude(pk=task.pk)
+        holding = Task.objects.filter(sprint_id=task.sprint_id, status=stage).exclude(pk=task.pk)
         count = holding.count()
         if count >= limit.limit:
             tickets = list(holding.order_by('updated_at').values_list('code', flat=True))

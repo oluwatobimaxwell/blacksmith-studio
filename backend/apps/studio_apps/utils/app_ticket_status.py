@@ -1,6 +1,6 @@
-"""A ticket's status as apps read and set it: the sprint statuses, so an app made before Flow never meets a status it
-does not know. A Flow ticket reads as the sprint status nearest its stage: before Build as To do, in Build as In
-progress, and in Test or Deploy as In review."""
+"""The statuses apps know: the sprint ones, so an app made before Flow never meets a status it does not know. A Flow
+ticket reads as the sprint status nearest its stage: before Build as To do, in Build as In progress, and in Test or
+Deploy as In review. `AppTicketStatus` reads, lists and sets them."""
 
 from __future__ import annotations
 
@@ -19,7 +19,3 @@ AS_SPRINT_STATUS: dict[str, str] = {
 APP_STATUS_CHOICES: list[tuple[str, str]] = [
     (value, label) for value, label in TaskStatus.choices if value not in AS_SPRINT_STATUS
 ]
-
-
-def app_ticket_status(status: str) -> str:
-    return AS_SPRINT_STATUS.get(status, status)

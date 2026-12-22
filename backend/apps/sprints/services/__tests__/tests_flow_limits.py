@@ -59,6 +59,20 @@ class FlowLimitsTests(FlowCase):
 
         self.assertEqual((limit.limit, limit.fixed), (1, True))
 
+    def test_should_hold_a_fixed_build_number_to_the_sandboxes(self) -> None:
+        FlowSettings.objects.create(project=self.project, build_limit=10)
+
+        limit = FlowLimits(self.project).of(TaskStatus.BUILD)
+
+        self.assertEqual((limit.limit, limit.wanted, limit.sandboxes, limit.fixed), (6, 10, 6, True))
+
+    def test_should_keep_a_fixed_build_number_below_the_sandboxes(self) -> None:
+        FlowSettings.objects.create(project=self.project, build_limit=2)
+
+        limit = FlowLimits(self.project).of(TaskStatus.BUILD)
+
+        self.assertEqual((limit.limit, limit.wanted, limit.sandboxes, limit.fixed), (2, 2, None, True))
+
     def test_should_have_no_limit_for_backlog_done_or_maintain(self) -> None:
         for stage in (TaskStatus.BACKLOG, TaskStatus.DONE, TaskStatus.MAINTAIN):
             self.assertIsNone(FlowLimits(self.project).of(stage))

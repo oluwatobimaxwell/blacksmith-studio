@@ -357,6 +357,11 @@ class TaskRunService:
         if run.task_id and self._closed_since_queued(run):
             self.mark(run, TaskRunState.CANCELLED, message='The ticket was closed before this started.')
             return 'the ticket is closed'
+        if run.task_id:
+            refusal = FlowEntry.refusal_to_build(run.task)
+            if refusal:
+                self.mark(run, TaskRunState.CANCELLED, message=refusal)
+                return 'the ticket left Build'
         live = self.live_run_for(run.task or run.session)
         if live is not None and live.pk != run.pk:
             return f"run {live.pk} is the ticket's work now"
