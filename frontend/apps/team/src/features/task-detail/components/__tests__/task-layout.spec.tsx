@@ -1,27 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { render } from '@blacksmith/test-utils'
 import { TaskLayout } from '../task-layout'
 
 describe('TaskLayout', () => {
-  beforeEach(() => localStorage.clear())
+  it('should show the facts in a rail beside the work while it is open', () => {
+    render(<TaskLayout main={<p>The brief</p>} rail={<p>Its facts</p>} isRailOpen />)
 
-  it('should put the details away and bring them back, remembered as left', async () => {
-    render(<TaskLayout main={<p>The brief</p>} rail={<p>Its facts</p>} />)
-
-    expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close the details' }))
-    expect(localStorage.getItem('task:details-open')).toBe('false')
-    await userEvent.click(screen.getByRole('button', { name: 'Details' }))
-
-    expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument()
-    expect(localStorage.getItem('task:details-open')).toBe('true')
+    expect(screen.getByText('The brief')).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Task details' })).toHaveTextContent('Its facts')
   })
 
   it('should leave a ticket with no rail as the work alone', () => {
-    render(<TaskLayout main={<p>The brief</p>} />)
+    render(<TaskLayout main={<p>The brief</p>} isRailOpen={false} />)
 
-    expect(screen.queryByRole('button', { name: 'Close the details' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: 'Task details' })).not.toBeInTheDocument()
   })
 })

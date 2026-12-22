@@ -1,6 +1,7 @@
 import { ListTodo } from 'lucide-react'
 import { Flex, Text } from '@blacksmith/ui-kit'
-import { TaskDetailContent, useTaskView } from '@/features/task-detail'
+import { TaskDetailContent, useTaskDetailsRail, useTaskView } from '@/features/task-detail'
+import { InnerSidebarToggle } from '@/shared/components/studio-frame'
 import { BackBar } from '../../components/back-bar'
 import { ticketRefOf, type TicketRef } from '../../composer/utils/ticket-ref'
 
@@ -17,9 +18,24 @@ interface Props {
 export function TicketDetail({ taskId, onBack, onPick }: Props) {
   const view = useTaskView(taskId)
   const { task } = view
+  const rail = useTaskDetailsRail()
   return (
     <Flex direction="column" flex={1} minH={0}>
-      <BackBar onBack={onBack} backLabel="Back" icon={<ListTodo size={14} aria-hidden />}>
+      <BackBar
+        onBack={onBack}
+        backLabel="Back"
+        icon={<ListTodo size={14} aria-hidden />}
+        trailing={
+          task && (
+            <InnerSidebarToggle
+              isCollapsed={!rail.isOpen}
+              onToggle={rail.toggle}
+              side="right"
+              label={rail.isOpen ? "Hide the ticket's details" : "Show the ticket's details"}
+            />
+          )
+        }
+      >
         <Text as="span" fontSize="13px" fontWeight={600} color="ink">
           Ticket
         </Text>
@@ -32,6 +48,7 @@ export function TicketDetail({ taskId, onBack, onPick }: Props) {
       <Flex direction="column" flex={1} minH={0} overflowY="auto">
         <TaskDetailContent
           view={view}
+          isRailOpen={rail.isOpen}
           chat={task && onPick ? { label: 'Add to chat', add: () => onPick(ticketRefOf(task)) } : undefined}
         />
       </Flex>

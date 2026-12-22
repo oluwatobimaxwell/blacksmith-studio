@@ -11,11 +11,13 @@ interface Props {
   /** Beside the arrow: what is open, in a mark and words. */
   icon?: ReactNode
   children: ReactNode
+  /** At its far end: what the opened thing's own controls are, such as its panel's toggle. */
+  trailing?: ReactNode
 }
 
 /** The slim bar over something opened in place of a list or a panel: back at its start, where back lives, then what is
  *  open. It leaves where it was opened, so it is back rather than close. */
-export function BackBar({ onBack, backLabel, icon, children }: Props) {
+export function BackBar({ onBack, backLabel, icon, children, trailing }: Props) {
   return (
     <Flex
       h={SUB_BAR_HEIGHT}
@@ -34,6 +36,7 @@ export function BackBar({ onBack, backLabel, icon, children }: Props) {
         </Box>
       )}
       {children}
+      {trailing && <Box ml="auto">{trailing}</Box>}
     </Flex>
   )
 }

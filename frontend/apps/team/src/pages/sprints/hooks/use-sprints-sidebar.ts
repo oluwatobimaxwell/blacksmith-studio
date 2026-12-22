@@ -11,8 +11,8 @@ interface SprintSidebarSection {
 }
 
 /** The work sidebar, wherever the work is open: the way back to every sprint and to the backlog, then the project's
- *  sprints by where they stand, each opening where the work is, the open one marked. A section with nothing in it is
- *  left out. */
+ *  sprints by where they stand, the running one first as the sprints page has it, each opening where the work is, the
+ *  open one marked. A section with nothing in it is left out. */
 export function useSprintsSidebar(place: Place) {
   const { projectId } = useCurrentProject()
   const p = useBuildPath()
@@ -24,14 +24,14 @@ export function useSprintsSidebar(place: Place) {
   const overview = p.build(Path.Sprints)
   const backlog = p.build(Path.Backlog)
   const sections: SprintSidebarSection[] = [
+    { title: 'Active', rows: sprintRows(active, linkOf, sprintId) },
+    { title: 'Upcoming', rows: sprintRows(planned, linkOf, sprintId) },
     {
       title: 'Drafts',
       rows: drafts.map((draft) =>
         draftRow(draft, placeLink(place, p.build(Path.SprintStudio, { sprintId: draft.id }))),
       ),
     },
-    { title: 'Active', rows: sprintRows(active, linkOf, sprintId) },
-    { title: 'Upcoming', rows: sprintRows(planned, linkOf, sprintId) },
     { title: 'Past', rows: sprintRows(completed, linkOf, sprintId) },
     { title: 'Archived', rows: sprintRows(archived, linkOf, sprintId) },
   ]

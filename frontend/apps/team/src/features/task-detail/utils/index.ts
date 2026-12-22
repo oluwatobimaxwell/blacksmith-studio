@@ -16,4 +16,3 @@ export { BRANCH_PREFIXES, suggestBranchName, type BranchPrefix } from './suggest
 export { developmentSteps } from './development-steps'
 export { promptsTeammate } from './prompts-teammate'
 export { byBoardOrder } from './by-board-order'
-export { TASK_LAYOUT_STACKED_BELOW } from './task-layout-stacked-below'

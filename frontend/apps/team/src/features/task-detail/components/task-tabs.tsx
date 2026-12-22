@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Activity, ListChecks, MessageSquare, Shapes } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Flex, UnderlineTabs, type UnderlineTab } from '@blacksmith/ui-kit'
@@ -11,14 +11,10 @@ import { useComments } from '@blacksmith/common'
 import { ReviewCommentChip } from '@/shared/components/review-drawer'
 import { QaChecklistFrame, type TaskQaChecklist } from '@/shared/components/qa-checklist'
 import { taskTarget } from '@/api/hooks/chat'
-import type { TaskFocus } from '../hooks'
+import type { TaskFocus } from '../hooks/use-task-page-state'
 import { ActivityFeed } from './activity'
 import { TabLabel } from '@/shared/components/tab-label'
 import { TaskViews } from './task-views'
-
-export interface TaskTabsHandle {
-  focusComments: () => void
-}
 
 interface TaskTabsProps {
   task: Task
@@ -53,10 +49,16 @@ type TabKey = (typeof TABS)[number]
  * back used to be free; unmounting the thread to save a render would
  * throw away a half-typed comment.
  */
-export const TaskTabs = forwardRef<TaskTabsHandle, TaskTabsProps>(function TaskTabs(
-  { task, focus, onFocusChange, currentUserId, isReadOnly, qa, selectedCaseId, onSelectCase },
-  ref,
-) {
+export function TaskTabs({
+  task,
+  focus,
+  onFocusChange,
+  currentUserId,
+  isReadOnly,
+  qa,
+  selectedCaseId,
+  onSelectCase,
+}: TaskTabsProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const commentsRef = useRef<CommentSystemHandle | null>(null)
   const activeKey: TabKey = focus === 'activity' || focus === 'views' || focus === 'tests' ? focus : 'comments'
@@ -79,12 +81,6 @@ export const TaskTabs = forwardRef<TaskTabsHandle, TaskTabsProps>(function TaskT
       })
     }
   }, [focus])
-
-  useImperativeHandle(ref, () => ({
-    focusComments: () => {
-      onFocusChange('comments')
-    },
-  }))
 
   const tabs: UnderlineTab<TabKey>[] = [
     {
@@ -148,4 +144,4 @@ export const TaskTabs = forwardRef<TaskTabsHandle, TaskTabsProps>(function TaskT
       </Box>
     </Flex>
   )
-})
+}
