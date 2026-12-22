@@ -47,7 +47,7 @@ export function StudioPlainChatBody({ projectId, chatId, sidebar, onLeave }: Pro
             attached={attached}
             selectedId={studio.panel.selection?.id ?? null}
             onSelect={studio.panel.open}
-            emptyBelow={<ChatRecent onPickTicket={attached.addTicket} onPickDoc={attached.addDoc} />}
+            emptyBelow={<ChatRecent />}
           />
         }
         step={

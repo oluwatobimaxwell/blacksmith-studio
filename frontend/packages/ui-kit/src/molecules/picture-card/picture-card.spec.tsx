@@ -19,4 +19,14 @@ describe('PictureCard', () => {
     expect(screen.getByText('Ticket')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add evidence uploads' })).toBeInTheDocument()
   })
+
+  it('should be a link to where it opens, picked up to be dropped', () => {
+    const onDragStart = vi.fn()
+    render(<PictureCard picture={<span />} title="Partial payments" to="/tasks/t1" onDragStart={onDragStart} />)
+    const link = screen.getByRole('link', { name: 'Partial payments' })
+    expect(link).toHaveAttribute('href', '/tasks/t1')
+    expect(link).toHaveAttribute('draggable', 'true')
+    fireEvent.dragStart(link)
+    expect(onDragStart).toHaveBeenCalledOnce()
+  })
 })

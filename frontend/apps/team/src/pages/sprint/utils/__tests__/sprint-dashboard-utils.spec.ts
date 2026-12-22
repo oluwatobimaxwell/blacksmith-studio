@@ -45,7 +45,7 @@ describe('sprintBurnup', () => {
 })
 
 describe('needsAttention', () => {
-  it('should list blocked and overdue work before what is merely due soon', () => {
+  it('should list blocked, overdue and sent-back work before what is merely due soon', () => {
     const items = needsAttention(
       [
         task({ code: 'SOON', due_date: '2026-11-26' }),
@@ -58,7 +58,7 @@ describe('needsAttention', () => {
       NOW,
     )
 
-    expect(items.map((item) => item.task.code)).toEqual(['BLOCKED', 'LATE', 'SOON', 'BACK'])
+    expect(items.map((item) => item.task.code)).toEqual(['BLOCKED', 'LATE', 'BACK', 'SOON'])
     expect(items.find((item) => item.task.code === 'LATE')?.reason).toBe('Overdue by 2d')
     expect(items.find((item) => item.task.code === 'SOON')?.reason).toBe('Due in 1d')
   })

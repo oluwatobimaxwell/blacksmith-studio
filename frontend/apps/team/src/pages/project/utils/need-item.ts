@@ -12,6 +12,8 @@ export interface NeedItem {
   why: string
   action: string
   href: string
+  /** The colour of why it waits, when that has its own, as the ticket shows it: "Changes requested" in danger. */
+  tone?: string
   /** The ticket it is about, for the kinds that are one. */
   task?: Task
 }

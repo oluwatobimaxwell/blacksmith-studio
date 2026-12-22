@@ -84,12 +84,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
                 <OriginChatCard origin={session.origin_conversation} onOpen={studio.tabs.origin.onOpen} />
               )
             }
-            emptyBelow={
-              <ChatRecent
-                onPickTicket={chat.composer.canPickTicket ? chat.composer.pickTicket : undefined}
-                onPickDoc={chat.composer.addDoc}
-              />
-            }
+            emptyBelow={<ChatRecent showsTickets={chat.composer.canPickTicket} />}
           />
         }
         tabs={studio.tabs}
