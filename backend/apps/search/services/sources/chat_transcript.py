@@ -57,5 +57,11 @@ class ChatTranscript:
         latest = self._saying(terms).filter(**{self.chat_field: OuterRef('pk')}).order_by('-created_at')
         return Subquery(latest.values(self.line_field)[:1])
 
+    def line(self, value: Any, terms: list[str]) -> str:
+        """The last line of `value` holding a term: a row can hold a whole turn, of which one line is shown."""
+        lines = [line.strip() for line in (self.line_of(value) or '').splitlines() if line.strip()]
+        holding = [line for line in lines if SearchSource.terms_in(line.lower(), terms)]
+        return (holding or lines or [''])[-1]
+
     def _saying(self, terms: list[str]) -> QuerySet:
         return self.rows.filter(SearchSource.saying(self.text_field, terms))

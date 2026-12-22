@@ -55,6 +55,30 @@ describe('ticketChatLoader', () => {
   })
 
   it('should start a new chat with the ticket in the box when none of theirs worked it', async () => {
-    expect(await landing([])).toBe('/w/projects/p/new?start=t1')
+    vi.spyOn(queryClient, 'fetchQuery').mockResolvedValueOnce([]).mockResolvedValueOnce({ id: 't1' })
+
+    expect(await arrive()).toBe('/w/projects/p/new?start=t1')
+  })
+
+  it('should not open a blank chat when the ticket could not be read, and open it when asked again', async () => {
+    vi.spyOn(queryClient, 'fetchQuery')
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(Object.assign(new Error('503'), { status: 503 }))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce({ id: 't1' })
+
+    await expect(arrive()).rejects.toThrow('503')
+    expect(await arrive()).toBe('/w/projects/p/new?start=t1')
+  })
+
+  it.each([
+    [404, 'Not Found'],
+    [403, 'Forbidden'],
+  ])('should answer %s for a ticket gone or not theirs, rather than open a chat for it', async (status, statusText) => {
+    vi.spyOn(queryClient, 'fetchQuery')
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(Object.assign(new Error('no'), { status }))
+
+    await expect(arrive()).rejects.toMatchObject({ status, statusText })
   })
 })

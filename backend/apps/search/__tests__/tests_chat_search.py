@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest import mock
 
 from django.test import TestCase
@@ -9,7 +10,7 @@ from django.test import TestCase
 from apps.ai.agent_slugs import AgentSlug
 from apps.ai.models import Conversation, ConversationKind, ConversationParticipant, Message, MessageRole
 from apps.search.services import ProjectSearchService
-from apps.sprints.models import ProjectSession, TaskMessage
+from apps.sprints.models import ProjectSession, TaskMessage, TaskRun, TaskRunTrail
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.runs.task_run_service import TaskRunService
 from apps.sprints.utils.enums import ProjectSessionKind
@@ -50,6 +51,14 @@ class ChatSearchTests(TestCase):
             content_blocks=[{'type': 'text', 'text': text}],
         )
 
+    def finished_turn(self, session: ProjectSession, steps: list[tuple[str, object]], closing: str) -> None:
+        run = TaskRun.objects.create(session=session, agent_slug=AgentSlug.RAVI)
+        TaskRunTrail.objects.create(run=run, steps=[
+            {'seq': seq, 'kind': kind, 'line': line if isinstance(line, str) else json.dumps(line), 'at': None}
+            for seq, (kind, line) in enumerate(steps, start=1)
+        ])
+        self.reply(session, closing)
+
     def plain_chat(self, title: str = '') -> Conversation:
         chat = Conversation.objects.create(project=self.project, kind=ConversationKind.PROJECT_CHAT, title=title)
         ConversationParticipant.objects.create(conversation=chat, user=self.user)
@@ -85,6 +94,34 @@ class ChatSearchTests(TestCase):
 
         self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
         self.assertEqual(hits[0].snippet, 'I will verify the signature before reading the event')
+
+    def test_should_find_a_chat_by_an_earlier_reply_of_a_finished_turn(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.finished_turn(chat, [
+            ('said', 'Looking at the webhook first.\nThe idempotency key is missing on retries.'),
+            ('step', 'Read idempotency_notes.py'),
+            ('said', 'Fixed it.'),
+        ], closing='All done: the webhook is fixed.')
+
+        hits = self.hits('idempotency')
+
+        self.assertEqual([hit.id for hit in hits], [str(chat.pk)])
+        self.assertEqual(hits[0].snippet, 'The idempotency key is missing on retries.')
+
+    def test_should_find_a_turn_by_its_plan_question_and_answer_but_not_their_keys(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.finished_turn(chat, [
+            ('plan', {'plan': '1. Move refunds to a queue'}),
+            ('ask', {'questions': [{'question': 'Which currency first?', 'header': 'Currency', 'options': []}]}),
+            ('answer', {'question': 'toolu_1', 'answers': {'Which currency first?': 'Euro'}, 'note': 'keep it small'}),
+        ], closing='Done.')
+
+        self.assertEqual([hit.snippet for hit in self.hits('queue')], ['1. Move refunds to a queue'])
+        self.assertEqual([hit.snippet for hit in self.hits('currency')], ['Which currency first?'])
+        self.assertEqual(len(self.hits('euro')), 1)
+        self.assertEqual(len(self.hits('small')), 1)
+        self.assertEqual(self.hits('header'), [])
+        self.assertEqual(self.hits('toolu'), [])
 
     def test_should_show_the_latest_line_said_of_either_side(self, *_) -> None:
         chat = self.code_chat('Payments')

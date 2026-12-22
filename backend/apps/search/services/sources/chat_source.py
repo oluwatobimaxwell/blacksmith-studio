@@ -70,5 +70,5 @@ class ChatSource(SearchSource):
                 continue
             words = set().union(*(each[pk][0] for each in found if pk in each))
             at = max((at for at, each in enumerate(found) if pk in each), key=lambda at: found[at][pk][1])
-            said[pk] = (words, transcripts[at].line_of(lines[pk][f'_line_{at}']) or '')
+            said[pk] = (words, transcripts[at].line(lines[pk][f'_line_{at}'], terms))
         return said
