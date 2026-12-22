@@ -67,14 +67,18 @@ def _task(
     return task
 
 
-def _started(task: Task, when: datetime) -> SprintEvent:
+def _moved(task: Task, when: datetime, *, from_status: str, to_status: str) -> SprintEvent:
     event = SprintEvent.objects.create(
         sprint=task.sprint, task=task,
         action=SprintEventAction.TASK_STATUS_CHANGED,
-        payload={'from': TaskStatus.TODO, 'to': TaskStatus.IN_PROGRESS},
+        payload={'from': from_status, 'to': to_status},
     )
     SprintEvent.objects.filter(id=event.id).update(created_at=when)
     return event
+
+
+def _started(task: Task, when: datetime) -> SprintEvent:
+    return _moved(task, when, from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
 
 
 def _pr(
@@ -246,12 +250,60 @@ class ProjectDashboardServiceTests(TestCase):
         wip = self._build().flow.wip
 
         self.assertIsNotNone(wip)
-        self.assertEqual(wip.sprint_number, 7)
+        self.assertEqual(wip.active_sprints, 1)
         self.assertEqual((wip.todo, wip.in_progress, wip.in_review, wip.blocked), (2, 1, 2, 1))
+
+    def test_should_count_work_in_progress_across_every_active_sprint(self) -> None:
+        first = _sprint(self.project, number=7, status=SprintStatus.ACTIVE,
+                        start=date(2026, 8, 4), end=date(2026, 8, 18))
+        second = _sprint(self.project, number=8, status=SprintStatus.ACTIVE,
+                         start=date(2026, 8, 11), end=date(2026, 8, 25))
+        _task(first, status=TaskStatus.IN_PROGRESS)
+        _task(second, status=TaskStatus.IN_PROGRESS)
+        _task(second, status=TaskStatus.TODO)
+
+        wip = self._build().flow.wip
+
+        self.assertEqual(wip.active_sprints, 2)
+        self.assertEqual((wip.todo, wip.in_progress), (1, 2))
 
     def test_should_report_no_work_in_progress_without_an_active_sprint(self) -> None:
         _sprint(self.project, number=1, start=date(2026, 7, 1), end=date(2026, 7, 14))
         self.assertIsNone(self._build().flow.wip)
+
+    def test_should_measure_time_in_each_status_from_the_status_changes(self) -> None:
+        sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
+        quick = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 3, 0))
+        _moved(quick, _at(2026, 8, 3, 10), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _moved(quick, _at(2026, 8, 3, 14), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+        slow = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 4, 0))
+        _moved(slow, _at(2026, 8, 4, 2), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _moved(slow, _at(2026, 8, 4, 22), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+
+        stages = {stage.status: stage for stage in self._build().flow.stage_time}
+
+        self.assertEqual(list(stages), [TaskStatus.TODO, TaskStatus.IN_PROGRESS])
+        self.assertEqual((stages[TaskStatus.TODO].median_hours, stages[TaskStatus.TODO].p90_hours), (6.0, 10.0))
+        self.assertEqual(stages[TaskStatus.IN_PROGRESS].sample_size, 2)
+        self.assertEqual(stages[TaskStatus.IN_PROGRESS].median_hours, 12.0)
+
+    def test_should_count_a_stay_only_when_it_ended_inside_the_window(self) -> None:
+        sprint = _sprint(self.project, number=1, start=date(2026, 7, 1), end=date(2026, 7, 14))
+        task = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 7, 2, 0))
+        _moved(task, _at(2026, 7, 2, 4), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _moved(task, _at(2026, 8, 2, 4), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+
+        stages = self._build().flow.stage_time
+
+        self.assertEqual([(s.status, s.median_hours) for s in stages], [(TaskStatus.IN_PROGRESS, 744.0)])
+
+    def test_should_leave_done_out_of_time_in_each_status(self) -> None:
+        sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
+        task = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 3, 0))
+        _moved(task, _at(2026, 8, 3, 6), from_status=TaskStatus.TODO, to_status=TaskStatus.DONE)
+        _moved(task, _at(2026, 8, 5, 6), from_status=TaskStatus.DONE, to_status=TaskStatus.IN_REVIEW)
+
+        self.assertEqual([s.status for s in self._build().flow.stage_time], [TaskStatus.TODO])
 
     def test_should_gap_fill_daily_throughput(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))

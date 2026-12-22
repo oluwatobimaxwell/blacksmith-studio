@@ -890,6 +890,7 @@ export type DashboardDelivery = {
 export type DashboardFlow = {
     cycle_time: CycleTime;
     wip: WorkInProgress | null;
+    stage_time: Array<StageTime>;
     throughput: Array<ThroughputPoint>;
 };
 
@@ -3994,6 +3995,13 @@ export type SessionOrigin = {
     title: string;
 };
 
+export type StageTime = {
+    status: TaskStatusEnum;
+    median_hours: number;
+    p90_hours: number;
+    sample_size: number;
+};
+
 /**
  * A new chat's body: its project and kind, the plain chat it is started from, when it is, and what the studio's
  * draft of it held: its id, so a retry finds the same chat, its base branch and its apps.
@@ -6592,9 +6600,7 @@ export type UserTourProgress = {
 };
 
 export type WorkInProgress = {
-    sprint_id: string;
-    sprint_number: number;
-    sprint_name: string;
+    active_sprints: number;
     todo: number;
     in_progress: number;
     in_review: number;

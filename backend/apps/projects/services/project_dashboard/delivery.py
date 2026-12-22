@@ -8,7 +8,8 @@ from django.db.models.functions import Coalesce
 from apps.projects.models import Project
 from apps.sprints.models import Sprint, SprintStatus, Task, TaskStatus
 
-from apps.projects.services.project_dashboard.result import DeliveryMetrics, SprintVelocity
+from apps.projects.services.project_dashboard.result.delivery_metrics import DeliveryMetrics
+from apps.projects.services.project_dashboard.result.sprint_velocity import SprintVelocity
 
 # Enough bars to read a trend; more than this turns the chart to noise.
 MAX_VELOCITY_SPRINTS = 12

@@ -7,7 +7,8 @@ from django.db.models import Count
 from apps.github.models import PullRequest, PullRequestStatus, ReviewResult, ReviewRound
 from apps.projects.models import Project
 
-from apps.projects.services.project_dashboard.result import CodeMetrics, ReviewOutcomes
+from apps.projects.services.project_dashboard.result.code_metrics import CodeMetrics
+from apps.projects.services.project_dashboard.result.review_outcomes import ReviewOutcomes
 
 
 class CodeMetricsBuilder:

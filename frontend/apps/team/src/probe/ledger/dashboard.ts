@@ -88,14 +88,18 @@ export function ledgerDashboard(dateFrom: string, dateTo: string): ProjectDashbo
         ? { median_hours: 38, p90_hours: 96, sample_size: 21 }
         : { median_hours: 22, p90_hours: 61, sample_size: 31 },
       wip: {
-        sprint_id: LEDGER.sprintId,
-        sprint_number: 7,
-        sprint_name: 'Invoices that pay themselves',
+        active_sprints: 1,
         todo: 3,
         in_progress: 3,
         in_review: 1,
         blocked: 1,
       },
+      stage_time: [
+        { status: 'todo', median_hours: 20, p90_hours: 64, sample_size: 28 },
+        { status: 'in_progress', median_hours: 5, p90_hours: 18, sample_size: 27 },
+        { status: 'in_review', median_hours: 2.5, p90_hours: 11, sample_size: 26 },
+        { status: 'qa', median_hours: 9, p90_hours: 30, sample_size: 12 },
+      ],
       throughput: throughput(dateFrom, dateTo, scale),
     },
     deploys: {
