@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ProjectDocument, Task } from '@blacksmith/api'
+import type { Task } from '@blacksmith/api'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { sprintBurnup, statusBreakdown } from '@/shared/utils'
@@ -81,7 +81,6 @@ export function useOverview() {
        *  loaded; the page shows a placeholder until then. */
       isNew: isEmptyProject({ sprints, docs, environments }),
       taskHref,
-      docHref: (doc: ProjectDocument) => p.build(Path.ProjectDocDetail, { docId: doc.id }),
       /** A task's Preview page in the studio, where its branch's feature environment is deployed and followed. */
       previewHref: (task: Task) =>
         p.build(Path.TaskStudioView, { sprintId: task.sprint, taskId: task.id, view: 'preview' }),

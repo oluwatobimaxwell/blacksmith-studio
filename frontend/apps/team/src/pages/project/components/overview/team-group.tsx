@@ -11,8 +11,8 @@ interface Props {
   onOpenMyTasks: () => void
 }
 
-/** The project's people and the agent: the reader first, then those with something on, each with what it is, and the
- *  idle folded into one row; the people page at the heading's end. */
+/** The project's people and the agent, a line each: the reader first, then those with something on, and the idle
+ *  folded into one row; the people page at the heading's end. */
 export function TeamGroup({ team, teamHref, onOpenMyTasks }: Props) {
   const { shown, idle, idleLine } = teamGroups(team)
   return (
@@ -21,7 +21,7 @@ export function TeamGroup({ team, teamHref, onOpenMyTasks }: Props) {
         items={shown}
         getItemKey={(row) => row.id}
         renderItem={(row) => <TeamRow row={row} onOpenMyTasks={row.isYou ? onOpenMyTasks : undefined} />}
-        isOnPage
+        isFrameless
       />
       {idle.length > 0 && <TeamIdleRow idle={idle} line={idleLine} />}
     </FoldingGroup>

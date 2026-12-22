@@ -1,17 +1,16 @@
 import { RecordList } from '@blacksmith/ui-kit'
 import type { ProjectDocument } from '@blacksmith/api'
+import { DocRow } from '@blacksmith/common/docs-screen'
 import { FoldingGroup, FoldingGroupLink } from '@blacksmith/common/folding-group'
-import { RecentDocRow } from './recent-doc-row'
 
 interface Props {
   docs: ProjectDocument[]
   docsHref: string
-  docHref: (doc: ProjectDocument) => string
 }
 
-/** The project's artifacts changed most lately, for keeping up with the context the team works from; all of them at the
+/** The project's artifacts changed most lately, a line each as the Artifacts page lists them; all of them at the
  *  heading's end. */
-export function RecentArtifacts({ docs, docsHref, docHref }: Props) {
+export function RecentArtifacts({ docs, docsHref }: Props) {
   if (docs.length === 0) return null
   return (
     <FoldingGroup
@@ -22,8 +21,8 @@ export function RecentArtifacts({ docs, docsHref, docHref }: Props) {
       <RecordList
         items={docs}
         getItemKey={(doc) => doc.id}
-        renderItem={(doc) => <RecentDocRow doc={doc} href={docHref(doc)} />}
-        isOnPage
+        renderItem={(doc) => <DocRow doc={doc} isOnPage />}
+        isFrameless
       />
     </FoldingGroup>
   )

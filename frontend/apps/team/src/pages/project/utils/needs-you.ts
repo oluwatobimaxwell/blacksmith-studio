@@ -61,7 +61,7 @@ export function needsYou({
       kind: blocked ? 'blocked' : 'attention',
       code: task.code,
       title: task.title,
-      why: blocked ? 'Blocked: open it to see what it waits on.' : `${reason}.`,
+      why: blocked ? 'Blocked' : reason,
       action: blocked ? 'Unblock' : 'Open',
       href: taskHref(task),
       task,

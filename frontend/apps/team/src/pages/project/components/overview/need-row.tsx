@@ -3,8 +3,8 @@ import { Box } from '@chakra-ui/react'
 import { RecordRow, Text } from '@blacksmith/ui-kit'
 import { NEED_LOOK, type NeedItem } from '../../utils'
 
-/** One thing that waits on the reader, as a row of the page's list: what it is and why it is theirs; the row opens
- *  where to act on it. */
+/** One thing that waits on the reader, as a row of the page's list: its kind's glyph, what it is and the ticket or
+ *  environment it is about, and why it waits on them, which says what to do; the row opens where to do it. */
 export function NeedRow({ need }: { need: NeedItem }) {
   const look = NEED_LOOK[need.kind]
   const Icon = look.icon

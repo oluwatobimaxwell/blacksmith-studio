@@ -33,8 +33,8 @@ export function LiveCard({ items, isLoading, since }: Props) {
         <Skeleton h="120px" borderRadius="md" />
       ) : (
         <VStack as="ul" align="stretch" spacing={0} listStyleType="none">
-          {items.map((item, index) => (
-            <LiveRow key={item.key} item={item} isLast={index === items.length - 1} />
+          {items.map((item) => (
+            <LiveRow key={item.key} item={item} />
           ))}
         </VStack>
       )}

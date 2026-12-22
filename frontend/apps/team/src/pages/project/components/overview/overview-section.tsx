@@ -27,7 +27,7 @@ export function OverviewSection({ since, onOpenMyTasks, ...overview }: Props) {
       <Flex direction="column" gap="xl" minW={0}>
         <WaitingOnYou needs={overview.needs} />
         <TeamGroup team={overview.team} teamHref={p.build(Path.ProjectSettingsMembers)} onOpenMyTasks={onOpenMyTasks} />
-        <RecentArtifacts docs={overview.recentDocs} docsHref={p.build(Path.ProjectDocs)} docHref={overview.docHref} />
+        <RecentArtifacts docs={overview.recentDocs} docsHref={p.build(Path.ProjectDocs)} />
       </Flex>
       <Flex direction="column" gap="xl" minW={0}>
         <HomeFacts

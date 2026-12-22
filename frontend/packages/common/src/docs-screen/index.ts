@@ -14,6 +14,7 @@ export {
   DocFile,
   ArtifactTypeIcon,
   DocMark,
+  DocRow,
   DocOptionsMenu,
   DocUnreadDot,
   DocEditorModal,

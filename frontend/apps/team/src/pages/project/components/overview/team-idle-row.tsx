@@ -6,6 +6,7 @@ export function TeamIdleRow({ idle, line }: { idle: TeamAtWorkRow[]; line: strin
   return (
     <RecordRow
       isOnPage
+      isRoomy
       start={
         <AvatarStack
           items={idle.map((row) => ({
