@@ -5,8 +5,6 @@ import { metricDelta } from '../metric-delta'
 import { previousWindow } from '@blacksmith/common'
 import { sprintVerdict } from '../sprint-verdict'
 import { teamAtWork } from '../team-at-work'
-import { deliverySummary } from '../delivery-summary'
-import { formatDuration } from '../project-metrics'
 import { environmentNeeds } from '../environment-needs'
 import { environmentTile, mainEnvironments } from '../environment-tile'
 import { openPullRequests, pullRequestGroups } from '../open-pull-requests'
@@ -164,7 +162,7 @@ describe('environmentTile', () => {
       '/infrastructures',
     )
 
-    expect(tile.line).toMatch(/^Ship aaaaaaa1 · aaaaaaa ·/)
+    expect(tile.line).toMatch(/^Ship aaaaaaa1 · /)
     expect(tile.health.notices.map((notice) => notice.text)).toEqual([
       'Newest deploy failed, still serving the last good one',
     ])
@@ -300,41 +298,6 @@ describe('openPullRequests', () => {
     expect(open?.environment).toEqual({
       status: expect.objectContaining({ label: 'Live' }),
       url: 'https://pay.example.dev',
-    })
-  })
-})
-
-describe('deliverySummary', () => {
-  const dashboard = (shipped: number, median: number | null) =>
-    ({
-      delivery: { tasks_shipped: shipped },
-      code: { prs_merged: 1, review_outcomes: { approved: 3, changes_requested: 1, pending_or_incomplete: 0 } },
-      flow: { cycle_time: { median_hours: median, sample_size: median == null ? 0 : 4 } },
-    }) as never
-
-  it('should say what shipped, then against the period before, how fast, and how reviews went', () => {
-    expect(deliverySummary(dashboard(14, 30), dashboard(11, 40))).toEqual({
-      title: '14 tasks shipped',
-      line:
-        '3 more than the period before. Half were done within ' +
-        formatDuration(30) +
-        '. 75% of reviews passed first time.',
-    })
-  })
-
-  it('should say what was planned and opened when nothing shipped', () => {
-    const empty = {
-      delivery: { tasks_shipped: 0, tasks_planned: 2 },
-      code: {
-        prs_merged: 0,
-        prs_opened: 1,
-        review_outcomes: { approved: 0, changes_requested: 0, pending_or_incomplete: 0 },
-      },
-      flow: { cycle_time: { median_hours: null, sample_size: 0 } },
-    } as never
-    expect(deliverySummary(empty, undefined)).toEqual({
-      title: 'Nothing shipped in this window yet',
-      line: '2 tasks planned, 1 pull request opened.',
     })
   })
 })

@@ -62,7 +62,7 @@ function renderHome(search = '') {
   return renderRoute(
     [
       {
-        path: Path.Project,
+        path: Path.ProjectOverview,
         element: (
           <PanelHost>
             <AppProjectLinks>
@@ -72,7 +72,7 @@ function renderHome(search = '') {
         ),
       },
     ],
-    { initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}${search}`] },
+    { initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}/overview${search}`] },
   )
 }
 

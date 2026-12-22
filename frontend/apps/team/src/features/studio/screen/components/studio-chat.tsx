@@ -51,6 +51,8 @@ interface Props {
   quickActions: readonly QuickAction[]
   /** At the chat's head, where it came from, such as the plain chat it was started from. */
   header?: ReactNode
+  /** Under the empty chat, things to start from. */
+  emptyBelow?: ReactNode
 }
 
 /** A code chat: the shared chat surface with what only a code chat has around it, its questions, server commands,
@@ -73,6 +75,7 @@ export function StudioChat({
   onSelect,
   quickActions,
   header,
+  emptyBelow,
 }: Props) {
   const questions = useStudioQuestions({ target, items, canAnswer: !composer.isDisabled })
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
@@ -101,6 +104,7 @@ export function StudioChat({
       header={header}
       composer={input}
       onStart={composer.isDisabled ? undefined : composer.fillCommand}
+      below={emptyBelow}
     />
   )
   return (

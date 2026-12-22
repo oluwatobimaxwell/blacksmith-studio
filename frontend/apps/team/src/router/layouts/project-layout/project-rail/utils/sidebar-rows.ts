@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { RailEntry } from '@/shared/components/studio-frame'
+import type { RailAlert, RailEntry } from '@/shared/components/studio-frame'
 
 /** One page as the sidebar lists it. */
 export interface SidebarRow {
@@ -13,6 +13,8 @@ export interface SidebarRow {
   isActive: boolean
   /** How many wait there, at the end of its row. */
   count?: number
+  /** How its subject stands when it wants a look, in place of a count. */
+  alert?: RailAlert
   tourId?: string
 }
 
@@ -26,6 +28,7 @@ export function sidebarRowOf(entry: RailEntry): SidebarRow {
     ariaLabel: entry.label,
     isActive: entry.isActive,
     count: entry.badge?.count,
+    alert: entry.alert,
     tourId: entry.tourId,
   }
 }

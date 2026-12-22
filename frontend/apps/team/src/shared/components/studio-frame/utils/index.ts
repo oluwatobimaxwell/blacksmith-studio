@@ -1,6 +1,6 @@
 export { BAR_HEIGHT, SUB_BAR_HEIGHT } from './bar-height'
 export type { RailEntry } from './rail-entry'
-export type { RailBadge, RailMark } from './rail-label'
+export type { RailAlert, RailBadge, RailMark } from './rail-label'
 export { isRailActive } from './rail-active'
 export { CARD_TONES, type CardTone } from './card-tones'
 export type { InnerSidebarHint } from './inner-sidebar-hint'

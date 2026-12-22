@@ -9,8 +9,10 @@ import { PrConfirms } from '@/features/studio/run/components/pr-confirms'
 import { StepPanel } from '@/features/studio/side-panel/components/step-panel'
 import type { ChatsSidebarState } from '@/features/studio-shell'
 import { useFileFromAddress } from '../hooks/use-file-from-address'
+import { isChatUnstarted } from '@/features/studio/conversation/utils/is-chat-unstarted'
 import { useProjectStudio } from '../hooks/use-project-studio'
 import { useTicketFromAddress } from '../hooks/use-ticket-from-address'
+import { ChatRecent } from './chat-recent'
 import { ProjectStudioOverview } from './project-studio-overview'
 import { StudioScreenShell } from './studio-screen-shell'
 
@@ -51,6 +53,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
         title={chats.title}
         status={studio.status}
         onLeave={onLeave}
+        isUnstarted={isChatUnstarted(chat)}
         sidebar={sidebar}
         side={side}
         onDragStart={studio.bringOutChat}
@@ -80,6 +83,12 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
               session.origin_conversation && (
                 <OriginChatCard origin={session.origin_conversation} onOpen={studio.tabs.origin.onOpen} />
               )
+            }
+            emptyBelow={
+              <ChatRecent
+                onPickTicket={chat.composer.canPickTicket ? chat.composer.pickTicket : undefined}
+                onPickDoc={chat.composer.addDoc}
+              />
             }
           />
         }

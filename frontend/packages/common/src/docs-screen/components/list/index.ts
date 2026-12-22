@@ -1,4 +1,5 @@
 export { DocCard } from './doc-card'
+export { DocPicture } from './doc-picture'
 export { DocGrid } from './doc-grid'
 export { DocList } from './doc-list'
 export { ArtifactTypeIcon } from './artifact-type-icon'

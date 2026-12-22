@@ -20,13 +20,24 @@ interface Props {
   composer: ReactNode
   /** Puts a skill's command in the composer to start with; left out when the reader cannot chat. */
   onStart?: (message: string) => void
+  /** Under it all, things to start from, such as what waits on the reader. */
+  below?: ReactNode
 }
 
 /**
  * Before anything is said: what the chat is about and who it is with, the composer in the middle of the page, and a row of
  * quiet ways to open the chat. Once a message is sent the chat takes the page and the composer its foot.
  */
-export function EmptyConversation({ intro, starters, hasSkills = true, teammate, header, composer, onStart }: Props) {
+export function EmptyConversation({
+  intro,
+  starters,
+  hasSkills = true,
+  teammate,
+  header,
+  composer,
+  onStart,
+  below,
+}: Props) {
   return (
     <Flex flex={1} minH={0} overflowY="auto" px="lg">
       <Flex direction="column" justify="center" gap="lg" w="full" maxW="680px" mx="auto" py="xxl">
@@ -66,6 +77,7 @@ export function EmptyConversation({ intro, starters, hasSkills = true, teammate,
             </>
           )}
         </Text>
+        {below}
       </Flex>
     </Flex>
   )

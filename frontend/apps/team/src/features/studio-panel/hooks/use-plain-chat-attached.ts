@@ -43,6 +43,8 @@ export function usePlainChatAttached(projectId: string) {
     addThreat: (threat: ThreatRef) => threats.add([threat]),
     /** A ticket picked beside the chat, waiting above its box. */
     addTicket: (ticket: TicketRef) => tickets.add([ticket]),
+    /** An artifact picked beside the chat, waiting above its box. */
+    addDoc: (doc: DocRef) => docs.add([doc]),
     /** Messages to send, each on its own, as soon as the chat can: log lines sent from beside it, and asks about an
      *  artifact. */
     outgoing,

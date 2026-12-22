@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react'
-import { Home, ListTodo, Monitor, Server, Settings, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, ListTodo, Monitor, Server, Settings, ShieldCheck } from 'lucide-react'
 import { Path } from '@/router/paths'
 import { ARTIFACT_WORDS } from '@blacksmith/common/docs-screen'
 import { ArtifactsIcon } from '@/features/docs/utils'
@@ -24,17 +24,16 @@ export interface ProjectRailPage {
   isHidden?: boolean
 }
 
-const icon = (Icon: typeof Home): ReactNode => createElement(Icon, { size: 18, 'aria-hidden': true })
+const icon = (Icon: typeof LayoutDashboard): ReactNode => createElement(Icon, { size: 18, 'aria-hidden': true })
 
 /** The project's pages, as its rail lists them: the work and its docs first, then where the code runs, and the studio
  *  at the foot. The project's settings open from the project's menu, not the list. */
 export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
   {
-    path: Path.Project,
-    label: 'Home',
-    icon: icon(Home),
+    path: Path.ProjectOverview,
+    label: 'Overview',
+    icon: icon(LayoutDashboard),
     section: 'work',
-    exact: true,
   },
   {
     path: Path.Backlog,

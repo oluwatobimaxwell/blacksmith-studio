@@ -14,6 +14,7 @@ export {
   DocFile,
   ArtifactTypeIcon,
   DocMark,
+  DocPicture,
   DocRow,
   DocOptionsMenu,
   DocUnreadDot,
@@ -25,6 +26,7 @@ export { useTypedArtifactCards } from './hooks/use-typed-artifact-cards'
 export type { DocsWriteChoice } from './types'
 export {
   docRef,
+  docShortWhen,
   startDocDrag,
   carriesDoc,
   readDocDrag,

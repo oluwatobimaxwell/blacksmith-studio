@@ -7,9 +7,11 @@ import { useBuildPath } from '@/router/use-build-path'
 import { StudioRailIcon } from './studio-rail-icon'
 import { usePrimaryNavBadges } from './use-primary-nav-badges'
 import { useStudioStanding } from './use-studio-standing'
+import { useProjectStanding } from '@/pages/project'
 import { PROJECT_RAIL_PAGES, railBadgeOf } from './utils'
 
-/** The project's pages for the sidebar: each with its address, whether it is open, and what is waiting on it; the studio as the agent's face, with how its chats stand,
+/** The project's pages for the sidebar: each with its address, whether it is open, and what is waiting on it, the
+ *  overview with how the project stands while it wants a look; the studio as the agent's face, with how its chats stand,
  *  going to the person's last chat there. */
 export function useProjectRail(projectId: string): RailEntry[] {
   const { pathname } = useLocation()
@@ -17,6 +19,7 @@ export function useProjectRail(projectId: string): RailEntry[] {
   const badges = usePrimaryNavBadges(projectId)
   const studio = useStudioStanding(projectId)
   const studioHref = useStudioHref(projectId)
+  const standing = useProjectStanding()
   return useMemo(() => {
     const pages = PROJECT_RAIL_PAGES
     return pages.map((page, index) => {
@@ -36,8 +39,10 @@ export function useProjectRail(projectId: string): RailEntry[] {
         tourId: page.tourId,
         isHidden: page.isHidden,
         ...railBadgeOf(page.label, badges[page.path]),
+        ...(page.path === Path.ProjectOverview &&
+          standing && { alert: standing, label: `${page.label}, ${standing.text}` }),
         ...(isStudio && studio.text && { label: `${page.label}, ${studio.text}` }),
       }
     })
-  }, [p, pathname, badges, studio, studioHref])
+  }, [p, pathname, badges, studio, studioHref, standing])
 }

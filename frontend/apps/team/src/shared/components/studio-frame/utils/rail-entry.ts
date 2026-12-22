@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { RailBadge, RailMark } from './rail-label'
+import type { RailAlert, RailBadge, RailMark } from './rail-label'
 
 /** One page on a studio's rail. */
 export interface RailEntry {
@@ -12,6 +12,8 @@ export interface RailEntry {
   href: string
   isActive: boolean
   badge?: RailBadge
+  /** How the page's subject stands when it wants a look, as a dot in its colour with the words on hover. */
+  alert?: RailAlert
   mark?: RailMark
   /** The first of its group, so the rail draws a short rule before it. */
   startsSection?: boolean

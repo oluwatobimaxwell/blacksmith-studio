@@ -11,7 +11,12 @@ import { LaneProgress } from './lane-progress'
 interface LaneScrollerProps {
   /** Lane labels in track order, so the caption can name the columns
    *  that are off-screen instead of saying "there is more". */
-  laneLabels: string[]
+  laneLabels?: string[]
+  /** What the track is, said to a screen reader. */
+  label?: string
+  /** Over a row of cards rather than a board, as Claude heads its recent artifacts: the heading, with the arrows at
+   *  its end and no caption. */
+  heading?: ReactNode
   children: ReactNode
 }
 
@@ -36,35 +41,43 @@ interface LaneScrollerProps {
  * work — this adds a way in and removes nothing. With a mouse, the
  * track's empty space can be grabbed and dragged sideways too.
  */
-export function LaneScroller({ laneLabels, children }: LaneScrollerProps) {
+export function LaneScroller({ laneLabels = [], label = 'Board columns', heading, children }: LaneScrollerProps) {
   const { ref, canScrollLeft, canScrollRight, scrollBy } = useScrollAffordance()
   const { isPanning } = useDragToPan(ref)
   const isScrollable = canScrollLeft || canScrollRight
 
   return (
     <Box>
-      {isScrollable && (
-        <Flex align="center" gap="md" pb="md">
-          <Flex align="center" gap="xs" flexShrink={0}>
+      {(isScrollable || heading) && (
+        <Flex align="center" gap="md" pb={heading ? 'sm' : 'md'}>
+          {heading && (
+            <Box flex={1} minW={0}>
+              {heading}
+            </Box>
+          )}
+          <Flex align="center" gap="xs" flexShrink={0} display={isScrollable ? 'flex' : 'none'}>
             <StepButton
-              label="Show earlier columns"
+              label={heading ? 'Show earlier' : 'Show earlier columns'}
               icon={<ChevronLeft size={16} aria-hidden />}
               onClick={() => scrollBy(-1)}
               isDisabled={!canScrollLeft}
             />
             <StepButton
-              label="Show later columns"
+              label={heading ? 'Show later' : 'Show later columns'}
               icon={<ChevronRight size={16} aria-hidden />}
               onClick={() => scrollBy(1)}
               isDisabled={!canScrollRight}
             />
           </Flex>
 
-          <Text as="span" fontSize="13px" color="ink.muted" noOfLines={1}>
-            {describeHiddenLanes(laneLabels, canScrollLeft, canScrollRight)}
-          </Text>
-
-          <LaneProgress trackRef={ref} />
+          {!heading && (
+            <>
+              <Text as="span" fontSize="13px" color="ink.muted" noOfLines={1}>
+                {describeHiddenLanes(laneLabels, canScrollLeft, canScrollRight)}
+              </Text>
+              <LaneProgress trackRef={ref} />
+            </>
+          )}
         </Flex>
       )}
 
@@ -77,9 +90,9 @@ export function LaneScroller({ laneLabels, children }: LaneScrollerProps) {
           // they cannot be the only route in.
           tabIndex={0}
           role="group"
-          aria-label="Board columns"
+          aria-label={label}
           display="flex"
-          gap="16px"
+          gap={heading ? 'sm' : '16px'}
           alignItems="stretch"
           flexWrap="nowrap"
           overflowX="auto"

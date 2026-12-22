@@ -16,6 +16,7 @@ export {
   SUB_BAR_HEIGHT,
   isRailActive,
   type InnerSidebarHint,
+  type RailAlert,
   type RailBadge,
   type RailEntry,
 } from './utils'

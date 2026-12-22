@@ -32,6 +32,8 @@ export enum Path {
   Notifications = '/notifications',
   // A project is open — `:workspaceId` and `:projectId` are required.
   Project = '/:workspaceId/projects/:projectId',
+  // The project's index: opening the project lands here.
+  ProjectOverview = '/:workspaceId/projects/:projectId/overview',
   // Any page of a project this app does not have: it opens the project.
   ProjectPageFallback = '/:workspaceId/projects/:projectId/*',
   ProjectSettings = '/:workspaceId/projects/:projectId/settings',

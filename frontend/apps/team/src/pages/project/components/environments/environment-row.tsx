@@ -14,9 +14,9 @@ interface Props {
   infrastructuresHref: string
 }
 
-/** One environment as a row of the page's list: its mark, name and state, what it serves, from which commit and when,
- *  its branch and servers in a grey line with what needs seeing under it, and at the end how it stands against the one
- *  before it and the way to visit it. Its name opens its newest deploy. */
+/** One environment as a row of the page's list: its mark, name and state, what it serves and since when, its servers
+ *  only while some are offline, what needs seeing under it, and at the end how it stands against the one before it and
+ *  the way to visit it. Its name opens its newest deploy; its commit, branch and servers are on its own page. */
 export function EnvironmentRow({ environment, previous, infrastructuresHref }: Props) {
   const tile = environmentTile(environment, infrastructuresHref)
   const { status, notices } = tile.health
@@ -35,11 +35,7 @@ export function EnvironmentRow({ environment, previous, infrastructuresHref }: P
         <>
           <Text as="span" display="block" color="inherit" noOfLines={1} title={tile.line}>
             {tile.line}
-            {tile.servers && (
-              <Text as="span" color={tile.servers.isShort ? 'warning' : 'inherit'}>
-                {` · ${tile.servers.text}`}
-              </Text>
-            )}
+            {tile.servers?.isShort && <Text as="span" color="warning">{` · ${tile.servers.text}`}</Text>}
           </Text>
           <EnvironmentNotices notices={notices} />
         </>

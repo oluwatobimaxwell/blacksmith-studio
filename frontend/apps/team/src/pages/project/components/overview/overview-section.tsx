@@ -31,6 +31,7 @@ export function OverviewSection({ since, onOpenMyTasks, ...overview }: Props) {
       </Flex>
       <Flex direction="column" gap="xl" minW={0}>
         <HomeFacts
+          sprintId={overview.sprint?.id}
           burnup={overview.burnup}
           stages={overview.stages}
           sprintDay={overview.sprintDay}

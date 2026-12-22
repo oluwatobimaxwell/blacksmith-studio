@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ChatSurface } from '@/features/studio/conversation/components/chat-surface'
 import { ChatToolsContext } from '@/features/studio/conversation/components/chat-tools-context'
 import { EmptyConversation } from '@/features/studio/conversation/components/empty/empty-conversation'
@@ -13,12 +14,14 @@ interface Props {
   /** The step picked in it, opened beside it; none where there is no room beside it. */
   selectedId?: string | null
   onSelect?: (selection: PanelSelection) => void
+  /** Under the empty chat, things to start from. */
+  emptyBelow?: ReactNode
 }
 
 const NO_SELECT = () => {}
 
 /** A plain chat on the studio's chat surface: its turns and messages drawn as a code chat's, its own box under them. */
-export function PlainChatThread({ chat, attached, selectedId = null, onSelect = NO_SELECT }: Props) {
+export function PlainChatThread({ chat, attached, selectedId = null, onSelect = NO_SELECT, emptyBelow }: Props) {
   const composer = <PlainChatComposer composer={chat.composer} attached={attached} />
   return (
     <ChatToolsContext.Provider value={chat.tools}>
@@ -43,6 +46,7 @@ export function PlainChatThread({ chat, attached, selectedId = null, onSelect = 
             teammate={chat.cast.teammate}
             composer={composer}
             onStart={chat.composer.isDisabled ? undefined : chat.composer.setDraft}
+            below={emptyBelow}
           />
         }
       />

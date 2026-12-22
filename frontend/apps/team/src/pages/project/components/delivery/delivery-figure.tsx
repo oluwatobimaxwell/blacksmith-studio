@@ -3,7 +3,7 @@ import type { DeliveryFigure as Figure } from '../../utils'
 import { DeliveryDelta } from './delivery-delta'
 
 /** One headline figure in the section's head: its name, its value, what it is made of, and its change on the period
- *  before. */
+ *  before, only when it changed. */
 export function DeliveryFigure({ figure }: { figure: Figure }) {
   return (
     <Flex direction="column" gap="2px" minW={0}>
@@ -24,7 +24,7 @@ export function DeliveryFigure({ figure }: { figure: Figure }) {
       <Text as="span" fontSize="13px" color="ink.faint">
         {figure.note}
       </Text>
-      {figure.delta && <DeliveryDelta delta={figure.delta} />}
+      {figure.delta && figure.delta.tone !== 'flat' && <DeliveryDelta delta={figure.delta} />}
     </Flex>
   )
 }
