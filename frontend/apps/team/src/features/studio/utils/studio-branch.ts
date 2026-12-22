@@ -1,6 +1,7 @@
 import type { ProjectSession, SessionApp, Task } from '@blacksmith/api'
 import type { CodebaseSource } from '@blacksmith/common/queries/projects'
 import { sessionTarget, taskTarget, type ChatTarget } from '@/api/hooks/chat'
+import { sessionApps } from './session-apps'
 
 /** The branch a studio's Code and Changes pages read: whose it is, what it is called, and whether a pull request is
  *  open from it. A ticket's, or a chat's in the codebase studio. */
@@ -42,7 +43,7 @@ export function sessionBranch(
     hasPr: Boolean(session.github_pr_number),
     prNumber: session.github_pr_number ?? null,
     base: session.base_branch,
-    apps: session.apps,
+    apps: sessionApps(session),
     isMade,
   }
 }

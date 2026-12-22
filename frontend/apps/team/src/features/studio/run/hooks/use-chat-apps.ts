@@ -2,6 +2,7 @@ import type { ProjectSession } from '@blacksmith/api'
 import { useChatCodebases } from '@/api/hooks/project-sessions'
 import { useCanBuildApps } from '@/features/app-builder'
 import { useCurrentProject } from '@/shared/hooks'
+import { sessionApps } from '../../utils/session-apps'
 import { addableApps } from '../utils/addable-apps'
 import { useChatAppEdits } from './use-chat-app-edits'
 
@@ -13,11 +14,12 @@ export function useChatApps(session: ProjectSession) {
   const canManage = useCanBuildApps(project?.organization ?? '')
   const { data: codebases } = useChatCodebases(canManage ? session.id : '')
   const choices = canManage ? addableApps(codebases ?? []) : []
+  const apps = sessionApps(session)
   return {
-    apps: session.apps,
+    apps,
     canManage,
     choices,
-    isShown: session.apps.length > 0 || choices.length > 0,
+    isShown: apps.length > 0 || choices.length > 0,
     ...useChatAppEdits(session.id),
   }
 }
