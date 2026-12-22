@@ -27,7 +27,7 @@ from django.db.models import Max, Q
 
 from apps.github.models import PullRequestStatus
 from apps.projects.models import ProjectMembership
-from apps.sprints.models import SprintEventAction, TaskStatus
+from apps.sprints.models import BUILDING_STATUSES, REVIEWING_STATUSES, SprintEventAction, TaskStatus
 
 # A task in flight this long (days in its current status) without moving
 # is treated as stalling — the EM surfaces it as a blocker.
@@ -318,7 +318,7 @@ class ActivityCollector:
             Task.objects.filter(
                 sprint__project=project,
                 assignee_user_id__in=member_ids,
-                status__in=[TaskStatus.IN_PROGRESS, TaskStatus.IN_REVIEW],
+                status__in=[*BUILDING_STATUSES, *REVIEWING_STATUSES],
             )
         )
         if not tasks:

@@ -6,16 +6,16 @@ from django.db.models import OuterRef, Subquery
 
 from apps.projects.models import Project
 from apps.projects.services.project_dashboard.result.cycle_time import CycleTime
-from apps.sprints.models import Task, TaskStatus, TaskStatusChange
+from apps.sprints.models import BUILDING_STATUSES, Task, TaskStatus, TaskStatusChange
 from utils.median_and_p90 import median_and_p90
 
 
 class CycleTimeMeasure:
     def measure(self, *, project: Project, start: datetime, end: datetime) -> CycleTime:
-        # A task with no start on record (it skipped in_progress, or
+        # A task with no start on record (it skipped the building status, or
         # started before the history was kept) falls back to its creation.
         first_start = (
-            TaskStatusChange.objects.filter(task=OuterRef('pk'), to_status=TaskStatus.IN_PROGRESS)
+            TaskStatusChange.objects.filter(task=OuterRef('pk'), to_status__in=BUILDING_STATUSES)
             .order_by('changed_at')
             .values('changed_at')[:1]
         )

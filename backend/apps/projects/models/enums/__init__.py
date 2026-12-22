@@ -3,6 +3,7 @@
 from .artifact_suggestion_status import ArtifactSuggestionStatus
 from .artifact_thread_status import ArtifactThreadStatus
 from .content_origin import ContentOrigin
+from .delivery_mode import DeliveryMode
 from .document_font import DocumentFont
 from .document_format import DocumentFormat
 
@@ -10,6 +11,7 @@ __all__ = [
     'ArtifactSuggestionStatus',
     'ArtifactThreadStatus',
     'ContentOrigin',
+    'DeliveryMode',
     'DocumentFont',
     'DocumentFormat',
 ]

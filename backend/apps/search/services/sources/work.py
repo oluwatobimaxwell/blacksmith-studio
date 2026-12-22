@@ -14,6 +14,7 @@ from apps.search.services.sources.context import SearchContext
 _TASK_TONE = {
     'done': 'success',
     'in_review': 'warning',
+    'test': 'warning',
     'blocked': 'danger',
 }
 

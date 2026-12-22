@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from django.db.models import Count, Q
 
-from apps.sprints.models import Sprint, SprintStatus, Task, TaskStatus
+from apps.sprints.models import BUILDING_STATUSES, Sprint, SprintStatus, Task, TaskStatus
 
 from apps.users.services.user_stats_scope import UserStatsScope as _Scope
 
@@ -40,7 +40,7 @@ class UserStatsService:
     ) -> UserStats:
         scope = _Scope(project=project, organization_id=organization_id)
         task_counts = self._tasks_for(user, scope).aggregate(
-            in_progress=Count('id', filter=Q(status=TaskStatus.IN_PROGRESS)),
+            in_progress=Count('id', filter=Q(status__in=BUILDING_STATUSES)),
             done=Count('id', filter=Q(status=TaskStatus.DONE)),
             prs=Count('id', filter=~Q(github_pr_url='')),
             branches=Count('id', filter=~Q(github_branch='')),

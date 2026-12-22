@@ -13,6 +13,7 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
+from apps.sprints.services.flow.flow_mode import FlowMode
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 
 __all__ = ['TaskLifecycle']
@@ -40,7 +41,10 @@ class TaskLifecycle:
         if task.status == TaskStatus.CANCELLED:
             return task
         return self.set_task_status(
-            actor=actor, task=task, status=TaskStatus.CANCELLED, force=True,
+            actor=actor,
+            task=task,
+            status=TaskStatus.CANCELLED,
+            force=True,
         )
 
     @transaction.atomic
@@ -50,11 +54,12 @@ class TaskLifecycle:
         caller records the one change it is part of (a sprint committed),
         so the project's tabs hear about it once, not once per task."""
         drafts = [task for task in tasks if task.status == TaskStatus.DRAFT]
-        Task.objects.filter(pk__in=[task.pk for task in drafts]).update(
-            status=TaskStatus.TODO, updated_at=timezone.now(),
-        )
+        if not drafts:
+            return
+        first = FlowMode.first_status(drafts[0].sprint.project)
+        Task.objects.filter(pk__in=[task.pk for task in drafts]).update(status=first, updated_at=timezone.now())
         for task in drafts:
-            task.status = TaskStatus.TODO
+            task.status = first
             self._notify_promoted_from_draft(task=task, actor=actor, previous_status=TaskStatus.DRAFT)
         TaskStatusLog().record_many(drafts, from_status=TaskStatus.DRAFT)
 
@@ -62,7 +67,7 @@ class TaskLifecycle:
     def restore_task(self, *, actor: ActorContext, task: Task) -> Task:
         """Bring a set-aside task back onto the board.
 
-        `TODO` rather than whatever it was before: nothing records the
+        `TODO` (the backlog on Flow) rather than whatever it was before: nothing records the
         prior status, and the honest place for work returning to the
         board is the start of it. Restoring something already on the
         board is a no-op rather than a reset, so a double-click cannot
@@ -77,7 +82,7 @@ class TaskLifecycle:
             return task
 
         previous_status = task.status
-        task.status = TaskStatus.TODO
+        task.status = FlowMode.first_status(task.sprint.project)
         task.save(update_fields=['status', 'updated_at'])
         TaskStatusLog().record(task, from_status=previous_status)
         record_event(
@@ -93,7 +98,9 @@ class TaskLifecycle:
             },
         )
         self._notify_promoted_from_draft(
-            task=task, actor=actor, previous_status=previous_status,
+            task=task,
+            actor=actor,
+            previous_status=previous_status,
         )
         return task
 

@@ -19,8 +19,9 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
-from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.services.tasks.task_service.task_draft_spec import TaskDraftSpec
 from apps.sprints.signals import tasks_written
 
@@ -58,9 +59,7 @@ class TaskCreation:
                 'Cannot create tasks on a sprint with no code.',
             )
 
-        next_order = (
-            sprint.tasks.aggregate(Max('order'))['order__max'] or 0
-        ) + self.ORDER_STEP
+        next_order = (sprint.tasks.aggregate(Max('order'))['order__max'] or 0) + self.ORDER_STEP
 
         # Re-read the sprint with SELECT FOR UPDATE so two concurrent
         # task creations can't grab the same ordinal. The counter only
@@ -77,6 +76,7 @@ class TaskCreation:
         secondary_slugs = self._normalise_secondary_domains(secondary_domains)
         task = Task.objects.create(
             sprint=locked,
+            status=FlowMode.first_status(locked.project),
             code=task_code,
             title=title,
             description=description,
@@ -129,11 +129,16 @@ class TaskCreation:
         replaces it with the full PM brief later, and announces the
         assignment when it does."""
         locked, created = self._bulk_insert(
-            actor=actor, sprint=sprint, specs=specs,
+            actor=actor,
+            sprint=sprint,
+            specs=specs,
             status=TaskStatus.DRAFT,
         )
         self._record_batch(
-            locked, SprintEventAction.TASKS_DRAFTED, actor, created,
+            locked,
+            SprintEventAction.TASKS_DRAFTED,
+            actor,
+            created,
         )
         return created
 
@@ -150,7 +155,7 @@ class TaskCreation:
 
         The sibling of `bulk_create_drafts`, for a caller whose
         descriptions are already the full brief — a sprint planned in
-        one pass. Tickets land in `TODO`, the event says they were
+        one pass. Tickets land in `TODO` (the backlog on Flow), the event says they were
         created rather than drafted, and whoever was assigned one is
         told now. A drafted task's assignee hears about it when
         enrichment promotes it; a task born in `todo` never makes that
@@ -163,16 +168,23 @@ class TaskCreation:
         it. Every other caller creates one sprint's worth at a time,
         which is a mail somebody wants."""
         locked, created = self._bulk_insert(
-            actor=actor, sprint=sprint, specs=specs,
-            status=TaskStatus.TODO,
+            actor=actor,
+            sprint=sprint,
+            specs=specs,
+            status=FlowMode.first_status(sprint.project),
         )
         self._record_batch(
-            locked, SprintEventAction.TASKS_CREATED, actor, created,
+            locked,
+            SprintEventAction.TASKS_CREATED,
+            actor,
+            created,
         )
         if notify:
             for task in created:
                 self._notify_task_assigned(
-                    task=task, actor=actor, previous_user_id=None,
+                    task=task,
+                    actor=actor,
+                    previous_user_id=None,
                 )
         return created
 
@@ -192,9 +204,7 @@ class TaskCreation:
         self.check_can_create_tasks(sprint)
 
         locked = Sprint.with_backlog.select_for_update().get(pk=sprint.pk)
-        next_order = (
-            locked.tasks.aggregate(Max('order'))['order__max'] or 0
-        ) + self.ORDER_STEP
+        next_order = (locked.tasks.aggregate(Max('order'))['order__max'] or 0) + self.ORDER_STEP
         ordinal = locked.next_task_number
 
         created: list[Task] = []
@@ -203,14 +213,12 @@ class TaskCreation:
             agent_slug = (spec.assignee_agent_slug or '').strip()
             if user_id and agent_slug:
                 raise TaskMutationError(
-                    'Each draft must have at most one of '
-                    'assignee_user_id or assignee_agent_slug.',
+                    'Each draft must have at most one of assignee_user_id or assignee_agent_slug.',
                 )
             priority = spec.priority or TaskPriority.MEDIUM
             if priority not in TaskPriority.values:
                 raise TaskMutationError(
-                    f'Unknown priority {priority!r} on draft '
-                    f'{spec.title!r}.',
+                    f'Unknown priority {priority!r} on draft {spec.title!r}.',
                 )
             task = Task.objects.create(
                 sprint=locked,
@@ -257,13 +265,15 @@ class TaskCreation:
             # on it — by the planner or by hand. Acceptance is what
             # queues its tickets.
             raise TaskMutationError(
-                'This sprint is waiting to be accepted. Accept it, and '
-                'its tickets are written from the codebase.',
+                'This sprint is waiting to be accepted. Accept it, and its tickets are written from the codebase.',
             )
 
     @staticmethod
     def _record_batch(
-        locked: Sprint, action: str, actor: ActorContext, created: list[Task],
+        locked: Sprint,
+        action: str,
+        actor: ActorContext,
+        created: list[Task],
     ) -> None:
         record_event(
             sprint=locked,
@@ -296,5 +306,6 @@ class TaskCreation:
         from apps.projects.services import NotesLinkToTasksService
 
         NotesLinkToTasksService.link(
-            task=task, note_ids=spec.motivated_by_note_ids,
+            task=task,
+            note_ids=spec.motivated_by_note_ids,
         )

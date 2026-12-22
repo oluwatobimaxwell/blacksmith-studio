@@ -1,4 +1,4 @@
-"""How many tickets in a set sit in each status: one aggregate query."""
+"""How many tickets in a set sit in each status: one aggregate query, or one annotation per sprint."""
 
 from __future__ import annotations
 
@@ -8,19 +8,23 @@ from apps.sprints.models.task import Task, TaskStatus
 
 
 class TaskStatusCounts:
-    """Keyed as `Sprint._STAT_KEYS`: `total`, one key per status, `completed` for done."""
+    """`total`, then one key per status, `completed` for done: the keys of `Sprint.task_stats`."""
+
+    STATUS_KEYS: dict[str, str] = {
+        **{status: status for status in TaskStatus.values if status != TaskStatus.DONE},
+        'completed': TaskStatus.DONE,
+    }
+    KEYS: tuple[str, ...] = ('total', *STATUS_KEYS)
 
     def of(self, tasks: QuerySet[Task]) -> dict[str, int]:
-        return tasks.aggregate(
-            total=Count('id'),
-            draft=Count('id', filter=Q(status=TaskStatus.DRAFT)),
-            todo=Count('id', filter=Q(status=TaskStatus.TODO)),
-            in_progress=Count('id', filter=Q(status=TaskStatus.IN_PROGRESS)),
-            in_review=Count('id', filter=Q(status=TaskStatus.IN_REVIEW)),
-            walkthrough=Count('id', filter=Q(status=TaskStatus.WALKTHROUGH)),
-            qa=Count('id', filter=Q(status=TaskStatus.QA)),
-            design_review=Count('id', filter=Q(status=TaskStatus.DESIGN_REVIEW)),
-            blocked=Count('id', filter=Q(status=TaskStatus.BLOCKED)),
-            completed=Count('id', filter=Q(status=TaskStatus.DONE)),
-            cancelled=Count('id', filter=Q(status=TaskStatus.CANCELLED)),
-        )
+        return tasks.aggregate(**self.counts())
+
+    @classmethod
+    def counts(cls, through: str = '') -> dict[str, Count]:
+        """One `Count` per key, over tasks reached through `through` (`'tasks'` from a sprint)."""
+        field = through or 'id'
+        prefix = f'{through}__' if through else ''
+        return {
+            'total': Count(field),
+            **{key: Count(field, filter=Q(**{f'{prefix}status': status})) for key, status in cls.STATUS_KEYS.items()},
+        }

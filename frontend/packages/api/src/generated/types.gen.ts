@@ -5299,6 +5299,13 @@ export type SprintTaskCounts = {
     blocked: number;
     completed: number;
     cancelled: number;
+    backlog: number;
+    plan: number;
+    design: number;
+    build: number;
+    test: number;
+    deploy: number;
+    maintain: number;
 };
 
 export type SprintVelocity = {
@@ -6131,6 +6138,13 @@ export type TaskStatusCount = {
  * * `blocked` - Blocked
  * * `done` - Done
  * * `cancelled` - Cancelled
+ * * `backlog` - Backlog
+ * * `plan` - Plan
+ * * `design` - Design
+ * * `build` - Build
+ * * `test` - Test
+ * * `deploy` - Deploy
+ * * `maintain` - Maintain
  */
 export const TaskStatusEnum = {
     DRAFT: 'draft',
@@ -6142,7 +6156,14 @@ export const TaskStatusEnum = {
     DESIGN_REVIEW: 'design_review',
     BLOCKED: 'blocked',
     DONE: 'done',
-    CANCELLED: 'cancelled'
+    CANCELLED: 'cancelled',
+    BACKLOG: 'backlog',
+    PLAN: 'plan',
+    DESIGN: 'design',
+    BUILD: 'build',
+    TEST: 'test',
+    DEPLOY: 'deploy',
+    MAINTAIN: 'maintain'
 } as const;
 
 /**
@@ -6156,6 +6177,13 @@ export const TaskStatusEnum = {
  * * `blocked` - Blocked
  * * `done` - Done
  * * `cancelled` - Cancelled
+ * * `backlog` - Backlog
+ * * `plan` - Plan
+ * * `design` - Design
+ * * `build` - Build
+ * * `test` - Test
+ * * `deploy` - Deploy
+ * * `maintain` - Maintain
  */
 export type TaskStatusEnum = typeof TaskStatusEnum[keyof typeof TaskStatusEnum];
 

@@ -34,13 +34,13 @@ class MemberWorkRows:
     def _current(tasks) -> dict:
         """Each member's task on now, one row each: one being written before one in review, the most recently moved
         first."""
-        from apps.sprints.models import UNDERWAY_STATUSES, TaskStatus
+        from apps.sprints.models import BUILDING_STATUSES, UNDERWAY_STATUSES
 
         current = (
             tasks.filter(status__in=UNDERWAY_STATUSES)
             .select_related('sprint__project')
             .only('id', 'code', 'title', 'status', 'completed_at', 'assignee_user_id', 'sprint_id', 'sprint__project__id', 'sprint__project__name')
-            .annotate(writing=Case(When(status=TaskStatus.IN_PROGRESS, then=Value(0)), default=Value(1), output_field=IntegerField()))
+            .annotate(writing=Case(When(status__in=BUILDING_STATUSES, then=Value(0)), default=Value(1), output_field=IntegerField()))
             .order_by('assignee_user_id', 'writing', '-updated_at')
             .distinct('assignee_user_id')
         )

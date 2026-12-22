@@ -1,0 +1,176 @@
+"""On Flow: a ticket leaves Test for Deploy once the review and CI have passed, a full Deploy keeps it in Test, and work
+sent back goes to Build."""
+
+from __future__ import annotations
+
+from unittest import mock
+
+from django.utils import timezone
+
+from apps.github.models import PullRequest, ReviewResult, ReviewRound
+from apps.github.models.pull_request import PullRequestStatus
+from apps.github.services.code_review import ReviewPlan
+from apps.sprints.models import DesignReviewResult, Task, TaskStatus
+from apps.sprints.services.__tests__._flow_case import FlowCase
+from apps.sprints.services.checks.design_review_service import DesignReviewService
+from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
+from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
+from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
+
+
+class FlowStageRouterTests(FlowCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.people(1)
+        self.router = TaskStageRouter()
+
+    def reviewed(self, *, ci: str):
+        """A ticket in review, its pull request's CI `ci`: running, failed or passed."""
+        number = PullRequest.objects.count() + 1
+        ticket = self.ticket(TaskStatus.TEST, github_pr_number=number)
+        pr = PullRequest.objects.create(
+            project=self.project,
+            task=ticket,
+            pr_number=number,
+            repo_full_name='acme/atlas',
+            head_branch=f'feat/{number}',
+            status=PullRequestStatus.OPEN,
+            checks=[{'name': 'tests', 'result': ci, 'url': '', 'started_at': None, 'completed_at': None}],
+        )
+        return ticket, pr
+
+    @staticmethod
+    def approve(pr) -> None:
+        """The code review approved the pull request's head."""
+        PullRequest.objects.filter(pk=pr.pk).update(head_sha='a' * 40)
+        ReviewRound.objects.create(
+            pull_request=pr, commit_sha='a' * 40, posted_at=timezone.now(), result=ReviewResult.APPROVED
+        )
+
+    def status(self, ticket) -> str:
+        ticket.refresh_from_db()
+        return ticket.status
+
+    def test_should_keep_an_approved_ticket_in_test_while_ci_runs_and_move_it_once_ci_passes(self) -> None:
+        ticket, pr = self.reviewed(ci='running')
+        self.approve(pr)
+
+        self.router.after_review(ticket, approved=True)
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+        PullRequest.objects.filter(pk=pr.pk).update(checks=[{'name': 'tests', 'result': 'passed'}])
+        self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+        self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
+
+    def test_should_send_a_reviewed_and_tested_ticket_to_deploy(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        self.router.after_review(ticket, approved=True)
+
+        self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
+
+    def test_should_keep_it_in_test_while_deploy_is_full(self) -> None:
+        # Two people: Deploy holds four, all the other person's.
+        self.fill(TaskStatus.DEPLOY, 4, owner=self.people(2)[1])
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        self.router.after_review(ticket, approved=True)
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def test_should_send_work_waiting_in_deploy_back_to_build(self) -> None:
+        ticket = self.ticket(TaskStatus.DEPLOY)
+
+        self.router.back_to_work(ticket)
+
+        self.assertEqual(self.status(ticket), TaskStatus.BUILD)
+
+    def test_should_keep_a_ticket_in_test_when_ci_passes_on_commits_pushed_after_the_approval(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+        PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            self.router.after_review(ticket, approved=True)
+            self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def racing(self, change):
+        """The router's pick of the tickets in review, with `change` happening the moment after it."""
+        picked = PullRequestTickets.of
+
+        def pick(*args, **kwargs):
+            tickets = list(picked(*args, **kwargs))
+            change()
+            return tickets
+
+        return mock.patch.object(PullRequestTickets, 'of', side_effect=pick)
+
+    def test_should_not_move_a_ticket_cancelled_after_the_check_picked_it(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        with self.racing(lambda: Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.CANCELLED)):
+            self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.CANCELLED)
+
+    def test_should_not_move_a_ticket_on_a_push_that_came_after_the_check_picked_it(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        with (
+            mock.patch.object(ReviewPlan, 'allows', return_value=True),
+            self.racing(lambda: PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)),
+        ):
+            self.router.after_review(ticket, approved=True)
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def test_should_read_the_pull_request_the_ticket_is_linked_to_when_it_moves(self) -> None:
+        first, second = self.linked_by_hand(1), self.linked_by_hand(2)
+        ticket = self.ticket(TaskStatus.TEST, github_pr_number=first.pr_number)
+        self.approve(first)
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            with self.racing(lambda: Task.objects.filter(pk=ticket.pk).update(github_pr_number=second.pr_number)):
+                self.router.after_ci(PullRequest.objects.get(pk=first.pk))
+            self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+            self.approve(second)
+            self.router.after_ci(PullRequest.objects.get(pk=second.pk))
+        self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
+
+    def linked_by_hand(self, number: int):
+        """A pull request with passing CI that no ticket's branch names: a ticket reaches it by its number alone."""
+        return PullRequest.objects.create(
+            project=self.project,
+            pr_number=number,
+            repo_full_name='acme/atlas',
+            head_branch=f'feat/other-{number}',
+            status=PullRequestStatus.OPEN,
+            checks=[{'name': 'tests', 'result': 'passed', 'url': '', 'started_at': None, 'completed_at': None}],
+        )
+
+    def test_should_keep_design_feedback_and_send_the_ticket_back_while_its_owner_has_two_in_deploy(self) -> None:
+        sent_back, _ = self.fill(TaskStatus.DEPLOY, 2)
+
+        DesignReviewService().review(
+            sent_back,
+            result=DesignReviewResult.CHANGES_REQUESTED,
+            note='The button is cut off.',
+            user=self.owner,
+        )
+
+        sent_back.refresh_from_db()
+        self.assertEqual((sent_back.status, sent_back.design_reviews.count()), (TaskStatus.BUILD, 1))
+
+    def test_should_keep_changes_the_review_asked_for_in_test(self) -> None:
+        ticket, _ = self.reviewed(ci='passed')
+
+        self.router.back_to_work(ticket)
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)

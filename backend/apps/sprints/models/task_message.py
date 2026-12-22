@@ -18,19 +18,38 @@ class TaskMessage(BaseModel):
     #: Where it was said: a ticket, or a project session. Exactly one is set.
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='messages', null=True, blank=True)
     session = models.ForeignKey(
-        'sprints.ProjectSession', on_delete=models.CASCADE, related_name='messages', null=True, blank=True,
+        'sprints.ProjectSession',
+        on_delete=models.CASCADE,
+        related_name='messages',
+        null=True,
+        blank=True,
     )
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+',
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='+',
     )
     body = models.TextField()
     #: The ticket's chat it was said in, whose owner alone reads it. Null for a project session's.
-    chat = models.ForeignKey('sprints.TaskChat', on_delete=models.CASCADE, null=True, blank=True, related_name='messages')
+    chat = models.ForeignKey(
+        'sprints.TaskChat', on_delete=models.CASCADE, null=True, blank=True, related_name='messages'
+    )
     #: The turn whose session read it. Null until one does.
     run = models.ForeignKey(
-        'sprints.TaskRun', on_delete=models.SET_NULL, null=True, blank=True, related_name='messages',
+        'sprints.TaskRun',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='messages',
     )
     delivered_at = models.DateTimeField(null=True, blank=True)
+    #: The ticket this message hands to a chat, when it is one: on Flow it waits, undelivered, while code may not be
+    #: written on that ticket.
+    ticket = models.ForeignKey(Task, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    #: Whether it hands a ticket to a chat, kept when the ticket is deleted: on Flow a brief whose ticket is gone is
+    #: never delivered.
+    brief = models.BooleanField(default=False)
     #: The page it was sent from, `{'kind': …, …}` as `PageViews` checks it: the teammate is told it, and its tools may
     #: act on what it shows. Empty when sent from a page no kind covers.
     view = models.JSONField(default=dict, db_default=Value({}, output_field=models.JSONField()), blank=True)
@@ -45,7 +64,8 @@ class TaskMessage(BaseModel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(task__isnull=False, session__isnull=True) | models.Q(task__isnull=True, session__isnull=False),
+                condition=models.Q(task__isnull=False, session__isnull=True)
+                | models.Q(task__isnull=True, session__isnull=False),
                 name='message_is_for_a_task_or_a_session',
             ),
         ]

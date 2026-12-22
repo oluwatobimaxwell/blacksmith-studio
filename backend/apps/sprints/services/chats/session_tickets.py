@@ -12,12 +12,14 @@ from django.db.models import QuerySet
 
 from apps.sprints.models import ProjectSession, SessionTicket, Task, TaskMessage, TaskStatus
 from apps.sprints.services.actor import ActorContext
-from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.tasks.task_service import TaskService
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.chats.session_ticket_events import SessionTicketEvents
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
+from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.services.tasks.task_service import TaskService
 
 __all__ = ['SessionTickets']
 
@@ -26,7 +28,10 @@ logger = logging.getLogger(__name__)
 
 class SessionTickets:
     def __init__(
-        self, sessions: ProjectSessionService | None = None, claim: TicketClaim | None = None, tasks: TaskService | None = None,
+        self,
+        sessions: ProjectSessionService | None = None,
+        claim: TicketClaim | None = None,
+        tasks: TaskService | None = None,
     ) -> None:
         self._sessions = sessions or ProjectSessionService()
         self._claim = claim or TicketClaim()
@@ -37,20 +42,30 @@ class SessionTickets:
         """The chat's tickets, in the order they were handed to it."""
         return SessionTicket.objects.filter(session=session).select_related('task', 'session')
 
-    def hand_in(self, *, session: ProjectSession, user, task: Task, note: str = '', upload_ids: Sequence[str] = ()) -> TaskMessage:
+    def hand_in(
+        self, *, session: ProjectSession, user, task: Task, note: str = '', upload_ids: Sequence[str] = ()
+    ) -> TaskMessage:
         """The ticket worked in this chat: claimed, recorded on it, its brief and what the person added sent as their
         message, with the files uploaded for it."""
-        task = self._claim.of(user, task)
         with transaction.atomic():
+            FlowEntry.lock(task)
+            task = self._claim.of(user, task)
+            self.admit(task, user)
             message = self._sessions.send(
-                session, author=user, body=TicketBrief.of(task, note), upload_ids=upload_ids, upload_owner_id=str(task.pk),
+                session,
+                author=user,
+                body=TicketBrief.of(task, note),
+                upload_ids=upload_ids,
+                ticket=task,
             )
             self.record(session=session, task=task, user=user)
         return message
 
     def record(self, *, session: ProjectSession, task: Task, user) -> SessionTicket:
         """The ticket on the chat, once, given the chat's branch and pull request where it has them, and moved to In
-        progress when it was waiting to be started."""
+        progress when it was waiting to be started. On Flow it is pulled into Build first: a ticket that may not enter
+        is refused before the chat takes it."""
+        self.admit(task, user)
         ticket, added = SessionTicket.objects.get_or_create(session=session, task=task, defaults={'added_by': user})
         if added:
             SessionTicketEvents.changed(session)
@@ -96,11 +111,25 @@ class SessionTickets:
         if self.has_own_pull_request(task, session):
             return task
         return self._tasks.update_task(
-            actor=actor, task=task,
+            actor=actor,
+            task=task,
             github_branch=session.branch or None,
             github_pr_number=session.github_pr_number,
             github_pr_url=session.github_pr_url or None,
         )
+
+    @transaction.atomic
+    def admit(self, task: Task, user) -> None:
+        """On Flow: a ticket in Design moves into Build, as any move does, so its limit and rules hold and a refusal
+        stops the hand-over. Anywhere else code may not be written, it is refused. Called before a chat is started or
+        sent to, so a refusal touches nothing."""
+        if not FlowMode.applies(task.sprint.project):
+            return
+        FlowEntry.lock(task)
+        if task.status == TaskStatus.DESIGN:
+            self._tasks.set_task_status(actor=ActorContext(user=user), task=task, status=TaskStatus.BUILD)
+            return
+        FlowEntry.require_buildable(task)
 
     def _start(self, task: Task, user) -> None:
         """Moved as anyone moves it, so the board's rules hold; a move they refuse leaves the ticket where it is."""

@@ -18,7 +18,6 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.ai.agent_slugs import AgentSlug
-
 from apps.sprints.models import (
     CLOSED_STATUSES,
     FINAL_RUN_STATES,
@@ -32,11 +31,12 @@ from apps.sprints.models import (
     TaskRunState,
     TaskStatus,
 )
-from apps.sprints.utils.enums import TaskRunKind
-from apps.sprints.utils.subject_ids import live_ids, project_id_of, runs_of
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
 from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.utils.enums import TaskRunKind
+from apps.sprints.utils.subject_ids import live_ids, project_id_of, runs_of
 
 logger = logging.getLogger(__name__)
 
@@ -76,8 +76,7 @@ class TaskRunService:
         project = task.sprint.project
         if not project.allows_ai_teammates:
             raise TaskMutationError(
-                'AI teammates are switched off for this project. Turn '
-                'them on in the project settings first.',
+                'AI teammates are switched off for this project. Turn them on in the project settings first.',
             )
         slug = (task.assignee_agent_slug or '').strip()
         if slug not in AgentSlug.values:
@@ -86,8 +85,7 @@ class TaskRunService:
             )
         if not project.repo_full_name:
             raise TaskMutationError(
-                'This project has no repository yet, so there is '
-                'nowhere for the work to go.',
+                'This project has no repository yet, so there is nowhere for the work to go.',
             )
         if task.assignee_user_id is None:
             # Refused here rather than after the work is written and paid
@@ -97,11 +95,17 @@ class TaskRunService:
             )
         if task.status == TaskStatus.CANCELLED:
             raise TaskMutationError('This ticket is cancelled. Reopen it first.')
+        FlowEntry.require_buildable(task)
         if PullRequest.objects.filter(task=task, status=PullRequestStatus.MERGED).exists():
             raise TaskMutationError("This ticket's pull request is merged. Start a new ticket for more work on it.")
 
     def queue(
-        self, subject: 'Task | ProjectSession', kind: TaskRunKind, *, agent_slug: str, continues: TaskRun | None = None,
+        self,
+        subject: 'Task | ProjectSession',
+        kind: TaskRunKind,
+        *,
+        agent_slug: str,
+        continues: TaskRun | None = None,
         chat: TaskChat | None = None,
     ) -> TaskRun:
         """Queue one run for a ticket or a project session. One at a time
@@ -114,7 +118,11 @@ class TaskRunService:
             # A savepoint, so losing the race leaves the caller's transaction usable.
             with transaction.atomic():
                 run = TaskRun.objects.create(
-                    **runs_of(subject), chat=chat or self._chat_of(subject), kind=kind, agent_slug=agent_slug, continues=continues,
+                    **runs_of(subject),
+                    chat=chat or self._chat_of(subject),
+                    kind=kind,
+                    agent_slug=agent_slug,
+                    continues=continues,
                 )
         except IntegrityError as exc:
             raise TaskMutationError(BUSY) from exc
@@ -188,7 +196,11 @@ class TaskRunService:
         return run
 
     def cancel(
-        self, run: TaskRun, *, actor: ActorContext | None = None, message: str = 'Stopped before it finished.',
+        self,
+        run: TaskRun,
+        *,
+        actor: ActorContext | None = None,
+        message: str = 'Stopped before it finished.',
         stop_reason: str = '',
     ) -> None:
         """A run taken away from outside its worker: one with nothing to save yet, or a session that lost its worker
@@ -264,8 +276,9 @@ class TaskRunService:
     @staticmethod
     def load(run_id: str) -> TaskRun | None:
         return (
-            TaskRun.objects
-            .select_related('task', 'task__sprint', 'task__sprint__project', 'session', 'session__project')
+            TaskRun.objects.select_related(
+                'task', 'task__sprint', 'task__sprint__project', 'session', 'session__project'
+            )
             .filter(pk=run_id)
             .first()
         )
@@ -314,14 +327,15 @@ class TaskRunService:
         """Messages nothing read: sent while a pull request or test cases
         were written, which do not read the chat, or as a session ended. A
         session starts for them, unless something else already has the
-        ticket. Never raises."""
-        from apps.sprints.models import TaskMessage
+        ticket. Not for messages held back (a brief of a ticket that may not be worked now): they stay in the chat
+        until they may go. Never raises."""
         from apps.sprints.services.actor import ActorContext
+        from apps.sprints.services.chats.task_message_service import TaskMessageService
 
         subject = run.task or run.session
         if self.live_run_for(subject) is not None:
             return
-        if not TaskMessage.objects.filter(**runs_of(subject), delivered_at__isnull=True).exists():
+        if not TaskMessageService.deliverable_on(subject):
             return
         try:
             if run.task_id:
@@ -344,9 +358,26 @@ class TaskRunService:
         if run.task_id and self._closed_since_queued(run):
             self.mark(run, TaskRunState.CANCELLED, message='The ticket was closed before this started.')
             return 'the ticket is closed'
+        refusal = self._refusal_to_code(run)
+        if refusal:
+            self.mark(run, TaskRunState.CANCELLED, message=refusal)
+            return 'the ticket left Build'
         live = self.live_run_for(run.task or run.session)
         if live is not None and live.pk != run.pk:
-            return f'run {live.pk} is the ticket\'s work now'
+            return f"run {live.pk} is the ticket's work now"
+        return ''
+
+    @staticmethod
+    def _refusal_to_code(run: TaskRun) -> str:
+        """On Flow: the ticket the run works went back before Build while the run waited, or all a chat has to read is
+        held back (a brief of a ticket that may not be worked now, or was deleted)."""
+        if run.task_id:
+            return FlowEntry.refusal_to_build(run.task)
+        if run.session_id:
+            # Lazy: the chat services load this one.
+            from apps.sprints.services.chats.task_message_service import TaskMessageService
+
+            return TaskMessageService.refusal_to_deliver(run)
         return ''
 
     @staticmethod
@@ -426,11 +457,10 @@ class TaskRunService:
         `ticket` false for a move within a state (a new phase), which leaves
         the ticket and its lists as they were."""
         from apps.realtime_v2 import RealtimeBus
-
         from apps.sprints.serializers import TaskRunSerializer
         from apps.sprints.services.chats.chat_privacy import ChatPrivacy
-        from apps.sprints.services.live import ActiveRuns, TaskLive
         from apps.sprints.services.chats.task_chats import TaskChats
+        from apps.sprints.services.live import ActiveRuns, TaskLive
 
         project_id = project_id_of(run)
         try:
@@ -438,7 +468,9 @@ class TaskRunService:
             data = TaskRunSerializer(run).data
             owner_id = ChatPrivacy.owner_of(run)
             RealtimeBus.task_work.publish_to_owner(project_id, owner_id, 'moved', **live_ids(run), run=data)
-            RealtimeBus.task_work.publish_to_others(project_id, owner_id, 'moved', **live_ids(run), run=ChatPrivacy.public_run(data))
+            RealtimeBus.task_work.publish_to_others(
+                project_id, owner_id, 'moved', **live_ids(run), run=ChatPrivacy.public_run(data)
+            )
         except Exception:
             logger.warning('runs: could not announce run %s', run.pk, exc_info=True)
         # A run saves what it did to the ticket (a branch, a pull request)

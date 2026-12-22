@@ -22,9 +22,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-from utils.models import BaseModel
-
 from apps.projects.models.project import Archetype, Specialization
+from utils.models import BaseModel
 
 
 class ProjectMembershipManager(models.Manager):
@@ -48,10 +47,16 @@ class ProjectMembership(BaseModel):
     # they pick during the join flow; prompt surfaces fall back to the
     # project-level fields when unset.
     archetype = models.CharField(
-        max_length=32, choices=Archetype.choices, blank=True, default='',
+        max_length=32,
+        choices=Archetype.choices,
+        blank=True,
+        default='',
     )
     specialization = models.CharField(
-        max_length=32, choices=Specialization.choices, blank=True, default='',
+        max_length=32,
+        choices=Specialization.choices,
+        blank=True,
+        default='',
     )
     # What they do on the project, as the Studio asks it: a key of the workspace's `Disciplines`, plain text so a new discipline needs no
     # migration. Blank where never asked; the focus then stands for it.
@@ -61,6 +66,9 @@ class ProjectMembership(BaseModel):
     # + EM interview). Owners are stamped at creation — their setup is
     # governed by the project-level ceremony instead.
     onboarding_completed_at = models.DateTimeField(null=True, blank=True)
+    # Whether they count towards a Flow project's limits: off for an
+    # observer or somebody on leave.
+    counts_in_limits = models.BooleanField(default=True)
 
     # Member's current rolled-up level on this project. Seeded from the
     # plan's `starting_level` at acceptance and moved by later Result
@@ -80,7 +88,8 @@ class ProjectMembership(BaseModel):
     # first regeneration.
     contribution_summary = models.TextField(blank=True, default='')
     contribution_summary_updated_at = models.DateTimeField(
-        null=True, blank=True,
+        null=True,
+        blank=True,
     )
 
     # When this member last did something on this project. Stamped by

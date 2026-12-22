@@ -7,7 +7,7 @@ from typing import Any
 from django.db.models import Case, F, IntegerField, QuerySet, Value, When
 
 from apps.projects.project_extras import ProjectExtras
-from apps.sprints.models import Sprint, Task, TaskStatus
+from apps.sprints.models import BUILDING_STATUSES, REVIEWING_STATUSES, Sprint, Task, TaskStatus
 from apps.sprints.task_extras import TaskExtras
 
 __all__ = ['MyTasks']
@@ -32,6 +32,9 @@ class MyTasks:
         TaskStatus.IN_REVIEW,
         TaskStatus.BLOCKED,
         TaskStatus.TODO,
+        TaskStatus.BUILD,
+        TaskStatus.TEST,
+        TaskStatus.DEPLOY,
     )
     STATUSES = {
         OPEN: OPEN_STATUSES,
@@ -42,8 +45,9 @@ class MyTasks:
         When(status=TaskStatus.WALKTHROUGH, then=Value(0)),
         When(status=TaskStatus.QA, then=Value(0)),
         When(status=TaskStatus.DESIGN_REVIEW, then=Value(0)),
-        When(status=TaskStatus.IN_PROGRESS, then=Value(1)),
-        When(status=TaskStatus.IN_REVIEW, then=Value(2)),
+        When(status=TaskStatus.DEPLOY, then=Value(0)),
+        When(status__in=BUILDING_STATUSES, then=Value(1)),
+        When(status__in=REVIEWING_STATUSES, then=Value(2)),
         When(status=TaskStatus.BLOCKED, then=Value(3)),
         When(status=TaskStatus.TODO, then=Value(4)),
         default=Value(5),
