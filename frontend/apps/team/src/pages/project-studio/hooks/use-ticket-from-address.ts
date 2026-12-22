@@ -6,13 +6,20 @@ import { ticketRefOf, type TicketRef } from '@/features/studio/composer/utils/ti
 import { useStableCallback } from '@/shared/hooks'
 import { useDropParam } from './use-drop-param'
 
-/** A ticket opened from its page that no chat has worked yet: put in the composer to be started, once it has loaded,
- *  and taken off the address so a reload does not put it back. */
-export function useTicketFromAddress(pick: (ticket: TicketRef) => void) {
+/** A ticket opened from its page that no chat has worked yet: put in the composer to be started and opened whole in the
+ *  Tickets tab beside it, to be read first, once it has loaded; then taken off the address so a reload does not put it
+ *  back. */
+export function useTicketFromAddress(
+  pick: (ticket: TicketRef) => void,
+  openTab: ((taskId?: string) => void) | null,
+) {
   const [params] = useSearchParams()
   const taskId = params.get(START_TICKET_PARAM) ?? ''
   const { data: task } = useTaskDetail({ taskId })
-  const place = useStableCallback(pick)
+  const place = useStableCallback((ticket: TicketRef) => {
+    pick(ticket)
+    openTab?.(ticket.id)
+  })
   const drop = useDropParam(START_TICKET_PARAM)
 
   useEffect(() => {
