@@ -49,6 +49,7 @@ export function SecurityScanner({
         isScanning={isScanning}
         reading={radar.reading}
         coverage={mapCoverage(overview.latest_scan?.project_map)}
+        isStatusElsewhere={isBare}
         end={barEnd}
       />
       {!isBare && notices.length > 0 && (

@@ -13,6 +13,8 @@ interface Props {
   reading: string | null
   /** How much of the project the radar covers, in a line. */
   coverage: string
+  /** When it was last scanned is said by the page's own status line, so only a running scan's folder is said here. */
+  isStatusElsewhere?: boolean
   /** At the line's end, after the key. */
   end?: ReactNode
 }
@@ -20,8 +22,8 @@ interface Props {
 /** Over the radar, never on it: what the scanner is doing and how much of the project the radar covers, then the key
  *  to the severities' colours. As it narrows, the key's meaning goes first, then the coverage, then the key; what
  *  scanning says is cut short rather than run into them. */
-export function RadarBar({ status, isScanning, reading, coverage, end }: Props) {
-  const said = reading ?? status.label
+export function RadarBar({ status, isScanning, reading, coverage, isStatusElsewhere = false, end }: Props) {
+  const said = reading ?? (isStatusElsewhere ? '' : status.label)
   return (
     <Box
       flexShrink={0}
@@ -36,16 +38,18 @@ export function RadarBar({ status, isScanning, reading, coverage, end }: Props) 
           <Text fontSize="13px" fontWeight={600} color="ink" flexShrink={0}>
             {isScanning ? 'Scanning' : 'Watching'}
           </Text>
-          <Text
-            fontFamily={reading ? 'mono' : undefined}
-            fontSize={reading ? '12px' : '13px'}
-            color="ink.muted"
-            noOfLines={1}
-            minW={0}
-            title={said}
-          >
-            {said}
-          </Text>
+          {said && (
+            <Text
+              fontFamily={reading ? 'mono' : undefined}
+              fontSize={reading ? '12px' : '13px'}
+              color="ink.muted"
+              noOfLines={1}
+              minW={0}
+              title={said}
+            >
+              {said}
+            </Text>
+          )}
           <Text
             fontSize="12px"
             color="ink.faint"
@@ -55,7 +59,7 @@ export function RadarBar({ status, isScanning, reading, coverage, end }: Props) 
             display="none"
             sx={{ [RADAR_BAR_COVERAGE]: { display: 'block' } }}
           >
-            · {coverage}
+            {said ? `· ${coverage}` : coverage}
           </Text>
         </Flex>
         <Flex align="center" gap="md" flexShrink={0} display="none" sx={{ [RADAR_BAR_KEY]: { display: 'flex' } }}>

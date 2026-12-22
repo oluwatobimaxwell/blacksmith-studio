@@ -6,6 +6,7 @@ import { useFixSelection } from './use-fix-selection'
 import { useThreatParams } from './use-threat-params'
 import {
   findingsAt,
+  fixCounts,
   fixGroups,
   placeLabel,
   securityHref,
@@ -41,7 +42,9 @@ export function useThreatsList() {
   if (!data.overview?.latest_scan) return null
   const label = placeLabel(places, place)
   return {
-    views: threatViews(data.overview.by_status, isMap ? null : tab, (each) => securityHref(base, { tab: each, place })),
+    views: threatViews(fixCounts(data.overview.by_status, data.openFindings), isMap ? null : tab, (each) =>
+      securityHref(base, { tab: each, place }),
+    ),
     /** The map's own tab, and whether it is the one shown. */
     mapHref: securityHref(base, { tab, place, isMap: true }),
     isMap,
