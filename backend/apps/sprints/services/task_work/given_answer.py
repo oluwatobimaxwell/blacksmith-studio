@@ -27,6 +27,18 @@ class GivenAnswer:
             return f"I sent your plan back: {given['note']}"
         return cls._answers(given) or line
 
+    @classmethod
+    def words(cls, line: str) -> str:
+        """The developer's own words: the answers with their notes, or a plan's note; '' for a skip or an approval."""
+        try:
+            given = json.loads(line)
+        except (TypeError, ValueError):
+            return ''
+        if not isinstance(given, dict):
+            return ''
+        note = given.get('note') if isinstance(given.get('note'), str) else ''
+        return '\n'.join(part for part in (cls._answers(given), note.strip()) if part)
+
     @staticmethod
     def _answers(given: dict[str, Any]) -> str:
         answers = given.get('answers') if isinstance(given.get('answers'), dict) else {}

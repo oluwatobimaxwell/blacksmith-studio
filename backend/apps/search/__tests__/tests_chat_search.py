@@ -112,16 +112,43 @@ class ChatSearchTests(TestCase):
         chat = self.code_chat('Payments')
         self.finished_turn(chat, [
             ('plan', {'plan': '1. Move refunds to a queue'}),
-            ('ask', {'questions': [{'question': 'Which currency first?', 'header': 'Currency', 'options': []}]}),
-            ('answer', {'question': 'toolu_1', 'answers': {'Which currency first?': 'Euro'}, 'note': 'keep it small'}),
+            ('ask', {'questions': [{
+                'question': 'Which currency first?', 'header': 'Currency',
+                'options': [{'label': 'Euro', 'description': 'Most invoices are in euros'}],
+            }]}),
+            ('answer', {
+                'question': 'toolu_1', 'answers': {'Which currency first?': 'Euro'},
+                'annotations': {'Which currency first?': {'notes': 'then the krona'}},
+            }),
         ], closing='Done.')
 
         self.assertEqual([hit.snippet for hit in self.hits('queue')], ['1. Move refunds to a queue'])
-        self.assertEqual([hit.snippet for hit in self.hits('currency')], ['Which currency first?'])
-        self.assertEqual(len(self.hits('euro')), 1)
-        self.assertEqual(len(self.hits('small')), 1)
+        self.assertEqual([hit.snippet for hit in self.hits('invoices')], ['- Euro: Most invoices are in euros'])
+        self.assertEqual([hit.snippet for hit in self.hits('krona')], ['Which currency first? Euro (then the krona)'])
         self.assertEqual(self.hits('header'), [])
         self.assertEqual(self.hits('toolu'), [])
+
+    def test_should_find_a_question_kept_in_the_older_single_question_shape(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.finished_turn(chat, [
+            ('ask', {'question': 'Should refunds be partial?', 'options': [{'label': 'Yes', 'detail': 'Per line item'}]}),
+            ('answer', {'question': 'toolu_2', 'note': 'split them by tax rate'}),
+        ], closing='Done.')
+
+        self.assertEqual([hit.snippet for hit in self.hits('partial')], ['Should refunds be partial?'])
+        self.assertEqual([hit.snippet for hit in self.hits('item')], ['- Yes: Per line item'])
+        self.assertEqual([hit.snippet for hit in self.hits('rate')], ['split them by tax rate'])
+
+    def test_should_leave_out_what_the_chat_does_not_show(self, *_) -> None:
+        chat = self.code_chat('Payments')
+        self.finished_turn(chat, [
+            ('said', 'Base directory for this skill: /skills/create-pr\nAlways rebase first.'),
+            ('said', '[Request interrupted by user]'),
+            ('step', 'Ran rebase_tool'),
+        ], closing='Done.')
+
+        self.assertEqual(self.hits('rebase'), [])
+        self.assertEqual(self.hits('interrupted'), [])
 
     def test_should_show_the_latest_line_said_of_either_side(self, *_) -> None:
         chat = self.code_chat('Payments')

@@ -16,10 +16,13 @@ class AskedQuestion:
     @classmethod
     def as_text(cls, line: str) -> str:
         """The questions and their options as the agent would have said them, or the line as kept when it is not JSON."""
+        return cls.words(line) if cls._questions(line) is not None else line
+
+    @classmethod
+    def words(cls, line: str) -> str:
+        """The questions and their options, or '' when the line is not a question kept as JSON."""
         questions = cls._questions(line)
-        if questions is None:
-            return line
-        return '\n\n'.join(text for text in map(cls._one, questions) if text)
+        return '\n\n'.join(text for text in map(cls._one, questions) if text) if questions else ''
 
     @classmethod
     def first(cls, line: str) -> str:
