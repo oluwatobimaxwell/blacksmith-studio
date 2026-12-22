@@ -6,22 +6,18 @@ from django.db.models import OuterRef, Subquery
 
 from apps.projects.models import Project
 from apps.projects.services.project_dashboard.result.cycle_time import CycleTime
-from apps.sprints.models import SprintEvent, SprintEventAction, Task, TaskStatus
+from apps.sprints.models import Task, TaskStatus, TaskStatusChange
 from utils.median_and_p90 import median_and_p90
 
 
 class CycleTimeMeasure:
     def measure(self, *, project: Project, start: datetime, end: datetime) -> CycleTime:
-        # The event log is the only record of when work started; a
-        # task that skipped in_progress falls back to its creation.
+        # A task with no start on record (it skipped in_progress, or
+        # started before the history was kept) falls back to its creation.
         first_start = (
-            SprintEvent.objects.filter(
-                task=OuterRef('pk'),
-                action=SprintEventAction.TASK_STATUS_CHANGED,
-                payload__to=TaskStatus.IN_PROGRESS,
-            )
-            .order_by('created_at')
-            .values('created_at')[:1]
+            TaskStatusChange.objects.filter(task=OuterRef('pk'), to_status=TaskStatus.IN_PROGRESS)
+            .order_by('changed_at')
+            .values('changed_at')[:1]
         )
         rows = (
             Task.objects.filter(

@@ -6,6 +6,7 @@ from datetime import date, datetime
 
 from django.utils import timezone
 
+from apps.projects.services import ProjectDashboardQuery, ProjectDashboardService
 from apps.sprints.models import SprintStatus, Task, TaskStatus, TaskStatusChange
 from apps.sprints.services.__tests__._factories import seed_sprint
 from apps.sprints.services.__tests__._studio_case import StudioCase
@@ -75,7 +76,19 @@ class StatusStaysTests(StudioCase):
         sprints.delete_sprint(actor=self.actor, sprint=source)
         sprints.start_sprint(actor=self.actor, sprint=target)
         task = Task.objects.get(pk=task.pk)
-        TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.BLOCKED)
+        TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.DONE, completion_note='Shipped')
         self.stamp(task, _at(8))
+        Task.objects.filter(pk=task.pk).update(completed_at=_at(8))
 
         self.assertEqual(self.stays(_at(7), _at(30)), {TaskStatus.IN_PROGRESS: 48.0})
+        flow = (
+            ProjectDashboardService()
+            .build(
+                query=ProjectDashboardQuery(
+                    project=self.project, date_from=date(2026, 11, 1), date_to=date(2026, 11, 10)
+                ),
+            )
+            .flow
+        )
+        self.assertEqual(flow.cycle_time.median_hours, 48.0)
+        self.assertEqual({p.bucket: p.tasks_started for p in flow.throughput}[date(2026, 11, 6)], 1)

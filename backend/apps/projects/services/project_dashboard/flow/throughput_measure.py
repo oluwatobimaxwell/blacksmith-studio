@@ -7,7 +7,7 @@ from django.db.models import Count
 from apps.github.models import PullRequest, PullRequestStatus
 from apps.projects.models import Project
 from apps.projects.services.project_dashboard.result.throughput_point import ThroughputPoint
-from apps.sprints.models import SprintEvent, SprintEventAction, Task, TaskStatus
+from apps.sprints.models import Task, TaskStatus, TaskStatusChange
 from utils import time_buckets
 
 
@@ -24,14 +24,13 @@ class ThroughputMeasure:
     ) -> tuple[ThroughputPoint, ...]:
         trunc = time_buckets.trunc_for(granularity)
         started = self._per_bucket(
-            SprintEvent.objects.filter(
-                sprint__project=project,
-                action=SprintEventAction.TASK_STATUS_CHANGED,
-                payload__to=TaskStatus.IN_PROGRESS,
-                created_at__gte=start,
-                created_at__lt=end,
+            TaskStatusChange.objects.filter(
+                task__sprint__project=project,
+                to_status=TaskStatus.IN_PROGRESS,
+                changed_at__gte=start,
+                changed_at__lt=end,
             ),
-            trunc('created_at'),
+            trunc('changed_at'),
             Count('task_id', distinct=True),
         )
         shipped = self._per_bucket(

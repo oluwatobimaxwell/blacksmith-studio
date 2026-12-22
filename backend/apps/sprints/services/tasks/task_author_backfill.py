@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from apps.sprints.models import SprintEvent, SprintEventAction, Task
+from apps.sprints.utils.batch_task_ids import batch_task_ids
 
 __all__ = ['TaskAuthorBackfill']
 
@@ -26,7 +27,6 @@ class TaskAuthorBackfill:
         authors: dict[str, str] = {}
         events = SprintEvent.objects.filter(action__in=self.BATCH_ACTIONS).exclude(actor_agent_slug='')
         for event in events.only('payload', 'actor_agent_slug'):
-            for task in (event.payload or {}).get('tasks') or []:
-                if task.get('id'):
-                    authors[str(task['id'])] = event.actor_agent_slug
+            for task_id in batch_task_ids(event.payload):
+                authors[task_id] = event.actor_agent_slug
         return authors

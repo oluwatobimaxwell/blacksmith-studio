@@ -25,8 +25,6 @@ from apps.projects.services import ProjectDashboardQuery, ProjectDashboardServic
 from apps.sprints.__tests__.factories import make_project, make_user
 from apps.sprints.models import (
     Sprint,
-    SprintEvent,
-    SprintEventAction,
     SprintStatus,
     Task,
     TaskStatus,
@@ -68,22 +66,12 @@ def _task(
     return task
 
 
-def _moved(task: Task, when: datetime, *, from_status: str, to_status: str) -> SprintEvent:
-    event = SprintEvent.objects.create(
-        sprint=task.sprint, task=task,
-        action=SprintEventAction.TASK_STATUS_CHANGED,
-        payload={'from': from_status, 'to': to_status},
-    )
-    SprintEvent.objects.filter(id=event.id).update(created_at=when)
-    return event
-
-
 def _logged(task: Task, when: datetime, *, to_status: str, from_status: str = '') -> TaskStatusChange:
     return TaskStatusChange.objects.create(task=task, from_status=from_status, to_status=to_status, changed_at=when)
 
 
-def _started(task: Task, when: datetime) -> SprintEvent:
-    return _moved(task, when, from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+def _started(task: Task, when: datetime) -> TaskStatusChange:
+    return _logged(task, when, from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
 
 
 def _pr(
@@ -226,7 +214,7 @@ class ProjectDashboardServiceTests(TestCase):
 
     # ── flow ─────────────────────────────────────────────────────────
 
-    def test_should_measure_cycle_time_from_the_first_start_event(self) -> None:
+    def test_should_measure_cycle_time_from_the_first_start_on_record(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
         started = _task(sprint, created_at=_at(2026, 8, 1, 0), completed_at=_at(2026, 8, 4, 0))
         _started(started, _at(2026, 8, 2, 0))

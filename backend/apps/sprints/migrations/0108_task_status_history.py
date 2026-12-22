@@ -6,38 +6,15 @@ import django.db.models.deletion
 import django.utils.timezone
 from django.db import migrations, models
 
-# Moves the old events recorded one ticket at a time. Creations and drafts promoted on
-# commit were never recorded per ticket, so those tickets' first stays stay unknown.
-KEYS = {'task_status_changed': ('from', 'to'), 'task_restored': ('from_status', 'to_status')}
-
 
 def backfill(apps, schema_editor):
-    SprintEvent = apps.get_model('sprints', 'SprintEvent')
-    TaskStatusChange = apps.get_model('sprints', 'TaskStatusChange')
-    statuses = {choice[0] for choice in TaskStatusChange._meta.get_field('to_status').choices}
-    events = SprintEvent.objects.filter(action__in=KEYS, task__isnull=False).values_list(
-        'task_id',
-        'action',
-        'payload',
-        'created_at',
-    )
-    batch = []
-    for task_id, action, payload, created_at in events.iterator(chunk_size=500):
-        from_key, to_key = KEYS[action]
-        from_status, to_status = (payload or {}).get(from_key), (payload or {}).get(to_key)
-        if from_status in statuses and to_status in statuses:
-            batch.append(
-                TaskStatusChange(
-                    task_id=task_id,
-                    from_status=from_status,
-                    to_status=to_status,
-                    changed_at=created_at,
-                )
-            )
-        if len(batch) == 500:
-            TaskStatusChange.objects.bulk_create(batch)
-            batch = []
-    TaskStatusChange.objects.bulk_create(batch)
+    from apps.sprints.services.task_history.task_status_backfill import TaskStatusBackfill
+
+    TaskStatusBackfill(
+        events=apps.get_model('sprints', 'SprintEvent'),
+        tasks=apps.get_model('sprints', 'Task'),
+        changes=apps.get_model('sprints', 'TaskStatusChange'),
+    ).run()
 
 
 class Migration(migrations.Migration):
