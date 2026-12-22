@@ -16,6 +16,7 @@ export default function EnvironmentDeploymentPage() {
   return (
     <SettingsSectionPage
       title="Deploy"
+      isTitleHidden
       contentMaxW={PAGE_SIZE_MAX_W.xl}
       breadcrumbItems={page.breadcrumbs}
       breadcrumbLinkAs={PlaceLink}
@@ -25,7 +26,7 @@ export default function EnvironmentDeploymentPage() {
       ) : page.isLoading || !page.deployment ? (
         <Skeleton h="320px" borderRadius="xl" />
       ) : (
-        <VStack align="stretch" spacing="lg">
+        <VStack align="stretch" spacing="xl">
           <DeploymentHero tab={page} />
           <DeploymentBody tab={page} />
         </VStack>

@@ -15,7 +15,9 @@ export function RemovalChecklist({ items, ticked, register }: Props) {
   return (
     <Box>
       <HStack justify="space-between" mb="xs">
-        <Text variant="eyebrow">Goes with it</Text>
+        <Text fontSize="13px" fontWeight={500} color="ink.muted">
+          Goes with it
+        </Text>
         <Text fontSize="12px" color={done === items.length ? 'danger' : 'ink.faint'}>
           {done} of {pluralize('item', items.length, true)} ticked
         </Text>

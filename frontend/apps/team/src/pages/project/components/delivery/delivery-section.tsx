@@ -18,7 +18,7 @@ export function DeliverySection() {
   if (errorMessage) return <Alert intent="danger">{errorMessage}</Alert>
   if (!dashboard || !summary) return <Skeleton h="260px" borderRadius="xl" />
   return (
-    <Flex direction="column" gap="lg">
+    <Flex direction="column" gap="xl">
       <SectionHero
         eyebrow="Delivery"
         title={summary.title}
@@ -30,11 +30,9 @@ export function DeliverySection() {
             base: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
             md: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
           })}
-          spacingX={0}
+          spacingX="lg"
           spacingY="lg"
-          pt="md"
-          borderTopWidth="1px"
-          borderColor="border.subtle"
+          pt="sm"
         >
           {figures.map((figure) => (
             <DeliveryFigure key={figure.key} figure={figure} />
@@ -47,7 +45,7 @@ export function DeliverySection() {
           base: { gridTemplateColumns: 'minmax(0, 1fr)' },
           lg: { gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' },
         })}
-        gap="lg"
+        gap="xl"
       >
         <ThroughputCard points={dashboard.flow.throughput} granularity={dashboard.granularity} />
         <ReviewCard outcomes={dashboard.code.review_outcomes} />

@@ -24,7 +24,7 @@ export function ServerOverview({ server }: { server: EnvironmentServerModel }) {
     )
   }
   return (
-    <VStack align="stretch" spacing="lg">
+    <VStack align="stretch" spacing="xl">
       {server.mainLine && (
         <Text fontSize="13px" color="ink.muted" lineHeight="1.5">
           {server.mainLine}

@@ -3,6 +3,7 @@ import { Button } from '../../atoms/button'
 import { Flex } from '../../atoms/flex'
 import { Text } from '../../atoms/text'
 import { useLayerStyle } from '../../hooks/use-theme-style'
+import { FloatingBar } from '../../molecules/floating-bar'
 
 interface SettingsSaveBarProps {
   isDirty: boolean
@@ -14,11 +15,15 @@ interface SettingsSaveBarProps {
    *  vaguer than the page can afford — a password form commits one
    *  specific thing and should say so. */
   saveLabel?: string
+  /** Floating at the foot of the page's column, in place of a strip across the whole page: put it last in the
+   *  content rather than in the page's footer. */
+  isFloating?: boolean
 }
 
 /**
  * Sticky save bar — appears only when the form is dirty. Cmd/Ctrl-S
- * submits while visible. Used by both project- and user-settings forms.
+ * submits while visible. Used by both project- and user-settings forms;
+ * `isFloating` draws it as a FloatingBar in the page's column.
  */
 export function SettingsSaveBar({
   isDirty,
@@ -27,6 +32,7 @@ export function SettingsSaveBar({
   onSave,
   onDiscard,
   saveLabel = 'Save changes',
+  isFloating = false,
 }: SettingsSaveBarProps) {
   const frosted = useLayerStyle('saveBar')
   useEffect(() => {
@@ -40,6 +46,25 @@ export function SettingsSaveBar({
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [isDirty, isValid, isSubmitting, onSave])
+
+  const actions = (
+    <>
+      <Button variant="subtle" size="sm" onClick={onDiscard} isDisabled={isSubmitting}>
+        Discard
+      </Button>
+      <Button variant="primary" size="sm" onClick={onSave} isLoading={isSubmitting} isDisabled={!isValid}>
+        {saveLabel}
+      </Button>
+    </>
+  )
+
+  if (isFloating) {
+    return (
+      <FloatingBar isShown={isDirty} actions={actions}>
+        Unsaved changes
+      </FloatingBar>
+    )
+  }
 
   return (
     <Flex
@@ -67,14 +92,7 @@ export function SettingsSaveBar({
       <Text fontSize="13px" color="ink.muted">
         Unsaved changes
       </Text>
-      <Flex gap="sm">
-        <Button variant="subtle" size="sm" onClick={onDiscard} isDisabled={isSubmitting}>
-          Discard
-        </Button>
-        <Button variant="primary" size="sm" onClick={onSave} isLoading={isSubmitting} isDisabled={!isValid}>
-          {saveLabel}
-        </Button>
-      </Flex>
+      <Flex gap="sm">{actions}</Flex>
     </Flex>
   )
 }

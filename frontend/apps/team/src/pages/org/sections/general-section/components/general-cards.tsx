@@ -9,19 +9,7 @@ export function GeneralCards({ organization }: { organization: Organization }) {
   const form = useOrgGeneralForm({ organization })
 
   return (
-    <SettingsSectionPage
-      title="General"
-      description={GENERAL_DESCRIPTION}
-      footer={
-        <SettingsSaveBar
-          isDirty={form.isDirty}
-          isValid={form.isValid}
-          isSubmitting={form.isSubmitting}
-          onSave={form.submit}
-          onDiscard={form.discard}
-        />
-      }
-    >
+    <SettingsSectionPage title="General" description={GENERAL_DESCRIPTION}>
       <Flex direction="column" gap="lg">
         <SettingsCard
           title="Workspace"
@@ -33,6 +21,14 @@ export function GeneralCards({ organization }: { organization: Organization }) {
           <IdentityMetadata organization={organization} />
         </SettingsCard>
       </Flex>
+      <SettingsSaveBar
+        isFloating
+        isDirty={form.isDirty}
+        isValid={form.isValid}
+        isSubmitting={form.isSubmitting}
+        onSave={form.submit}
+        onDiscard={form.discard}
+      />
     </SettingsSectionPage>
   )
 }

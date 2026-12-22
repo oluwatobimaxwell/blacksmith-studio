@@ -174,7 +174,7 @@ describe('ProjectPage', () => {
     expect(screen.getAllByText('No change').length).toBeGreaterThan(0)
   })
 
-  it('should show the review pipeline under Pull requests, narrowing the table to a step when one is picked', async () => {
+  it('should show the review pipeline under Pull requests, narrowing the list to a step when one is picked', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [
@@ -193,9 +193,9 @@ describe('ProjectPage', () => {
     expect(await screen.findByText('Invoice PDF')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '1 open pull request' })).toBeInTheDocument()
     expect(screen.getByText('1 ready to merge')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Drafts/ })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: /Ready to merge/ }))
-    expect(screen.getByRole('button', { name: /Ready to merge/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tab', { name: /Drafts/ })).toHaveAttribute('aria-disabled', 'true')
+    await user.click(screen.getByRole('tab', { name: /Ready to merge/ }))
+    expect(screen.getByRole('tab', { name: /Ready to merge/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('should list where the project runs under Environments', async () => {

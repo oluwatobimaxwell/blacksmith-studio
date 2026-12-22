@@ -1,5 +1,3 @@
 export { ChartLegend } from './chart-legend'
-export { DashboardCard } from './dashboard-card'
-export { CardEmpty } from './card-empty'
 export { DashboardCardHead } from './dashboard-card-head'
 export { CappedList } from './capped-list'

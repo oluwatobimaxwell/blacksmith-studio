@@ -9,8 +9,8 @@ import { ServerSettingsTab } from './server-settings-tab'
 export function ServerPageBody({ server }: { server: EnvironmentServerModel }) {
   const { machine } = server
   if (!machine) return null
-  if (server.tab === 'containers') return <MachineContainersTab machine={machine} />
-  if (server.tab === 'disk') return <MachineDiskTab machine={machine} />
+  if (server.tab === 'containers') return <MachineContainersTab machine={machine} isOnPage />
+  if (server.tab === 'disk') return <MachineDiskTab machine={machine} isOnPage />
   if (server.tab === 'settings') return <ServerSettingsTab server={server} />
   return <ServerOverview server={server} />
 }

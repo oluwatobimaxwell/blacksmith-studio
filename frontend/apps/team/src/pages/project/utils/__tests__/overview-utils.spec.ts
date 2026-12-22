@@ -9,7 +9,6 @@ import { deliverySummary } from '../delivery-summary'
 import { formatDuration } from '../project-metrics'
 import { environmentNeeds } from '../environment-needs'
 import { environmentTile, mainEnvironments } from '../environment-tile'
-import { environmentTone } from '../environment-tone'
 import { openPullRequests, pullRequestGroups } from '../open-pull-requests'
 import { productionDeploys } from '../production-deploys'
 import { needsYou } from '../needs-you'
@@ -165,7 +164,7 @@ describe('environmentTile', () => {
       '/infrastructures',
     )
 
-    expect(tile.serving).toBe('Ship aaaaaaa1')
+    expect(tile.line).toMatch(/^Ship aaaaaaa1 · aaaaaaa ·/)
     expect(tile.health.notices.map((notice) => notice.text)).toEqual([
       'Newest deploy failed, still serving the last good one',
     ])
@@ -410,15 +409,5 @@ describe('pullRequestGroups', () => {
       ['approved', ['b']],
       ['review', ['a', 'c']],
     ])
-  })
-})
-
-describe('environmentTone', () => {
-  it('should colour the badge by state, and the edge only for trouble', () => {
-    expect(environmentTone('danger')).toEqual({ badge: 'danger', edge: 'danger.line', hoverEdge: 'danger.line' })
-    expect(environmentTone('warning')).toEqual({ badge: 'warning', edge: 'warning.line', hoverEdge: 'warning.line' })
-    expect(environmentTone('success')).toEqual({ badge: 'success', edge: 'border.subtle', hoverEdge: 'border' })
-    expect(environmentTone('working')).toMatchObject({ badge: 'primary', edge: 'border.subtle' })
-    expect(environmentTone(null)).toMatchObject({ badge: 'neutral', edge: 'border.subtle' })
   })
 })

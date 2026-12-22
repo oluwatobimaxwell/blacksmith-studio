@@ -2,15 +2,30 @@ import pluralize from 'pluralize'
 import { Boxes, Database, HardDrive } from 'lucide-react'
 import { VStack } from '@chakra-ui/react'
 import type { Machine } from '@blacksmith/api'
-import { Button, ConfirmModal, EmptyState, Flex, formatBytes, SettingsCard, Skeleton, Text } from '@blacksmith/ui-kit'
+import {
+  Button,
+  ConfirmModal,
+  EmptyState,
+  FloatingBar,
+  formatBytes,
+  SettingsCard,
+  Skeleton,
+  Text,
+} from '@blacksmith/ui-kit'
 import { useMachineDiskTab } from '../hooks/use-machine-disk-tab'
 import { DiskPartsTable } from './disk-parts-table'
 import { DiskSummary } from './disk-summary'
 import { DiskVolumesTable } from './disk-volumes-table'
 
+interface Props {
+  machine: Machine
+  /** On a page rather than in a drawer: its parts under headings on the page, not in cards. */
+  isOnPage?: boolean
+}
+
 /** A server's disk: how full it is and what could go, then two tables to tick from, what comes back when needed and
  *  each unused volume, whose data is gone once deleted and so is confirmed by name; what is ticked freed from the foot. */
-export function MachineDiskTab({ machine }: { machine: Machine }) {
+export function MachineDiskTab({ machine, isOnPage = false }: Props) {
   const tab = useMachineDiskTab(machine)
   const { survey, disk } = tab
   if (tab.isLoading) return <Skeleton h="240px" borderRadius="md" />
@@ -36,11 +51,12 @@ export function MachineDiskTab({ machine }: { machine: Machine }) {
     )
   }
   return (
-    <VStack align="stretch" spacing="lg">
-      <SettingsCard icon={<HardDrive size={16} aria-hidden />} title="Disk">
+    <VStack align="stretch" spacing={isOnPage ? 'xl' : 'lg'}>
+      <SettingsCard isOnPage={isOnPage} icon={<HardDrive size={16} aria-hidden />} title="Disk">
         <DiskSummary machine={machine} disk={disk} canLook={tab.isOnline && !tab.isWorking} onLook={tab.look} />
       </SettingsCard>
       <SettingsCard
+        isOnPage={isOnPage}
         icon={<Boxes size={16} aria-hidden />}
         title="Comes back when needed"
         description="Pulled or built again the next time a deploy needs it."
@@ -48,6 +64,7 @@ export function MachineDiskTab({ machine }: { machine: Machine }) {
         <DiskPartsTable survey={survey} tab={tab} />
       </SettingsCard>
       <SettingsCard
+        isOnPage={isOnPage}
         icon={<Database size={16} aria-hidden />}
         title={`Unused volumes · ${survey.volumes.length}`}
         description="No container uses these now. Their data is gone once deleted, so tick only what you are sure of."
@@ -60,35 +77,22 @@ export function MachineDiskTab({ machine }: { machine: Machine }) {
           <DiskVolumesTable volumes={survey.volumes} tab={tab} />
         )}
       </SettingsCard>
-      <Flex
-        position="sticky"
-        bottom={0}
-        align="center"
-        justify="space-between"
-        gap="md"
-        px="lg"
-        py="sm"
-        borderRadius="lg"
-        borderWidth="1px"
-        borderColor="border.subtle"
-        bg="surface.raised"
-        boxShadow="md"
+      <FloatingBar
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={tab.ask}
+            isDisabled={!tab.canFree}
+            isLoading={disk.working === 'cleaning'}
+          >
+            {tab.chosenBytes ? `Free ${formatBytes(tab.chosenBytes)}` : 'Free space'}
+          </Button>
+        }
       >
-        <Text fontSize="13px" color="ink.muted">
-          {tab.chosenBytes ? `${formatBytes(tab.chosenBytes)} chosen` : 'Nothing chosen'}
-          {tab.choices.volumes.length > 0 &&
-            `, with ${pluralize('volume', tab.choices.volumes.length, true)} to delete`}
-        </Text>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={tab.ask}
-          isDisabled={!tab.canFree}
-          isLoading={disk.working === 'cleaning'}
-        >
-          {tab.chosenBytes ? `Free ${formatBytes(tab.chosenBytes)}` : 'Free space'}
-        </Button>
-      </Flex>
+        {tab.chosenBytes ? `${formatBytes(tab.chosenBytes)} chosen` : 'Nothing chosen'}
+        {tab.choices.volumes.length > 0 && `, with ${pluralize('volume', tab.choices.volumes.length, true)} to delete`}
+      </FloatingBar>
       <ConfirmModal
         isOpen={tab.confirm.isOpen}
         onClose={tab.confirm.onClose}

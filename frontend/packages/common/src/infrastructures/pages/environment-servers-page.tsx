@@ -4,7 +4,7 @@ import { LinkMachineDialog } from '../../machines/components/link-machine-dialog
 import { AddServerButton } from '../components/add-server-button'
 import { EnvironmentMissing } from '../components/environment-missing'
 import { ServersEmpty } from '../components/servers-empty'
-import { ServersGrid } from '../components/servers-grid'
+import { ServersList } from '../components/servers-list'
 import { ServersHero } from '../components/servers-hero'
 import { SharedInfrastructureAlert } from '../components/shared-infrastructure-alert'
 import { useEnvironmentServers } from '../hooks/use-environment-servers'
@@ -25,7 +25,7 @@ export default function EnvironmentServersPage() {
         <VStack align="stretch" spacing="lg">
           <ServersHero servers={servers} action={<AddServerButton servers={servers} />} />
           <SharedInfrastructureAlert servers={servers} />
-          <ServersGrid servers={servers} />
+          <ServersList servers={servers} />
           <ServicePlacements card={servers.placements} />
         </VStack>
       )}

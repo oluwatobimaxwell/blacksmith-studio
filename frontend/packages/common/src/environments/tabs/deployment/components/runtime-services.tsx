@@ -1,78 +1,61 @@
 import { ScrollText } from 'lucide-react'
-import { VStack } from '@chakra-ui/react'
-import type { RuntimeContainer } from '@blacksmith/api'
-import { Button, Flex, Surface, Text } from '@blacksmith/ui-kit'
-import type { ServiceNetwork } from '../utils/service-network'
+import { Box } from '@chakra-ui/react'
+import { Button, RecordList } from '@blacksmith/ui-kit'
+import { FoldingGroup, FoldingGroupEmpty } from '../../../../folding-group'
+import type { RuntimeViewModel } from '../hooks/use-runtime-view'
+import { serviceRows } from '../utils/service-rows'
 import { ServerOfflineNotice } from './server-offline-notice'
-import { ServiceReachGroup } from './service-reach-group'
+import { ServiceRow } from './service-row'
 
 interface Props {
-  outside: RuntimeContainer[]
-  inside: RuntimeContainer[]
-  networks: Map<string, ServiceNetwork>
-  onOpen: (container: RuntimeContainer) => void
-  /** Every service's logs together. */
+  view: RuntimeViewModel
+  /** Every service's logs together: a drawer, or the page's own Logs view. */
   onOpenAll: () => void
-  /** Their server is offline: they are only as it last reported, at `reportedAt`. */
-  isStale: boolean
-  reportedAt: string | null
 }
 
-/** Each service the deploy runs, as its server last reported it: those reached from outside, then those only its
- *  other services reach, each a card opening to its logs, and every service's logs together. */
-export function RuntimeServices({ outside, inside, networks, onOpen, onOpenAll, isStale, reportedAt }: Props) {
-  const isEmpty = outside.length === 0 && inside.length === 0
+/** Each service a deploy runs as rows under a folding heading, those the web reaches first, as its server last
+ *  reported them, each opening to its details and logs; every service's logs a button away. */
+export function RuntimeServices({ view, onOpenAll }: Props) {
+  const services = serviceRows(view.ordered, view.networks)
   return (
-    <VStack align="stretch" spacing="md">
-      <Flex align="center" justify="space-between" gap="md">
-        <VStack align="stretch" spacing="2px" minW={0}>
-          <Text fontSize="15px" fontWeight={600} color="ink">
-            Services
-          </Text>
-          <Text fontSize="12.5px" color="ink.muted">
-            Open one for where it is reached and its logs.
-          </Text>
-        </VStack>
+    <FoldingGroup
+      label="Services"
+      count={services.length || undefined}
+      isOnPage
+      action={
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
-          leftIcon={<ScrollText size={13} aria-hidden />}
+          leftIcon={<ScrollText size={14} aria-hidden />}
           onClick={onOpenAll}
-          isDisabled={isEmpty}
-          flexShrink={0}
+          isDisabled={services.length === 0}
         >
           All logs
         </Button>
-      </Flex>
-      {isStale && <ServerOfflineNotice reportedAt={reportedAt} />}
-      {isEmpty ? (
-        <Surface p="lg">
-          <Text fontSize="13px" color="ink.muted">
-            The server has not said which containers it runs yet.
-          </Text>
-        </Surface>
-      ) : (
-        <>
-          <ServiceReachGroup
-            title="Public"
-            line="Reached from the web at an address of their own."
-            containers={outside}
-            networks={networks}
-            isReachedFromOutside
-            isStale={isStale}
-            onOpen={onOpen}
-          />
-          <ServiceReachGroup
-            title="Internal only"
-            line="Not reached from the web directly."
-            containers={inside}
-            networks={networks}
-            isReachedFromOutside={false}
-            isStale={isStale}
-            onOpen={onOpen}
-          />
-        </>
+      }
+    >
+      {!view.isServerOnline && (
+        <Box py="sm">
+          <ServerOfflineNotice reportedAt={view.reportedAt} />
+        </Box>
       )}
-    </VStack>
+      {services.length === 0 ? (
+        <FoldingGroupEmpty>The server has not said which containers it runs yet.</FoldingGroupEmpty>
+      ) : (
+        <RecordList
+          items={services}
+          getItemKey={({ container }) => container.name}
+          renderItem={({ container, network }) => (
+            <ServiceRow
+              container={container}
+              network={network}
+              isStale={!view.isServerOnline}
+              onOpen={() => view.open(container)}
+            />
+          )}
+          isOnPage
+        />
+      )}
+    </FoldingGroup>
   )
 }

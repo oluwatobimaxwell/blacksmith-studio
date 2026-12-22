@@ -1,6 +1,6 @@
 import { Box, Globe, Pencil } from 'lucide-react'
 import { Center } from '@chakra-ui/react'
-import { Badge, Button, RecordRow, Text } from '@blacksmith/ui-kit'
+import { Badge, Button, RecordRow } from '@blacksmith/ui-kit'
 import type { ServiceTuning } from '../utils/environment-overrides-draft'
 import { serviceSummary } from '../utils/service-summary'
 import type { WebServiceToggle } from '../utils/web-service-toggles'
@@ -12,10 +12,11 @@ interface Props {
   onEdit: () => void
 }
 
-/** One service: whether the web reaches it, how many run and its limits, in a line, and the way to change them. */
+/** One service as a row of the page's list: whether the web reaches it, how many run and its limits, in a line, and the way to change them. */
 export function ServiceRow({ name, row, web, onEdit }: Props) {
   return (
     <RecordRow
+      isOnPage
       start={
         <Center
           w="32px"
@@ -27,11 +28,7 @@ export function ServiceRow({ name, row, web, onEdit }: Props) {
           {web?.isOn ? <Globe size={15} aria-hidden /> : <Box size={15} aria-hidden />}
         </Center>
       }
-      title={
-        <Text as="span" fontFamily="mono" fontSize="13px">
-          {name}
-        </Text>
-      }
+      title={name}
       titleAfter={
         web?.isGone && (
           <Badge intent="warning" size="sm">

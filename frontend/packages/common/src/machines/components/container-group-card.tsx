@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Box, Collapse } from '@chakra-ui/react'
 import { Divider, Flex, Text, useDisclosure } from '@blacksmith/ui-kit'
 import type { ContainerGroup } from '../utils/machine-containers'
+import { containerGroupRunning } from '../utils/container-group-running'
 import { ContainerDots } from './container-dots'
 import { ContainerRow } from './container-row'
 
@@ -9,6 +10,7 @@ import { ContainerRow } from './container-row'
  *  and opened to every container. */
 export function ContainerGroupCard({ group }: { group: ContainerGroup }) {
   const { isOpen, onToggle } = useDisclosure()
+  const running = containerGroupRunning(group)
   const bodyId = `containers-${group.key.replace(':', '-')}`
   return (
     <Flex direction="column" borderRadius="lg" borderWidth="1px" borderColor="border.subtle" overflow="hidden">
@@ -49,11 +51,11 @@ export function ContainerGroupCard({ group }: { group: ContainerGroup }) {
         </Flex>
         <Text
           fontSize="12px"
-          color={group.running === group.containers.length ? 'ink.faint' : 'warning'}
+          color={running.isShort ? 'warning' : 'ink.faint'}
           flexShrink={0}
           sx={{ fontVariantNumeric: 'tabular-nums' }}
         >
-          {group.running} of {group.containers.length} running
+          {running.text}
         </Text>
       </Flex>
       <Collapse in={isOpen} animateOpacity>

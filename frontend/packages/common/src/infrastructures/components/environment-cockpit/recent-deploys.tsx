@@ -1,8 +1,8 @@
-import { RecordList, Text } from '@blacksmith/ui-kit'
-import { FoldingGroup, FoldingGroupLink } from '../../../folding-group'
+import { RecordList } from '@blacksmith/ui-kit'
+import { FoldingGroup, FoldingGroupEmpty, FoldingGroupLink } from '../../../folding-group'
 import { PlaceLink } from '../../../place'
 import type { EnvironmentOverviewModel } from '../../hooks/use-environment-overview'
-import { RecentDeployRow } from './recent-deploy-row'
+import { DeployRow } from '../../../environments/components/deploy-row'
 
 /** How many of its newest deploys the overview lists; the rest are on its Deployments page. */
 const SHOWN = 6
@@ -21,15 +21,13 @@ export function RecentDeploys({ page }: { page: EnvironmentOverviewModel }) {
       }
     >
       {recent.length === 0 ? (
-        <Text py="sm" fontSize="13px" color="ink.muted">
-          Nothing has been deployed here yet.
-        </Text>
+        <FoldingGroupEmpty>Nothing has been deployed here yet.</FoldingGroupEmpty>
       ) : (
         <RecordList
           items={recent}
           getItemKey={(deployment) => deployment.id}
           renderItem={(deployment) => (
-            <RecentDeployRow
+            <DeployRow
               deployment={deployment}
               href={page.deploymentHref(deployment.id)}
               isLive={page.liveIds.includes(deployment.id)}

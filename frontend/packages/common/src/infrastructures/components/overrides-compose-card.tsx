@@ -10,6 +10,7 @@ export function OverridesComposeCard({ overrides }: { overrides: EnvironmentOver
   const { composeFiles, defaults } = overrides
   return (
     <SettingsCard
+      isOnPage
       icon={<FileCode2 size={16} aria-hidden />}
       title="Compose files"
       description="Which Compose file it deploys, and any laid over it."

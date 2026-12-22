@@ -15,6 +15,9 @@ export interface SettingsCardProps {
   tone?: 'default' | 'danger'
   /** Body without padding, for lists that run edge to edge. */
   flush?: boolean
+  /** On the page itself, with no box round it: its heading, what it controls, its body and its actions, lined up with
+   *  the page's title. */
+  isOnPage?: boolean
   children?: ReactNode
 }
 
@@ -31,11 +34,17 @@ export function SettingsCard({
   footer,
   tone = 'default',
   flush,
+  isOnPage = false,
   children,
 }: SettingsCardProps) {
   const isDanger = tone === 'danger'
+  const inset = isOnPage ? 0 : 'lg'
+  const Frame = isOnPage ? Box : Surface
+  const frame = isOnPage
+    ? { as: 'section' as const }
+    : { borderColor: isDanger ? 'danger.line' : undefined, borderRadius: 'lg', p: 0 }
   return (
-    <Surface borderColor={isDanger ? 'danger.line' : undefined} borderRadius="lg" p={0}>
+    <Frame {...frame}>
       {(title || description) && (
         <HStack
           align="flex-start"
@@ -43,12 +52,12 @@ export function SettingsCard({
           spacing="md"
           flexWrap="wrap"
           rowGap="sm"
-          px="lg"
-          pt="lg"
-          pb={flush || !children ? 'lg' : 0}
+          px={inset}
+          pt={inset}
+          pb={flush || !children ? inset : 0}
         >
           <HStack align="flex-start" spacing="md" minW={0} flex={1}>
-            {icon && (
+            {icon && !isOnPage && (
               <Center
                 w="32px"
                 h="32px"
@@ -62,7 +71,7 @@ export function SettingsCard({
             )}
             <VStack align="flex-start" spacing="xs" minW={0}>
               {title && (
-                <Text fontSize="15px" fontWeight={600} color="ink">
+                <Text fontSize="15px" fontWeight={isOnPage ? 500 : 600} color={isOnPage && isDanger ? 'danger' : 'ink'}>
                   {title}
                 </Text>
               )}
@@ -76,23 +85,31 @@ export function SettingsCard({
           {action}
         </HStack>
       )}
-      {children && <Box p={flush ? 0 : 'lg'}>{children}</Box>}
+      {children && (
+        <Box p={flush ? 0 : inset} pt={isOnPage ? 'md' : undefined}>
+          {children}
+        </Box>
+      )}
       {footer && (
         <HStack
           justify="space-between"
           spacing="md"
           flexWrap="wrap"
           rowGap="sm"
-          px="lg"
+          px={inset}
           py="sm"
           minH="52px"
-          borderTop="1px solid"
-          borderColor={isDanger ? 'danger.line' : 'border.subtle'}
-          bg={isDanger ? 'danger.soft' : 'surface.canvas'}
+          {...(isOnPage
+            ? { pt: 'md' }
+            : {
+                borderTop: '1px solid',
+                borderColor: isDanger ? 'danger.line' : 'border.subtle',
+                bg: isDanger ? 'danger.soft' : 'surface.canvas',
+              })}
         >
           {footer}
         </HStack>
       )}
-    </Surface>
+    </Frame>
   )
 }

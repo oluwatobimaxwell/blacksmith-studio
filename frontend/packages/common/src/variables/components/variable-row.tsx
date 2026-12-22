@@ -20,6 +20,8 @@ interface Props {
   /** Without these it is shown only, such as one an environment inherits and changes elsewhere. */
   onEdit?: (variable: PreviewVariable) => void
   onRemove?: (variable: PreviewVariable) => void
+  /** In a page's own list: its words line up with the page's title. */
+  isOnPage?: boolean
 }
 
 export function VariableRow({
@@ -31,12 +33,13 @@ export function VariableRow({
   resolved,
   onEdit,
   onRemove,
+  isOnPage = false,
 }: Props) {
   return (
     <HStack
       role="group"
       spacing={{ base: 'sm', md: 'md' }}
-      px={{ base: 'md', md: 'lg' }}
+      px={isOnPage ? 0 : { base: 'md', md: 'lg' }}
       py="6px"
       minH="44px"
       align="center"

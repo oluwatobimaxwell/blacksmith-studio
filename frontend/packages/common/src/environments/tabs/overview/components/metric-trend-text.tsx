@@ -7,9 +7,9 @@ export function MetricTrendText({ trend }: { trend: MetricTrend }) {
   return (
     <Text
       as="span"
-      fontFamily="mono"
-      fontSize="11px"
-      fontWeight={600}
+      fontSize="12px"
+      whiteSpace="nowrap"
+      sx={{ fontVariantNumeric: 'tabular-nums' }}
       color={TREND_COLOR[trend.tone]}
       title="Against the period before"
     >

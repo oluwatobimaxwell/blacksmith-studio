@@ -23,11 +23,6 @@ export function QuickAddRow({ form, onKeyPaste }: Props) {
       as="form"
       align="stretch"
       spacing="xs"
-      px={{ base: 'md', md: 'lg' }}
-      py="md"
-      bg="surface.canvas"
-      borderBottom="1px solid"
-      borderColor="border.subtle"
       onSubmit={(event) => {
         event.preventDefault()
         form.submit()

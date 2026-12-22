@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
-import { HStack, VStack } from '@chakra-ui/react'
+import { VStack } from '@chakra-ui/react'
 import type { PreviewVariable } from '@blacksmith/api'
-import { Divider, Text } from '@blacksmith/ui-kit'
+import { Divider } from '@blacksmith/ui-kit'
+import { FoldingGroup, FoldingGroupEmpty } from '../../../../folding-group'
 import { VariableRow } from '../../../../variables'
 import type { VariableSetRow } from '../utils/variable-set-rows'
 
 interface Props {
   title: string
   rows: VariableSetRow[]
-  /** Right of the title, such as a link to where these are changed. */
+  /** At the heading's end, such as a link to where these are changed. */
   action?: ReactNode
   emptyLabel: string
   onNoteClick: (key: string) => void
@@ -17,25 +18,12 @@ interface Props {
   onRemove?: (variable: PreviewVariable) => void
 }
 
-/** One part of a set's variables under its heading: the set's own, or those it reads from the shared set. */
+/** One part of a set's variables under a folding heading: the set's own, or those it reads from the shared set. */
 export function VariableList({ title, rows, action, emptyLabel, onNoteClick, onEdit, onRemove }: Props) {
   return (
-    <VStack align="stretch" spacing={0}>
-      <HStack
-        justify="space-between"
-        px="lg"
-        py="sm"
-        bg="surface.canvas"
-        borderBottom="1px solid"
-        borderColor="border.subtle"
-      >
-        <Text variant="eyebrow">{`${title} · ${rows.length}`}</Text>
-        {action}
-      </HStack>
+    <FoldingGroup label={title} count={rows.length} isOnPage action={action}>
       {rows.length === 0 ? (
-        <Text px="lg" py="lg" fontSize="13px" color="ink.muted">
-          {emptyLabel}
-        </Text>
+        <FoldingGroupEmpty>{emptyLabel}</FoldingGroupEmpty>
       ) : (
         <VStack align="stretch" spacing={0} divider={<Divider />}>
           {rows.map((row) => (
@@ -48,10 +36,11 @@ export function VariableList({ title, rows, action, emptyLabel, onNoteClick, onE
               resolved={row.resolved}
               onEdit={onEdit}
               onRemove={onRemove}
+              isOnPage
             />
           ))}
         </VStack>
       )}
-    </VStack>
+    </FoldingGroup>
   )
 }

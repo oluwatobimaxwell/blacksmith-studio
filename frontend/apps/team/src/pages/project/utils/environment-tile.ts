@@ -10,15 +10,14 @@ import {
 import { shortSha } from '@blacksmith/common/previews'
 import { environmentDeploysLink } from './environment-deploys-link'
 
-/** One environment as its tile reads: how it is, where it runs, what it serves, from which commit and when, and where it opens. */
+/** One environment as its row reads: how it is, where it runs, what it serves, from which commit and when, and where
+ *  it opens. */
 export interface EnvironmentTile {
   health: EnvironmentHealth
   /** Its infrastructure and servers; null while it deploys nowhere. */
   servers: ServersLine | null
-  /** The commit it serves, by its first line; null when nothing has gone live. */
-  serving: string | null
-  /** "abc1234 · 2 hours ago". */
-  meta: string
+  /** What it serves, from which commit, when, and its branch: "Ship it · abc1234 · 2 hours ago · main". */
+  line: string
   /** Its newest deploy in Infrastructures, or its Deployments there when it has none. */
   href: string
 }
@@ -29,10 +28,14 @@ export function environmentTile(environment: DeployTarget, infrastructuresHref: 
   return {
     health: environmentHealth(environment),
     servers: serversLine(environment.servers),
-    serving: live ? deploymentTitle(live) : null,
-    meta: live
-      ? [shortSha(live.commit_sha), formatRelativeTime(live.finished_at ?? live.created_at)].filter(Boolean).join(' · ')
-      : '',
+    line: [
+      live ? deploymentTitle(live) : 'Nothing deployed yet',
+      live && shortSha(live.commit_sha),
+      live && formatRelativeTime(live.finished_at ?? live.created_at),
+      environment.branch,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     href: environmentDeploysLink(infrastructuresHref, environment, latest?.id),
   }
 }

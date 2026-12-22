@@ -14,7 +14,6 @@ export function ConfigSettingRow({ title, description, children }: Props) {
   return (
     <HStack
       spacing="lg"
-      px="lg"
       py="md"
       align={{ base: 'stretch', md: 'center' }}
       flexDirection={{ base: 'column', md: 'row' }}

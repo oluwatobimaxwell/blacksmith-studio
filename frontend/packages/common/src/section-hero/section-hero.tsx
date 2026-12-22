@@ -1,39 +1,37 @@
 import type { ReactNode } from 'react'
-import { Flex, Heading, Surface, Text } from '@blacksmith/ui-kit'
+import { VStack } from '@chakra-ui/react'
+import { Flex, Text } from '@blacksmith/ui-kit'
 
 interface Props {
-  /** The section's name, small above the title. */
+  /** The section's name, which the page's head already shows; it names the block for a screen reader. */
   eyebrow: string
-  /** How the section stands, as its title. */
+  /** How the section stands, as its headline. */
   title: string
-  /** What lies behind the title, in a line. */
+  /** What lies behind the headline, in a grey line. */
   line: string
-  /** Beside the title, such as the page the section belongs to. */
+  /** At the row's end, such as the page the section belongs to. */
   action?: ReactNode
-  /** Under the title: the section's own picture of how it stands. */
-  children: ReactNode
+  /** Under the line: the section's own picture of how it stands. */
+  children?: ReactNode
 }
 
-/** The block that heads a section in place of its page's title: its name, how it stands and why, a way out, and
- *  its picture under them. */
+/** The head of a section under its page's head, on the page with no panel round it: how it stands in one line and
+ *  why in a grey one, the one move that fits at the end, and its picture under them. */
 export function SectionHero({ eyebrow, title, line, action, children }: Props) {
   return (
-    <Surface as="section" aria-label={eyebrow} p={{ base: 'lg', md: 'xl' }} borderRadius="xl">
-      <Flex align="flex-start" justify="space-between" gap="md" mb="lg">
-        <Flex direction="column" gap="xs" minW={0}>
-          <Text as="span" variant="eyebrow" color="ink.faint">
-            {eyebrow}
-          </Text>
-          <Heading as="h1" fontSize={{ base: '24px', md: '30px' }} letterSpacing="-0.03em">
+    <VStack as="section" aria-label={eyebrow} align="stretch" spacing="md">
+      <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} gap="md" wrap="wrap">
+        <VStack align="stretch" spacing="2px" minW={0} flex={1}>
+          <Text as="h2" fontSize="15px" fontWeight={500} color="ink">
             {title}
-          </Heading>
-          <Text fontSize="14px" color="ink.muted">
+          </Text>
+          <Text fontSize="13px" color="ink.muted">
             {line}
           </Text>
-        </Flex>
+        </VStack>
         {action}
       </Flex>
       {children}
-    </Surface>
+    </VStack>
   )
 }

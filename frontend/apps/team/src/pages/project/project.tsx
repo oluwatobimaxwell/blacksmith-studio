@@ -81,7 +81,6 @@ export default function ProjectPage() {
               pullRequests={overview.pullRequests}
               taskHref={overview.taskHref}
               previewHref={overview.previewHref}
-              codebaseHref={codebaseHref}
             />
           )}
           {section === 'environments' && (

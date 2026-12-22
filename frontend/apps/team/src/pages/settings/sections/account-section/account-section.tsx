@@ -35,19 +35,7 @@ function AccountContent({ user }: { user: User }) {
   const form = useAccountForm({ user })
 
   return (
-    <Page
-      title={TITLE}
-      description={DESCRIPTION}
-      footer={
-        <SettingsSaveBar
-          isDirty={form.isDirty}
-          isValid={form.isValid}
-          isSubmitting={form.isSubmitting}
-          onSave={form.submit}
-          onDiscard={form.discard}
-        />
-      }
-    >
+    <Page title={TITLE} description={DESCRIPTION}>
       <Flex direction="column" gap="lg">
         <Flex
           as="form"
@@ -103,6 +91,14 @@ function AccountContent({ user }: { user: User }) {
           />
         </Flex>
       </Flex>
+      <SettingsSaveBar
+        isFloating
+        isDirty={form.isDirty}
+        isValid={form.isValid}
+        isSubmitting={form.isSubmitting}
+        onSave={form.submit}
+        onDiscard={form.discard}
+      />
     </Page>
   )
 }
