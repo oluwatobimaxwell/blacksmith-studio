@@ -11,6 +11,6 @@ describe('serviceGroups', () => {
       ['api', 2],
       ['web', 1],
     ])
-    expect(groups[0].worst.container).toMatchObject({ name: 'api.2' })
+    expect(groups[0]?.worst.container).toMatchObject({ name: 'api.2' })
   })
 })
