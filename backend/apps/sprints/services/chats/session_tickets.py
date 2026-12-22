@@ -57,7 +57,7 @@ class SessionTickets:
                 author=user,
                 body=TicketBrief.of(task, note),
                 upload_ids=upload_ids,
-                upload_owner_id=str(task.pk),
+                ticket=task,
             )
             self.record(session=session, task=task, user=user)
         return message

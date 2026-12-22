@@ -6,7 +6,16 @@ from unittest import mock
 
 from apps.ai.__tests__._stand_in_team import StandInTeam
 from apps.ai.agent_slugs import AgentSlug
-from apps.sprints.models import ProjectSession, SessionTicket, SprintEvent, Task, TaskRun, TaskRunState, TaskStatus
+from apps.sprints.models import (
+    ProjectSession,
+    SessionTicket,
+    SprintEvent,
+    Task,
+    TaskMessage,
+    TaskRun,
+    TaskRunState,
+    TaskStatus,
+)
 from apps.sprints.services.__tests__._flow_case import FlowCase
 from apps.sprints.services.chats.session_tickets import SessionTickets
 from apps.sprints.services.chats.task_message_service import TaskMessageService
@@ -58,11 +67,37 @@ class FlowWorkTests(StandInTeam, FlowCase):
         run.refresh_from_db()
         self.assertEqual((refusal, run.state), ('the ticket left Build', TaskRunState.CANCELLED))
 
-    def test_should_cancel_a_chats_queued_turn_once_its_ticket_went_back_before_build(self) -> None:
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+    def handed_over(self, ticket):
+        """`ticket` handed to a new code chat, which has a turn queued to read its brief."""
         with mock.patch.object(TaskRunService, 'dispatch'), mock.patch.object(TaskMessageService, 'require_credit'):
             session = TaskToChat().hand_over(user=self.owner, task=ticket, kind=ProjectSessionKind.CODE)
-        run = TaskRun.objects.get(session=session)
+        return session, TaskRun.objects.get(session=session)
+
+    def test_should_hold_back_a_cancelled_or_redrafted_tickets_brief_and_cancel_the_turn_waiting_for_it(self) -> None:
+        for status in (TaskStatus.CANCELLED, TaskStatus.DRAFT):
+            ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+            _, run = self.handed_over(ticket)
+            Task.objects.filter(pk=ticket.pk).update(status=status)
+
+            with self.subTest(status=status):
+                self.assertEqual(list(TaskMessageService.waiting_for(run)), [])
+                self.assertEqual(TaskRunService().refusal_to_run(run), 'the ticket left Build')
+                run.refresh_from_db()
+                self.assertEqual(run.state, TaskRunState.CANCELLED)
+                self.assertIn(ticket.code, run.message)
+
+    def test_should_still_deliver_the_chats_other_messages_while_a_brief_is_held_back(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        session, run = self.handed_over(ticket)
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.CANCELLED)
+        asked = TaskMessage.objects.create(session=session, author=self.owner, body='What does the header do?')
+
+        self.assertEqual(TaskRunService().refusal_to_run(run), '')
+        self.assertEqual(list(TaskMessageService.waiting_for(run)), [asked])
+
+    def test_should_cancel_a_chats_queued_turn_once_its_ticket_went_back_before_build(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        _, run = self.handed_over(ticket)
         Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.PLAN)
 
         refusal = TaskRunService().refusal_to_run(run)

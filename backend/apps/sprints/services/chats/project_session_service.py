@@ -12,7 +12,7 @@ from django.db.models.functions import JSONObject
 
 from apps.uploads.enums import UploadPurpose
 
-from apps.sprints.models import ProjectSession, TaskMessage, TaskMessageAttachment, TaskRun
+from apps.sprints.models import ProjectSession, Task, TaskMessage, TaskMessageAttachment, TaskRun
 from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 from apps.sprints.services.checks.design_note_service import DesignNoteService
 from apps.sprints.services.exceptions import TaskMutationError
@@ -39,12 +39,23 @@ class ProjectSessionService:
         """Their chats of this kind on the project, the latest active first, each with what its latest run says of where
         the session stands; deleted ones, and those asked from inside an artifact, left out."""
         latest_run = (
-            TaskRun.objects.filter(session=OuterRef('pk')).order_by('-created_at')
+            TaskRun.objects.filter(session=OuterRef('pk'))
+            .order_by('-created_at')
             .values(run=JSONObject(state='state', phase='phase', kind='kind', end_asked_at='end_asked_at'))[:1]
         )
-        return ProjectSession.objects.filter(
-            project=project, user=user, kind=kind, deleted_at__isnull=True, hidden=False,
-        ).select_related('origin_conversation').prefetch_related('apps').annotate(latest_run=Subquery(latest_run)).order_by('-updated_at')
+        return (
+            ProjectSession.objects.filter(
+                project=project,
+                user=user,
+                kind=kind,
+                deleted_at__isnull=True,
+                hidden=False,
+            )
+            .select_related('origin_conversation')
+            .prefetch_related('apps')
+            .annotate(latest_run=Subquery(latest_run))
+            .order_by('-updated_at')
+        )
 
     @staticmethod
     def of_person(project, user) -> QuerySet[ProjectSession]:
@@ -52,15 +63,20 @@ class ProjectSessionService:
         ones, and those asked from inside an artifact, left out."""
         return (
             ProjectSession.objects.filter(project=project, user=user, deleted_at__isnull=True, hidden=False)
-            .select_related('origin_conversation').prefetch_related('apps').order_by('-updated_at')
+            .select_related('origin_conversation')
+            .prefetch_related('apps')
+            .order_by('-updated_at')
         )
 
     @staticmethod
     def latest_on_ticket(user, kind: str) -> Subquery:
         """For annotating tickets: the id of the person's latest chat of this kind that worked each, else null."""
         return Subquery(
-            ProjectSession.objects.filter(user=user, kind=kind, deleted_at__isnull=True, tickets__task_id=OuterRef('pk'))
-            .order_by('-updated_at').values('id')[:1],
+            ProjectSession.objects.filter(
+                user=user, kind=kind, deleted_at__isnull=True, tickets__task_id=OuterRef('pk')
+            )
+            .order_by('-updated_at')
+            .values('id')[:1],
         )
 
     @classmethod
@@ -143,8 +159,13 @@ class ProjectSessionService:
         draft = draft or SessionDraft()
         made = {'pk': draft.id} if draft.id else {}
         return ProjectSession.objects.create(
-            project=project, user=user, kind=kind, agent_slug=SessionKinds.of(kind).teammate, origin_conversation=origin,
-            base_branch=draft.base_branch.strip(), **made,
+            project=project,
+            user=user,
+            kind=kind,
+            agent_slug=SessionKinds.of(kind).teammate,
+            origin_conversation=origin,
+            base_branch=draft.base_branch.strip(),
+            **made,
         )
 
     def delete(self, session: ProjectSession) -> None:
@@ -165,27 +186,39 @@ class ProjectSessionService:
 
     @transaction.atomic
     def send(
-        self, session: ProjectSession, *, author, body: str = '', upload_ids: Sequence[str] = (),
-        design_note_ids: Sequence[str] = (), view: dict | None = None, upload_owner_id: str = '',
+        self,
+        session: ProjectSession,
+        *,
+        author,
+        body: str = '',
+        upload_ids: Sequence[str] = (),
+        design_note_ids: Sequence[str] = (),
+        view: dict | None = None,
+        ticket: Task | None = None,
     ) -> TaskMessage:
-        """Their message, with the files already uploaded for it (for the chat, or for `upload_owner_id`, the ticket a
-        message hands on) and the pictures of the design notes it passes on, read by the turn running now, or starting
-        one."""
+        """Their message, with the files already uploaded for it (for the chat, or for `ticket`, the ticket it hands
+        on, which it keeps) and the pictures of the design notes it passes on, read by the turn running now, or
+        starting one."""
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
         self._require_sendable(session.project, session.user)
         uploads = TicketUploads.take(
-            user=author, purpose=UploadPurpose.TASK_MESSAGE, owner_id=upload_owner_id or session.pk, upload_ids=upload_ids,
+            user=author,
+            purpose=UploadPurpose.TASK_MESSAGE,
+            owner_id=str(ticket.pk) if ticket else session.pk,
+            upload_ids=upload_ids,
         )
-        message = TaskMessage.objects.create(session=session, author=author, body=text, view=view or {})
+        message = TaskMessage.objects.create(session=session, author=author, body=text, view=view or {}, ticket=ticket)
         if not session.title:
             session.title = chat_title(text)
         session.save(update_fields=['title', 'updated_at'])
-        TaskMessageAttachment.objects.bulk_create([
-            *TaskMessageService.attachments(message, uploads),
-            *DesignNoteService().attachments(session, message, design_note_ids),
-        ])
+        TaskMessageAttachment.objects.bulk_create(
+            [
+                *TaskMessageService.attachments(message, uploads),
+                *DesignNoteService().attachments(session, message, design_note_ids),
+            ]
+        )
         transaction.on_commit(lambda: TaskMessageService.announce(message))
         StudioNotices.seen(session)
         if self._runs.live_run_for(session) is None:
@@ -193,7 +226,14 @@ class ProjectSessionService:
         return message
 
     def hand_over(
-        self, project, user, agent_slug: str, brief: str, kind: str = '', upload_ids: Sequence[str] = (), upload_owner_id: str = '',
+        self,
+        project,
+        user,
+        agent_slug: str,
+        brief: str,
+        kind: str = '',
+        upload_ids: Sequence[str] = (),
+        ticket: Task | None = None,
     ) -> ProjectSession:
         """Work handed on to a teammate: a new chat of `kind`, or else the agent's, theirs where its kind lets it change
         hands, with the brief as the person's first message, and the panel beside the page told to turn to
@@ -201,7 +241,7 @@ class ProjectSessionService:
         self._require_sendable(project, user)
         with transaction.atomic():
             session = self.start_with(project, user, agent_slug, kind)
-            self.send(session, author=user, body=brief, upload_ids=upload_ids, upload_owner_id=upload_owner_id)
+            self.send(session, author=user, body=brief, upload_ids=upload_ids, ticket=ticket)
             HandOverEvents.to_session(session)
         return session
 
@@ -238,6 +278,7 @@ class ProjectSessionService:
     def messages(session: ProjectSession) -> QuerySet[TaskMessage]:
         return (
             TaskMessage.objects.filter(session=session)
-            .select_related('author').prefetch_related('attachments').order_by('created_at')
+            .select_related('author')
+            .prefetch_related('attachments')
+            .order_by('created_at')
         )
-

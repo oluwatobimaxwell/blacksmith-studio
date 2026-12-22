@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.db.models import Q
+
 from apps.sprints.models import CLOSED_STATUSES, Sprint, Task, TaskDependency, TaskStatus
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.flow.flow_limits import FlowLimits
@@ -22,26 +24,16 @@ class FlowEntry:
 
     #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
     OWNER_DEPLOY_SHARE = 2
-    #: What the rules read on the ticket, read again under the lock.
-    GATE_FIELDS = (
-        'status',
-        'assignee_user_id',
-        'assignee_agent_slug',
-        'intent_approved_at',
-        'spec_approved_at',
-        'expedite',
-    )
 
-    @classmethod
-    def lock(cls, task: Task) -> None:
-        """On Flow: the board locked, then the ticket, and its `GATE_FIELDS` read again under the lock, for the rest
-        of the transaction."""
+    @staticmethod
+    def lock(task: Task) -> None:
+        """On Flow: the board locked, then the ticket, and the whole ticket read again under the lock (its status,
+        owner, approvals, pull request and checks), for the rest of the transaction."""
         if not FlowMode.applies(task.sprint.project):
             return
         list(Sprint.with_backlog.select_for_update().filter(pk=task.sprint_id).values_list('pk', flat=True))
-        fresh = Task.objects.select_for_update().values(*cls.GATE_FIELDS).get(pk=task.pk)
-        for field, value in fresh.items():
-            setattr(task, field, value)
+        list(Task.objects.select_for_update().filter(pk=task.pk).values_list('pk', flat=True))
+        task.refresh_from_db()
 
     def check(self, task: Task, status: str, *, force: bool = False) -> None:
         label = TaskStatus(status).label
@@ -72,6 +64,11 @@ class FlowEntry:
                 f'This ticket is in {stage}. It needs an approved spec and a place in Build before any code is written.'
             )
         return f'This ticket is {stage.lower()}. Code is written once it is in Build.'
+
+    @staticmethod
+    def unworkable(prefix: str = '') -> Q:
+        """The tickets, through `prefix`, `refusal_to_build` refuses: on Flow, and outside `FlowStages.CODE_WORK`."""
+        return FlowMode.projects(f'{prefix}sprint__project__') & ~Q(**{f'{prefix}status__in': FlowStages.CODE_WORK})
 
     @classmethod
     def require_buildable(cls, task: Task) -> None:

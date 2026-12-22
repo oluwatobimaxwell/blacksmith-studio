@@ -10,7 +10,7 @@ import logging
 from typing import Sequence
 
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.uploads.enums import UploadPurpose
@@ -33,8 +33,14 @@ __all__ = ['TaskMessageService']
 class TaskMessageService:
     @transaction.atomic
     def post(
-        self, *, actor: ActorContext, task: Task, body: str = '', upload_ids: Sequence[str] = (),
-        design_note_ids: Sequence[str] = (), chat: TaskChat | None = None,
+        self,
+        *,
+        actor: ActorContext,
+        task: Task,
+        body: str = '',
+        upload_ids: Sequence[str] = (),
+        design_note_ids: Sequence[str] = (),
+        chat: TaskChat | None = None,
     ) -> TaskMessage:
         """Write the developer's message, with the files already uploaded
         for it and the pictures of the design notes it passes on, and start a
@@ -52,14 +58,19 @@ class TaskMessageService:
             # Refused when the ticket cannot be worked, and nothing is written.
             runs.require_workable(task)
         uploads = TicketUploads.take(
-            user=actor.user, purpose=UploadPurpose.TASK_MESSAGE, owner_id=task.pk, upload_ids=upload_ids,
+            user=actor.user,
+            purpose=UploadPurpose.TASK_MESSAGE,
+            owner_id=task.pk,
+            upload_ids=upload_ids,
         )
         chat = chat or TaskChats.current_or_started(task)
         message = TaskMessage.objects.create(task=task, chat=chat, author=actor.user, body=text)
-        TaskMessageAttachment.objects.bulk_create([
-            *self.attachments(message, uploads),
-            *DesignNoteService().attachments(task, message, design_note_ids),
-        ])
+        TaskMessageAttachment.objects.bulk_create(
+            [
+                *self.attachments(message, uploads),
+                *DesignNoteService().attachments(task, message, design_note_ids),
+            ]
+        )
         if runs.live_run_for(task) is None:
             try:
                 runs.start(actor=actor, task=task, chat=chat)
@@ -87,8 +98,11 @@ class TaskMessageService:
         """The files uploaded for a message, kept with it."""
         return [
             TaskMessageAttachment(
-                message=message, file=upload.key, original_name=upload.name,
-                content_type=upload.content_type, size=upload.size,
+                message=message,
+                file=upload.key,
+                original_name=upload.name,
+                content_type=upload.content_type,
+                size=upload.size,
             )
             for upload in uploads
         ]
@@ -107,21 +121,52 @@ class TaskMessageService:
     def for_chat(chat: TaskChat) -> QuerySet[TaskMessage]:
         return (
             TaskMessage.objects.filter(chat=chat)
-            .select_related('author').prefetch_related('attachments').order_by('created_at')
+            .select_related('author')
+            .prefetch_related('attachments')
+            .order_by('created_at')
         )
 
     @staticmethod
     def waiting_for(run: TaskRun) -> QuerySet[TaskMessage]:
-        """Not yet read by any turn of the same chat, or the same project session."""
+        """Not yet read by any turn of the same chat, or the same project session. A message handing on a ticket code
+        may not be written on now is held back (`held_for`), and goes once the ticket is back where it may."""
         return (
-            TaskMessage.objects.filter(**chat_ids_of(run), delivered_at__isnull=True)
-            .prefetch_related('attachments').order_by('created_at')
+            TaskMessageService._undelivered(run)
+            .exclude(TaskMessageService._held())
+            .prefetch_related('attachments')
+            .order_by('created_at')
         )
+
+    @staticmethod
+    def held_for(run: TaskRun) -> QuerySet[TaskMessage]:
+        """The messages `waiting_for` holds back: each hands on a ticket that, on Flow, may not be worked now."""
+        return TaskMessageService._undelivered(run).filter(TaskMessageService._held()).select_related('ticket')
+
+    @classmethod
+    def refusal_to_deliver(cls, run: TaskRun) -> str:
+        """Why the turn would have nothing to read but briefs held back, or ''."""
+        held = cls.held_for(run).first()
+        if held is None or cls.waiting_for(run).exists():
+            return ''
+        from apps.sprints.services.flow.flow_entry import FlowEntry
+
+        return f'{held.ticket.code}: {FlowEntry.refusal_to_build(held.ticket)}'
+
+    @staticmethod
+    def _undelivered(run: TaskRun) -> QuerySet[TaskMessage]:
+        return TaskMessage.objects.filter(**chat_ids_of(run), delivered_at__isnull=True)
+
+    @staticmethod
+    def _held() -> Q:
+        from apps.sprints.services.flow.flow_entry import FlowEntry
+
+        return Q(ticket__isnull=False) & FlowEntry.unworkable('ticket__')
 
     def deliver(self, message_id: str, run: TaskRun) -> None:
         """Record that the message reached this turn's session. Once only."""
         updated = TaskMessage.objects.filter(pk=message_id, delivered_at__isnull=True).update(
-            run=run, delivered_at=timezone.now(),
+            run=run,
+            delivered_at=timezone.now(),
         )
         if updated:
             self.announce(TaskMessage.objects.select_related('author', 'task__sprint', 'session').get(pk=message_id))
@@ -132,10 +177,14 @@ class TaskMessageService:
         from apps.realtime_v2 import RealtimeBus
 
         from apps.sprints.serializers import TaskMessageSerializer
+
         try:
             RealtimeBus.task_work.publish_to_owner(
-                project_id_of(message), ChatPrivacy.owner_of(message), 'message',
-                **live_ids(message), message=TaskMessageSerializer(message).data,
+                project_id_of(message),
+                ChatPrivacy.owner_of(message),
+                'message',
+                **live_ids(message),
+                message=TaskMessageSerializer(message).data,
             )
         except Exception:
             logger.warning('messages: could not announce %s', message.pk, exc_info=True)

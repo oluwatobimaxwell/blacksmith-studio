@@ -45,7 +45,7 @@ class TaskToChat:
                 TicketBrief.of(task, note),
                 kind=kind,
                 upload_ids=upload_ids,
-                upload_owner_id=str(task.pk),
+                ticket=task,
             )
             self._tickets.record(session=session, task=task, user=user)
         return session

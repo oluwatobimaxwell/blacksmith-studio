@@ -368,14 +368,16 @@ class TaskRunService:
 
     @staticmethod
     def _refusal_to_code(run: TaskRun) -> str:
-        """On Flow: the ticket the run works, or one of its chat's, went back before Build while the run waited."""
+        """On Flow: the ticket the run works, or one of its chat's, went back before Build while the run waited, or all
+        the chat has to read is the brief of a ticket that may not be worked now."""
         if run.task_id:
             return FlowEntry.refusal_to_build(run.task)
         if run.session_id:
             # Lazy: the chat services load this one.
             from apps.sprints.services.chats.session_tickets import SessionTickets
+            from apps.sprints.services.chats.task_message_service import TaskMessageService
 
-            return SessionTickets.refusal_to_work(run.session)
+            return SessionTickets.refusal_to_work(run.session) or TaskMessageService.refusal_to_deliver(run)
         return ''
 
     @staticmethod

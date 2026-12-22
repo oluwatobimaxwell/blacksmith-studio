@@ -53,13 +53,13 @@ class FlowStageRouterTests(FlowCase):
 
     def test_should_keep_an_approved_ticket_in_test_while_ci_runs_and_move_it_once_ci_passes(self) -> None:
         ticket, pr = self.reviewed(ci='running')
+        self.approve(pr)
 
         self.router.after_review(ticket, approved=True)
         self.assertEqual(self.status(ticket), TaskStatus.TEST)
 
         PullRequest.objects.filter(pk=pr.pk).update(checks=[{'name': 'tests', 'result': 'passed'}])
-        with mock.patch.object(StageRoute, 'review_passed', return_value=True):
-            self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+        self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
     def test_should_send_a_reviewed_and_tested_ticket_to_deploy(self) -> None:
@@ -129,6 +129,31 @@ class FlowStageRouterTests(FlowCase):
             self.router.after_review(ticket, approved=True)
 
         self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def test_should_read_the_pull_request_the_ticket_is_linked_to_when_it_moves(self) -> None:
+        first, second = self.linked_by_hand(1), self.linked_by_hand(2)
+        ticket = self.ticket(TaskStatus.TEST, github_pr_number=first.pr_number)
+        self.approve(first)
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            with self.racing(lambda: Task.objects.filter(pk=ticket.pk).update(github_pr_number=second.pr_number)):
+                self.router.after_ci(PullRequest.objects.get(pk=first.pk))
+            self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+            self.approve(second)
+            self.router.after_ci(PullRequest.objects.get(pk=second.pk))
+        self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
+
+    def linked_by_hand(self, number: int):
+        """A pull request with passing CI that no ticket's branch names: a ticket reaches it by its number alone."""
+        return PullRequest.objects.create(
+            project=self.project,
+            pr_number=number,
+            repo_full_name='acme/atlas',
+            head_branch=f'feat/other-{number}',
+            status=PullRequestStatus.OPEN,
+            checks=[{'name': 'tests', 'result': 'passed', 'url': '', 'started_at': None, 'completed_at': None}],
+        )
 
     def test_should_keep_design_feedback_and_send_the_ticket_back_while_its_owner_has_two_in_deploy(self) -> None:
         sent_back, _ = self.fill(TaskStatus.DEPLOY, 2)
