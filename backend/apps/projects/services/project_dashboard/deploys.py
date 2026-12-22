@@ -6,7 +6,7 @@ from datetime import datetime
 
 from apps.projects.models import Project
 
-from apps.projects.services.project_dashboard.result import ProductionDeploys
+from apps.projects.services.project_dashboard.result.production_deploys import ProductionDeploys
 
 
 class DeployMetricsBuilder:

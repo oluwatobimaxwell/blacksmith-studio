@@ -8,6 +8,7 @@ from .result import (
     ProjectDashboard,
     ReviewOutcomes,
     SprintVelocity,
+    StageTime,
     ThroughputPoint,
     WorkInProgress,
 )
@@ -24,6 +25,7 @@ __all__ = [
     'ProjectDashboardService',
     'ReviewOutcomes',
     'SprintVelocity',
+    'StageTime',
     'ThroughputPoint',
     'WorkInProgress',
 ]

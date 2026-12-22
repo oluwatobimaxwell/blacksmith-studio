@@ -53,14 +53,17 @@ export function buildDashboard(overrides: Partial<ProjectDashboard> = {}): Proje
     flow: {
       cycle_time: { median_hours: 26.5, p90_hours: 71, sample_size: 27 },
       wip: {
-        sprint_id: SPRINT_ID,
-        sprint_number: 5,
-        sprint_name: 'Payments',
+        active_sprints: 1,
         todo: 6,
         in_progress: 3,
         in_review: 2,
         blocked: 1,
       },
+      stage_time: [
+        { status: 'todo', median_hours: 18, p90_hours: 52, sample_size: 24 },
+        { status: 'in_progress', median_hours: 6.5, p90_hours: 20, sample_size: 22 },
+        { status: 'in_review', median_hours: 3, p90_hours: 14, sample_size: 21 },
+      ],
       throughput: throughput([
         ['2026-08-08', 2, 1, 1],
         ['2026-08-09', 1, 2, 0],
@@ -100,6 +103,7 @@ export function buildQuietDashboard(): ProjectDashboard {
     flow: {
       cycle_time: { median_hours: null, p90_hours: null, sample_size: 0 },
       wip: null,
+      stage_time: [],
       throughput: throughput([
         ['2026-08-08', 0, 0, 0],
         ['2026-08-09', 0, 0, 0],
