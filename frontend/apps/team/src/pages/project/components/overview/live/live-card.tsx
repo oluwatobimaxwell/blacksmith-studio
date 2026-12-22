@@ -10,8 +10,8 @@ interface Props {
   since: { items: SinceItem[]; seenAt: string | null; markSeen: () => void }
 }
 
-/** The project as it moves, in the facts column: what changed since the reader looked, then the sprint's latest moves
- *  and each environment's newest deploy, newest first, on one thread. */
+/** The project as it moves, in the facts column: what changed since the reader looked, then the newest few of the
+ *  sprint's moves and the environments' deploys, newest first, on one thread. */
 export function LiveCard({ items, isLoading, since }: Props) {
   const isQuiet = !isLoading && items.length === 0 && !since.items.length
   return (

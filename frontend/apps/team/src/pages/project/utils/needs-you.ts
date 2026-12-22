@@ -53,7 +53,7 @@ export function needsYou({
     ...securityNeeds(threats, securityHref),
     ...environmentNeeds(environments, canManage, infrastructuresHref),
   ]
-  for (const { task, reason, tone } of needsAttention(tasks)) {
+  for (const { task, reason } of needsAttention(tasks)) {
     const blocked = task.status === 'blocked'
     if (!blocked && !isMine(task, currentUserId)) continue
     items.push({
@@ -61,9 +61,7 @@ export function needsYou({
       kind: blocked ? 'blocked' : 'attention',
       code: task.code,
       title: task.title,
-      why: blocked
-        ? 'Blocked: open it to see what it waits on.'
-        : `${reason}${tone === 'danger' ? '.' : ', and yours.'}`,
+      why: blocked ? 'Blocked: open it to see what it waits on.' : `${reason}.`,
       action: blocked ? 'Unblock' : 'Open',
       href: taskHref(task),
       task,
@@ -92,7 +90,7 @@ export function needsYou({
       kind: 'task',
       code: task.code,
       title: task.title,
-      why: `${TASK_STATUS_META[task.status].label}, and yours.`,
+      why: TASK_STATUS_META[task.status].label,
       action: 'Open',
       href: taskHref(task),
       task,

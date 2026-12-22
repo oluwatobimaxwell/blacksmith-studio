@@ -32,3 +32,4 @@ export { featureEnvironmentRows, type FeatureEnvironmentRow } from './feature-en
 export { homeSectionFacts } from './home-section-facts'
 export { environmentsAtAGlance } from './environments-at-a-glance'
 export { homeTabs } from './home-tabs'
+export { sprintPaceLine } from './sprint-pace-line'

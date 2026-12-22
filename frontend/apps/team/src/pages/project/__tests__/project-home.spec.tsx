@@ -137,11 +137,11 @@ describe('ProjectPage', () => {
     renderHome()
 
     expect(await screen.findByText('The newest deploy failed')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Unblock' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Payment webhooks/ })).toHaveAttribute(
       'href',
       expect.stringContaining('/tasks/t2'),
     )
-    expect(screen.getByRole('link', { name: 'View logs' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /The newest deploy failed/ })).toBeInTheDocument()
   })
 
   it('should show one empty state, and no tabs, for a project with no sprint, doc or environment', async () => {

@@ -48,6 +48,9 @@ export interface RecordRowProps {
   /** In a page's own list (`RecordList` with `isOnPage`): its words line up with the page's title, its hover reaching a
    *  little past them, and no chevron. */
   isOnPage?: boolean
+  /** With `isOnPage`, a one-line row given room, as Claude lists its artifacts: taller, and a rounded hover in place of
+   *  the list's hairlines (`RecordList` with `isFrameless`). */
+  isRoomy?: boolean
   /** How many lines the title may take. One by default, because a
    *  title is usually a name; a row whose title is a sentence can
    *  ask for two. */
@@ -63,6 +66,7 @@ export interface RecordRowProps {
 
 /** A page's row: the room past its words is taken back from the page's own padding. */
 const PAGE_ROW: FlexProps = { w: 'calc(100% + 16px)', mx: '-8px', px: '8px', py: '10px', borderRadius: 'sm' }
+const ROOMY_ROW: FlexProps = { w: 'calc(100% + 24px)', mx: '-12px', px: '12px', py: '14px', borderRadius: 'md' }
 
 /**
  * One line in a `RecordList`.
@@ -89,6 +93,7 @@ export function RecordRow({
   isDimmed = false,
   isCompact = false,
   isOnPage = false,
+  isRoomy = false,
   titleLines = 1,
   onDragStart,
   'aria-label': ariaLabel,
@@ -114,7 +119,7 @@ export function RecordRow({
     gap: 'md',
     px: isCompact ? 'md' : 'lg',
     py: isCompact ? 'sm' : 'md',
-    ...(isOnPage && PAGE_ROW),
+    ...(isOnPage && (isRoomy ? ROOMY_ROW : PAGE_ROW)),
     opacity: isDimmed ? 0.72 : 1,
     cursor: isClickable ? 'pointer' : undefined,
     textDecoration: 'none',

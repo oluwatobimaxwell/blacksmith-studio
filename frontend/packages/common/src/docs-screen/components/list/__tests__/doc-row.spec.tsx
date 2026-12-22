@@ -23,10 +23,10 @@ const doc = (over: Partial<ProjectDocument> = {}) =>
     ...over,
   }) as ProjectDocument
 
-function renderRow(over: Partial<ProjectDocument> = {}) {
+function renderRow(over: Partial<ProjectDocument> = {}, isOnPage = false) {
   return render(
     <TestProjectLinks>
-      <DocRow doc={doc(over)} />
+      <DocRow doc={doc(over)} isOnPage={isOnPage} />
     </TestProjectLinks>,
   )
 }
@@ -57,6 +57,13 @@ describe('DocRow', () => {
     })
 
     expect(screen.getByText('PDF · 545 KB · Maya · updated 2 days ago')).toBeInTheDocument()
+  })
+
+  it("should show only when it changed in a page's own list, at the end of one line", () => {
+    renderRow({}, true)
+
+    expect(screen.getByText('Updated 2 days ago')).toBeInTheDocument()
+    expect(screen.queryByText(/Design note/)).not.toBeInTheDocument()
   })
 
   it('should leave the summary to the doc page', () => {

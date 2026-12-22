@@ -14,10 +14,10 @@ const need = (n: number): NeedItem => ({
 })
 
 describe('WaitingOnYou', () => {
-  it('should list the first five and open the whole queue in a drawer from See all', async () => {
+  it('should list the first five, each opening where to act, and the whole queue in a drawer from See all', async () => {
     const { user } = render(<WaitingOnYou needs={[1, 2, 3, 4, 5, 6, 7].map(need)} />)
 
-    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(5)
+    expect(screen.getAllByRole('link', { name: /Task \d/ })).toHaveLength(5)
     expect(screen.queryByText('Task 6')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /See all 7/ }))
 

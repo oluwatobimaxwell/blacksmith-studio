@@ -360,7 +360,7 @@ describe('needsYou', () => {
       ['PAY-2', 'blocked'],
       ['PAY-1', 'task'],
     ])
-    expect(needs[1]?.why).toBe('In progress, and yours.')
+    expect(needs[1]?.why).toBe('In progress')
   })
 
   it('should count every open threat, near the top while any is critical or high and lower when only medium or low', () => {

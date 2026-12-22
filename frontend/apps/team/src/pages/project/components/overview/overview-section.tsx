@@ -34,7 +34,6 @@ export function OverviewSection({ since, onOpenMyTasks, ...overview }: Props) {
           burnup={overview.burnup}
           stages={overview.stages}
           sprintDay={overview.sprintDay}
-          sprintTone={overview.verdict?.tone ?? 'success'}
           environments={overview.environments}
           pullRequests={overview.pullRequests}
         />

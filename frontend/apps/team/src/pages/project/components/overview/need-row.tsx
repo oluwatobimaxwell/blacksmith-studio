@@ -1,17 +1,18 @@
 import { Link as RouterLink } from 'react-router-dom'
 import { Box } from '@chakra-ui/react'
-import { Button, RecordRow, Text } from '@blacksmith/ui-kit'
+import { RecordRow, Text } from '@blacksmith/ui-kit'
 import { NEED_LOOK, type NeedItem } from '../../utils'
 
-/** One thing that waits on the reader, as a row of the page's list: what it is, why it is theirs, and the one button
- *  that moves it, filled on the first, where to start. */
-export function NeedRow({ need, isFirst = false }: { need: NeedItem; isFirst?: boolean }) {
+/** One thing that waits on the reader, as a row of the page's list: what it is and why it is theirs; the row opens
+ *  where to act on it. */
+export function NeedRow({ need }: { need: NeedItem }) {
   const look = NEED_LOOK[need.kind]
   const Icon = look.icon
   return (
     <RecordRow
       isOnPage
-      hasNestedControls
+      to={need.href}
+      linkAs={RouterLink}
       start={
         <Box as="span" display="inline-flex" color={look.color}>
           <Icon size={15} aria-hidden />
@@ -26,11 +27,6 @@ export function NeedRow({ need, isFirst = false }: { need: NeedItem; isFirst?: b
         )
       }
       subtitle={need.why}
-      end={
-        <Button as={RouterLink} to={need.href} variant={isFirst ? 'primary' : 'secondary'} size="sm" flexShrink={0}>
-          {need.action}
-        </Button>
-      }
     />
   )
 }

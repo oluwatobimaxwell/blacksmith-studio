@@ -16,7 +16,7 @@ import {
 import { useOverviewData } from './use-overview-data'
 
 /** How many recently changed docs the overview lists. */
-const DOCS_SHOWN = 3
+const DOCS_SHOWN = 5
 
 /**
  * What the project home's sections show, worked out from the project as it is: the running sprint's verdict and how its work

@@ -10,7 +10,7 @@ interface DocListProps {
   /** Draws the empty state inside the list's card. */
   isEmptyFramed?: boolean
   skeletonCount?: number
-  /** On the page itself, with no card. */
+  /** On the page itself: roomy rows with no card or hairlines. */
   isOnPage?: boolean
 }
 
@@ -33,7 +33,7 @@ export function DocList({
       skeletonRows={skeletonCount}
       emptyState={emptyState}
       frameEmpty={isEmptyFramed}
-      isOnPage={isOnPage}
+      isFrameless={isOnPage}
     />
   )
 }
