@@ -12,6 +12,7 @@ from apps.sprints.services.chats.project_session_service import ProjectSessionSe
 from apps.sprints.services.chats.session_tickets import SessionTickets
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
+from apps.sprints.services.flow.flow_entry import FlowEntry
 
 __all__ = ['TaskToChat']
 
@@ -34,6 +35,7 @@ class TaskToChat:
         with what the person added and the files they sent, uploaded for the ticket."""
         # One change: a ticket Flow refuses is not claimed, and no chat is started or ended for it.
         with transaction.atomic():
+            FlowEntry.lock(task)
             task = self._claim.of(user, task)
             self._tickets.admit(task, user)
             session = self._sessions.hand_over(

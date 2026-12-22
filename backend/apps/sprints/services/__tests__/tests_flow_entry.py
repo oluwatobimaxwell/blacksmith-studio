@@ -94,6 +94,21 @@ class FlowEntryTests(FlowCase):
         stale.refresh_from_db()
         self.assertEqual(stale.status, TaskStatus.BACKLOG)
 
+    def test_should_read_the_owner_afresh_so_a_stale_copy_cannot_take_an_ownerless_ticket_into_build(self) -> None:
+        stale = self.ticket()
+        TaskService().assign_task(actor=self.actor, task=Task.objects.get(pk=stale.pk), user_id=None)
+
+        with self.assertRaisesMessage(TaskMutationError, 'Give this ticket an owner'):
+            TaskService().set_task_status(actor=self.actor, task=stale, status=TaskStatus.BUILD)
+
+    def test_should_not_let_a_stale_urgent_flag_past_a_full_build(self) -> None:
+        self.fill(TaskStatus.BUILD, 2)
+        stale = self.ticket()
+        stale.expedite = True
+
+        with self.assertRaises(StageFull):
+            TaskService().set_task_status(actor=self.actor, task=stale, status=TaskStatus.BUILD)
+
     def test_should_take_a_ticket_whose_owner_has_room(self) -> None:
         other = self.people(2)[1]
         self.fill(TaskStatus.DEPLOY, 2)

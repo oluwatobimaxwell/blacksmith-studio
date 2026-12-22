@@ -9,8 +9,13 @@ until there is.
 from __future__ import annotations
 
 import logging
+from functools import partial
+from typing import Callable
+
+from django.db import transaction
 
 from apps.sprints.models import Task
+from apps.sprints.services.flow.flow_entry import FlowEntry
 from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
 
 __all__ = ['TaskStageRouter']
@@ -49,19 +54,26 @@ class TaskStageRouter:
         from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 
         route = StageRoutes.of(task)
-        if reviewed and not route.approval_holds(task):
-            return
         for ticket in PullRequestTickets.of(task, statuses=(route.REVIEWING,)):
-            if reviewed or route.review_passed(ticket):
-                self.move(ticket, route.past_review(ticket))
+            self._advance(ticket, partial(route.after_review, just_reviewed=reviewed))
 
     def after_qa(self, task: Task) -> None:
         """Every test case passed: on, where the route says."""
-        self.move(task, StageRoutes.of(task).past_qa(task))
+        self._advance(task, StageRoutes.of(task).past_qa)
 
     def back_to_work(self, task: Task) -> None:
         """More for the teammate to do on a ticket waiting on a check: it is being worked again."""
-        self.move(task, StageRoutes.of(task).sent_back(task))
+        self._advance(task, StageRoutes.of(task).sent_back)
+
+    def _advance(self, task: Task, where: Callable[[Task], str | None]) -> None:
+        """A check's move, decided under the board's lock: only while the ticket is still where it was when the check
+        was read, and with the route asked again then, on the pull request, review, CI and test cases as they are."""
+        expected = task.status
+        with transaction.atomic():
+            FlowEntry.lock(task)
+            if task.status != expected:
+                return
+            self.move(task, where(task))
 
     @staticmethod
     def move(task: Task, status: str | None) -> None:

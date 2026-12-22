@@ -9,6 +9,7 @@ from django.db import transaction
 from apps.sprints.models import DesignReview, DesignReviewImage, DesignReviewResult, Task, TaskDomain
 from apps.sprints.utils.subject_ids import is_open, project_of, runs_of
 from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.services.flow.flow_entry import FlowEntry
 
 __all__ = ['DesignReviewService']
 
@@ -67,15 +68,23 @@ class DesignReviewService:
         if result == DesignReviewResult.CHANGES_REQUESTED and not note:
             raise TaskMutationError('Say what to change, so it can be fixed.')
         with transaction.atomic():
+            if isinstance(task, Task):
+                # Before its first write: a review asking for changes moves the ticket (`FlowEntry` lock order).
+                FlowEntry.lock(task)
             uploads = TicketUploads.take(
-                user=user, purpose=UploadPurpose.DESIGN_REVIEW, owner_id=task.pk,
+                user=user,
+                purpose=UploadPurpose.DESIGN_REVIEW,
+                owner_id=task.pk,
                 upload_ids=[str(upload_id) for upload_id in upload_ids],
             )
             review = DesignReview.objects.create(**runs_of(task), result=result, note=note, reviewed_by=user)
             DesignReviewImage.objects.bulk_create(
                 DesignReviewImage(
-                    review=review, file=upload.key, original_name=upload.name,
-                    content_type=upload.content_type, size=upload.size,
+                    review=review,
+                    file=upload.key,
+                    original_name=upload.name,
+                    content_type=upload.content_type,
+                    size=upload.size,
                 )
                 for upload in uploads
             )

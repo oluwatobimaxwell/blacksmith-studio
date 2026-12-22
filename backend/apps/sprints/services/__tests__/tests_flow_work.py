@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
+from apps.ai.__tests__._stand_in_team import StandInTeam
 from apps.ai.agent_slugs import AgentSlug
-from apps.sprints.models import ProjectSession, SessionTicket, SprintEvent, Task, TaskRunState, TaskStatus
+from apps.sprints.models import ProjectSession, SessionTicket, SprintEvent, Task, TaskRun, TaskRunState, TaskStatus
 from apps.sprints.services.__tests__._flow_case import FlowCase
 from apps.sprints.services.chats.session_tickets import SessionTickets
+from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.chats.task_to_chat import TaskToChat
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.flow.stage_full import StageFull
@@ -14,7 +18,7 @@ from apps.sprints.services.tasks.task_service import TaskDraftSpec, TaskService
 from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 
 
-class FlowWorkTests(FlowCase):
+class FlowWorkTests(StandInTeam, FlowCase):
     def setUp(self) -> None:
         super().setUp()
         self.people(1)
@@ -53,6 +57,19 @@ class FlowWorkTests(FlowCase):
 
         run.refresh_from_db()
         self.assertEqual((refusal, run.state), ('the ticket left Build', TaskRunState.CANCELLED))
+
+    def test_should_cancel_a_chats_queued_turn_once_its_ticket_went_back_before_build(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        with mock.patch.object(TaskRunService, 'dispatch'), mock.patch.object(TaskMessageService, 'require_credit'):
+            session = TaskToChat().hand_over(user=self.owner, task=ticket, kind=ProjectSessionKind.CODE)
+        run = TaskRun.objects.get(session=session)
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.PLAN)
+
+        refusal = TaskRunService().refusal_to_run(run)
+
+        run.refresh_from_db()
+        self.assertEqual((refusal, run.state), ('the ticket left Build', TaskRunState.CANCELLED))
+        self.assertIn(ticket.code, run.message)
 
     def test_should_leave_the_ticket_and_chats_untouched_when_build_refuses_the_hand_over(self) -> None:
         self.fill(TaskStatus.BUILD, 2)

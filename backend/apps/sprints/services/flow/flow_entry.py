@@ -13,20 +13,35 @@ class FlowEntry:
     ticket never enters Flow's own; a Flow ticket enters a stage once it has what the stage needs, and there is room.
 
     Work sent back always gets in, and so does an urgent ticket. `force` skips the limit only for work GitHub has
-    merged already. The board is locked and the ticket's status read afresh before anything is decided, so two
-    moves on one board happen one after the other.
+    merged already. The board is locked and what the rules read on the ticket read afresh before anything is
+    decided, so two moves on one board happen one after the other.
+
+    Lock order: the board, then the ticket. Anything that writes a Flow ticket and then moves it in one transaction
+    calls `lock` before its first write, so it never holds the ticket while waiting for the board.
     """
 
     #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
     OWNER_DEPLOY_SHARE = 2
+    #: What the rules read on the ticket, read again under the lock.
+    GATE_FIELDS = (
+        'status',
+        'assignee_user_id',
+        'assignee_agent_slug',
+        'intent_approved_at',
+        'spec_approved_at',
+        'expedite',
+    )
 
-    @staticmethod
-    def lock(task: Task) -> None:
-        """On Flow: the board locked, and `task.status` read again under it, for the rest of the transaction."""
+    @classmethod
+    def lock(cls, task: Task) -> None:
+        """On Flow: the board locked, then the ticket, and its `GATE_FIELDS` read again under the lock, for the rest
+        of the transaction."""
         if not FlowMode.applies(task.sprint.project):
             return
         list(Sprint.with_backlog.select_for_update().filter(pk=task.sprint_id).values_list('pk', flat=True))
-        task.status = Task.objects.select_for_update().values_list('status', flat=True).get(pk=task.pk)
+        fresh = Task.objects.select_for_update().values(*cls.GATE_FIELDS).get(pk=task.pk)
+        for field, value in fresh.items():
+            setattr(task, field, value)
 
     def check(self, task: Task, status: str, *, force: bool = False) -> None:
         label = TaskStatus(status).label

@@ -20,8 +20,8 @@ class FlowStageRoute(StageRoute):
 
         return StageRoute.review_passed(task) and not ReviewFreshness.is_stale(task)
 
-    def approval_holds(self, task: Task) -> bool:
-        """Read again: a push may have come in while the review ran."""
+    def approved(self, task: Task, *, just_reviewed: bool) -> bool:
+        """Always read again: a push may have come in while the review ran."""
         return self.review_passed(task)
 
     def past_review(self, task: Task) -> str | None:

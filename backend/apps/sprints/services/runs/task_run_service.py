@@ -357,14 +357,25 @@ class TaskRunService:
         if run.task_id and self._closed_since_queued(run):
             self.mark(run, TaskRunState.CANCELLED, message='The ticket was closed before this started.')
             return 'the ticket is closed'
-        if run.task_id:
-            refusal = FlowEntry.refusal_to_build(run.task)
-            if refusal:
-                self.mark(run, TaskRunState.CANCELLED, message=refusal)
-                return 'the ticket left Build'
+        refusal = self._refusal_to_code(run)
+        if refusal:
+            self.mark(run, TaskRunState.CANCELLED, message=refusal)
+            return 'the ticket left Build'
         live = self.live_run_for(run.task or run.session)
         if live is not None and live.pk != run.pk:
             return f"run {live.pk} is the ticket's work now"
+        return ''
+
+    @staticmethod
+    def _refusal_to_code(run: TaskRun) -> str:
+        """On Flow: the ticket the run works, or one of its chat's, went back before Build while the run waited."""
+        if run.task_id:
+            return FlowEntry.refusal_to_build(run.task)
+        if run.session_id:
+            # Lazy: the chat services load this one.
+            from apps.sprints.services.chats.session_tickets import SessionTickets
+
+            return SessionTickets.refusal_to_work(run.session)
         return ''
 
     @staticmethod

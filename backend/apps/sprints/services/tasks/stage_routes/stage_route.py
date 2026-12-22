@@ -32,9 +32,13 @@ class StageRoute:
         """Where an accepted ticket goes back to."""
         raise NotImplementedError
 
-    def approval_holds(self, task: Task) -> bool:
-        """Whether an approval just given still stands when the ticket is moved on it."""
-        return True
+    def approved(self, task: Task, *, just_reviewed: bool) -> bool:
+        """Whether the ticket's review passed: on the word of a review that has just approved it, or asked."""
+        return just_reviewed or self.review_passed(task)
+
+    def after_review(self, task: Task, *, just_reviewed: bool) -> str | None:
+        """Where a ticket in review goes once its pull request is approved, or None to stay."""
+        return self.past_review(task) if self.approved(task, just_reviewed=just_reviewed) else None
 
     def refusal_to_enter(self, task: Task, status: str) -> str:
         """Why the ticket may not be moved into `status` by hand yet, or '' when it may."""

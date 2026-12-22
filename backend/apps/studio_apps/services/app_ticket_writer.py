@@ -9,6 +9,7 @@ from django.db import transaction
 from apps.sprints.models import Sprint, Task
 from apps.sprints.services import TaskService
 from apps.sprints.services.actor import ActorContext
+from apps.sprints.services.flow.flow_entry import FlowEntry
 from apps.sprints.utils.mutation_attempt import MutationAttempt
 from apps.studio_apps.services.app_ticket_status import AppTicketStatus
 from apps.studio_apps.tokens import AppCaller
@@ -31,6 +32,8 @@ class AppTicketWriter:
     def update(self, task: Task, *, status: str | None = None, **fields: Any) -> Task:
         """Its fields and status change together, or neither does. The status as the app reads it: one it already
         reads as changes nothing."""
+        # Before its first write, as the status change may need the board (`FlowEntry` lock order).
+        FlowEntry.lock(task)
         if fields:
             task = MutationAttempt.run(lambda: self._service.update_task(actor=self._actor, task=task, **fields))
         if status is not None:

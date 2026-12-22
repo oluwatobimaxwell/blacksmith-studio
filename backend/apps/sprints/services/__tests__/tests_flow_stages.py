@@ -10,10 +10,11 @@ from django.utils import timezone
 from apps.github.models import PullRequest, ReviewResult, ReviewRound
 from apps.github.models.pull_request import PullRequestStatus
 from apps.github.services.code_review import ReviewPlan
-from apps.sprints.models import DesignReviewResult, TaskStatus
+from apps.sprints.models import DesignReviewResult, Task, TaskStatus
 from apps.sprints.services.__tests__._flow_case import FlowCase
 from apps.sprints.services.checks.design_review_service import DesignReviewService
 from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
+from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
 
@@ -94,6 +95,38 @@ class FlowStageRouterTests(FlowCase):
         with mock.patch.object(ReviewPlan, 'allows', return_value=True):
             self.router.after_review(ticket, approved=True)
             self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+    def racing(self, change):
+        """The router's pick of the tickets in review, with `change` happening the moment after it."""
+        picked = PullRequestTickets.of
+
+        def pick(*args, **kwargs):
+            tickets = list(picked(*args, **kwargs))
+            change()
+            return tickets
+
+        return mock.patch.object(PullRequestTickets, 'of', side_effect=pick)
+
+    def test_should_not_move_a_ticket_cancelled_after_the_check_picked_it(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        with self.racing(lambda: Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.CANCELLED)):
+            self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.CANCELLED)
+
+    def test_should_not_move_a_ticket_on_a_push_that_came_after_the_check_picked_it(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+
+        with (
+            mock.patch.object(ReviewPlan, 'allows', return_value=True),
+            self.racing(lambda: PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)),
+        ):
+            self.router.after_review(ticket, approved=True)
 
         self.assertEqual(self.status(ticket), TaskStatus.TEST)
 
