@@ -15,7 +15,6 @@ export function BacklogBoard({ page }: { page: BacklogPageModel }) {
       hasOwnWidthToggle
       header={
         <WorkHead
-          description="Tasks waiting for a sprint. Pick one up and work it, or move it into a sprint."
           actions={
             <HStack spacing="xs">
               <BoardControls board={page.board} layout={page.layout} onLayoutChange={page.setLayout} />

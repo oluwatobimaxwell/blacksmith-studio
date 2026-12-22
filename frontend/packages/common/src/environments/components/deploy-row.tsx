@@ -2,7 +2,7 @@ import type { Deployment } from '@blacksmith/api'
 import { RecordRow, Text } from '@blacksmith/ui-kit'
 import { PlaceLink } from '../../place'
 import { DeployDot } from './deploy-dot'
-import { deploymentLine } from '../utils/deployment-line'
+import { deploymentGlance } from '../utils/deployment-glance'
 import { deploymentStatus } from '../utils/deployment-status'
 import { deployStateNote } from '../utils/deploy-state-note'
 import { deploymentTitle } from '../utils/deployment-title'
@@ -16,8 +16,8 @@ interface Props {
   time?: string
 }
 
-/** One of an environment's deploys as a row of a page's list: how it ended, what it deployed, and its commit, when and
- *  who in a grey line, or why it failed, with `time` at its end; it opens to its log. */
+/** One of an environment's deploys as a row of a page's list: how it ended, what it deployed, and when and who in a grey
+ *  line, or why it failed, with `time` at its end; it opens to its log. */
 export function DeployRow({ deployment, href, isLive, time }: Props) {
   const status = deploymentStatus(deployment)
   const failed = deployment.state === 'failed'
@@ -48,7 +48,7 @@ export function DeployRow({ deployment, href, isLive, time }: Props) {
             {deployment.error}
           </Text>
         ) : (
-          deploymentLine(deployment, !time)
+          deploymentGlance(deployment, !time)
         )
       }
       end={

@@ -6,7 +6,7 @@ import { deployStages } from '../../../environments/tabs/deployment/utils/deploy
 import { ElapsedSince } from '../../../environments/tabs/overview/components/elapsed-since'
 import { LogLink } from '../../../environments/tabs/overview/components/log-link'
 import { DETAIL_COLOR } from '../../../environments/tabs/overview/utils/deploy-status'
-import { deploymentLine } from '../../../environments/utils/deployment-line'
+import { deploymentGlance } from '../../../environments/utils/deployment-glance'
 import { deploymentTitle } from '../../../environments/utils/deployment-title'
 import type { EnvironmentOverviewModel } from '../../hooks/use-environment-overview'
 import { StagesStrip } from '../../../environments/components/stages-strip'
@@ -19,7 +19,7 @@ export function CockpitHero({ page }: { page: EnvironmentOverviewModel }) {
   const status = page.status
   if (!status) return null
   const stages = page.latest ? deployStages(page.latest) : null
-  const shown = `${deploymentTitle(status.shown)} · ${deploymentLine(status.shown)}`
+  const shown = `${deploymentTitle(status.shown)} · ${deploymentGlance(status.shown)}`
   return (
     <VStack as="section" aria-label={page.name} align="stretch" spacing="md">
       <Flex justify="space-between" align={{ base: 'flex-start', md: 'center' }} gap="md" wrap="wrap">

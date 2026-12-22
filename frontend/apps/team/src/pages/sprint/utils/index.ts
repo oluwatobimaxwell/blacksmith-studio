@@ -1,5 +1,6 @@
 export { canCompleteSprint } from './can-complete-sprint'
 export { LANE_MEANINGS } from './lane-meanings'
+export { LANE_EMPTY_LINES } from './lane-empty-lines'
 export { relativeTime } from '@blacksmith/common'
 export { summariseBrief } from './summarise-brief'
 export { reviewBlockedReason } from './review-blocked-reason'

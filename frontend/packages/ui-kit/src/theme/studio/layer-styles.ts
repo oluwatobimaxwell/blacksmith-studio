@@ -15,13 +15,6 @@ export const layerStyles = {
     px: 0,
     '&[data-over]': { bg: 'surface.subtle', borderColor: 'transparent' },
   },
-  boardLaneEmpty: {
-    borderColor: 'transparent',
-    justifyContent: 'flex-start',
-    minH: 0,
-    py: 'sm',
-    '& .chakra-text': { textAlign: 'left', fontSize: '13px' },
-  },
   boardLaneCount: { bg: 'transparent', borderColor: 'transparent', px: 0, minW: 0 },
   boardCard: {
     bg: 'surface.subtle',

@@ -3,9 +3,10 @@ import { Box } from '@chakra-ui/react'
 import { Button, RecordList } from '@blacksmith/ui-kit'
 import { FoldingGroup, FoldingGroupEmpty } from '../../../../folding-group'
 import type { RuntimeViewModel } from '../hooks/use-runtime-view'
+import { serviceGroups } from '../utils/service-groups'
 import { serviceRows } from '../utils/service-rows'
 import { ServerOfflineNotice } from './server-offline-notice'
-import { ServiceRow } from './service-row'
+import { ServiceGroupRow } from './service-group-row'
 
 interface Props {
   view: RuntimeViewModel
@@ -13,10 +14,10 @@ interface Props {
   onOpenAll: () => void
 }
 
-/** Each service a deploy runs as rows under a folding heading, those the web reaches first, as its server last
+/** Each service a deploy runs as a row under a folding heading, its copies together, those the web reaches first, as its server last
  *  reported them, each opening to its details and logs; every service's logs a button away. */
 export function RuntimeServices({ view, onOpenAll }: Props) {
-  const services = serviceRows(view.ordered, view.networks)
+  const services = serviceGroups(serviceRows(view.ordered, view.networks))
   return (
     <FoldingGroup
       label="Services"
@@ -44,15 +45,8 @@ export function RuntimeServices({ view, onOpenAll }: Props) {
       ) : (
         <RecordList
           items={services}
-          getItemKey={({ container }) => container.name}
-          renderItem={({ container, network }) => (
-            <ServiceRow
-              container={container}
-              network={network}
-              isStale={!view.isServerOnline}
-              onOpen={() => view.open(container)}
-            />
-          )}
+          getItemKey={(group) => group.key}
+          renderItem={(group) => <ServiceGroupRow group={group} isStale={!view.isServerOnline} onOpen={view.open} />}
           isOnPage
         />
       )}
