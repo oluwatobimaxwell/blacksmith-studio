@@ -6,27 +6,30 @@ import { buildSprint, PROJECT_ID, SPRINT_ID, WORKSPACE_ID } from '@/__tests__/mo
 import { patchMockState } from '@/__tests__/mocks/state'
 import { Path } from '@/router/paths'
 import { AppProjectLinks } from '@/shared/project-links'
+import type { ReactNode } from 'react'
 import ProjectPage from '../project'
+import { DeliverySection, EnvironmentsSection, PullRequestSection, SprintSection } from '../components'
+import { useOverview } from '../hooks'
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd')
 const today = new Date()
 
-/** The home, its sections as tabs under its head. */
-function renderHome(search = '') {
-  return renderRoute(
-    [
-      {
-        path: Path.Project,
-        element: (
-          <AppProjectLinks>
-            <ProjectPage />
-          </AppProjectLinks>
-        ),
-      },
-    ],
-    { initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}${search}`] },
-  )
+/** The home under its head. */
+function renderHome(element: ReactNode = <ProjectPage />) {
+  return renderRoute([{ path: Path.ProjectOverview, element: <AppProjectLinks>{element}</AppProjectLinks> }], {
+    initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}/overview`],
+  })
 }
+
+type Overview = ReturnType<typeof useOverview>
+
+/** One of the sections kept off the home, to become a widget, drawn from the project as the home reads it. */
+function Section({ children }: { children: (overview: Overview) => ReactNode }) {
+  const overview = useOverview()
+  return <>{overview.isLoading ? null : children(overview)}</>
+}
+
+const renderSection = (children: (overview: Overview) => ReactNode) => renderHome(<Section>{children}</Section>)
 
 const running = () =>
   buildSprint({
@@ -94,35 +97,34 @@ afterEach(() => {
 })
 
 describe('ProjectPage', () => {
-  it('should open on the overview, its health, the sprint verdict in its headline, and its sections as tabs', async () => {
+  it('should open on the overview alone, how it stands in one line and what waits on you, with no tabs', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [task({ id: 't2', code: 'PAY-9', title: 'Payment webhooks', status: 'blocked' })],
     })
     renderHome()
 
-    expect(await screen.findByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: /Delivery/ })).toBeInTheDocument()
-    expect(await screen.findByRole('img', { name: /Project health \d+ of 100/ })).toBeInTheDocument()
-    expect(screen.getByText(/Sprint \d+ at risk/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Your queue' })).toBeInTheDocument()
+    expect(await screen.findByText(/Sprint \d+ at risk/)).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Overview|Delivery|Pull requests/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Waiting on you' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'How the project stands' })).toBeInTheDocument()
   })
 
-  it('should show the running sprint itself under Sprint, on its tasks', async () => {
+  it('should show the running sprint itself in the sprint section, on its tasks', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [task({ id: 't2', code: 'PAY-9', title: 'Payment webhooks', status: 'blocked' })],
     })
-    renderHome('?section=sprint')
+    renderSection((overview) => <SprintSection {...overview} />)
 
     expect(await screen.findByRole('tab', { name: /Tasks/ })).toBeInTheDocument()
     expect((await screen.findAllByText('Payment webhooks')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { name: 'Sprint', level: 1 })).not.toBeInTheDocument()
   })
 
-  it('should show the sprint empty state under Sprint while none runs', async () => {
+  it('should show the sprint empty state in the sprint section while none runs', async () => {
     patchMockState({ sprints: [], environments: [failingStaging] })
-    renderHome('?section=sprint')
+    renderSection((overview) => <SprintSection {...overview} />)
 
     expect(await screen.findByText('No sprints yet')).toBeInTheDocument()
     expect(screen.getByText(/A sprint is two weeks of work toward one clear goal/)).toBeInTheDocument()
@@ -137,11 +139,11 @@ describe('ProjectPage', () => {
     renderHome()
 
     expect(await screen.findByText('The newest deploy failed')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Unblock' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Payment webhooks/ })).toHaveAttribute(
       'href',
       expect.stringContaining('/tasks/t2'),
     )
-    expect(screen.getByRole('link', { name: 'View logs' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /The newest deploy failed/ })).toBeInTheDocument()
   })
 
   it('should show one empty state, and no tabs, for a project with no sprint, doc or environment', async () => {
@@ -149,32 +151,30 @@ describe('ProjectPage', () => {
     const { user } = renderHome()
 
     expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Overview/ })).not.toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: /Get started/ }))
 
     expect(await screen.findByRole('menuitem', { name: /Add an environment/ })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Open the code studio/ })).toBeInTheDocument()
   })
 
-  it('should keep the tabs for a project with an environment but no sprint yet', async () => {
+  it('should show the overview for a project with an environment but no sprint yet', async () => {
     patchMockState({ sprints: [], environments: [failingStaging] })
     renderHome()
 
-    expect(await screen.findByRole('tab', { name: /Overview/ })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Waiting on you' })).toBeInTheDocument()
     expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument()
   })
 
-  it("should show the window's figures against the period before in the Delivery section", async () => {
+  it("should show the window's figures in the delivery section, saying a change only when there is one", async () => {
     patchMockState({ sprints: [running()] })
-    renderHome('?section=delivery')
+    renderHome(<DeliverySection />)
 
     expect((await screen.findAllByText('Tasks shipped')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Pull requests merged').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('No change').length).toBeGreaterThan(0)
+    expect(screen.queryByText('No change')).not.toBeInTheDocument()
   })
 
-  it('should show the review pipeline under Pull requests, narrowing the table to a step when one is picked', async () => {
+  it('should offer the steps that have pull requests as a filter, narrowing the list to a step when one is picked', async () => {
     patchMockState({
       sprints: [running()],
       tasks: [
@@ -188,19 +188,29 @@ describe('ProjectPage', () => {
         }),
       ],
     })
-    const { user } = renderHome('?section=pull-requests')
+    const { user } = renderSection((overview) => (
+      <PullRequestSection
+        pullRequests={overview.pullRequests}
+        taskHref={overview.taskHref}
+        previewHref={overview.previewHref}
+      />
+    ))
 
     expect(await screen.findByText('Invoice PDF')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '1 open pull request' })).toBeInTheDocument()
-    expect(screen.getByText('1 ready to merge')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Drafts/ })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: /Ready to merge/ }))
-    expect(screen.getByRole('button', { name: /Ready to merge/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('tab', { name: /Drafts/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Ready to merge/ }))
+    expect(screen.getByRole('tab', { name: /Ready to merge/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('should list where the project runs under Environments', async () => {
+  it('should list where the project runs in the environments section', async () => {
     patchMockState({ sprints: [running()], environments: [failingStaging] })
-    renderHome('?section=environments')
+    renderSection((overview) => (
+      <EnvironmentsSection
+        environments={overview.environments}
+        isLoading={overview.isLoadingEnvironments}
+        infrastructuresHref="/infrastructures"
+      />
+    ))
 
     expect((await screen.findAllByText('Staging')).length).toBeGreaterThan(0)
     expect(screen.getByText('Newest deploy failed')).toBeInTheDocument()

@@ -4,7 +4,7 @@ import { useCurrentProject, useDateRange } from '@/shared/hooks'
 import { previousWindow } from '@blacksmith/common'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
-import { deliveryFigures, deliverySummary, productionDeploys } from '../utils'
+import { deliveryFigures, productionDeploys } from '../utils'
 
 /**
  * The Delivery section: the project's figures for the window picked, each against the window of the same length before
@@ -32,7 +32,6 @@ export function useDelivery() {
     range,
     dashboard: current.data,
     figures: current.data ? deliveryFigures(current.data, previous.data) : [],
-    summary: current.data ? deliverySummary(current.data, previous.data) : null,
     production: current.data ? productionDeploys(current.data, previous.data) : null,
     infrastructuresHref: p.build(Path.ProjectInfrastructures),
     errorMessage: current.errorMessage ?? null,

@@ -9,6 +9,7 @@ import {
   threatSections,
   threatsEmpty,
   threatViews,
+  fixCounts,
   toThreatRef,
   type FixGroup,
   type FixTab,
@@ -49,8 +50,11 @@ export function useStudioSecurity(projectId: string, target: StudioSubject) {
   const opened = useMemo(() => openedFix(groups, openGroups, fixTab, openKey), [groups, openGroups, fixTab, openKey])
   const byStatus = data.overview?.by_status
   const views = useMemo(
-    () => (byStatus ? threatViews(byStatus, tab === 'chat' ? null : tab, (each) => () => setTab(each)) : []),
-    [byStatus, tab, setTab],
+    () =>
+      byStatus
+        ? threatViews(fixCounts(byStatus, data.openFindings), tab === 'chat' ? null : tab, (each) => () => setTab(each))
+        : [],
+    [byStatus, data.openFindings, tab, setTab],
   )
   const sections = useMemo(
     () => threatSections(shown, fixTab, openKey, (group) => () => open(group.key)),

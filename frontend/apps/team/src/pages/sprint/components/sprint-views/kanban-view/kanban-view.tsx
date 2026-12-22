@@ -6,7 +6,7 @@ import { Flex } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
 import { filterTasks, useBoardLanes, useSprintBoardDnd, type BoardFilter } from '../../../hooks'
 import type { BoardLaneId } from '@/shared/utils/task-lanes'
-import { BOARD_SETTLE, LANE_MEANINGS } from '../../../utils'
+import { BOARD_SETTLE, LANE_EMPTY_LINES, LANE_MEANINGS } from '../../../utils'
 import { EmptySprintState } from './empty-sprint-state'
 import { KanbanColumn } from './kanban-column'
 import { TaskCard } from './task-card'
@@ -102,6 +102,7 @@ export function KanbanView({ sprintId, tasks, currentUserId, isReadOnly, activeF
                 label={lane.label}
                 isPulsing={lane.isPulsing}
                 meaning={LANE_MEANINGS[lane.id]}
+                emptyLine={LANE_EMPTY_LINES[lane.id]}
                 tasks={visibleByLane[lane.id]}
                 itemIds={visibleIdsByLane[lane.id]}
                 currentUserId={currentUserId}

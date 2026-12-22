@@ -1,2 +1,2 @@
-export { ShellPage, SHELL_PAGE_SIZE } from './shell-page'
+export { ShellPage, SHELL_PAGE_FRAME } from './shell-page'
 export { ShellPageHead } from './shell-page-head'

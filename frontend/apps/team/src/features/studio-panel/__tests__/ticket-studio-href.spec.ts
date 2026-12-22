@@ -10,6 +10,6 @@ const p = {
 
 describe('ticketStudioHref', () => {
   it("should put a ticket no chat has worked in the studio's composer", () => {
-    expect(ticketStudioHref(p, 't1')).toBe('/w/projects/p/studio?start=t1')
+    expect(ticketStudioHref(p, 't1')).toBe('/w/projects/p/new?start=t1')
   })
 })

@@ -9,23 +9,22 @@ interface Props {
   onMarkSeen: () => void
 }
 
-/** What changed while the reader was away, at the top of the rail until they mark it seen. */
+/** What changed while the reader was away, at the top of the rail until they mark it seen: when they last looked, then
+ *  each change as a link. */
 export function LiveSince({ items, seenAt, onMarkSeen }: Props) {
   return (
-    <Flex direction="column" gap="sm" p="sm" mb="md" borderRadius="lg" bg="surface.subtle" role="status">
+    <Flex direction="column" gap="xs" pb="sm" role="status">
       <Flex align="center" gap="sm">
-        <Text as="span" fontSize="12px" color="ink.muted" flex={1}>
+        <Text as="span" fontSize="12px" color="ink.faint" flex={1}>
           Since you looked, {formatRelativeTime(seenAt)}
         </Text>
         <Button variant="ghost" size="xs" onClick={onMarkSeen}>
           Mark as seen
         </Button>
       </Flex>
-      <Flex wrap="wrap" gap="xs">
-        {items.map((item) => (
-          <SinceChip key={item.key} item={item} />
-        ))}
-      </Flex>
+      {items.map((item) => (
+        <SinceChip key={item.key} item={item} />
+      ))}
     </Flex>
   )
 }

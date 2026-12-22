@@ -5,7 +5,6 @@ export { branchEnvironmentShown, type BranchEnvironmentShown } from './branch/ut
 export { servesBranches } from './branch/utils/serves-branches'
 export { EnvironmentNotices } from './components/environment-notices'
 export { deliveryMetrics, type DeliveryMetric } from './tabs/overview/utils/delivery-metrics'
-export { ScorecardRow } from './tabs/overview/components/scorecard-row'
 export { environmentHealth, servedStatus, type EnvironmentHealth } from './utils/environment-health'
 export { isActionable, type ActionableNoticeKind, type EnvironmentNotice } from './utils/environment-notice'
 export { kindLabel } from './utils/deploy-targets'

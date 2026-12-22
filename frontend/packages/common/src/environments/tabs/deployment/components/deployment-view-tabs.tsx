@@ -13,11 +13,7 @@ export function DeploymentViewTabs({ value, onChange }: Props) {
   return (
     <Box h="40px" w="full">
       <UnderlineTabs<DeploymentView>
-        tabs={DEPLOYMENT_VIEWS.map(({ value: view, label, icon: Icon }) => ({
-          value: view,
-          label,
-          icon: <Icon size={14} aria-hidden />,
-        }))}
+        tabs={DEPLOYMENT_VIEWS}
         value={value}
         onChange={onChange}
         ariaLabel="Runtime, logs or build log"

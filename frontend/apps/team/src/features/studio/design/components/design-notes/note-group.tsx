@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Box } from '@chakra-ui/react'
 import type { DesignNoteStateEnum } from '@blacksmith/api'
-import { FoldingGroup } from '@/shared/components/folding-group'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 import { DESIGN_NOTE_STATES } from '../../utils/design-note-states'
 
 interface Props {

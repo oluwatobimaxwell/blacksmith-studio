@@ -6,6 +6,7 @@ import { useFixSelection } from './use-fix-selection'
 import { useThreatParams } from './use-threat-params'
 import {
   findingsAt,
+  fixCounts,
   fixGroups,
   placeLabel,
   securityHref,
@@ -17,7 +18,7 @@ import {
   useSecurityData,
 } from '@/features/security'
 
-/** The security center's threats: its tabs, To fix, Fixed and Muted, then the threats of the one shown by how bad, at
+/** The security center's threats: its tabs, To fix, Fixed, Muted and Map, then the threats of the one shown by how bad, at
  *  the place picked on the map or everywhere, each opening its fix in the page's drawer; and picking fixes to write
  *  their tickets together. None before the first scan, when the page's empty state starts one. */
 export function useThreatsList() {
@@ -33,15 +34,20 @@ export function useThreatsList() {
   const actions = useFixActions(projectId)
   const selection = useFixSelection(groups, params.tab, actions)
   const base = p.build(Path.ProjectSecurity)
-  const { tab, place, opened } = params
+  const { tab, place, opened, isMap } = params
   const sections = useMemo(
-    () => threatSections(groups, tab, opened, (group) => securityHref(base, { tab, place, threat: group.key })),
-    [groups, tab, place, opened, base],
+    () => threatSections(groups, tab, opened, (group) => securityHref(base, { tab, place, threat: group.key, isMap })),
+    [groups, tab, place, opened, base, isMap],
   )
   if (!data.overview?.latest_scan) return null
   const label = placeLabel(places, place)
   return {
-    views: threatViews(data.overview.by_status, tab, (each) => securityHref(base, { tab: each, place })),
+    views: threatViews(fixCounts(data.overview.by_status, data.openFindings), isMap ? null : tab, (each) =>
+      securityHref(base, { tab: each, place }),
+    ),
+    /** The map's own tab, and whether it is the one shown. */
+    mapHref: securityHref(base, { tab, place, isMap: true }),
+    isMap,
     sections,
     tab,
     isLoading: data.isListLoading,

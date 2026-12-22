@@ -9,20 +9,7 @@ export default function SecuritySection() {
   const form = usePasswordForm()
 
   return (
-    <Page
-      title={TITLE}
-      description={DESCRIPTION}
-      footer={
-        <SettingsSaveBar
-          isDirty={form.isDirty}
-          isValid={form.isValid}
-          isSubmitting={form.isSubmitting}
-          onSave={form.submit}
-          onDiscard={form.discard}
-          saveLabel="Update password"
-        />
-      }
-    >
+    <Page title={TITLE} description={DESCRIPTION}>
       <Flex
         as="form"
         direction="column"
@@ -57,6 +44,15 @@ export default function SecuritySection() {
       </Flex>
       <Divider my="xl" />
       <DeveloperKeys />
+      <SettingsSaveBar
+        isFloating
+        isDirty={form.isDirty}
+        isValid={form.isValid}
+        isSubmitting={form.isSubmitting}
+        onSave={form.submit}
+        onDiscard={form.discard}
+        saveLabel="Update password"
+      />
     </Page>
   )
 }

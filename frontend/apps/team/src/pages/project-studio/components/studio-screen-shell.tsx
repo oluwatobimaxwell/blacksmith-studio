@@ -1,6 +1,11 @@
 import type { DragEventHandler, ReactNode } from 'react'
+import { PanelHost } from '@blacksmith/ui-kit'
+import { ProjectBarNotifications } from '@blacksmith/common/project-home'
+import { BAR_HEIGHT } from '@/shared/components/studio-frame'
+import { useCurrentProject } from '@/shared/hooks'
 import { ChatsBarSwitch } from '@/features/studio-panel'
 import { StudioBar } from '@/features/studio/screen/components/header/studio-bar'
+import { StudioBareBar } from '@/features/studio/screen/components/header/studio-bare-bar'
 import { StudioDetails } from '@/features/studio/screen/components/layout/studio-details'
 import { WorkStudioLayout } from '@/features/studio/screen/components/layout/work-studio-layout'
 import { StudioPane } from '@/features/studio/screen/components/pane/studio-pane'
@@ -14,6 +19,8 @@ interface Props {
   /** Where the chat stands, under the title. */
   status: StudioStatus
   onLeave: () => void
+  /** Nothing said in the chat yet, when the bar has nothing to say and only the chats' switch stays. */
+  isUnstarted?: boolean
   /** The chats down the left, shown and hidden from the bar's left end. */
   sidebar: ChatsSidebarState
   /** What is beside the chat, and its switches. */
@@ -34,11 +41,14 @@ interface Props {
   children?: ReactNode
 }
 
-/** The studio on any chat, beside the person's chats: the bar, the chat, the details on the right and the tabs. */
+/** The studio on any chat, beside the person's chats: the bar (bare until something is said, with the project's
+ *  notifications), the chat, the details on the right and the tabs; a panel the bar opens, such as the notifications,
+ *  slides in beside it all. */
 export function StudioScreenShell({
   title,
   status,
   onLeave,
+  isUnstarted = false,
   sidebar,
   side,
   details,
@@ -50,37 +60,47 @@ export function StudioScreenShell({
   onDragStart,
   children,
 }: Props) {
+  const { projectId } = useCurrentProject()
   const panel = <StudioDetails>{details}</StudioDetails>
   return (
-    <WorkStudioLayout
-      onDragStart={onDragStart}
-      side={side.side}
-      isPhone={side.isPhone}
-      header={
-        <StudioBar
-          title={title}
-          status={status}
-          backLabel="Back to the project"
-          onBack={onLeave}
-          side={side}
-          leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
-          details={panel}
-        />
-      }
-      chat={chat}
-      details={panel}
-      pane={
-        <StudioPane
-          tabs={tabs}
-          side={side}
-          leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
-          page={page}
-          step={step}
-          kept={kept}
-        />
-      }
-    >
-      {children}
-    </WorkStudioLayout>
+    <PanelHost headerHeight={BAR_HEIGHT}>
+      <WorkStudioLayout
+        onDragStart={onDragStart}
+        side={isUnstarted && side.side === 'details' ? 'none' : side.side}
+        isPhone={side.isPhone}
+        header={
+          isUnstarted ? (
+            <StudioBareBar
+              leading={!sidebar.isOpen && <ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
+              trailing={<ProjectBarNotifications projectId={projectId} />}
+            />
+          ) : (
+            <StudioBar
+              title={title}
+              status={status}
+              backLabel="Back to the project"
+              onBack={onLeave}
+              side={side}
+              leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
+              details={panel}
+            />
+          )
+        }
+        chat={chat}
+        details={panel}
+        pane={
+          <StudioPane
+            tabs={tabs}
+            side={side}
+            leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
+            page={page}
+            step={step}
+            kept={kept}
+          />
+        }
+      >
+        {children}
+      </WorkStudioLayout>
+    </PanelHost>
   )
 }

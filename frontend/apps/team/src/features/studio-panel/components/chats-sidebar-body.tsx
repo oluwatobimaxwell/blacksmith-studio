@@ -4,8 +4,6 @@ import { Box } from '@chakra-ui/react'
 import { NavItem, Text } from '@blacksmith/ui-kit'
 
 interface Props {
-  /** What it lists, with the switch between the plain chats and the code's. */
-  tabs: ReactNode
   onNew: () => void
   /** The project's pages, under New chat. */
   pages: ReactNode
@@ -13,15 +11,11 @@ interface Props {
   children: ReactNode
 }
 
-/** Under the sidebar's head: what it lists with the switch, a new chat, the project's pages, and the person's
- *  recent chats. */
-export function ChatsSidebarBody({ tabs, onNew, pages, children }: Props) {
+/** Under the sidebar's head: a new chat, the project's pages, and the person's recent chats. */
+export function ChatsSidebarBody({ onNew, pages, children }: Props) {
   return (
     <>
-      <Box px="md" pt="xs" pb="sm" flexShrink={0}>
-        {tabs}
-      </Box>
-      <Box px="sm" flexShrink={0}>
+      <Box px="sm" pt="xs" flexShrink={0}>
         <NavItem as="button" tone="canvas" w="full" icon={<Plus size={16} />} label="New chat" onClick={onNew} />
         <Box mt="2px">{pages}</Box>
       </Box>

@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import { useStateParam } from '@/shared/hooks'
-import type { PullRequestState } from '@/shared/utils/pull-request-look'
-import type { OpenPullRequest } from '../utils'
+import { pullRequestFilters, type OpenPullRequest } from '../utils'
 
-/** Which step of the review pipeline the list is narrowed to, kept in the address; picking it again shows them all. */
+/** Which step of the review road the list is narrowed to, kept in the address; none shows them all. */
 export function usePullRequestFilter(pullRequests: OpenPullRequest[]) {
   const [selected, setSelected] = useStateParam<string>('review', '')
   const shown = useMemo(
@@ -11,8 +10,9 @@ export function usePullRequestFilter(pullRequests: OpenPullRequest[]) {
     [pullRequests, selected],
   )
   return {
-    selected: (selected || null) as PullRequestState | null,
-    toggle: (state: PullRequestState) => setSelected(selected === state ? '' : state),
+    options: useMemo(() => pullRequestFilters(pullRequests), [pullRequests]),
+    selected,
+    pick: setSelected,
     shown,
   }
 }

@@ -62,7 +62,7 @@ function renderHome(search = '') {
   return renderRoute(
     [
       {
-        path: Path.Project,
+        path: Path.ProjectOverview,
         element: (
           <PanelHost>
             <AppProjectLinks>
@@ -72,7 +72,7 @@ function renderHome(search = '') {
         ),
       },
     ],
-    { initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}${search}`] },
+    { initialEntries: [`/${WORKSPACE_ID}/projects/${PROJECT_ID}/overview${search}`] },
   )
 }
 
@@ -81,7 +81,7 @@ describe('My tasks on the project home', () => {
     const asked = serve()
     const { user } = renderHome()
 
-    await user.click(await screen.findByRole('button', { name: 'My tasks' }))
+    await user.click(await screen.findByRole('button', { name: /^You/ }))
 
     const row = await screen.findByRole('link', { name: /add login/i })
     expect(row).toHaveAttribute('href', `/${WORKSPACE_ID}/projects/${PROJECT_ID}/sprints/s-1/tasks/t-1`)

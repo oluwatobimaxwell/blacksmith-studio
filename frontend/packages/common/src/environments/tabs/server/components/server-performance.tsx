@@ -11,7 +11,7 @@ export function ServerPerformance({ metrics }: { metrics: ServerMetricsModel }) 
   return (
     <VStack align="stretch" spacing="sm">
       <Flex justify="space-between" align="center" gap="md">
-        <Text fontSize="14px" fontWeight={600} color="ink">
+        <Text fontSize="14px" fontWeight={500} color="ink.muted">
           Performance
         </Text>
         <SegmentedControl

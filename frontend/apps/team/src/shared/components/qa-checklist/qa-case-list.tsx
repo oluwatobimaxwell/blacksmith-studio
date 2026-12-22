@@ -7,7 +7,7 @@ import { AddQaCaseRow } from './add-qa-case-row'
 import { QaCaseRow } from './qa-case-row'
 import { QaCaseToolbar } from './qa-case-toolbar'
 import type { ChatTarget } from '@/api/hooks/chat'
-import { FoldingGroup } from '@/shared/components/folding-group'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 
 interface Props {
   target: ChatTarget

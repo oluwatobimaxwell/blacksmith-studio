@@ -26,7 +26,7 @@ export function ChatsSidebarRow({ title, isCurrent, start, end, isMenuPinned, on
       aria-current={isCurrent || undefined}
       align="center"
       gap="sm"
-      h="34px"
+      h="32px"
       pl="sm"
       pr="4px"
       borderRadius="md"
@@ -40,7 +40,7 @@ export function ChatsSidebarRow({ title, isCurrent, start, end, isMenuPinned, on
     >
       {start}
       <Text
-        fontSize="13.5px"
+        fontSize="14px"
         color={isCurrent ? 'ink' : 'ink.secondary'}
         fontWeight={isCurrent ? 500 : 400}
         noOfLines={1}

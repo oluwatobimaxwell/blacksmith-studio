@@ -1,9 +1,7 @@
-import { Fragment } from 'react'
-import { Flex } from '@blacksmith/ui-kit'
+import { RecordList } from '@blacksmith/ui-kit'
 import type { DeployTarget } from '@blacksmith/api'
-import { EnvironmentTile } from './environment-tile'
-import { PromotionLink } from './promotion-link'
-import { byPage } from '@/shared/utils'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
+import { EnvironmentRow } from './environment-row'
 
 interface Props {
   /** In the order code is promoted through them. */
@@ -11,25 +9,22 @@ interface Props {
   infrastructuresHref: string
 }
 
-/** The project's environments along the road to users, each a tile, and between each pair how the later stands against
- *  the earlier. */
+/** The project's environments along the road to users, a row each, each saying how it stands against the one before. */
 export function PromotionPath({ environments, infrastructuresHref }: Props) {
   return (
-    <Flex
-      as="ul"
-      listStyleType="none"
-      sx={byPage({ base: { flexDirection: 'column' }, lg: { flexDirection: 'row' } })}
-      align="stretch"
-    >
-      {environments.map((environment, index) => {
-        const previous = environments[index - 1]
-        return (
-          <Fragment key={environment.id}>
-            {previous && <PromotionLink from={previous} to={environment} />}
-            <EnvironmentTile environment={environment} infrastructuresHref={infrastructuresHref} />
-          </Fragment>
-        )
-      })}
-    </Flex>
+    <FoldingGroup label="Environments" count={environments.length} isOnPage>
+      <RecordList
+        items={environments}
+        getItemKey={(environment) => environment.id}
+        renderItem={(environment, index) => (
+          <EnvironmentRow
+            environment={environment}
+            previous={environments[index - 1]}
+            infrastructuresHref={infrastructuresHref}
+          />
+        )}
+        isOnPage
+      />
+    </FoldingGroup>
   )
 }

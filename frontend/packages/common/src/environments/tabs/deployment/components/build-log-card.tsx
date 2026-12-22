@@ -1,4 +1,5 @@
 import pluralize from 'pluralize'
+import { Box } from '@chakra-ui/react'
 import { SettingsCard, Text } from '@blacksmith/ui-kit'
 import type { LogSource } from '../../../../log-snippet/log-snippet'
 import { LogViewer } from '../../../../log-viewer/log-viewer'
@@ -12,26 +13,29 @@ interface Props {
   source?: LogSource
 }
 
-/** What the server printed while it built and started the deploy. */
+/** What the server printed while it built and started the deploy, on the page: finding, copying and downloading it
+ *  over the log in its frame. */
 export function BuildLogCard({ log, isRunning, source }: Props) {
   return (
     <SettingsCard
+      isOnPage
       title="Build log"
       description={isRunning ? 'Following the deploy as it runs on the server.' : undefined}
-      flush
       action={
-        <Text fontSize="12px" color="ink.faint" flexShrink={0}>
+        <Text fontSize="13px" color="ink.faint" flexShrink={0}>
           {pluralize('line', log.lineCount, true)}
         </Text>
       }
     >
-      <LogToolbar log={log} />
-      <LogViewer
-        lines={log.lines}
-        gutterW="32px"
-        emptyLabel={log.emptyLabel || 'Nothing printed yet.'}
-        source={source}
-      />
+      <LogToolbar log={log} isOnPage />
+      <Box borderWidth="1px" borderColor="border.subtle" borderRadius="lg" overflow="hidden">
+        <LogViewer
+          lines={log.lines}
+          gutterW="32px"
+          emptyLabel={log.emptyLabel || 'Nothing printed yet.'}
+          source={source}
+        />
+      </Box>
     </SettingsCard>
   )
 }

@@ -2,6 +2,7 @@ import type { RequestHandler } from 'msw'
 import { handlers as testHandlers } from '@/__tests__/mocks/handlers'
 import { realtimeHandlers } from '../realtime/realtime-link'
 import { ledgerAgentHandlers } from './agents'
+import { ledgerAppHandlers } from './apps'
 import { ledgerArtifactHandlers } from './artifacts'
 import { ledgerAuthHandlers } from './auth'
 import { ledgerCodebaseHandlers } from './codebase'
@@ -31,6 +32,7 @@ export const ledgerHandlers: (RequestHandler | (typeof realtimeHandlers)[number]
   ...ledgerAuthHandlers,
   ...ledgerArtifactHandlers,
   ...ledgerAgentHandlers,
+  ...ledgerAppHandlers,
   ...ledgerTeamHandlers,
   ...ledgerPortraitHandlers,
   ...ledgerRosterHandlers,

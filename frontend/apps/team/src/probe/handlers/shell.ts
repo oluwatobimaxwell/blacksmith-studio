@@ -55,6 +55,7 @@ const CAPABILITIES = [
   'team_projects',
   'conversation',
   'project',
+  'apps',
 ].reduce((all, area) => ({ ...all, [`can_manage_${area}`]: GRANTED }), {
   can_view_project: GRANTED,
   can_add_projects: GRANTED,

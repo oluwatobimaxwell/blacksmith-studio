@@ -1,9 +1,7 @@
 import { forwardRef, memo, type CSSProperties, type HTMLAttributes } from 'react'
-import { Box } from '@chakra-ui/react'
-import { Card, DescriptionList, Flex, useLayerStyle } from '@blacksmith/ui-kit'
+import { Card, Flex, Text, useLayerStyle } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
 import { TaskAssignees, TaskDomainTag } from '@/shared/components/task-list'
-import { TaskCardHeading } from './task-card-heading'
 import { TaskCodeRow } from './task-code-row'
 import { TaskFooterInfo } from './task-footer-info'
 
@@ -18,14 +16,10 @@ interface TaskCardProps {
 }
 
 /**
- * One task on the sprint board: its status and title over a grip, then its ticket (code and area) and its owner as
- * labelled fields, the owner's line carrying what the ticket waits on.
+ * One task on the sprint board: its title, then one grey line of its code, its kind of work and what it waits on, who
+ * is on it at the end. Its lane already says where it stands.
  *
- * Visual variants drive off the data:
- *   - `is-yours`     — accent border.
- *   - `is-blocked`   — danger left-border + Blocked footer chip.
- *   - PR state       — merged, unmerged-while-done, or a plain PR
- *                      marker. Owned by `PrChip`.
+ * Whether it is yours, blocked, dragged or the overlay rides data attributes; the theme's `boardCard` draws them.
  *
  * Drag plumbing lives on the outer `<div>` — ui-kit's Card doesn't
  * forward refs, so we attach dnd-kit's hook one level out.
@@ -82,40 +76,20 @@ export const TaskCard = memo(
                 }
           }
         >
-          {/* `minW={0}` on every wrapper down to the footer. A flex item
-           *  defaults to `min-width: auto` and so refuses to shrink
-           *  below its content: a long assignee name set a floor that
-           *  propagated up to the lane, and the overflow painted over
-           *  the next column. */}
-          <Flex direction="column" gap="md" minW={0}>
-            <TaskCardHeading task={task} />
-            <DescriptionList
-              direction="vertical"
-              size="sm"
-              items={[
-                {
-                  label: 'Ticket',
-                  value: (
-                    <Flex align="center" gap="sm" minW={0}>
-                      <TaskCodeRow code={task.code} isYours={isYours} />
-                      <TaskDomainTag domain={task.domain} size="md" />
-                    </Flex>
-                  ),
-                },
-                {
-                  label: 'Owner',
-                  value: (
-                    // In a narrow lane the chips drop to their own line rather than squeezing the name down.
-                    <Flex align="center" justify="space-between" wrap="wrap" columnGap="sm" rowGap="xs" minW={0}>
-                      <Box minW={0} overflow="hidden">
-                        <TaskAssignees task={task} isYours={isYours} variant="field" />
-                      </Box>
-                      <TaskFooterInfo task={task} isBlocked={isBlocked} />
-                    </Flex>
-                  ),
-                },
-              ]}
-            />
+          {/* `minW={0}` on every wrapper: a flex item will not shrink below its content otherwise, and a long line
+           *  would paint over the next lane. */}
+          <Flex direction="column" gap="6px" minW={0}>
+            <Text as="span" fontSize="14px" fontWeight={500} color="ink" lineHeight="1.4" noOfLines={2}>
+              {task.title}
+            </Text>
+            <Flex align="center" justify="space-between" gap="sm" minW={0}>
+              <Flex align="center" columnGap="sm" rowGap="2px" wrap="wrap" minW={0}>
+                <TaskCodeRow code={task.code} isYours={isYours} />
+                <TaskDomainTag domain={task.domain} />
+                <TaskFooterInfo task={task} isBlocked={isBlocked} />
+              </Flex>
+              <TaskAssignees task={task} />
+            </Flex>
           </Flex>
         </Card>
       </div>

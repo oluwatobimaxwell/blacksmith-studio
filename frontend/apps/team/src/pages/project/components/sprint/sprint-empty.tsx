@@ -10,7 +10,9 @@ export function SprintEmpty({ hasHadASprint }: { hasHadASprint: boolean }) {
       icon={<LayoutGrid />}
       title={hasHadASprint ? 'No sprint running' : 'No sprints yet'}
       description={SPRINT_EMPTY_DESCRIPTION}
-      action={<NewSprintButton isPrimary label={hasHadASprint ? 'Plan the next sprint' : 'Plan your first sprint'} />}
+      action={
+        <NewSprintButton look="callout" label={hasHadASprint ? 'Plan the next sprint' : 'Plan your first sprint'} />
+      }
     />
   )
 }

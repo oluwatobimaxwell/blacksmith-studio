@@ -26,7 +26,6 @@ export function TableView({ tasks, currentUserId, activeFilter, onTaskClick }: T
   return (
     <TaskList
       tasks={rows}
-      currentUserId={currentUserId}
       onTaskClick={onTaskClick}
       empty={
         <EmptyState

@@ -12,6 +12,7 @@ export function EnvironmentDangerZone({ name, removing }: { name: string; removi
   return (
     <>
       <SettingsCard
+        isOnPage
         tone="danger"
         icon={<Trash2 size={16} aria-hidden />}
         title="Remove this environment"

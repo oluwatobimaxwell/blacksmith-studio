@@ -1,10 +1,6 @@
-import { Link as RouterLink } from 'react-router-dom'
-import { Rocket } from 'lucide-react'
-import { Box } from '@chakra-ui/react'
-import { Link } from '@blacksmith/ui-kit'
-import { DashboardCard } from '@/shared/components/dashboard-card'
+import { DeliveryPanel } from '@blacksmith/common/infrastructures'
+import { FoldingGroup, FoldingGroupEmpty, FoldingGroupLink } from '@blacksmith/common/folding-group'
 import type { ProductionDeploys } from '../../utils'
-import { ScorecardRow } from '@blacksmith/common/environments'
 
 interface Props {
   production: ProductionDeploys | null
@@ -12,24 +8,15 @@ interface Props {
 }
 
 /** How the project reached its users over the window: production's four deploy figures, each with where it stands
- *  against the bands teams measure themselves by. */
+ *  against the bands teams measure themselves by, as every environment's page shows them. */
 export function DeliveryScorecard({ production, infrastructuresHref }: Props) {
-  return (
-    <DashboardCard
-      title={production ? `${production.environment} deploys` : 'Production deploys'}
-      icon={<Rocket size={13} strokeWidth={1.75} />}
-      empty={production ? undefined : 'No production environment yet. Add one under Infrastructures.'}
-      action={
-        <Link as={RouterLink} to={infrastructuresHref} fontSize="12px" color="ink.muted">
-          Infrastructures
-        </Link>
-      }
-    >
-      <Box as="ul" listStyleType="none">
-        {production?.metrics.map((metric) => (
-          <ScorecardRow key={metric.key} metric={metric} />
-        ))}
-      </Box>
-    </DashboardCard>
-  )
+  const link = <FoldingGroupLink to={infrastructuresHref}>Infrastructures</FoldingGroupLink>
+  if (!production) {
+    return (
+      <FoldingGroup label="Production deploys" isOnPage action={link}>
+        <FoldingGroupEmpty>No production environment yet. Add one under Infrastructures.</FoldingGroupEmpty>
+      </FoldingGroup>
+    )
+  }
+  return <DeliveryPanel metrics={production.metrics} label={`${production.environment} deploys`} action={link} />
 }

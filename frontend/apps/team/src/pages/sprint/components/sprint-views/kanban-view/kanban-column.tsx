@@ -7,8 +7,8 @@ import { Flex, Text, Tooltip, ringPulse, useLayerStyle, useTextStyle } from '@bl
 import { TaskStatusIcon } from '@blacksmith/common/task-status-icon'
 import type { Task } from '@blacksmith/api'
 import type { BoardLaneId } from '@/shared/utils/task-lanes'
-import { SortableTaskCard } from './sortable-task-card'
 import { LaneEmpty } from '@blacksmith/common/board'
+import { SortableTaskCard } from './sortable-task-card'
 
 interface KanbanColumnProps {
   /** Stable status id — used as both the droppable id and the
@@ -19,19 +19,17 @@ interface KanbanColumnProps {
   /** Pulse the icon — used by the active "In progress" column to
    *  signal where the live work is happening. */
   isPulsing?: boolean
-  /** Plain-English definition of the lane, from `LANE_MEANINGS`.
-   *  Surfaced on the header as a tooltip and as the lane's own empty
-   *  state — the two places someone who doesn't know the word is
-   *  already looking. */
+  /** Plain-English definition of the lane, from `LANE_MEANINGS`, on the header as a tooltip, where someone who doesn't
+   *  know the word is already looking. */
   meaning: string
+  /** What the lane says while empty, from `LANE_EMPTY_LINES`. */
+  emptyLine: string
   tasks: Task[]
   itemIds: string[]
   currentUserId: number | null
   onTaskClick?: (task: Task) => void
-  /** Replaces the generic "Nothing here yet" placeholder when the
-   *  lane is empty. The kanban view passes a sprint-level empty
-   *  state into the To-do column when the whole sprint has zero
-   *  tasks. */
+  /** In an empty lane in place of its own line: the kanban view passes a sprint-level empty state into the To-do
+   *  column when the whole sprint has zero tasks. */
   emptyState?: ReactNode
   /** Why nothing can be dropped here: In review on a plan without code
    *  review. The lane dims and says so; its cards still show. */
@@ -43,6 +41,7 @@ export const KanbanColumn = memo(function KanbanColumn({
   label,
   isPulsing = false,
   meaning,
+  emptyLine,
   tasks,
   itemIds,
   currentUserId,
@@ -136,7 +135,7 @@ export const KanbanColumn = memo(function KanbanColumn({
           borderColor="border.subtle"
           sx={countStyle}
         >
-          <Text as="span" fontSize="11px" fontFamily="mono" color="ink.muted" fontWeight={500}>
+          <Text as="span" fontSize="13px" color="ink.faint" sx={{ fontFeatureSettings: '"tnum"' }}>
             {tasks.length}
           </Text>
         </Flex>
@@ -161,7 +160,7 @@ export const KanbanColumn = memo(function KanbanColumn({
                 Drop here
               </Flex>
             ) : (
-              (emptyState ?? <LaneEmpty text={meaning} />)
+              (emptyState ?? <LaneEmpty text={emptyLine} icon={<TaskStatusIcon status={laneId} size={18} />} />)
             )
           ) : (
             tasks.map((task) => (

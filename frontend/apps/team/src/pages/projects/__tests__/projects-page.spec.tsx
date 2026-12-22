@@ -65,7 +65,7 @@ describe('the Projects page', () => {
     render()
 
     expect(await screen.findByRole('link', { name: /^Payments/ })).toHaveAttribute('href', `/${WORKSPACE}/projects/p1`)
-    expect(screen.getByText('7 of 12 tasks')).toBeInTheDocument()
+    expect(screen.getByText(/^Sprint 3/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^Atlas/ })).toHaveAttribute('href', `/${WORKSPACE}/projects/roster/p2`)
     expect(screen.getByText('Finish setup')).toBeInTheDocument()
   })

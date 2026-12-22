@@ -1,16 +1,8 @@
 import type { Sprint } from '@blacksmith/api'
+import type { FilterOption } from '../../../filter-menu'
 import { TASK_STATUS_META } from '../../../utils'
 import { OPEN_STATUSES } from './open-statuses'
 import { sprintLine } from './row-lines'
-
-export interface FilterOption {
-  /** Empty for the choice that filters nothing. */
-  value: string
-  /** In the menu. */
-  label: string
-  /** On the chip, when the menu's words are too long for it. */
-  short?: string
-}
 
 /** Every sprint, then each of the project's sprints by name. */
 export function sprintOptions(sprints: Sprint[]): FilterOption[] {

@@ -1,10 +1,18 @@
-import type { RouteTab } from '@blacksmith/common/route-tabs'
-import { FIX_TAB_ICONS, type ThreatView } from '@/features/security'
+import type { PageTab } from '@blacksmith/common/route-tabs'
+import type { ThreatView } from '@/features/security'
 
-/** The threats lists, To fix, Fixed and Muted, as the page's tabs, each with how many it holds, and the one shown. */
-export function threatTabs(views: readonly ThreatView<string>[]): { tabs: RouteTab[]; active?: string } {
+/** The page's tabs: the threats lists, To fix, Fixed and Muted, each with how many it holds, then the map; and the one
+ *  shown. */
+export function threatTabs(
+  views: readonly ThreatView<string>[],
+  mapHref: string,
+  isMap: boolean,
+): { tabs: PageTab[]; active?: string } {
   return {
-    tabs: views.map((view) => ({ label: `${view.label} ${view.meta}`, icon: FIX_TAB_ICONS[view.tab], href: view.to })),
-    active: views.find((view) => view.isActive)?.to,
+    tabs: [
+      ...views.map((view) => ({ label: `${view.label} ${view.meta}`, href: view.to })),
+      { label: 'Map', href: mapHref },
+    ],
+    active: isMap ? mapHref : views.find((view) => view.isActive)?.to,
   }
 }

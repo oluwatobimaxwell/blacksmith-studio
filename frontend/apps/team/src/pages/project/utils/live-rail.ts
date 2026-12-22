@@ -13,7 +13,7 @@ export interface LiveRailItem {
 }
 
 /** How many lines the rail shows. */
-const SHOWN = 8
+const SHOWN = 10
 
 function deployItem(environment: DeployTarget): LiveRailItem | null {
   const { latest } = environment

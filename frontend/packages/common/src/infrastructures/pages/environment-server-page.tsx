@@ -1,7 +1,7 @@
 import { Server } from 'lucide-react'
 import { PlaceLink } from '../../place'
 import { Box, VStack } from '@chakra-ui/react'
-import { Button, EmptyState, PAGE_SIZE_MAX_W, Skeleton, UnderlineTabs, useIsInPageRail } from '@blacksmith/ui-kit'
+import { Button, EmptyState, PAGE_SIZE_MAX_W, SideTabs, Skeleton, useIsInPageRail } from '@blacksmith/ui-kit'
 import { MainHandoverConfirm } from '../../environments/tabs/server/components/main-handover-confirm'
 import { LinkMachineDialog } from '../../machines/components/link-machine-dialog'
 import { MachineEditDialogs } from '../../machines/components/machine-edit-dialogs'
@@ -48,15 +48,14 @@ export default function EnvironmentServerPage() {
     >
       <VStack align="stretch" spacing="lg">
         <ServerHead server={server} />
-        <Box h="40px">
-          <UnderlineTabs<ServerPageTab>
-            tabs={serverPageTabs(server.machine)}
-            value={server.tab}
-            onChange={server.setTab}
-            ariaLabel="Server"
-          />
-        </Box>
-        <ServerPageBody server={server} />
+        <SideTabs<ServerPageTab>
+          tabs={serverPageTabs(server.machine)}
+          value={server.tab}
+          onChange={server.setTab}
+          ariaLabel="Server"
+        >
+          <ServerPageBody server={server} />
+        </SideTabs>
       </VStack>
       <MachineEditDialogs edits={server.edits} />
       <MainHandoverConfirm handover={server.handover} />

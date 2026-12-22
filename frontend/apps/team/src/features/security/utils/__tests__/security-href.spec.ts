@@ -11,4 +11,8 @@ describe('securityHref', () => {
       '/s?tab=muted&place=frontend&threat=a%7Cb',
     )
   })
+
+  it('should name the map in place of a tab of threats', () => {
+    expect(securityHref('/s', { tab: 'fixed', place: 'frontend', isMap: true })).toBe('/s?tab=map&place=frontend')
+  })
 })

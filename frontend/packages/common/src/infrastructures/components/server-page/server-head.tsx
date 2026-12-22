@@ -1,16 +1,16 @@
 import { PlaceLink } from '../../../place'
 import { ArrowLeft, Crown, MoreHorizontal, Pencil, RefreshCw, Trash2 } from 'lucide-react'
-import { HStack } from '@chakra-ui/react'
-import { ActionMenu, Badge, Button, Flex, IconButton, Surface, Text } from '@blacksmith/ui-kit'
-import { StatusGlowLayer } from '../../../environments/components/status-glow-layer'
-import { machineGlow } from '../../../machines/utils/machine-glow'
+import { HStack, VStack } from '@chakra-ui/react'
+import { ActionMenu, Button, Flex, IconButton, Text } from '@blacksmith/ui-kit'
+import { StatusPill } from '../../../previews/status-pill/status-pill'
+import { machineStatus } from '../../../machines/utils/machine-status'
 import { machineFactsLine, machineState } from '../../../machines/utils/machine-copy'
 import type { EnvironmentServerModel } from '../../hooks/use-environment-server'
 import { ServerEnvironmentChips } from './server-environment-chips'
 
-/** A server page's head, lit by how the server stands: the way back to the environment's servers, its name with how
- *  it stands and the part it plays, what it is, and on the right updating its runner when it is behind and the rest
- *  of what can be done to it. */
+/** A server page's head, on the page with no panel round it: the way back to the environment's servers, its name with
+ *  how it stands and the part it plays, what it is in a grey line, the environments it runs, and at the end updating
+ *  its runner when it is behind and the rest of what can be done to it. */
 export function ServerHead({ server }: { server: EnvironmentServerModel }) {
   const { machine, edits } = server
   if (!machine) return null
@@ -28,79 +28,65 @@ export function ServerHead({ server }: { server: EnvironmentServerModel }) {
     },
   ]
   return (
-    <Surface
-      tone="paper"
-      size="md"
-      borderWidth="1px"
-      borderColor="border.subtle"
-      borderRadius="xl"
-      position="relative"
-      overflow="hidden"
-    >
-      <StatusGlowLayer dot={machineGlow(machine)} />
-      <Flex position="relative" direction="column" gap="md">
-        <Flex
-          as={PlaceLink}
-          to={server.serversHref}
-          align="center"
-          gap="xs"
-          alignSelf="flex-start"
-          color="ink.muted"
-          _hover={{ color: 'ink' }}
-        >
-          <ArrowLeft size={13} aria-hidden />
-          <Text as="span" fontSize="12.5px" color="inherit">
-            {server.environmentName ? `${server.environmentName} servers` : 'Servers'}
-          </Text>
-        </Flex>
-        <Flex align="flex-start" justify="space-between" gap="md" wrap="wrap">
-          <Flex direction="column" gap="xs" minW={0}>
-            <HStack spacing="sm" wrap="wrap">
-              <Text
-                as="h1"
-                fontSize={{ base: '20px', md: '24px' }}
-                fontWeight={600}
-                letterSpacing="-0.02em"
-                color="ink"
-                noOfLines={1}
-              >
-                {machine.name}
-              </Text>
-              <Badge intent={state.intent}>{machine.state === 'waiting' ? 'Waiting' : state.label.split(',')[0]}</Badge>
-              {server.role && <Badge intent="neutral">{server.role}</Badge>}
-            </HStack>
-            <Text fontSize="13px" color="ink.muted" noOfLines={1}>
-              {machineFactsLine(machine) || state.label}
-            </Text>
-            <ServerEnvironmentChips environments={server.environments} />
-          </Flex>
-          <HStack spacing="sm" align="center">
-            {machine.is_outdated && machine.updates_itself && (
-              <Button
-                size="sm"
-                variant="secondary"
-                leftIcon={<RefreshCw size={14} aria-hidden />}
-                isLoading={edits.isUpdating}
-                onClick={() => edits.update(machine)}
-              >
-                Update runner
-              </Button>
-            )}
-            <ActionMenu
-              placement="bottom-end"
-              trigger={
-                <IconButton
-                  aria-label={`More for ${machine.name}`}
-                  icon={<MoreHorizontal size={16} aria-hidden />}
-                  size="sm"
-                  variant="ghost"
-                />
-              }
-              items={items}
-            />
-          </HStack>
-        </Flex>
+    <VStack as="section" aria-label={machine.name} align="stretch" spacing="sm">
+      <Flex
+        as={PlaceLink}
+        to={server.serversHref}
+        align="center"
+        gap="xs"
+        alignSelf="flex-start"
+        color="ink.muted"
+        _hover={{ color: 'ink' }}
+      >
+        <ArrowLeft size={13} aria-hidden />
+        <Text as="span" fontSize="13px" color="inherit">
+          {server.environmentName ? `${server.environmentName} servers` : 'Servers'}
+        </Text>
       </Flex>
-    </Surface>
+      <Flex align="flex-start" justify="space-between" gap="md">
+        <VStack align="stretch" spacing="2px" minW={0}>
+          <Flex align="center" gap="sm" wrap="wrap" minW={0}>
+            <Text as="h2" fontSize="17px" fontWeight={500} color="ink" noOfLines={1}>
+              {machine.name}
+            </Text>
+            <StatusPill status={machineStatus(machine)} isPlain />
+            {server.role && (
+              <Text as="span" fontSize="13px" color="ink.faint">
+                {server.role}
+              </Text>
+            )}
+          </Flex>
+          <Text fontSize="13px" color="ink.muted" noOfLines={1}>
+            {machineFactsLine(machine) || state.label}
+          </Text>
+          <ServerEnvironmentChips environments={server.environments} />
+        </VStack>
+        <HStack spacing="sm" align="center" flexShrink={0}>
+          {machine.is_outdated && machine.updates_itself && (
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<RefreshCw size={14} aria-hidden />}
+              isLoading={edits.isUpdating}
+              onClick={() => edits.update(machine)}
+            >
+              Update runner
+            </Button>
+          )}
+          <ActionMenu
+            placement="bottom-end"
+            trigger={
+              <IconButton
+                aria-label={`More for ${machine.name}`}
+                icon={<MoreHorizontal size={16} aria-hidden />}
+                size="sm"
+                variant="ghost"
+              />
+            }
+            items={items}
+          />
+        </HStack>
+      </Flex>
+    </VStack>
   )
 }

@@ -10,23 +10,19 @@ export function WorkEditor({ project }: { project: Project }) {
   const form = useWorkForm(project)
 
   return (
-    <SettingsSectionPage
-      title="Work"
-      description={WORK_DESCRIPTION}
-      footer={
-        <SettingsSaveBar
-          isDirty={form.isDirty}
-          isValid
-          isSubmitting={form.isSubmitting}
-          onSave={form.submit}
-          onDiscard={form.discard}
-        />
-      }
-    >
+    <SettingsSectionPage title="Work" description={WORK_DESCRIPTION}>
       <Flex direction="column" gap="lg">
         {!project.is_professional && <LearningProjectNote />}
         <WorkSettingsForm form={form} />
       </Flex>
+      <SettingsSaveBar
+        isFloating
+        isDirty={form.isDirty}
+        isValid
+        isSubmitting={form.isSubmitting}
+        onSave={form.submit}
+        onDiscard={form.discard}
+      />
     </SettingsSectionPage>
   )
 }

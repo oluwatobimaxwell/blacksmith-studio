@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { pullRequestPipeline } from '../pull-request-pipeline'
-import { pullRequestSummary } from '../pull-request-summary'
 import { pullRequestWait } from '../pull-request-wait'
 import type { OpenPullRequest } from '../open-pull-requests'
 
@@ -18,15 +17,6 @@ describe('pullRequestPipeline', () => {
       ['Changes requested', 0],
       ['Ready to merge', 1],
     ])
-  })
-})
-
-describe('pullRequestSummary', () => {
-  it('should say how many are open and what waits on whom, starting with a capital', () => {
-    expect(pullRequestSummary([pr('review'), pr('changes')])).toEqual({
-      title: '2 open pull requests',
-      line: 'None ready to merge · 1 waiting for review · 1 sent back for changes',
-    })
   })
 })
 

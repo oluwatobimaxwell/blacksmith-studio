@@ -18,24 +18,20 @@ interface Props {
 export function GeneralCards({ project, canEditProject }: Props) {
   const settings = useGeneralSettings(project, { canEditProject })
   return (
-    <SettingsSectionPage
-      title="General"
-      description={GENERAL_DESCRIPTION}
-      footer={
-        <SettingsSaveBar
-          isDirty={settings.isDirty}
-          isValid={settings.isValid}
-          isSubmitting={settings.isSubmitting}
-          onSave={settings.submit}
-          onDiscard={settings.discard}
-        />
-      }
-    >
+    <SettingsSectionPage title="General" description={GENERAL_DESCRIPTION}>
       <Flex direction="column" gap="lg">
         {canEditProject ? <ProjectCard form={settings.form} /> : <ProjectSummaryCard project={project} />}
         <FocusCard field={settings.focus} />
         <AboutCard project={project} />
       </Flex>
+      <SettingsSaveBar
+        isFloating
+        isDirty={settings.isDirty}
+        isValid={settings.isValid}
+        isSubmitting={settings.isSubmitting}
+        onSave={settings.submit}
+        onDiscard={settings.discard}
+      />
     </SettingsSectionPage>
   )
 }

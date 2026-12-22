@@ -14,6 +14,7 @@ export function OverridesRolloutCard({ overrides }: { overrides: EnvironmentOver
   const { register } = overrides
   return (
     <SettingsCard
+      isOnPage
       icon={<RefreshCw size={16} aria-hidden />}
       title="Rollout"
       description="How a deploy replaces what runs. An empty field keeps the default."
@@ -32,7 +33,7 @@ export function OverridesRolloutCard({ overrides }: { overrides: EnvironmentOver
       }
       flush
     >
-      <VStack align="stretch" spacing={0} divider={<Divider />} borderTop="1px solid" borderColor="border.subtle">
+      <VStack align="stretch" spacing={0} divider={<Divider />}>
         <ConfigSettingRow
           title="Replaced at once"
           description="How many of a service are swapped for new ones together. Across servers only."

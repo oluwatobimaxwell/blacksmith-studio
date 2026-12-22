@@ -21,15 +21,7 @@ export function RuntimeView({ projectId, deploymentId, source, onOpenLogs }: Pro
 
   return (
     <>
-      <RuntimeServices
-        outside={view.outside}
-        inside={view.inside}
-        networks={view.networks}
-        onOpen={view.open}
-        onOpenAll={onOpenLogs}
-        isStale={!view.isServerOnline}
-        reportedAt={view.reportedAt}
-      />
+      <RuntimeServices view={view} onOpenAll={onOpenLogs} />
       <LogsDrawer view={view} />
     </>
   )

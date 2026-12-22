@@ -1,6 +1,5 @@
-import { Cpu } from 'lucide-react'
-import { HStack } from '@chakra-ui/react'
-import { SegmentedControl, SettingsCard, Text } from '@blacksmith/ui-kit'
+import { SegmentedControl, Text } from '@blacksmith/ui-kit'
+import { FoldingGroup } from '../../../folding-group'
 import { ServerPerformance } from '../../../environments/tabs/server/components/server-performance'
 import type { EnvironmentMetricsModel } from '../../hooks/use-environment-metrics'
 
@@ -8,21 +7,19 @@ import type { EnvironmentMetricsModel } from '../../hooks/use-environment-metric
  *  servers in full. */
 export function ServersPanel({ metrics }: { metrics: EnvironmentMetricsModel }) {
   return (
-    <SettingsCard
-      icon={<Cpu size={16} aria-hidden />}
-      title="Servers"
+    <FoldingGroup
+      label="Servers"
+      isOnPage
       action={
         metrics.canSeeServers && metrics.serverOptions.length > 1 ? (
-          <HStack>
-            <SegmentedControl
-              options={metrics.serverOptions}
-              value={metrics.server?.id ?? ''}
-              onChange={metrics.pickServer}
-              size="xs"
-              isFullWidth={false}
-              ariaLabel="Which server"
-            />
-          </HStack>
+          <SegmentedControl
+            options={metrics.serverOptions}
+            value={metrics.server?.id ?? ''}
+            onChange={metrics.pickServer}
+            size="xs"
+            isFullWidth={false}
+            ariaLabel="Which server"
+          />
         ) : undefined
       }
     >
@@ -33,6 +30,6 @@ export function ServersPanel({ metrics }: { metrics: EnvironmentMetricsModel }) 
           How busy its servers are shows here for your workspace's owners and admins.
         </Text>
       )}
-    </SettingsCard>
+    </FoldingGroup>
   )
 }

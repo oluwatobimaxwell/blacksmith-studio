@@ -1,81 +1,49 @@
-import { Box, HStack, VStack } from '@chakra-ui/react'
-import { StatusPill, shortSha } from '@blacksmith/common/previews'
-import { Flex, Surface, Text } from '@blacksmith/ui-kit'
-import { BranchLabel } from '../../deploy-row/branch-label'
+import { VStack } from '@chakra-ui/react'
+import { shortSha } from '@blacksmith/common/previews'
+import { CopyButton, Flex, Text } from '@blacksmith/ui-kit'
+import { StatusPill } from '../../previews/status-pill/status-pill'
 import { AddressList } from '../../environments/components/address-list'
-import { CopyableValue } from '../../environments/tabs/deployment/components/copyable-value'
 import { DeploymentActions } from '../../environments/tabs/deployment/components/deployment-actions'
 import { DeploymentViewTabs } from '../../environments/tabs/deployment/components/deployment-view-tabs'
 import type { DeploymentViewModel } from '../../environments/tabs/deployment/hooks/use-deployment-view'
-import { deploymentDuration } from '../../environments/utils/deployment-duration'
-import { deploymentSource } from '../../environments/utils/deployment-source'
+import { deploymentLine } from '../../environments/utils/deployment-line'
 import { deploymentStatus } from '../../environments/utils/deployment-status'
-import { formatDuration } from '../../utils/format-duration'
-import { formatRelativeTime } from '../../utils/format-relative-time'
 import { StagesStrip } from '../../environments/components/stages-strip'
-import { StatusGlowLayer } from '../../environments/components/status-glow-layer'
 
-/** The head of one deploy's page, lit faintly in the colour of how it ended: how it ended and what it deployed, stopping
- *  it or deploying it again, why it failed when it did, its commit, branch, when, by whom and how long it took, where
- *  the one served answers, how far it got stage by stage, and, for the one served, the switch between how it runs,
- *  what its services print and how it was built along its foot. */
+/** The head of one deploy's page, on the page with no panel round it: what it deployed and how it ended, stopping it or
+ *  deploying it again at the end, why it failed when it did, its commit, branch, when, by whom and how long it took in
+ *  a grey line, where the one served answers, how far it got stage by stage, and, for the one served, the switch
+ *  between how it runs, what its services print and how it was built. */
 export function DeploymentHero({ tab }: { tab: DeploymentViewModel }) {
   const { deployment } = tab
   if (!deployment) return null
   const status = deploymentStatus(deployment, tab.liveId)
-  const duration = deploymentDuration(deployment)
   return (
-    <Surface
-      as="section"
-      aria-label={tab.title}
-      position="relative"
-      overflow="hidden"
-      px={{ base: 'lg', md: 'xl' }}
-      pt={{ base: 'lg', md: 'xl' }}
-      pb={tab.isServed ? 0 : { base: 'lg', md: 'xl' }}
-      borderRadius="xl"
-    >
-      <StatusGlowLayer dot={status.dot} />
+    <VStack as="section" aria-label={tab.title} align="stretch" spacing="md">
       <Flex
-        position="relative"
         direction={{ base: 'column', md: 'row' }}
         justify="space-between"
         align={{ base: 'stretch', md: 'flex-start' }}
-        gap="lg"
+        gap="md"
       >
-        <VStack align="stretch" spacing="sm" minW={0} flex={1}>
-          <Box alignSelf="flex-start">
-            <StatusPill status={status} />
-          </Box>
-          <Text
-            as="h1"
-            fontSize={{ base: '22px', md: '28px' }}
-            fontWeight={600}
-            letterSpacing="-0.03em"
-            lineHeight="1.2"
-            color="ink"
-            noOfLines={2}
-            title={tab.title}
-          >
-            {tab.title}
-          </Text>
+        <VStack align="stretch" spacing="2px" minW={0} flex={1}>
+          <Flex align="center" gap="sm" minW={0} wrap="wrap">
+            <Text as="h2" fontSize="17px" fontWeight={500} color="ink" noOfLines={2} title={tab.title}>
+              {tab.title}
+            </Text>
+            <StatusPill status={status} isPlain />
+          </Flex>
           {deployment.state === 'failed' && deployment.error && (
-            <Text fontSize="13.5px" color="danger" noOfLines={3}>
+            <Text fontSize="13px" color="danger" noOfLines={3}>
               {deployment.error}
             </Text>
           )}
-          <HStack spacing="lg" wrap="wrap" rowGap="xs" pt="xs">
-            <HStack spacing="sm">
-              <CopyableValue value={shortSha(deployment.commit_sha)} />
-              {deployment.branch && <BranchLabel branch={deployment.branch} />}
-            </HStack>
-            <Text fontSize="13px" color="ink.muted">
-              {`${formatRelativeTime(deployment.created_at)} · ${deploymentSource(deployment)}`}
+          <Flex align="center" gap="2px" minW={0}>
+            <Text fontSize="13px" color="ink.muted" noOfLines={1}>
+              {deploymentLine(deployment)}
             </Text>
-            <Text fontSize="13px" color="ink.muted">
-              {duration === null ? 'Still running' : `Took ${formatDuration(duration)}`}
-            </Text>
-          </HStack>
+            <CopyButton value={shortSha(deployment.commit_sha)} label="Copy the commit" isQuiet />
+          </Flex>
           {tab.isServed && deployment.addresses.length > 0 && <AddressList addresses={deployment.addresses} />}
         </VStack>
         <Flex flexShrink={0}>
@@ -83,11 +51,7 @@ export function DeploymentHero({ tab }: { tab: DeploymentViewModel }) {
         </Flex>
       </Flex>
       {tab.stages && <StagesStrip label="Stages" stages={tab.stages} />}
-      {tab.isServed && (
-        <Flex position="relative" mt="lg">
-          <DeploymentViewTabs value={tab.view} onChange={tab.setView} />
-        </Flex>
-      )}
-    </Surface>
+      {tab.isServed && <DeploymentViewTabs value={tab.view} onChange={tab.setView} />}
+    </VStack>
   )
 }

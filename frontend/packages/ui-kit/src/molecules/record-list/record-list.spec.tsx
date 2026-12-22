@@ -151,3 +151,18 @@ describe('RecordList without a frame', () => {
     expect(screen.queryByText('row 6')).not.toBeInTheDocument()
   })
 })
+
+describe('RecordList on a page', () => {
+  it('should draw rows with no chevron, linked the way the app asks', () => {
+    const { container } = render(
+      <RecordList
+        items={['Sprint 7']}
+        isOnPage
+        renderItem={(item) => <RecordRow title={item} to="/sprints/s7" linkAs="button" isOnPage />}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Sprint 7' })).toHaveAttribute('to', '/sprints/s7')
+    expect(container.querySelector('svg')).toBeNull()
+  })
+})

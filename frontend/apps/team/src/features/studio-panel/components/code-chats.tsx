@@ -6,19 +6,16 @@ import { StudioPanelDeleteConfirm } from './studio-panel-delete-confirm'
 
 interface Props {
   panel: StudioPanelState
-  /** The tabs between the plain chats and the code's. */
-  tabs: ReactNode
   /** The project's pages, under New chat. */
   pages: ReactNode
   onOpened: () => void
 }
 
 /** The sidebar on the code: the person's studio chats, and starting one. */
-export function CodeChats({ panel, tabs, pages, onOpened }: Props) {
+export function CodeChats({ panel, pages, onOpened }: Props) {
   return (
     <>
       <ChatsSidebarBody
-        tabs={tabs}
         pages={pages}
         onNew={() => {
           panel.startNew()

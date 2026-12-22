@@ -12,11 +12,13 @@ interface Props {
   quickActions?: readonly QuickAction[]
   /** At the chat's head, where it came from, such as the plain chat it was started from. */
   header?: ReactNode
+  /** Under the empty chat, things to start from. */
+  emptyBelow?: ReactNode
 }
 
 /** The agent's conversation and its box, wherever the agent is shown: the side panel, the codebase studio, or a
  *  ticket's studio. A step or test case picked in it opens in the panel the worker keeps. */
-export function AgentWorkerChat({ projectId, worker, prUrl = null, quickActions, header }: Props) {
+export function AgentWorkerChat({ projectId, worker, prUrl = null, quickActions, header, emptyBelow }: Props) {
   return (
     <StudioChat
       projectId={projectId}
@@ -36,6 +38,7 @@ export function AgentWorkerChat({ projectId, worker, prUrl = null, quickActions,
       onSelect={worker.panel.open}
       quickActions={quickActions ?? worker.quickActions}
       header={header}
+      emptyBelow={emptyBelow}
     />
   )
 }

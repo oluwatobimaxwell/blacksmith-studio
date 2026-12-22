@@ -13,7 +13,7 @@ export function securityNeeds(open: OpenBySeverity | undefined, securityHref: st
     {
       key: 'security',
       kind: standing.tone === 'danger' ? 'security' : 'security_minor',
-      code: 'SECURITY',
+      code: 'Security',
       title: `${pluralize('threat', standing.count, true)} open`,
       why: `${formatList(threatParts(open))} since the last scan.`,
       action: 'Review',

@@ -4,8 +4,10 @@ import { OpenArtifactContext } from '@/features/studio/composer/components/open-
 import { KeptAppTabs } from '@/features/studio/apps/components/kept-app-tabs'
 import { StudioMain } from '@/features/studio/screen/components/studio-main'
 import type { ChatsSidebarState } from '@/features/studio-shell'
+import { isChatUnstarted } from '@/features/studio/conversation/utils/is-chat-unstarted'
 import { usePlainChatStudio } from '../hooks/use-plain-chat-studio'
 import { usePlainChatTitle } from '../hooks/use-plain-chat-title'
+import { ChatRecent } from './chat-recent'
 import { PlainChatOverview } from './plain-chat-overview'
 import { StudioScreenShell } from './studio-screen-shell'
 
@@ -28,6 +30,7 @@ export function StudioPlainChatBody({ projectId, chatId, sidebar, onLeave }: Pro
         title={title}
         status={studio.status}
         onLeave={onLeave}
+        isUnstarted={isChatUnstarted(studio.thread)}
         sidebar={sidebar}
         side={studio.side}
         details={
@@ -44,6 +47,7 @@ export function StudioPlainChatBody({ projectId, chatId, sidebar, onLeave }: Pro
             attached={attached}
             selectedId={studio.panel.selection?.id ?? null}
             onSelect={studio.panel.open}
+            emptyBelow={<ChatRecent onPickTicket={attached.addTicket} onPickDoc={attached.addDoc} />}
           />
         }
         step={

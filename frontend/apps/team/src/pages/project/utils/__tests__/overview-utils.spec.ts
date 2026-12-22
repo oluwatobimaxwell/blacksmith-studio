@@ -5,11 +5,8 @@ import { metricDelta } from '../metric-delta'
 import { previousWindow } from '@blacksmith/common'
 import { sprintVerdict } from '../sprint-verdict'
 import { teamAtWork } from '../team-at-work'
-import { deliverySummary } from '../delivery-summary'
-import { formatDuration } from '../project-metrics'
 import { environmentNeeds } from '../environment-needs'
 import { environmentTile, mainEnvironments } from '../environment-tile'
-import { environmentTone } from '../environment-tone'
 import { openPullRequests, pullRequestGroups } from '../open-pull-requests'
 import { productionDeploys } from '../production-deploys'
 import { needsYou } from '../needs-you'
@@ -165,7 +162,7 @@ describe('environmentTile', () => {
       '/infrastructures',
     )
 
-    expect(tile.serving).toBe('Ship aaaaaaa1')
+    expect(tile.line).toMatch(/^Ship aaaaaaa1 · /)
     expect(tile.health.notices.map((notice) => notice.text)).toEqual([
       'Newest deploy failed, still serving the last good one',
     ])
@@ -305,41 +302,6 @@ describe('openPullRequests', () => {
   })
 })
 
-describe('deliverySummary', () => {
-  const dashboard = (shipped: number, median: number | null) =>
-    ({
-      delivery: { tasks_shipped: shipped },
-      code: { prs_merged: 1, review_outcomes: { approved: 3, changes_requested: 1, pending_or_incomplete: 0 } },
-      flow: { cycle_time: { median_hours: median, sample_size: median == null ? 0 : 4 } },
-    }) as never
-
-  it('should say what shipped, then against the period before, how fast, and how reviews went', () => {
-    expect(deliverySummary(dashboard(14, 30), dashboard(11, 40))).toEqual({
-      title: '14 tasks shipped',
-      line:
-        '3 more than the period before. Half were done within ' +
-        formatDuration(30) +
-        '. 75% of reviews passed first time.',
-    })
-  })
-
-  it('should say what was planned and opened when nothing shipped', () => {
-    const empty = {
-      delivery: { tasks_shipped: 0, tasks_planned: 2 },
-      code: {
-        prs_merged: 0,
-        prs_opened: 1,
-        review_outcomes: { approved: 0, changes_requested: 0, pending_or_incomplete: 0 },
-      },
-      flow: { cycle_time: { median_hours: null, sample_size: 0 } },
-    } as never
-    expect(deliverySummary(empty, undefined)).toEqual({
-      title: 'Nothing shipped in this window yet',
-      line: '2 tasks planned, 1 pull request opened.',
-    })
-  })
-})
-
 describe('needsYou', () => {
   it("should list the reader's own open tasks after what is urgent, each once", () => {
     const needs = needsYou({
@@ -361,7 +323,7 @@ describe('needsYou', () => {
       ['PAY-2', 'blocked'],
       ['PAY-1', 'task'],
     ])
-    expect(needs[1]?.why).toBe('In progress, and yours.')
+    expect(needs[1]?.why).toBe('In progress')
   })
 
   it('should count every open threat, near the top while any is critical or high and lower when only medium or low', () => {
@@ -410,15 +372,5 @@ describe('pullRequestGroups', () => {
       ['approved', ['b']],
       ['review', ['a', 'c']],
     ])
-  })
-})
-
-describe('environmentTone', () => {
-  it('should colour the badge by state, and the edge only for trouble', () => {
-    expect(environmentTone('danger')).toEqual({ badge: 'danger', edge: 'danger.line', hoverEdge: 'danger.line' })
-    expect(environmentTone('warning')).toEqual({ badge: 'warning', edge: 'warning.line', hoverEdge: 'warning.line' })
-    expect(environmentTone('success')).toEqual({ badge: 'success', edge: 'border.subtle', hoverEdge: 'border' })
-    expect(environmentTone('working')).toMatchObject({ badge: 'primary', edge: 'border.subtle' })
-    expect(environmentTone(null)).toMatchObject({ badge: 'neutral', edge: 'border.subtle' })
   })
 })

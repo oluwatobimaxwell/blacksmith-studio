@@ -3,18 +3,19 @@ import { SearchInput, Text } from '@blacksmith/ui-kit'
 import type { LogSearchModel } from '../hooks/use-log-search'
 import { LogCopyDownload } from './log-copy-download'
 
+interface Props {
+  log: LogSearchModel
+  /** On the page over a framed log: no rules of its own, lined up with the page's title. */
+  isOnPage?: boolean
+}
+
 /** Above a log: find lines in it, copy it, download it. */
-export function LogToolbar({ log }: { log: LogSearchModel }) {
+export function LogToolbar({ log, isOnPage = false }: Props) {
+  const rules = isOnPage
+    ? { px: 0, pt: 0 }
+    : { px: 'lg', borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'border.subtle' }
   return (
-    <HStack
-      spacing="sm"
-      px="lg"
-      py="sm"
-      borderTop="1px solid"
-      borderBottom="1px solid"
-      borderColor="border.subtle"
-      wrap="wrap"
-    >
+    <HStack spacing="sm" py="sm" wrap="wrap" {...rules}>
       <SearchInput
         size="sm"
         maxW="280px"

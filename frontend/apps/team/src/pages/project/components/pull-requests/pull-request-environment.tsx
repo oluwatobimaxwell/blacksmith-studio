@@ -2,8 +2,8 @@ import { Link as RouterLink } from 'react-router-dom'
 import { Flex, LiveDot, Text } from '@blacksmith/ui-kit'
 import type { BranchEnvironmentShown } from '@blacksmith/common/environments'
 
-/** How a pull request's feature environment stands, as a chip that opens its work's Preview page; red when it failed or
- *  went down. */
+/** How a pull request's feature environment stands, in a few words that open its work's Preview page; red when it
+ *  failed or went down. */
 export function PullRequestEnvironment({ environment, href }: { environment: BranchEnvironmentShown; href: string }) {
   const { dot, label } = environment.status
   const isBad = dot === 'danger'
@@ -14,18 +14,11 @@ export function PullRequestEnvironment({ environment, href }: { environment: Bra
       align="center"
       gap="6px"
       w="fit-content"
-      px="sm"
-      py="2px"
-      borderRadius="full"
-      borderWidth="1px"
-      borderColor={isBad ? 'danger.line' : 'border.subtle'}
-      bg={isBad ? 'danger.soft' : 'transparent'}
-      transition="border-color 0.16s ease"
-      _hover={{ borderColor: isBad ? 'danger' : 'border' }}
+      _hover={{ color: 'ink' }}
       _focusVisible={{ outline: '2px solid', outlineColor: 'focus', outlineOffset: '2px' }}
     >
       {dot && <LiveDot intent={dot} size="sm" pulse={dot === 'working'} />}
-      <Text as="span" fontSize="11.5px" color={isBad ? 'danger' : 'ink.muted'}>
+      <Text as="span" fontSize="inherit" color={isBad ? 'danger' : 'inherit'}>
         Preview {label.toLowerCase()}
       </Text>
     </Flex>

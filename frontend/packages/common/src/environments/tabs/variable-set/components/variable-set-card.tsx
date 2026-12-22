@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { KeyRound } from 'lucide-react'
-import { Box } from '@chakra-ui/react'
-import { EmptyState, SearchInput, SettingsCard, Skeleton } from '@blacksmith/ui-kit'
+import { VStack } from '@chakra-ui/react'
+import { EmptyState, SearchInput, Skeleton } from '@blacksmith/ui-kit'
 import type { VariableSetEditorModel } from '../hooks/use-variable-set-editor'
 import { QuickAddRow } from './quick-add-row'
 import { VariableList } from './variable-list'
@@ -14,16 +14,16 @@ interface Props {
   editsShared?: boolean
 }
 
-/** A set's variables: one added in a line, found by name, its own to change, and for an environment the shared ones
- *  it reads. Adding by dialog and importing are the page's actions. */
+/** A set's variables on the page: one added in a line, found by name, its own to change under a folding heading, and
+ *  for an environment the shared ones it reads under another. Adding by dialog and importing are the page's actions. */
 export function VariableSetCard({ set, sharedAction, editsShared = false }: Props) {
   const isEmpty = !set.isLoading && set.total === 0 && set.inheritedTotal === 0
 
   return (
-    <SettingsCard flush>
+    <VStack align="stretch" spacing="xl">
       <QuickAddRow form={set.quickForm} onKeyPaste={set.pasteIntoKey} />
       {set.isLoading ? (
-        <Skeleton h="120px" m="lg" />
+        <Skeleton h="120px" />
       ) : isEmpty ? (
         <EmptyState
           icon={<KeyRound />}
@@ -33,16 +33,14 @@ export function VariableSetCard({ set, sharedAction, editsShared = false }: Prop
         />
       ) : (
         <>
-          <Box px="lg" py="sm" borderBottom="1px solid" borderColor="border.subtle">
-            <SearchInput
-              size="sm"
-              maxW="280px"
-              placeholder="Search by name"
-              value={set.search}
-              onChange={(event) => set.setSearch(event.target.value)}
-              onClear={() => set.setSearch('')}
-            />
-          </Box>
+          <SearchInput
+            size="sm"
+            maxW="280px"
+            placeholder="Search by name"
+            value={set.search}
+            onChange={(event) => set.setSearch(event.target.value)}
+            onClear={() => set.setSearch('')}
+          />
           <VariableList
             title={set.ownTitle}
             rows={set.rows.own}
@@ -64,6 +62,6 @@ export function VariableSetCard({ set, sharedAction, editsShared = false }: Prop
           )}
         </>
       )}
-    </SettingsCard>
+    </VStack>
   )
 }

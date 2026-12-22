@@ -1,6 +1,6 @@
 import type { DragEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Flex, Text } from '@blacksmith/ui-kit'
+import { Flex, Text, type FlexProps } from '@blacksmith/ui-kit'
 import { startDocDrag, type DocRef } from '../../utils'
 
 interface Props {
@@ -12,11 +12,20 @@ interface Props {
   subtitle: ReactNode
   /** In code, such as a path in the repository. */
   isSubtitleMono?: boolean
+  /** No border or lift: a quiet fill that lightens under the pointer. */
+  isFlat?: boolean
+}
+
+const FLAT: FlexProps = {
+  borderWidth: 0,
+  borderRadius: 'md',
+  transition: 'background-color 0.12s ease',
+  _hover: { bg: 'surface.subtle' },
 }
 
 /** A card in the docs grid: a picture on top, then the title and the line under it, shorter on a phone where two sit
  *  side by side. It drags onto a chat, to be asked about. */
-export function DocCardFrame({ doc, picture, subtitle, isSubtitleMono = false }: Props) {
+export function DocCardFrame({ doc, picture, subtitle, isSubtitleMono = false, isFlat = false }: Props) {
   return (
     <Flex
       as={Link}
@@ -31,6 +40,7 @@ export function DocCardFrame({ doc, picture, subtitle, isSubtitleMono = false }:
       bg="surface.paper"
       transition="border-color 0.14s ease, transform 0.14s ease"
       _hover={{ borderColor: 'border', transform: 'translateY(-1px)' }}
+      {...(isFlat && FLAT)}
     >
       <Flex h={{ base: '96px', md: '128px' }} align="center" justify="center" bg="surface.subtle" position="relative">
         {picture}

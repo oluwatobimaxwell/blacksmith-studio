@@ -1,35 +1,41 @@
-import { History } from 'lucide-react'
-import { Box } from '@chakra-ui/react'
-import { SettingsCard, Text } from '@blacksmith/ui-kit'
-import { formatRelativeTime } from '../../../utils/format-relative-time'
-import { HistoryRow } from '../../../environments/tabs/deployments/components/history-row'
+import { RecordList } from '@blacksmith/ui-kit'
+import { FoldingGroup, FoldingGroupEmpty, FoldingGroupLink } from '../../../folding-group'
+import { PlaceLink } from '../../../place'
 import type { EnvironmentOverviewModel } from '../../hooks/use-environment-overview'
+import { DeployRow } from '../../../environments/components/deploy-row'
 
 /** How many of its newest deploys the overview lists; the rest are on its Deployments page. */
 const SHOWN = 6
 
-/** Its newest deploys down a timeline, how each ended, what it deployed and how long ago, each opening to its log. */
+/** Its newest deploys as rows, each opening to its log, and the way to every one at the heading's end. */
 export function RecentDeploys({ page }: { page: EnvironmentOverviewModel }) {
   const recent = page.deployments.slice(0, SHOWN)
   return (
-    <SettingsCard flush icon={<History size={16} aria-hidden />} title="Recent deploys">
+    <FoldingGroup
+      label="Recent deploys"
+      isOnPage
+      action={
+        <FoldingGroupLink to={page.deploysHref} linkAs={PlaceLink}>
+          All deploys
+        </FoldingGroupLink>
+      }
+    >
       {recent.length === 0 ? (
-        <Text px="lg" pb="lg" fontSize="13px" color="ink.muted">
-          Nothing has been deployed here yet.
-        </Text>
+        <FoldingGroupEmpty>Nothing has been deployed here yet.</FoldingGroupEmpty>
       ) : (
-        <Box borderTop="1px solid" borderColor="border.subtle">
-          {recent.map((deployment) => (
-            <HistoryRow
-              key={deployment.id}
+        <RecordList
+          items={recent}
+          getItemKey={(deployment) => deployment.id}
+          renderItem={(deployment) => (
+            <DeployRow
               deployment={deployment}
               href={page.deploymentHref(deployment.id)}
               isLive={page.liveIds.includes(deployment.id)}
-              time={formatRelativeTime(deployment.created_at)}
             />
-          ))}
-        </Box>
+          )}
+          isOnPage
+        />
       )}
-    </SettingsCard>
+    </FoldingGroup>
   )
 }
