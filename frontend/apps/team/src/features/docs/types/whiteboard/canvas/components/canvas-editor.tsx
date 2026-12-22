@@ -2,7 +2,6 @@ import { Box } from '@chakra-ui/react'
 import { Whiteboard } from '@blacksmith/whiteboard'
 import { ArtifactCommentsPanel, CommentsToggle } from '../../../../comments'
 import { ArtifactAutosave } from '../../../../components/artifact-autosave'
-import { ArtifactDetails } from '../../../../components/artifact-details'
 import { InArtifactBar } from '../../../../components/in-artifact-bar'
 import type { ArtifactViewProps } from '../../../../utils/artifact-views'
 import { BoardCommentLayer } from '../../comments/components/board-comment-layer'
@@ -36,7 +35,6 @@ export function CanvasEditor({ doc, onAskAgent }: ArtifactViewProps) {
         {!editor.draft.board.order.length && !editor.agent && <WhiteboardEmpty tip={editor.tip} />}
         <InArtifactBar>
           <CommentsToggle comments={editor.comments.comments} />
-          <ArtifactDetails draft={editor.draft} change={editor.change} placement="bottom-end" />
         </InArtifactBar>
       </Box>
       <ArtifactCommentsPanel comments={editor.comments.comments} />

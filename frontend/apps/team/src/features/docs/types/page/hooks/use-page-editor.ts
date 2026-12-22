@@ -4,6 +4,7 @@ import { useArtifactFileText } from '@blacksmith/common/queries/project-docs'
 import { useFrameAgent } from '@/features/studio/design/hooks/use-frame-agent'
 import { useArtifactAgent } from '../../../hooks/use-artifact-agent'
 import { useArtifactDraft } from '../../../hooks/use-artifact-draft'
+import { useOfferDetailsEdit } from '../../../hooks/use-offer-details-edit'
 import { useArtifactStarters } from '../../../hooks/use-artifact-starters'
 import { useAskAgentBox } from '../../../hooks/use-ask-agent-box'
 import { PAGE_DRAFT } from '../../../utils/page-draft'
@@ -18,10 +19,11 @@ import { useAskPick } from '@/features/studio/design/hooks/use-ask-pick'
 /** A page made in place: its HTML, read from storage, as a draft that saves itself straight back there after a pause;
  *  whether it shows running or as its code; the HTML the running page shows, which moves on only while it is on
  *  screen, with sleek scrollbars and our snip script so an element on it can be picked; asking the agent for a
- *  change, to the page or to an element picked on it; and its comments. */
+ *  change, to the page or to an element picked on it; its comments; and its title and summary offered to the Details panel. */
 export function usePageEditor(doc: ProjectDocument, onAskAgent?: (request: string) => void) {
   const file = useArtifactFileText(doc)
   const editing = useArtifactDraft(doc, PAGE_DRAFT, file.data)
+  useOfferDetailsEdit(editing.draft, editing.change)
   const [tab, setTab] = useState<PreviewCodeTab>('preview')
   const [viewport, setViewport] = useState<ScreenWidth>('desktop')
   const shown = useRef(editing.draft.html)

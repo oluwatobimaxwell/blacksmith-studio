@@ -36,7 +36,7 @@ export function ProjectBar() {
     >
       <ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />
       <StudioBarSlot />
-      <Flex flex={1} justify="flex-end">
+      <Flex ml="auto" flexShrink={0}>
         <ProjectBarNotifications projectId={projectId} />
       </Flex>
     </Flex>

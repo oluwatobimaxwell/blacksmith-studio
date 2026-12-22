@@ -16,12 +16,13 @@ export {
   DocMark,
   DocPicture,
   DocRow,
-  DocOptionsMenu,
+  DocActionDialogs,
   DocUnreadDot,
   DocEditorModal,
   DocsActions,
 } from './components'
 export { useActiveDoc, useDocDetailsPanel, useDocUploads, useProjectDocsPage } from './hooks'
+export { useDocActions } from './hooks/use-doc-actions'
 export { useTypedArtifactCards } from './hooks/use-typed-artifact-cards'
 export type { DocsWriteChoice } from './types'
 export {
