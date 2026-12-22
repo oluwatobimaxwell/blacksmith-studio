@@ -13,6 +13,7 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
+from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 
 __all__ = ['TaskLifecycle']
 
@@ -55,6 +56,7 @@ class TaskLifecycle:
         for task in drafts:
             task.status = TaskStatus.TODO
             self._notify_promoted_from_draft(task=task, actor=actor, previous_status=TaskStatus.DRAFT)
+        TaskStatusLog().record_many(drafts, from_status=TaskStatus.DRAFT)
 
     @transaction.atomic
     def restore_task(self, *, actor: ActorContext, task: Task) -> Task:
@@ -77,6 +79,7 @@ class TaskLifecycle:
         previous_status = task.status
         task.status = TaskStatus.TODO
         task.save(update_fields=['status', 'updated_at'])
+        TaskStatusLog().record(task, from_status=previous_status)
         record_event(
             sprint=task.sprint,
             task=task,

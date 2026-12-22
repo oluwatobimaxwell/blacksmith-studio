@@ -30,6 +30,7 @@ from apps.sprints.models import (
     SprintStatus,
     Task,
     TaskStatus,
+    TaskStatusChange,
 )
 from apps.users.models import CustomUser
 
@@ -75,6 +76,10 @@ def _moved(task: Task, when: datetime, *, from_status: str, to_status: str) -> S
     )
     SprintEvent.objects.filter(id=event.id).update(created_at=when)
     return event
+
+
+def _logged(task: Task, when: datetime, *, to_status: str, from_status: str = '') -> TaskStatusChange:
+    return TaskStatusChange.objects.create(task=task, from_status=from_status, to_status=to_status, changed_at=when)
 
 
 def _started(task: Task, when: datetime) -> SprintEvent:
@@ -271,14 +276,16 @@ class ProjectDashboardServiceTests(TestCase):
         _sprint(self.project, number=1, start=date(2026, 7, 1), end=date(2026, 7, 14))
         self.assertIsNone(self._build().flow.wip)
 
-    def test_should_measure_time_in_each_status_from_the_status_changes(self) -> None:
+    def test_should_measure_time_in_each_status_from_the_status_history(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
         quick = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 3, 0))
-        _moved(quick, _at(2026, 8, 3, 10), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
-        _moved(quick, _at(2026, 8, 3, 14), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+        _logged(quick, _at(2026, 8, 3, 0), to_status=TaskStatus.TODO)
+        _logged(quick, _at(2026, 8, 3, 10), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _logged(quick, _at(2026, 8, 3, 14), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
         slow = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 4, 0))
-        _moved(slow, _at(2026, 8, 4, 2), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
-        _moved(slow, _at(2026, 8, 4, 22), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+        _logged(slow, _at(2026, 8, 4, 0), to_status=TaskStatus.TODO)
+        _logged(slow, _at(2026, 8, 4, 2), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _logged(slow, _at(2026, 8, 4, 22), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
 
         stages = {stage.status: stage for stage in self._build().flow.stage_time}
 
@@ -290,8 +297,8 @@ class ProjectDashboardServiceTests(TestCase):
     def test_should_count_a_stay_only_when_it_ended_inside_the_window(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 7, 1), end=date(2026, 7, 14))
         task = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 7, 2, 0))
-        _moved(task, _at(2026, 7, 2, 4), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
-        _moved(task, _at(2026, 8, 2, 4), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+        _logged(task, _at(2026, 7, 2, 4), from_status=TaskStatus.TODO, to_status=TaskStatus.IN_PROGRESS)
+        _logged(task, _at(2026, 8, 2, 4), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
 
         stages = self._build().flow.stage_time
 
@@ -300,10 +307,18 @@ class ProjectDashboardServiceTests(TestCase):
     def test_should_leave_done_out_of_time_in_each_status(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
         task = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 3, 0))
-        _moved(task, _at(2026, 8, 3, 6), from_status=TaskStatus.TODO, to_status=TaskStatus.DONE)
-        _moved(task, _at(2026, 8, 5, 6), from_status=TaskStatus.DONE, to_status=TaskStatus.IN_REVIEW)
+        _logged(task, _at(2026, 8, 3, 0), to_status=TaskStatus.TODO)
+        _logged(task, _at(2026, 8, 3, 6), from_status=TaskStatus.TODO, to_status=TaskStatus.DONE)
+        _logged(task, _at(2026, 8, 5, 6), from_status=TaskStatus.DONE, to_status=TaskStatus.IN_REVIEW)
 
         self.assertEqual([s.status for s in self._build().flow.stage_time], [TaskStatus.TODO])
+
+    def test_should_leave_out_a_stay_whose_start_is_not_on_record(self) -> None:
+        sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))
+        task = _task(sprint, status=TaskStatus.IN_REVIEW, created_at=_at(2026, 8, 3, 0))
+        _logged(task, _at(2026, 8, 5, 0), from_status=TaskStatus.IN_PROGRESS, to_status=TaskStatus.IN_REVIEW)
+
+        self.assertEqual(self._build().flow.stage_time, ())
 
     def test_should_gap_fill_daily_throughput(self) -> None:
         sprint = _sprint(self.project, number=1, start=date(2026, 8, 1), end=date(2026, 8, 14))

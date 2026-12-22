@@ -33,6 +33,7 @@ from .task_dependency import TaskDependency
 from .task_message import TaskMessage
 from .task_message_attachment import TaskMessageAttachment
 from .task_push import TaskPush
+from .task_status_change import TaskStatusChange
 from .task_run import (
     FINAL_RUN_STATES, LIVE_RUN_STATES, TaskRun, TaskRunState,
 )
@@ -68,6 +69,7 @@ __all__ = [
     'TaskMessage',
     'TaskMessageAttachment',
     'TaskPush',
+    'TaskStatusChange',
     'TaskPriority',
     'TaskRun',
     'RunPhase',

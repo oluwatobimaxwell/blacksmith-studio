@@ -19,6 +19,7 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
+from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.tasks.task_service.task_draft_spec import TaskDraftSpec
 from apps.sprints.signals import tasks_written
@@ -89,6 +90,7 @@ class TaskCreation:
             domain=domain_slug,
             secondary_domains=secondary_slugs,
         )
+        TaskStatusLog().record(task)
         tasks_written.send(sender=Task, sprint=locked, tasks=[task])
         record_event(
             sprint=locked,
@@ -232,6 +234,7 @@ class TaskCreation:
 
         locked.next_task_number = ordinal + len(specs)
         locked.save(update_fields=['next_task_number', 'updated_at'])
+        TaskStatusLog().record_many(created)
         tasks_written.send(sender=Task, sprint=locked, tasks=created)
         return locked, created
 

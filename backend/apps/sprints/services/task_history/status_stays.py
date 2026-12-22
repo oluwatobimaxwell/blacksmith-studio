@@ -1,6 +1,8 @@
-"""Every status a ticket left, and when it entered it, from the ticket's status-change events.
+"""Every status a ticket left inside a window, and when it entered it, from the ticket's status history.
 
-A ticket's first status starts at its creation; each change ends the status it names as `from` and starts the next.
+A stay is counted only when its start is on record: the change (or the creation) that put the
+ticket in that status. A ticket whose earlier history is missing gives no stay for that status
+rather than one guessed from its creation.
 """
 
 from __future__ import annotations
@@ -9,26 +11,24 @@ from datetime import datetime
 
 from django.db.models import QuerySet
 
-from apps.sprints.models import SprintEvent, SprintEventAction, Task
+from apps.sprints.models import Task, TaskStatusChange
 from apps.sprints.services.task_history.status_stay import StatusStay
 
 
 class StatusStays:
     def ended_within(self, *, tasks: QuerySet[Task], start: datetime, end: datetime) -> list[StatusStay]:
-        changes = SprintEvent.objects.filter(action=SprintEventAction.TASK_STATUS_CHANGED)
-        moved = tasks.filter(events__in=changes.filter(created_at__gte=start, created_at__lt=end)).distinct()
-        created = dict(moved.values_list('id', 'created_at'))
+        history = TaskStatusChange.objects.filter(task__in=tasks)
+        moved = history.filter(changed_at__gte=start, changed_at__lt=end).exclude(from_status='').values('task_id')
         rows = (
-            changes.filter(task_id__in=created, created_at__lt=end)
-            .order_by('task_id', 'created_at', 'id')
-            .values_list('task_id', 'created_at', 'payload')
+            history.filter(task_id__in=moved, changed_at__lt=end)
+            .order_by('task_id', 'changed_at', 'id')
+            .values_list('task_id', 'from_status', 'to_status', 'changed_at')
         )
         stays: list[StatusStay] = []
         entered: dict = {}
-        for task_id, changed_at, payload in rows:
-            entered_at = entered.get(task_id, created[task_id])
-            entered[task_id] = changed_at
-            status = (payload or {}).get('from')
-            if status and changed_at >= start:
-                stays.append(StatusStay(task_id=task_id, status=status, entered_at=entered_at, left_at=changed_at))
+        for task_id, from_status, to_status, changed_at in rows:
+            entry = entered.get(task_id)
+            if entry and from_status and entry[0] == from_status and changed_at >= start:
+                stays.append(StatusStay(task_id=task_id, status=from_status, entered_at=entry[1], left_at=changed_at))
+            entered[task_id] = (to_status, changed_at)
         return stays
