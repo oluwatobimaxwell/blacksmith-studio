@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.uploads.enums import UploadPurpose
 
 from apps.sprints.models import Task, TaskChat, TaskMessage, TaskMessageAttachment, TaskRun
-from apps.sprints.utils.subject_ids import chat_ids_of, live_ids, project_id_of
+from apps.sprints.utils.subject_ids import chat_ids_of, live_ids, project_id_of, runs_of
 from apps.sprints.services.chats.chat_privacy import ChatPrivacy
 from apps.sprints.services.chats.task_chats import TaskChats
 from apps.sprints.services.actor import ActorContext
@@ -139,6 +139,13 @@ class TaskMessageService:
             .prefetch_related('attachments')
             .order_by('created_at')
         )
+
+    @staticmethod
+    def deliverable_on(subject) -> bool:
+        """Whether a ticket or project session has a message no turn has read and none holds back (`_held`): in any of
+        its chats, as a turn started for them reads the current one."""
+        undelivered = TaskMessage.objects.filter(**runs_of(subject), delivered_at__isnull=True)
+        return undelivered.exclude(TaskMessageService._held()).exists()
 
     @staticmethod
     def held_for(run: TaskRun) -> QuerySet[TaskMessage]:

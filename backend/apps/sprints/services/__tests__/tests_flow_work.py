@@ -123,6 +123,24 @@ class FlowWorkTests(StandInTeam, FlowCase):
             (run.state, run.message), (TaskRunState.CANCELLED, 'The ticket this chat was handed was deleted.')
         )
 
+    def test_should_not_queue_a_turn_for_a_held_brief_once_the_chats_other_messages_are_answered(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        session, run = self.handed_over(ticket)
+        TaskService().delete_task(actor=self.actor, task=ticket)
+        asked = TaskMessage.objects.create(session=session, author=self.owner, body='What does the header do?')
+        runs = TaskRunService()
+        TaskMessageService().deliver(str(asked.pk), run)
+        TaskRun.objects.filter(pk=run.pk).update(state=TaskRunState.SUCCEEDED)
+        run.refresh_from_db()
+
+        with mock.patch.object(TaskRunService, 'dispatch'):
+            runs._answer_waiting_messages(run)
+            self.assertEqual(TaskRun.objects.filter(session=session).count(), 1)
+
+            TaskMessage.objects.create(session=session, author=self.owner, body='And the footer?')
+            runs._answer_waiting_messages(run)
+        self.assertEqual(TaskRun.objects.filter(session=session, state=TaskRunState.QUEUED).count(), 1)
+
     def test_should_keep_a_tickets_own_chat_from_its_running_session_once_it_went_back_before_build(self) -> None:
         ticket = self.ticket(TaskStatus.BUILD, assignee_agent_slug=AgentSlug.RAVI)
         run = TaskRunService().queue(ticket, TaskRunKind.TURN, agent_slug=AgentSlug.RAVI)

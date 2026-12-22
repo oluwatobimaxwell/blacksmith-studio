@@ -327,14 +327,15 @@ class TaskRunService:
         """Messages nothing read: sent while a pull request or test cases
         were written, which do not read the chat, or as a session ended. A
         session starts for them, unless something else already has the
-        ticket. Never raises."""
-        from apps.sprints.models import TaskMessage
+        ticket. Not for messages held back (a brief of a ticket that may not be worked now): they stay in the chat
+        until they may go. Never raises."""
         from apps.sprints.services.actor import ActorContext
+        from apps.sprints.services.chats.task_message_service import TaskMessageService
 
         subject = run.task or run.session
         if self.live_run_for(subject) is not None:
             return
-        if not TaskMessage.objects.filter(**runs_of(subject), delivered_at__isnull=True).exists():
+        if not TaskMessageService.deliverable_on(subject):
             return
         try:
             if run.task_id:
