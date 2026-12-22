@@ -9,7 +9,7 @@ class SearchSources:
     """Every searchable kind, in families the client groups and filters by. A product adds its own when it starts."""
 
     #: The order results are grouped in.
-    _FAMILIES = ('work', 'knowledge', 'conversation', 'people', 'learning', 'places')
+    _FAMILIES = ('chats', 'work', 'knowledge', 'conversation', 'people', 'learning', 'places')
     _by_family: dict[str, list[SearchSource]] = {family: [] for family in _FAMILIES}
 
     @classmethod

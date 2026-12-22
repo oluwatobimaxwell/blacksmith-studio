@@ -1,5 +1,5 @@
 import { differenceInDays, differenceInSeconds, format, intlFormatDistance, isValid, parseISO } from 'date-fns'
-import type { SearchTrail } from '../../queries/search'
+import type { RowHit } from '../types'
 
 export function relativeTime(timestamp: string | undefined): string | null {
   if (!timestamp) return null
@@ -11,16 +11,7 @@ export function relativeTime(timestamp: string | undefined): string | null {
   return intlFormatDistance(date, now, { style: 'narrow' })
 }
 
-/**
- * The trail under a title, outermost first. The workspace is dropped
- * when a project is present — inside a project the workspace is
- * ambient, and three segments where two will do reads as filing
- * rather than as orientation.
- */
-export function trailSegments(trail: SearchTrail): string[] {
-  const segments: string[] = []
-  if (trail.projectName) segments.push(trail.projectName)
-  else if (trail.workspaceName) segments.push(trail.workspaceName)
-  if (trail.parentLabel) segments.push(trail.parentLabel)
-  return segments
+/** Where a hit lives and when it last moved, as the faint end of its row. */
+export function hitPlace(hit: RowHit): string {
+  return [hit.trail.parentLabel, relativeTime(hit.updatedAt)].filter(Boolean).join(' · ')
 }

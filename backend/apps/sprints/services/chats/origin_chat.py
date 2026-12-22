@@ -17,13 +17,18 @@ MAX_MESSAGES = 200
 
 class OriginChat:
     @staticmethod
-    def of(project: Any, user: Any, conversation_id: Any) -> Any:
-        """The person's plain chat on the project by its id; refused when it is not one."""
+    def of_person(project: Any, user: Any) -> Any:
+        """The person's plain chats on the project."""
         from apps.ai.models import Conversation, ConversationKind
 
-        conversation = Conversation.objects.filter(
-            pk=conversation_id, project=project, kind=ConversationKind.PROJECT_CHAT, participants__user=user,
-        ).first()
+        return Conversation.objects.filter(
+            project=project, kind=ConversationKind.PROJECT_CHAT, participants__user=user,
+        ).distinct()
+
+    @staticmethod
+    def of(project: Any, user: Any, conversation_id: Any) -> Any:
+        """The person's plain chat on the project by its id; refused when it is not one."""
+        conversation = OriginChat.of_person(project, user).filter(pk=conversation_id).first()
         if conversation is None:
             raise TaskMutationError('That chat is not one of yours on this project.')
         return conversation

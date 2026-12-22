@@ -33,7 +33,7 @@ interface Options {
  */
 export function usePaletteController({ isOpen, query, setQuery }: Options) {
   const navigate = useNavigate()
-  const { hitHref } = useSearchRoutes()
+  const { hitHref, familyLabels } = useSearchRoutes()
   const { projectId, projectName } = useSearchScope()
   const recents = useRecentHits(projectId)
 
@@ -75,9 +75,9 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
   }, [debounced, input, isOpen, setQuery])
   // Chips come off the live input so they land on the keystroke that
   // completes them; the request comes off the debounced copy.
-  const live = useMemo(() => parseQuery(input), [input])
+  const live = useMemo(() => parseQuery(input, familyLabels), [input, familyLabels])
   const chips = useMemo(() => committedChips(input, live.chips), [input, live.chips])
-  const settled = useMemo(() => parseQuery(debounced), [debounced])
+  const settled = useMemo(() => parseQuery(debounced, familyLabels), [debounced, familyLabels])
 
   // A verb takes the whole input. `goto sprints` is an instruction,
   // not a phrase to look for, so it neither runs a search nor leaves
@@ -112,8 +112,9 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
       groupHits(
         (search.data?.hits ?? []).filter((hit) => hitHref(hit) !== null),
         PER_FAMILY,
+        familyLabels,
       ),
-    [search.data, hitHref],
+    [search.data, hitHref, familyLabels],
   )
   const flatHits = useMemo(() => flattenGroups(groups), [groups])
   const rows: RowHit[] = isCommanding ? [] : hasQuery ? flatHits : recents.hits
@@ -167,8 +168,6 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
     },
   })
 
-  const active = items[navigation.index]
-
   const onRemoveChip = useCallback((chip: QueryChip) => setInput((current) => removeChip(current, chip)), [])
 
   const onInputKeyDown = useCallback(
@@ -203,8 +202,6 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
     chips,
     onRemoveChip,
     projectName,
-    /** Search is fenced to an open project; the verbs are too. */
-    hasProject: !!projectId,
     groups,
     rows,
     items,
@@ -212,8 +209,6 @@ export function usePaletteController({ isOpen, query, setQuery }: Options) {
     /** What the command rows should highlight, minus the verb. */
     commandTerm: command.term,
     isCommanding,
-    /** The preview follows hits only — a command has nothing to show. */
-    activeRow: active?.type === 'hit' ? active.hit : undefined,
     activeIndex: navigation.index,
     setActiveIndex: navigation.setIndex,
     hasQuery,

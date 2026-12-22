@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { SearchHit } from '../queries/search'
+import type { FamilyLabels } from './utils/family-label'
 import type { CommandSpec } from './commands/types'
 
 /**
@@ -13,6 +14,8 @@ export interface SearchRoutes {
   buildPath(path: string, params: { workspaceId: string; projectId?: string }): string
   /** Null for a kind this app has nowhere to open; the palette leaves those hits out. */
   hitHref(hit: Pick<SearchHit, 'id' | 'kind' | 'trail'>): string | null
+  /** The app's own names for a group, where they differ from the shared ones. */
+  familyLabels?: FamilyLabels
 }
 
 const SearchRoutesContext = createContext<SearchRoutes | null>(null)

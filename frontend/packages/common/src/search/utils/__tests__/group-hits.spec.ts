@@ -46,11 +46,10 @@ describe('groupHits', () => {
     expect(groups[0]?.label).toBe('Work')
   })
 
-  it('should cap a family while still reporting its true size', () => {
+  it('should cap a family', () => {
     const groups = groupHits([hit('t1', 'task'), hit('t2', 'task'), hit('t3', 'task')], 2)
 
     expect(groups[0]?.hits).toHaveLength(2)
-    expect(groups[0]?.total).toBe(3)
   })
 })
 

@@ -26,6 +26,10 @@ export function hitHref(hit: Pick<SearchHit, 'id' | 'kind' | 'trail'>): string |
   const { parentId } = hit.trail
 
   switch (hit.kind) {
+    case 'session':
+      return buildPath(Path.ProjectStudioChat, project, { sessionId: hit.id })
+    case 'chat':
+      return buildPath(Path.ProjectStudioPlainChat, project, { chatId: hit.id })
     case 'task':
       return buildPath(Path.TaskDetail, project, {
         sprintId: parentId,

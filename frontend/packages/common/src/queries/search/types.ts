@@ -12,6 +12,8 @@ import type { SearchHit as WireHit, SearchResponse as WireResponse } from '@blac
 
 /** One searchable object type. Maps 1:1 onto a backend model. */
 export type SearchKind =
+  | 'session'
+  | 'chat'
   | 'task'
   | 'sprint'
   | 'feature'
@@ -31,7 +33,7 @@ export type SearchKind =
  * The grouping a person actually thinks in. Thirteen kinds is a
  * taxonomy; six families is a menu.
  */
-export type SearchFamily = 'work' | 'knowledge' | 'conversation' | 'people' | 'learning' | 'places'
+export type SearchFamily = 'chats' | 'work' | 'knowledge' | 'conversation' | 'people' | 'learning' | 'places'
 
 /**
  * How the row earned its place.

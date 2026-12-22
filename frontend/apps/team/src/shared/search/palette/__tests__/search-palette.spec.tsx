@@ -1,11 +1,8 @@
 /**
  * The palette end to end.
  *
- * Four things are worth holding. The shortcut has to open it from
- * anywhere; one flat cursor has to cross the family headings; the
- * fence has to be stated and never offered as a choice, because
- * search reaches the open project and nothing else; and the full view
- * has to be offered only where something is mounted to open it.
+ * The shortcut opens it inside a project; one flat cursor crosses the
+ * group headings; chats come first and show where they matched.
  */
 import { describe, expect, it } from 'vitest'
 import { useSearchParams } from 'react-router-dom'
@@ -71,18 +68,12 @@ describe('SearchPalette', () => {
     expect(screen.queryByRole('textbox', { name: 'Search everything' })).not.toBeInTheDocument()
   })
 
-  it('should offer the verbs and operators on a first run', async () => {
+  it('should show only the box before anything was opened', async () => {
     const { user } = renderPalette()
     await openPalette(user)
 
-    expect(await screen.findByText('Search tips')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'goto' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'new' })).toBeInTheDocument()
-    // One card, not a stack of labelled sections — the launcher's job
-    // is to get out of the way.
-    expect(screen.queryByText('Searches across')).not.toBeInTheDocument()
-    expect(screen.queryByText('Narrow it down')).not.toBeInTheDocument()
-    expect(screen.queryByText('Recent searches')).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('Search tips')).not.toBeInTheDocument()
   })
 
   it('should keep waiting for words when only a filter is set', async () => {
@@ -95,19 +86,7 @@ describe('SearchPalette', () => {
     // for — reporting "nothing found" here would be a lie about a
     // query that never ran.
     expect(await screen.findByRole('button', { name: 'Remove filter: Docs' })).toBeInTheDocument()
-    expect(screen.queryByText(/^Nothing in /)).not.toBeInTheDocument()
-  })
-
-  it('should let a tip fill the field', async () => {
-    const { user } = renderPalette()
-    const field = await openPalette(user)
-
-    // A verb and not an operator: `in:docs` would be lifted straight
-    // back out of the field and rendered as a chip, so the field it
-    // filled would read empty.
-    await user.click(screen.getByRole('button', { name: 'goto' }))
-
-    expect(field).toHaveValue('goto ')
+    expect(screen.queryByText(/^Nothing found in /)).not.toBeInTheDocument()
   })
 
   it('should group results by family', async () => {
@@ -120,7 +99,7 @@ describe('SearchPalette', () => {
       name: 'Search results',
     })
     expect(within(listbox).getByText('Work')).toBeInTheDocument()
-    expect(within(listbox).getByText('Docs & notes')).toBeInTheDocument()
+    expect(within(listbox).getByText('Artifacts')).toBeInTheDocument()
   })
 
   it('should lift a typed operator into a removable chip', async () => {
@@ -196,38 +175,31 @@ describe('SearchPalette', () => {
 
     // "Nothing" always means "nothing in this project" — naming it is
     // what stops the reader concluding the thing does not exist.
-    expect(await screen.findByText(/^Nothing in /)).toBeInTheDocument()
+    expect(await screen.findByText(/^Nothing found in /)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /elsewhere/ })).not.toBeInTheDocument()
   })
 
-  it('should preview whichever result the cursor is on', async () => {
+  it('should list chats first, with the line that matched under one found by what was said in it', async () => {
     const { user } = renderPalette()
     const field = await openPalette(user)
-    await user.type(field, 'access token')
+    await user.type(field, 'token')
 
-    const listbox = await screen.findByRole('listbox', {
-      name: 'Search results',
-    })
+    const listbox = await screen.findByRole('listbox', { name: 'Search results' })
     const first = within(listbox).getAllByRole('option')[0]!
-    const title = 'Refresh the access token before it expires'
-    // The row splits its title around the matched terms, so the string
-    // lives across several elements rather than in one of them.
-    expect(first).toHaveTextContent(title)
-
-    // The preview column is a large-screen affordance, so jsdom reads
-    // it as hidden — assert on the label rather than the role.
-    const preview = screen.getByLabelText('Result preview')
-    expect(within(preview).getByText(title)).toBeInTheDocument()
+    expect(within(listbox).getAllByText(/^(Chats|Work|Artifacts|Learning)$/)[0]).toHaveTextContent('Chats')
+    expect(first).toHaveTextContent('Fix the login loop')
+    expect(first).toHaveTextContent('The token expired while the page was open')
   })
 
-  it('should tell the reader when a result matched on meaning alone', async () => {
-    const { user } = renderPalette()
+  it('should open a chat in the studio', async () => {
+    const { user, router } = renderPalette()
     const field = await openPalette(user)
-
-    await user.type(field, 'auth')
+    await user.type(field, 'login loop')
     await screen.findByRole('listbox', { name: 'Search results' })
 
-    expect(screen.getAllByLabelText(/Matched on meaning/).length).toBeGreaterThan(0)
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/w-1/projects/p-1/studio/ch-1'))
   })
 
   it('should answer a verb with places rather than a search', async () => {

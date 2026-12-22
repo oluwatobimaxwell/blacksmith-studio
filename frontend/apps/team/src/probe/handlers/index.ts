@@ -17,6 +17,7 @@ import { ledgerConversationHandlers } from './conversations'
 import { ledgerPortraitHandlers } from './portraits'
 import { ledgerProjectSessionHandlers } from './project-sessions'
 import { ledgerRosterHandlers } from './roster'
+import { ledgerSearchHandlers } from './search'
 import { ledgerSecurityHandlers } from './security'
 import { ledgerShellHandlers } from './shell'
 import { ledgerSprintHandlers } from './sprints'
@@ -30,6 +31,7 @@ import { ledgerUploadHandlers } from './uploads'
 export const ledgerHandlers: (RequestHandler | (typeof realtimeHandlers)[number])[] = [
   ...realtimeHandlers,
   ...ledgerAuthHandlers,
+  ...ledgerSearchHandlers,
   ...ledgerArtifactHandlers,
   ...ledgerAgentHandlers,
   ...ledgerAppHandlers,

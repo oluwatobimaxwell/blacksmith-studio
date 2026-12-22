@@ -10,13 +10,13 @@
 
 import {
   FAMILY_ALIASES,
-  FAMILY_LABEL,
   KIND_ALIASES,
   KIND_FAMILY,
   KIND_LABEL_PLURAL,
   type SearchFamily,
   type SearchWindow,
 } from '../../queries/search'
+import { familyLabel, type FamilyLabels } from './family-label'
 
 /**
  * What the grammar can set.
@@ -53,14 +53,14 @@ export interface ParsedQuery {
   chips: QueryChip[]
 }
 
-export function parseQuery(input: string): ParsedQuery {
+export function parseQuery(input: string, labels?: FamilyLabels): ParsedQuery {
   const filters: QueryFilters = { families: [], window: null }
   const chips: QueryChip[] = []
   const words: string[] = []
 
   for (const word of input.split(/\s+/)) {
     if (!word) continue
-    const chip = readOperator(word, filters)
+    const chip = readOperator(word, filters, labels)
     if (chip) chips.push(chip)
     else words.push(word)
   }
@@ -68,7 +68,7 @@ export function parseQuery(input: string): ParsedQuery {
   return { text: words.join(' '), filters, chips }
 }
 
-function readOperator(word: string, filters: QueryFilters): QueryChip | null {
+function readOperator(word: string, filters: QueryFilters, labels?: FamilyLabels): QueryChip | null {
   const lower = word.toLowerCase()
 
   const [prefix, ...rest] = lower.split(':')
@@ -87,7 +87,7 @@ function readOperator(word: string, filters: QueryFilters): QueryChip | null {
     const family = FAMILY_ALIASES[value]
     if (family) {
       filters.families.push(family)
-      return { raw: word, kind: 'family', label: FAMILY_LABEL[family] }
+      return { raw: word, kind: 'family', label: familyLabel(family, labels) }
     }
     return null
   }

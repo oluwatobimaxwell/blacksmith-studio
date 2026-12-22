@@ -19,7 +19,7 @@ import { chatEndpoints } from './chat-endpoints'
 
 const api = (path: string) => `${LEDGER.apiUrl}${path}`
 
-const ALL_SESSIONS = [
+export const ALL_SESSIONS = [
   ...TICKET_CHAT_SESSIONS,
   ...CODEBASE_SESSIONS,
   PREVIEW_FIX_SESSION,
@@ -28,7 +28,13 @@ const ALL_SESSIONS = [
 ]
 /** Every session, the scene's in place of the same one, while a scene plays. */
 const sessions = () => ALL_SESSIONS.map((each) => activeScene()?.sessions?.find((own) => own.id === each.id) ?? each)
-const CHATS = { ...CODEBASE_CHATS, ...PREVIEW_FIX_CHATS, ...TICKET_SESSION_CHATS, ...DEVOPS_CHATS, ...SECURITY_CHATS }
+export const CHATS = {
+  ...CODEBASE_CHATS,
+  ...PREVIEW_FIX_CHATS,
+  ...TICKET_SESSION_CHATS,
+  ...DEVOPS_CHATS,
+  ...SECURITY_CHATS,
+}
 const PROPOSALS: Record<string, AgentProposal[]> = {
   [PREVIEW_FIX_SESSION.id]: PREVIEW_FIX_PROPOSALS,
   [WEBHOOKS_SESSION_ID]: webhooksProposals(WEBHOOKS_SESSION_ID),
