@@ -105,6 +105,7 @@ class ChatReview:
         from apps.github.services.code_review import ReviewPlan
 
         from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
+        from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
         from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
         if not session.github_pr_number:
@@ -119,10 +120,11 @@ class ChatReview:
             return 'None of the tickets this chat works is still open, so there is nothing for the reviewer to review.'
         if not ReviewPlan.allows(tickets[0]):
             return "The project's plan has no code review."
+        route = StageRoutes.of(tickets[0])
         for ticket in tickets:
-            if ticket.status in TaskStageRouter.BEFORE_REVIEW:
-                TaskStageRouter.move(ticket, TaskStatus.IN_REVIEW)
-        reviewed = next((ticket for ticket in tickets if ticket.status == TaskStatus.IN_REVIEW), tickets[0])
+            if ticket.status in route.BEFORE_REVIEW:
+                TaskStageRouter.move(ticket, route.REVIEWING)
+        reviewed = next((ticket for ticket in tickets if ticket.status == route.REVIEWING), tickets[0])
         cls.start(reviewed)
         return ''
 

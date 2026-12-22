@@ -23,14 +23,14 @@ from django.conf import settings
 from django.db import models
 
 from apps.ai.agent_slugs import AgentSlug
+from apps.sprints.models.enums.raised_from import RaisedFrom
+from apps.sprints.models.sprint import Sprint
 from utils.models import (
     ActorOwnedModel,
     BaseModel,
     SearchableModel,
     TeamMate,
 )
-
-from apps.sprints.models.sprint import Sprint
 
 
 class TaskStatus(models.TextChoices):
@@ -63,6 +63,22 @@ class TaskStatus(models.TextChoices):
     # board by default; still readable through the status filter.
     CANCELLED = 'cancelled', 'Cancelled'
 
+    # Flow's own statuses, one per stage: only a Flow project's tickets
+    # use them, and a Flow ticket uses no other but draft, done and
+    # cancelled (`FlowStages`). Backlog: not planned yet. Plan: the
+    # intent is written. Design: the spec is written. Build: the code is
+    # written. Test: the code review, CI and QA run on the pull request.
+    # Deploy: the design review, then the owner accepts and merges.
+    # Maintain: raised by a watcher from a problem in production,
+    # waiting to be triaged.
+    BACKLOG = 'backlog', 'Backlog'
+    PLAN = 'plan', 'Plan'
+    DESIGN = 'design', 'Design'
+    BUILD = 'build', 'Build'
+    TEST = 'test', 'Test'
+    DEPLOY = 'deploy', 'Deploy'
+    MAINTAIN = 'maintain', 'Maintain'
+
 
 # What the board shows: the four kanban lanes, plus `blocked`, which
 # has no lane of its own and renders inside In progress. Stuck work is
@@ -89,15 +105,21 @@ BOARD_STATUSES: tuple[str, ...] = (
     TaskStatus.DESIGN_REVIEW,
     TaskStatus.BLOCKED,
     TaskStatus.DONE,
+    # A Flow board's own columns; a sprint's tickets never reach them.
+    TaskStatus.BACKLOG,
+    TaskStatus.PLAN,
+    TaskStatus.DESIGN,
+    TaskStatus.BUILD,
+    TaskStatus.TEST,
+    TaskStatus.DEPLOY,
+    TaskStatus.MAINTAIN,
 )
 
 # Everything the board doesn't show, which is exactly what set-aside
 # does. `draft` is a proposal that hasn't been accepted into the
 # sprint; `cancelled` is work deliberately put down. Both stay
 # reachable by an explicit `?status=` filter, and both can be restored.
-OFF_BOARD_STATUSES: tuple[str, ...] = tuple(
-    status for status in TaskStatus.values if status not in BOARD_STATUSES
-)
+OFF_BOARD_STATUSES: tuple[str, ...] = tuple(status for status in TaskStatus.values if status not in BOARD_STATUSES)
 
 # Terminal states — work that is no longer outstanding, whether it
 # landed or was set down. Anything counting "open" or "remaining"
@@ -117,7 +139,16 @@ UNDERWAY_STATUSES: tuple[str, ...] = (
     TaskStatus.QA,
     TaskStatus.DESIGN_REVIEW,
     TaskStatus.BLOCKED,
+    TaskStatus.BUILD,
+    TaskStatus.TEST,
+    TaskStatus.DEPLOY,
 )
+
+# The code being written, on a sprint or on Flow.
+BUILDING_STATUSES: tuple[str, ...] = (TaskStatus.IN_PROGRESS, TaskStatus.BUILD)
+
+# The pull request being reviewed, on a sprint or on Flow.
+REVIEWING_STATUSES: tuple[str, ...] = (TaskStatus.IN_REVIEW, TaskStatus.TEST)
 
 # What no longer holds back the next task on a blueprint project. A
 # draft is not on the board yet, so nobody waits on it.
@@ -237,6 +268,37 @@ class Task(BaseModel, ActorOwnedModel, SearchableModel):
 
     completed_at = models.DateTimeField(null=True, blank=True)
 
+    # Flow. The intent says what is wanted, why and under which limits;
+    # the description is the spec. Only a person approves either.
+    intent = models.TextField(blank=True, default='')
+    intent_approved_at = models.DateTimeField(null=True, blank=True)
+    intent_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    spec_approved_at = models.DateTimeField(null=True, blank=True)
+    spec_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    # A blocked Flow ticket keeps its stage and its place in the count;
+    # `blocked` the status would lose where it was.
+    blocked_at = models.DateTimeField(null=True, blank=True)
+    blocked_reason = models.TextField(blank=True, default='')
+    # Urgent: enters any stage over its limit and sorts first. One per board.
+    expedite = models.BooleanField(default=False)
+    goal = models.ForeignKey('sprints.Goal', on_delete=models.SET_NULL, null=True, blank=True, related_name='tasks')
+    # A Maintain ticket's signal, and its target (a finding, a service):
+    # one open ticket per signal and target.
+    raised_from = models.CharField(max_length=24, choices=RaisedFrom.choices, blank=True, default='')
+    raised_key = models.CharField(max_length=200, blank=True, default='')
+
     # On a blueprint project a developer's tasks open one at a time.
     # Staff can open one early for someone who is stuck; this is that.
     unlocked_early_at = models.DateTimeField(null=True, blank=True)
@@ -308,6 +370,16 @@ class Task(BaseModel, ActorOwnedModel, SearchableModel):
                 fields=['sprint', 'code'],
                 condition=~models.Q(code=''),
                 name='unique_task_code_per_sprint',
+            ),
+            models.UniqueConstraint(
+                fields=['sprint'],
+                condition=models.Q(expedite=True) & ~models.Q(status__in=CLOSED_STATUSES),
+                name='one_open_expedited_task_per_board',
+            ),
+            models.UniqueConstraint(
+                fields=['sprint', 'raised_from', 'raised_key'],
+                condition=~models.Q(raised_key='') & ~models.Q(status__in=CLOSED_STATUSES),
+                name='one_open_task_per_raised_signal',
             ),
         ]
 

@@ -6,7 +6,6 @@ from apps.projects.models import DocumentKind, ProjectDocument
 from apps.sprints.models import Task, TaskStatus
 from apps.sprints.services import TaskService
 from apps.sprints.services.__tests__._factories import actor_for, seed_project, seed_sprint
-
 from apps.studio_apps.__tests__._app_api_test_case import AppApiTestCase
 
 
@@ -38,6 +37,25 @@ class AppApiTests(AppApiTestCase):
 
         self.assertEqual(self._api('get', f'tickets/{self.ticket.pk}/', token).data['code'], self.ticket.code)
         self.assertIn(str(self.sprint.pk), [each['id'] for each in self._api('get', 'sprints/', token).data['results']])
+
+    def test_should_read_a_flow_status_as_the_sprint_status_nearest_it(self) -> None:
+        token = self._token()
+        for status, read in (
+            (TaskStatus.DESIGN, TaskStatus.TODO),
+            (TaskStatus.BUILD, TaskStatus.IN_PROGRESS),
+            (TaskStatus.DEPLOY, TaskStatus.IN_REVIEW),
+        ):
+            Task.objects.filter(pk=self.ticket.pk).update(status=status)
+            with self.subTest(status=status):
+                self.assertEqual(self._api('get', f'tickets/{self.ticket.pk}/', token).data['status'], read)
+
+    def test_should_refuse_an_app_a_flow_status(self) -> None:
+        self.installation.granted = ['tickets:change']
+        self.installation.save(update_fields=['granted'])
+
+        response = self._api('patch', f'tickets/{self.ticket.pk}/', self._token(), {'status': TaskStatus.BUILD})
+
+        self.assertEqual(response.status_code, 400)
 
     def test_should_refuse_to_change_tickets_without_the_grant(self) -> None:
         response = self._api('patch', f'tickets/{self.ticket.pk}/', self._token(), {'title': 'Renamed'})

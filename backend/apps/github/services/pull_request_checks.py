@@ -7,10 +7,9 @@ from typing import Any, Callable
 
 from django.utils import timezone
 
-from clients.github import GithubCheck, GithubClient, GithubForbiddenError
-
 from apps.github.models import PullRequest
 from apps.github.models.pull_request import PullRequestStatus
+from clients.github import GithubCheck, GithubClient, GithubForbiddenError
 
 __all__ = ['PullRequestChecks']
 
@@ -46,8 +45,13 @@ class PullRequestChecks:
         pr.mergeable_state = pull.mergeable_state
         pr.checks = None if checks is None else [self._entry(check) for check in checks]
         pr.checked_at = timezone.now()
-        pr.save(update_fields=['status', 'head_sha', 'base_ref', 'mergeable_state', 'checks', 'checked_at', 'updated_at'])
+        pr.save(
+            update_fields=['status', 'head_sha', 'base_ref', 'mergeable_state', 'checks', 'checked_at', 'updated_at']
+        )
         self.publish(pr)
+        from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
+
+        TaskStageRouter().after_ci(pr)
         if pr.status != was:
             from apps.github.services.pull_request_service import PullRequestService
 

@@ -124,6 +124,16 @@ CHAT_PICTURE_URL = text('CHAT_PICTURE_URL', SITE_URL).rstrip('/')
 # on the host until a launcher service holds it instead. With this off
 # the agent runs beside us over the shared sidecar, exactly as before.
 AGENT_SANDBOXES_ENABLED = flag('AGENT_SANDBOXES_ENABLED', default=False)
+
+# Flow, the second way to run a project (docs: "moving from sprints to
+# AI-SDLC flow"). Off until its release: with it off, a project set to
+# Flow still runs as sprints.
+FLOW_ENABLED = flag('FLOW_ENABLED', default=False)
+# The mode a new project starts in: Flow, the way projects are moving to.
+PROJECT_DELIVERY_MODE = 'flow'
+# How many sandboxes one workspace may have at once, for now one number
+# for every workspace. Flow's Build limit never goes above it.
+WORKSPACE_MAX_SANDBOXES = number('WORKSPACE_MAX_SANDBOXES', 4)
 # Where a sandbox reaches the git gate: its clone, fetch and push go
 # there, and the gate talks to GitHub with a credential the sandbox
 # never holds. An address on the sandbox's network, not a public one.

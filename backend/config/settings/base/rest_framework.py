@@ -67,6 +67,7 @@ SPECTACULAR_SETTINGS = {
         'SprintStatusEnum': 'apps.sprints.models.sprint.SprintStatus',
         'SprintMemberRoleEnum': 'apps.sprints.models.sprint_member.SprintMemberRole',
         'TaskStatusEnum': 'apps.sprints.models.task.TaskStatus',
+        'AppTicketStatusEnum': 'apps.studio_apps.utils.app_ticket_status.APP_STATUS_CHOICES',
         'TaskPriorityEnum': 'apps.sprints.models.task.TaskPriority',
         # Pinned so reusing the Project enums across the workspace-project
         # admin serializer can't collision-rename them (e.g. status →

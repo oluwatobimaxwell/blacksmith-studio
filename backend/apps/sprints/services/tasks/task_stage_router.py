@@ -1,16 +1,17 @@
-"""`TaskStageRouter` — moving a ticket through the checks after its code review, as each one is passed.
+"""`TaskStageRouter` — moving a ticket through the checks after its code is written, as each one is passed.
 
-The order is fixed: code review, then QA where it applies, then design review where the ticket needs one, then the
-owner accepts it. Each check is a status with a lane on the board, so where a ticket sits says which check it waits on.
-The router owns that order; the checks only report in. Work sent back to the teammate goes back to In progress, and
-comes forward again through review.
+The way through depends on the project's delivery mode (`StageRoutes`): on sprints each check is a status with a lane
+of its own; on Flow a stage is one status and its checks are passed inside it, Test waiting for CI as well. The router
+is the one way in for the checks reporting back, and does the moving; a stage with no room keeps the ticket where it is
+until there is.
 """
 
 from __future__ import annotations
 
 import logging
 
-from apps.sprints.models import Task, TaskStatus
+from apps.sprints.models import Task
+from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
 
 __all__ = ['TaskStageRouter']
 
@@ -18,87 +19,47 @@ logger = logging.getLogger(__name__)
 
 
 class TaskStageRouter:
-    #: The checks a ticket waits on after its review, which more work for the teammate takes it out of.
-    CHECKS = (TaskStatus.QA, TaskStatus.DESIGN_REVIEW)
-    #: Not yet handed over for review: asking for one moves the ticket into In review.
-    BEFORE_REVIEW = (TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.BLOCKED)
-
-    def next_check(self, task: Task, *, after: str) -> str | None:
-        """The check the ticket goes to once `after` is behind it, or None when only accepting it is left."""
-        from apps.sprints.services.checks.design_review_service import DesignReviewService
-        from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-
-        order = [TaskStatus.IN_REVIEW, *self.CHECKS]
-        for status in order[order.index(after) + 1:]:
-            if status == TaskStatus.QA and QaChecklistService.requires_qa(task) and not QaChecklistService().is_complete(task):
-                return status
-            if status == TaskStatus.DESIGN_REVIEW and DesignReviewService.applies(task) and not DesignReviewService.is_approved(task):
-                return status
-        return None
-
     def refusal_to_enter(self, task: Task, status: str) -> str:
-        """Why the ticket may not be moved into `status` by hand yet, or '' when it may. A check is entered once the
-        ones before it are passed: the code review approved, then every test case. Leaving one, backwards, is free."""
-        from apps.sprints.services.checks.design_review_service import DesignReviewService
-        from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-
-        if status not in self.CHECKS:
-            return ''
-        if status == TaskStatus.QA and not QaChecklistService.requires_qa(task):
-            return "QA isn't part of this ticket's work, so it can't move to QA."
-        if status == TaskStatus.DESIGN_REVIEW and not DesignReviewService.applies(task):
-            return "This ticket doesn't need a design review, so it can't move to Design review."
-        if not self._review_passed(task):
-            return 'The code review has to approve the work before it moves on. Request a review, or address its notes.'
-        if status == TaskStatus.DESIGN_REVIEW and QaChecklistService.requires_qa(task) \
-                and not QaChecklistService().is_complete(task):
-            return 'Every test case has to pass before the design is reviewed.'
-        return ''
+        """Why the ticket may not be moved into `status` by hand yet, or '' when it may."""
+        return StageRoutes.of(task).refusal_to_enter(task, status)
 
     def reopened(self, task: Task) -> str:
-        """Where an accepted ticket goes back to: the last check before accepting it, where it waited to be accepted;
-        In review for one with only a code review, and In progress for one with no pull request to review."""
-        from apps.sprints.services.checks.design_review_service import DesignReviewService
-        from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-
-        if DesignReviewService.applies(task):
-            return TaskStatus.DESIGN_REVIEW
-        if QaChecklistService.requires_qa(task):
-            return TaskStatus.QA
-        return TaskStatus.IN_REVIEW if task.github_pr_number else TaskStatus.IN_PROGRESS
+        """Where an accepted ticket goes back to."""
+        return StageRoutes.of(task).reopened(task)
 
     def after_review(self, task: Task, *, approved: bool) -> None:
-        """An approved code review sends each ticket in review on its pull request on to its own first check: the one
-        reviewed, and the others a chat's pull request carries with it."""
-        if not approved:
-            return
+        """An approved code review sends each ticket in review on its pull request on: the one reviewed, and the
+        others a chat's pull request carries with it."""
+        if approved:
+            self._leave_review(task, reviewed=True)
+
+    def after_ci(self, pr) -> None:
+        """CI reported on a pull request: where tickets wait for it, its reviewed ones may move on."""
+        ticket = (
+            Task.objects.filter(sprint__project_id=pr.project_id, github_pr_number=pr.pr_number)
+            .select_related('sprint__project')
+            .first()
+        )
+        if ticket is not None and StageRoutes.of(ticket).WAITS_FOR_CI:
+            self._leave_review(ticket, reviewed=False)
+
+    def _leave_review(self, task: Task, *, reviewed: bool) -> None:
+        """The tickets in review on `task`'s pull request on to their next check: `reviewed` when the approval is what
+        just happened, so it need not be asked about."""
         from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 
-        for reviewed in PullRequestTickets.of(task, statuses=(TaskStatus.IN_REVIEW,)):
-            self.move(reviewed, self.next_check(reviewed, after=TaskStatus.IN_REVIEW))
+        route = StageRoutes.of(task)
+        for ticket in PullRequestTickets.of(task, statuses=(route.REVIEWING,)):
+            if reviewed or route.review_passed(ticket):
+                self.move(ticket, route.past_review(ticket))
 
     def after_qa(self, task: Task) -> None:
-        """Every test case passed: on to design review, when the ticket needs one."""
-        from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-
-        if task.status == TaskStatus.QA and QaChecklistService().is_complete(task):
-            self.move(task, self.next_check(task, after=TaskStatus.QA))
+        """Every test case passed: on, where the route says."""
+        self.move(task, StageRoutes.of(task).past_qa(task))
 
     def back_to_work(self, task: Task) -> None:
         """More for the teammate to do on a ticket waiting on a check: it is being worked again."""
-        if task.status in self.CHECKS:
-            self.move(task, TaskStatus.IN_PROGRESS)
-
-    @staticmethod
-    def _review_passed(task: Task) -> bool:
-        """The code review approved the work, or the plan has no code review to wait for."""
-        from apps.github.models import ReviewResult
-        from apps.github.services.code_review import ReviewPlan
-
-        if not ReviewPlan.allows(task):
-            return True
-        latest = task.latest_review_round()
-        return latest is not None and latest.result == ReviewResult.APPROVED
+        self.move(task, StageRoutes.of(task).sent_back(task))
 
     @staticmethod
     def move(task: Task, status: str | None) -> None:
@@ -107,11 +68,18 @@ class TaskStageRouter:
         if status is None or status == task.status:
             return
         from apps.ai.team_duties import TeamDuties
-
         from apps.sprints.services.actor import ActorContext
+        from apps.sprints.services.flow.stage_full import StageFull
         from apps.sprints.services.tasks.task_service import TaskService
 
-        TaskService().set_task_status(
-            actor=ActorContext(user=task.sprint.project.user, agent_slug=TeamDuties.reviewer_slug()), task=task, status=status, force=True,
-        )
+        try:
+            TaskService().set_task_status(
+                actor=ActorContext(user=task.sprint.project.user, agent_slug=TeamDuties.reviewer_slug()),
+                task=task,
+                status=status,
+                force=True,
+            )
+        except StageFull as full:
+            logger.info('stages: ticket %s waits for room in %s: %s', task.pk, full.stage, full.said)
+            return
         logger.info('stages: ticket %s moved to %s', task.pk, status)

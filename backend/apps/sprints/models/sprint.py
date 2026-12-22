@@ -22,10 +22,9 @@ from django.db import models
 from django.utils import timezone
 
 from apps.ai.agent_slugs import AgentSlug
-from utils.models import BaseModel, SearchableManager, SearchableModel
-
 from apps.sprints.models.sprint_manager import SprintManager
 from apps.sprints.models.sprint_queryset import SprintQuerySet
+from utils.models import BaseModel, SearchableManager, SearchableModel
 
 
 class SprintStatus(models.TextChoices):
@@ -169,7 +168,9 @@ class Sprint(BaseModel, SearchableModel):
     # The column defaults to now so a row written outside that service
     # is not left waiting on an acceptance nothing will ask for.
     accepted_at = models.DateTimeField(
-        null=True, blank=True, default=timezone.now,
+        null=True,
+        blank=True,
+        default=timezone.now,
     )
     accepted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -207,7 +208,9 @@ class Sprint(BaseModel, SearchableModel):
     # Stored as a rubric slug — validated against the rubric at the
     # service layer, not via a DB FK (the rubric is code, not a table).
     focus_competency_slug = models.CharField(
-        max_length=64, blank=True, default='',
+        max_length=64,
+        blank=True,
+        default='',
     )
     focus_set_by_agent = models.CharField(
         max_length=64,
@@ -323,6 +326,7 @@ class Sprint(BaseModel, SearchableModel):
         if self.status != SprintStatus.ACTIVE:
             return False
         from django.utils import timezone
+
         return self.end_date < timezone.now().date()
 
     # ── stats ─────────────────────────────────────────────────────────
@@ -331,13 +335,8 @@ class Sprint(BaseModel, SearchableModel):
     #: `SprintViewSet` queryset annotates (`_count_<key>`) so list
     #: requests stay flat (no N+1) while detail / action requests fall
     #: back to a single aggregate query.
-    _STAT_KEYS = (
-        'total', 'draft', 'todo', 'in_progress', 'in_review', 'walkthrough',
-        'qa', 'design_review', 'blocked', 'completed', 'cancelled',
-    )
-
     def task_stats(self) -> dict[str, int]:
-        """Per-status task breakdown — one key per `_STAT_KEYS`.
+        """Per-status task breakdown — one key per `TaskStatusCounts.KEYS`.
 
         `walkthrough` is reported separately rather than folded into
         `in_review`, even though the two share a board lane: a count
@@ -356,11 +355,10 @@ class Sprint(BaseModel, SearchableModel):
         outside a list context (detail responses, action endpoints,
         agent tools).
         """
-        annotated = {key: getattr(self, f'_count_{key}', None) for key in self._STAT_KEYS}
-        if all(v is not None for v in annotated.values()):
-            return annotated  # type: ignore[return-value]
-
         # Lazy import: Task imports Sprint at module load.
         from apps.sprints.services.tasks.task_status_counts import TaskStatusCounts
 
+        annotated = {key: getattr(self, f'_count_{key}', None) for key in TaskStatusCounts.KEYS}
+        if all(v is not None for v in annotated.values()):
+            return annotated  # type: ignore[return-value]
         return TaskStatusCounts().of(self.tasks.all())

@@ -1,5 +1,6 @@
 import {
   Ban,
+  Code,
   Circle,
   CircleCheck,
   CircleDashed,
@@ -7,8 +8,14 @@ import {
   CircleSlash,
   Eye,
   FlaskConical,
+  Inbox,
+  Lightbulb,
+  Rocket,
+  TestTube,
   MessagesSquare,
   Palette,
+  PencilRuler,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
 import type { TaskStatusEnum } from '@blacksmith/api'
@@ -17,6 +24,12 @@ import type { TaskStatusEnum } from '@blacksmith/api'
  *  told apart by shape, not only by a colour a reader may not see. */
 export const TASK_STATUS_ICONS: Record<TaskStatusEnum, LucideIcon> = {
   draft: CircleDotDashed,
+  backlog: Inbox,
+  plan: Lightbulb,
+  design: PencilRuler,
+  build: Code,
+  test: TestTube,
+  deploy: Rocket,
   todo: Circle,
   in_progress: CircleDashed,
   in_review: Eye,
@@ -25,5 +38,6 @@ export const TASK_STATUS_ICONS: Record<TaskStatusEnum, LucideIcon> = {
   design_review: Palette,
   blocked: Ban,
   done: CircleCheck,
+  maintain: Wrench,
   cancelled: CircleSlash,
 }

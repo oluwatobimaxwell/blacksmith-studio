@@ -5,13 +5,6 @@ working — the package re-exports the same names that used to live on
 the single-file `models.py`.
 """
 
-from .enums import (
-    ArtifactSuggestionStatus,
-    ArtifactThreadStatus,
-    ContentOrigin,
-    DocumentFont,
-    DocumentFormat,
-)
 from .artifact_suggestion import ArtifactSuggestion
 from .artifact_thread import ArtifactThread
 from .document import (
@@ -22,7 +15,14 @@ from .document import (
     ProjectDocumentQuerySet,
 )
 from .document_read_receipt import ProjectDocumentReadReceipt
-from .project_briefing import ProjectBriefing
+from .enums import (
+    ArtifactSuggestionStatus,
+    ArtifactThreadStatus,
+    ContentOrigin,
+    DeliveryMode,
+    DocumentFont,
+    DocumentFormat,
+)
 from .note import (
     NoteIntent,
     NoteSource,
@@ -30,9 +30,10 @@ from .note import (
     ProjectNote,
 )
 from .project import (
+    DEFAULT_ARCHETYPE,
+    OPEN_TRACKS,
     PROJECT_CODE_REGEX,
     PROJECT_CODE_VALIDATOR,
-    DEFAULT_ARCHETYPE,
     TEAM_ARCHETYPE,
     Archetype,
     Project,
@@ -42,12 +43,12 @@ from .project import (
     SetupPath,
     SetupStatus,
     SetupStep,
-    OPEN_TRACKS,
     Specialization,
     project_choices,
     project_specializations,
 )
 from .project_arc import MAX_ARC_CHARS, MIN_ARC_CHARS, ProjectArc
+from .project_briefing import ProjectBriefing
 from .project_codebase_snapshot import (
     ProjectCodebaseSnapshot,
     SnapshotStatus,
@@ -61,6 +62,7 @@ __all__ = [
     'ArtifactThread',
     'ArtifactThreadStatus',
     'ContentOrigin',
+    'DeliveryMode',
     'DocumentFormat',
     'DOCUMENT_KIND_ORDER',
     'MULTI_INSTANCE_KINDS',

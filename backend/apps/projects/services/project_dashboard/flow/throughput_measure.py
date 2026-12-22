@@ -7,7 +7,7 @@ from django.db.models import Count
 from apps.github.models import PullRequest, PullRequestStatus
 from apps.projects.models import Project
 from apps.projects.services.project_dashboard.result.throughput_point import ThroughputPoint
-from apps.sprints.models import Task, TaskStatus, TaskStatusChange
+from apps.sprints.models import BUILDING_STATUSES, Task, TaskStatus, TaskStatusChange
 from utils import time_buckets
 
 
@@ -26,7 +26,7 @@ class ThroughputMeasure:
         started = self._per_bucket(
             TaskStatusChange.objects.filter(
                 task__sprint__project=project,
-                to_status=TaskStatus.IN_PROGRESS,
+                to_status__in=BUILDING_STATUSES,
                 changed_at__gte=start,
                 changed_at__lt=end,
             ),

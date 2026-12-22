@@ -13,20 +13,27 @@ from datetime import date
 from rest_framework.test import APIClient, APITestCase
 
 from apps.projects.models import (
-    Archetype, Project, SetupPath, Specialization,
+    Archetype,
+    Project,
+    SetupPath,
+    Specialization,
 )
-from apps.users.models import CustomUser
-
 from apps.sprints.models import Sprint, SprintStatus
+from apps.users.models import CustomUser
 
 
 def _seed_user_and_project():
     user = CustomUser.objects.create_user(
-        email='owner@example.com', password='x', first_name='Owner',
+        email='owner@example.com',
+        password='x',
+        first_name='Owner',
     )
     project = Project.objects.create(
-        user=user, name='Lendkit', archetype=Archetype.STARTUP_SENIOR,
-        specialization=Specialization.FULLSTACK, setup_path=SetupPath.NEW,
+        user=user,
+        name='Lendkit',
+        archetype=Archetype.STARTUP_SENIOR,
+        specialization=Specialization.FULLSTACK,
+        setup_path=SetupPath.NEW,
     )
     return user, project
 
@@ -44,12 +51,20 @@ class SprintListTests(APITestCase):
 
     def test_should_filter_by_status(self) -> None:
         Sprint.objects.create(
-            project=self.project, number=1, name='P', status=SprintStatus.PLANNED,
-            start_date=date(2026, 6, 1), end_date=date(2026, 6, 15),
+            project=self.project,
+            number=1,
+            name='P',
+            status=SprintStatus.PLANNED,
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 6, 15),
         )
         Sprint.objects.create(
-            project=self.project, number=2, name='A', status=SprintStatus.ACTIVE,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            project=self.project,
+            number=2,
+            name='A',
+            status=SprintStatus.ACTIVE,
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
         r = self.client.get('/api/sprints/?status=active')
         self.assertEqual(r.status_code, 200)
@@ -64,7 +79,9 @@ class SprintListTests(APITestCase):
         # newest-first opens on the sprint furthest away.
         for number, month in ((1, 9), (2, 10), (3, 11)):
             Sprint.objects.create(
-                project=self.project, number=number, name=f'S{number}',
+                project=self.project,
+                number=number,
+                name=f'S{number}',
                 status=SprintStatus.PLANNED,
                 start_date=date(2026, month, 1),
                 end_date=date(2026, month, 15),
@@ -83,7 +100,9 @@ class SprintListTests(APITestCase):
         # happened".
         for number, month in ((1, 3), (2, 4), (3, 5)):
             Sprint.objects.create(
-                project=self.project, number=number, name=f'S{number}',
+                project=self.project,
+                number=number,
+                name=f'S{number}',
                 status=SprintStatus.COMPLETED,
                 start_date=date(2026, month, 1),
                 end_date=date(2026, month, 15),
@@ -96,20 +115,32 @@ class SprintListTests(APITestCase):
 
     def test_should_only_see_own_projects(self) -> None:
         Sprint.objects.create(
-            project=self.project, number=1, name='Mine', status=SprintStatus.PLANNED,
-            start_date=date(2026, 6, 1), end_date=date(2026, 6, 15),
+            project=self.project,
+            number=1,
+            name='Mine',
+            status=SprintStatus.PLANNED,
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 6, 15),
         )
         other = CustomUser.objects.create_user(
-            email='other@example.com', password='x', first_name='O',
+            email='other@example.com',
+            password='x',
+            first_name='O',
         )
         other_project = Project.objects.create(
-            user=other, name='X', archetype=Archetype.STARTUP_SENIOR,
-            specialization=Specialization.FULLSTACK, setup_path=SetupPath.NEW,
+            user=other,
+            name='X',
+            archetype=Archetype.STARTUP_SENIOR,
+            specialization=Specialization.FULLSTACK,
+            setup_path=SetupPath.NEW,
         )
         Sprint.objects.create(
-            project=other_project, number=1, name='Theirs',
+            project=other_project,
+            number=1,
+            name='Theirs',
             status=SprintStatus.PLANNED,
-            start_date=date(2026, 6, 1), end_date=date(2026, 6, 15),
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 6, 15),
         )
         r = self.client.get('/api/sprints/')
         names = [s['name'] for s in r.data['results']]
@@ -123,9 +154,12 @@ class SprintMutationsLockedDownTests(APITestCase):
         self.user, self.project = _seed_user_and_project()
         self.client.force_authenticate(user=self.user)
         self.sprint = Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=SprintStatus.ACTIVE,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
 
     def _gone(self, status_code: int) -> None:
@@ -134,10 +168,16 @@ class SprintMutationsLockedDownTests(APITestCase):
         self.assertIn(status_code, (404, 405))
 
     def test_create_should_be_unavailable(self) -> None:
-        r = self.client.post('/api/sprints/', {
-            'project_id': str(self.project.id), 'name': 'X',
-            'start_date': '2026-06-01', 'end_date': '2026-06-15',
-        }, format='json')
+        r = self.client.post(
+            '/api/sprints/',
+            {
+                'project_id': str(self.project.id),
+                'name': 'X',
+                'start_date': '2026-06-01',
+                'end_date': '2026-06-15',
+            },
+            format='json',
+        )
         self._gone(r.status_code)
 
     def test_partial_update_should_be_unavailable(self) -> None:
@@ -161,7 +201,8 @@ class SprintMutationsLockedDownTests(APITestCase):
     def test_create_task_action_should_be_gone(self) -> None:
         r = self.client.post(
             f'/api/sprints/{self.sprint.id}/tasks/',
-            {'title': 'X'}, format='json',
+            {'title': 'X'},
+            format='json',
         )
         self._gone(r.status_code)
 
@@ -173,9 +214,12 @@ class SprintStartWhenReadyTests(APITestCase):
         self.user, self.project = _seed_user_and_project()
         self.client.force_authenticate(user=self.user)
         self.sprint = Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=SprintStatus.PLANNED,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
 
     def test_should_flip_planned_to_active(self) -> None:
@@ -198,7 +242,9 @@ class SprintStartWhenReadyTests(APITestCase):
         self,
     ) -> None:
         Sprint.objects.create(
-            project=self.project, number=2, name='Already running',
+            project=self.project,
+            number=2,
+            name='Already running',
             code='OTHER',
             status=SprintStatus.ACTIVE,
             start_date=date(2026, 5, 16),
@@ -215,7 +261,8 @@ class SprintStartWhenReadyTests(APITestCase):
         from apps.users.models import CustomUser
 
         other = CustomUser.objects.create_user(
-            email='other-start@example.com', password='hunter22',
+            email='other-start@example.com',
+            password='hunter22',
         )
         self.client.force_authenticate(user=other)
         r = self.client.post(
@@ -231,18 +278,26 @@ class SprintCompleteWhenReadyTests(APITestCase):
         self.user, self.project = _seed_user_and_project()
         self.client.force_authenticate(user=self.user)
         self.sprint = Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=SprintStatus.ACTIVE,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
 
     def test_should_complete_when_all_tasks_done(self) -> None:
         from apps.sprints.models import Task, TaskStatus
+
         Task.objects.create(
-            sprint=self.sprint, title='A', status=TaskStatus.DONE,
+            sprint=self.sprint,
+            title='A',
+            status=TaskStatus.DONE,
         )
         Task.objects.create(
-            sprint=self.sprint, title='B', status=TaskStatus.DONE,
+            sprint=self.sprint,
+            title='B',
+            status=TaskStatus.DONE,
         )
 
         r = self.client.post(
@@ -264,11 +319,16 @@ class SprintCompleteWhenReadyTests(APITestCase):
 
     def test_should_400_when_tasks_still_open(self) -> None:
         from apps.sprints.models import Task, TaskStatus
+
         Task.objects.create(
-            sprint=self.sprint, title='A', status=TaskStatus.DONE,
+            sprint=self.sprint,
+            title='A',
+            status=TaskStatus.DONE,
         )
         Task.objects.create(
-            sprint=self.sprint, title='B', status=TaskStatus.IN_PROGRESS,
+            sprint=self.sprint,
+            title='B',
+            status=TaskStatus.IN_PROGRESS,
         )
 
         r = self.client.post(
@@ -300,9 +360,12 @@ class SprintArchiveTests(APITestCase):
 
     def _seed_sprint(self, status: str) -> Sprint:
         return Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=status,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
 
     def _archive(self, sprint_id):
@@ -335,8 +398,10 @@ class SprintArchiveTests(APITestCase):
 
     def test_should_404_when_sprint_belongs_to_another_user(self) -> None:
         from apps.users.models import CustomUser
+
         intruder = CustomUser.objects.create_user(
-            email='other@example.com', password='x',
+            email='other@example.com',
+            password='x',
         )
         sprint = self._seed_sprint(status=SprintStatus.PLANNED)
         self.client.force_authenticate(user=intruder)
@@ -354,9 +419,12 @@ class SprintDestroyTests(APITestCase):
 
     def _seed_sprint(self, status: str = SprintStatus.PLANNED) -> Sprint:
         return Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=status,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
 
     def test_should_delete_planned_sprint(self) -> None:
@@ -385,8 +453,10 @@ class SprintDestroyTests(APITestCase):
 
     def test_should_404_when_sprint_belongs_to_another_user(self) -> None:
         from apps.users.models import CustomUser
+
         intruder = CustomUser.objects.create_user(
-            email='other@example.com', password='x',
+            email='other@example.com',
+            password='x',
         )
         sprint = self._seed_sprint(status=SprintStatus.PLANNED)
         self.client.force_authenticate(user=intruder)
@@ -402,10 +472,14 @@ class SprintCountsTests(APITestCase):
 
     def test_task_counts_should_include_in_review_bucket(self) -> None:
         from apps.sprints.models import Task, TaskStatus
+
         sprint = Sprint.objects.create(
-            project=self.project, number=1, name='A',
+            project=self.project,
+            number=1,
+            name='A',
             status=SprintStatus.ACTIVE,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
         Task.objects.create(sprint=sprint, title='1', status=TaskStatus.TODO)
         Task.objects.create(sprint=sprint, title='2', status=TaskStatus.IN_PROGRESS)
@@ -415,42 +489,70 @@ class SprintCountsTests(APITestCase):
 
         r = self.client.get(f'/api/sprints/{sprint.id}/')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.data['task_counts'], {
-            'total': 5,
-            'draft': 0,
-            'todo': 1,
-            'in_progress': 1,
-            'in_review': 2,
-            'walkthrough': 0,
-            'qa': 0,
-            'design_review': 0,
-            'blocked': 0,
-            'completed': 1,
-            'cancelled': 0,
-        })
+        self.assertEqual(
+            r.data['task_counts'],
+            {
+                'total': 5,
+                'draft': 0,
+                'todo': 1,
+                'in_progress': 1,
+                'in_review': 2,
+                'walkthrough': 0,
+                'qa': 0,
+                'design_review': 0,
+                'blocked': 0,
+                'completed': 1,
+                'cancelled': 0,
+                'backlog': 0,
+                'plan': 0,
+                'design': 0,
+                'build': 0,
+                'test': 0,
+                'deploy': 0,
+                'maintain': 0,
+            },
+        )
 
     def test_should_return_per_status_counts(self) -> None:
         Sprint.objects.create(
-            project=self.project, number=1, name='A', status=SprintStatus.ACTIVE,
-            start_date=date(2026, 5, 1), end_date=date(2026, 5, 15),
+            project=self.project,
+            number=1,
+            name='A',
+            status=SprintStatus.ACTIVE,
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 15),
         )
         Sprint.objects.create(
-            project=self.project, number=2, name='P', status=SprintStatus.PLANNED,
-            start_date=date(2026, 6, 1), end_date=date(2026, 6, 15),
+            project=self.project,
+            number=2,
+            name='P',
+            status=SprintStatus.PLANNED,
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 6, 15),
         )
         Sprint.objects.create(
-            project=self.project, number=3, name='Done',
+            project=self.project,
+            number=3,
+            name='Done',
             status=SprintStatus.COMPLETED,
-            start_date=date(2026, 4, 1), end_date=date(2026, 4, 15),
+            start_date=date(2026, 4, 1),
+            end_date=date(2026, 4, 15),
         )
 
         r = self.client.get(
-            '/api/sprints/counts/', {'project_id': str(self.project.id)},
+            '/api/sprints/counts/',
+            {'project_id': str(self.project.id)},
         )
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.data, {
-            'planned': 1, 'active': 1, 'completed': 1, 'archived': 0,
-        })
+        self.assertEqual(
+            r.data,
+            {
+                'planned': 1,
+                'active': 1,
+                'completed': 1,
+                'archived': 0,
+            },
+        )
 
     def test_should_require_project_id(self) -> None:
         r = self.client.get('/api/sprints/counts/')

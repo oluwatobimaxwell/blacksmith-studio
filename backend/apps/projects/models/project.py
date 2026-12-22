@@ -19,6 +19,7 @@ from django.core.validators import (
 )
 from django.db import models
 
+from apps.projects.models.enums.delivery_mode import DeliveryMode
 from utils.models import (
     BaseModel,
     SearchableManager,
@@ -88,7 +89,7 @@ class SetupStep(models.TextChoices):
         meant editing the enum and then remembering which frozensets
         elsewhere had to grow with it."""
         members = list(cls)
-        return frozenset(members[members.index(step) + 1:])
+        return frozenset(members[members.index(step) + 1 :])
 
     @classmethod
     def repo_settled_step(cls) -> 'SetupStep':
@@ -147,6 +148,7 @@ DEFAULT_ARCHETYPE = Archetype.STARTUP_SENIOR
 #: thinking down before building.
 TEAM_ARCHETYPE = Archetype.BIG_TECH_SENIOR
 
+
 class Specialization(models.TextChoices):
     """Every curriculum key — but not every one of them is a job.
 
@@ -197,19 +199,19 @@ class Specialization(models.TextChoices):
 # assignable ones on purpose: a new discipline is the common case and
 # should need no edit here, while promoting something to an open track
 # is the rare, deliberate act that should.
-OPEN_TRACKS: frozenset[str] = frozenset({
-    Specialization.SYSTEM_DESIGN,
-    Specialization.DESIGN_SYSTEM,
-    Specialization.ENGINEERING_PRACTICE,
-    Specialization.ENGINEERING_LAWS,
-})
+OPEN_TRACKS: frozenset[str] = frozenset(
+    {
+        Specialization.SYSTEM_DESIGN,
+        Specialization.DESIGN_SYSTEM,
+        Specialization.ENGINEERING_PRACTICE,
+        Specialization.ENGINEERING_LAWS,
+    }
+)
 
 
 def project_specializations() -> tuple[str, ...]:
     """The disciplines a project or membership may name."""
-    return tuple(
-        value for value in Specialization.values if value not in OPEN_TRACKS
-    )
+    return tuple(value for value in Specialization.values if value not in OPEN_TRACKS)
 
 
 def project_choices() -> list[tuple[str, str]]:
@@ -218,11 +220,7 @@ def project_choices() -> list[tuple[str, str]]:
     Not wired to the model fields yet — see the enum docstring. Read by
     anything that presents a focus for selection so the open tracks are
     excluded in one place rather than per surface."""
-    return [
-        (value, label)
-        for value, label in Specialization.choices
-        if value not in OPEN_TRACKS
-    ]
+    return [(value, label) for value, label in Specialization.choices if value not in OPEN_TRACKS]
 
 
 class ProjectQuerySet(models.QuerySet):
@@ -231,7 +229,8 @@ class ProjectQuerySet(models.QuerySet):
         The predicate every scheduled job means by "a real workspace";
         keeping it here stops the four callers drifting apart."""
         return self.filter(
-            status=ProjectStatus.ACTIVE, setup_status=SetupStatus.COMPLETE,
+            status=ProjectStatus.ACTIVE,
+            setup_status=SetupStatus.COMPLETE,
         )
 
     def live_for(self, organization):
@@ -398,7 +397,9 @@ class Project(BaseModel, SearchableModel):
     # dev server, shown in the studio. See `docs/design-review.md`.
     test_environment_url = models.URLField(max_length=500, blank=True, default='')
     qa_performed_by = models.CharField(
-        max_length=16, choices=QaPerformer.choices, default=QaPerformer.OWNER,
+        max_length=16,
+        choices=QaPerformer.choices,
+        default=QaPerformer.OWNER,
     )
 
     # Stamped once the initial project-planning job has produced the
@@ -415,6 +416,9 @@ class Project(BaseModel, SearchableModel):
     # so the dashboard recovers without manual intervention.
     planning_dispatched_at = models.DateTimeField(null=True, blank=True)
 
+    # Dated sprints, or Flow's stages: see `FlowMode`, which also reads
+    # the instance switch before a project's mode counts.
+    delivery_mode = models.CharField(max_length=8, choices=DeliveryMode.choices, default=DeliveryMode.default)
 
     class Meta:
         ordering = ['-created_at']
@@ -481,9 +485,11 @@ class Project(BaseModel, SearchableModel):
 
             base = derive_code(self.name, max_length=6)
             if base:
+
                 def _exists(candidate: str) -> bool:
                     qs = Project.objects.filter(
-                        user_id=self.user_id, code=candidate,
+                        user_id=self.user_id,
+                        code=candidate,
                     )
                     if self.pk:
                         qs = qs.exclude(pk=self.pk)
@@ -536,4 +542,3 @@ class Project(BaseModel, SearchableModel):
     @property
     def is_setup_complete(self) -> bool:
         return self.setup_status == SetupStatus.COMPLETE
-

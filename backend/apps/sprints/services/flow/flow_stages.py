@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+from apps.sprints.models import TaskStatus
+
+
+class FlowStages:
+    """Flow's columns, one status each, and the order work moves through them. A Flow ticket uses these and the
+    statuses both modes share: draft, done and cancelled.
+
+    Maintain sits outside the order: a watcher raises a ticket into it, and triage takes it to Plan.
+    """
+
+    ORDER: tuple[str, ...] = (
+        TaskStatus.BACKLOG,
+        TaskStatus.PLAN,
+        TaskStatus.DESIGN,
+        TaskStatus.BUILD,
+        TaskStatus.TEST,
+        TaskStatus.DEPLOY,
+        TaskStatus.DONE,
+    )
+    #: The statuses only a Flow board has.
+    FLOW_ONLY: tuple[str, ...] = (
+        TaskStatus.BACKLOG,
+        TaskStatus.PLAN,
+        TaskStatus.DESIGN,
+        TaskStatus.BUILD,
+        TaskStatus.TEST,
+        TaskStatus.DEPLOY,
+        TaskStatus.MAINTAIN,
+    )
+    #: Every status a Flow ticket may take.
+    ON_FLOW: tuple[str, ...] = (*FLOW_ONLY, TaskStatus.DONE, TaskStatus.DRAFT, TaskStatus.CANCELLED)
+    #: The stages with a limit, and how many each person on the project may have in them.
+    PER_PERSON: dict[str, int] = {
+        TaskStatus.PLAN: 1,
+        TaskStatus.DESIGN: 1,
+        TaskStatus.BUILD: 2,
+        TaskStatus.TEST: 2,
+        TaskStatus.DEPLOY: 2,
+    }
+    #: Where nothing is built yet: the intent and spec are written here, and a watcher's ticket is triaged.
+    BEFORE_BUILD: tuple[str, ...] = (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.MAINTAIN)
+
+    @classmethod
+    def is_back(cls, from_status: str, to_status: str) -> bool:
+        """Work going back to an earlier stage: sent back, which always gets in."""
+        if from_status not in cls.ORDER or to_status not in cls.ORDER:
+            return False
+        return cls.ORDER.index(to_status) < cls.ORDER.index(from_status)
