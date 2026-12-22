@@ -13,7 +13,7 @@ interface Props {
   onPickDoc: (doc: DocRef) => void
 }
 
-const CARD_WIDTH = '208px'
+const CARD_WIDTH = '224px'
 
 /** Under an unstarted chat's box, as Claude offers its recent artifacts: a row of cards, the tickets waiting on the
  *  reader first, then the artifacts changed last, stepped through sideways; each is added to the message when picked.

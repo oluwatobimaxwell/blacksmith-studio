@@ -7,6 +7,8 @@ export interface PictureCardProps {
   /** On top: an image, or a mark for what kind of thing it is. */
   picture: ReactNode
   title: string
+  /** At the foot's start in place of the title, when the picture already says it: what kind of thing it is. */
+  label?: string
   /** At the foot's end, in grey: when it changed, its code. */
   end?: ReactNode
   onClick: () => void
@@ -14,7 +16,7 @@ export interface PictureCardProps {
 
 /** One thing in a row of cards, as Claude lists its recent artifacts under the chat box: a picture on top, then the
  *  title and a grey word on one line. The whole card is the button. */
-export function PictureCard({ picture, title, end, onClick }: PictureCardProps) {
+export function PictureCard({ picture, title, label, end, onClick }: PictureCardProps) {
   return (
     <Flex
       as="button"
@@ -36,8 +38,17 @@ export function PictureCard({ picture, title, end, onClick }: PictureCardProps) 
         {picture}
       </Flex>
       <Flex w="full" align="baseline" gap="sm" px="md" py="sm" minW={0}>
-        <Text as="span" flex={1} minW={0} fontSize="13.5px" fontWeight={500} color="ink" noOfLines={1} title={title}>
-          {title}
+        <Text
+          as="span"
+          flex={1}
+          minW={0}
+          fontSize={label ? '12.5px' : '13.5px'}
+          fontWeight={label ? 400 : 500}
+          color={label ? 'ink.muted' : 'ink'}
+          noOfLines={1}
+          title={label ? undefined : title}
+        >
+          {label ?? title}
         </Text>
         {end && (
           <Text as="span" flexShrink={0} fontSize="12px" color="ink.faint">

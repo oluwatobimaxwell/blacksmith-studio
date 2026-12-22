@@ -22,7 +22,7 @@ import { ARTIFACT_WORDS } from '@blacksmith/common/docs-screen'
  * search result, not a command, and the query already finds it.
  */
 export const GOTO_SPECS: CommandSpec[] = [
-  { id: 'goto-project', label: 'Project overview', path: Path.Project, icon: LayoutDashboard, needsProject: true },
+  { id: 'goto-project', label: 'Project overview', path: Path.ProjectOverview, icon: LayoutDashboard, needsProject: true },
   { id: 'goto-sprints', label: 'Sprints', path: Path.Sprints, icon: ListTodo, needsProject: true },
   { id: 'goto-backlog', label: 'Backlog', path: Path.Backlog, icon: Inbox, needsProject: true },
   { id: 'goto-docs', label: ARTIFACT_WORDS.Docs, path: Path.ProjectDocs, icon: FileText, needsProject: true },

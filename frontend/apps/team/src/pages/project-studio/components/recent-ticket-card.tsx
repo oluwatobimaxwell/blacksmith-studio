@@ -1,22 +1,21 @@
 import type { Task } from '@blacksmith/api'
-import { IconTile, PictureCard } from '@blacksmith/ui-kit'
-import { NEED_LOOK } from '@/pages/project'
+import { PictureCard } from '@blacksmith/ui-kit'
 import type { NeedItem } from '@/pages/project/utils/need-item'
 import { ticketRefOf, type TicketRef } from '@/features/studio/composer/utils/ticket-ref'
+import { TicketPicture } from './ticket-picture'
 
 interface Props {
   need: NeedItem & { task: Task }
   onPick: (ticket: TicketRef) => void
 }
 
-/** A ticket waiting on the reader, as a card under a chat's box: its kind's glyph on a tile in its colour on top, its
- *  title and code under. */
+/** A ticket waiting on the reader, as a card under a chat's box: why it waits and its title on top, its code under. */
 export function RecentTicketCard({ need, onPick }: Props) {
-  const look = NEED_LOOK[need.kind]
   return (
     <PictureCard
-      picture={<IconTile icon={look.icon} color={look.color} size="lg" />}
+      picture={<TicketPicture need={need} />}
       title={need.title}
+      label="Ticket"
       end={need.code}
       onClick={() => onPick(ticketRefOf(need.task))}
     />

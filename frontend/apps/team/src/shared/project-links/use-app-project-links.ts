@@ -13,7 +13,7 @@ export function useAppProjectLinks(): ProjectLinks {
       project: p.build(Path.Project),
       sprints: p.build(Path.Sprints),
       // Every task of yours opens in a panel over the project home.
-      myTasks: `${p.build(Path.Project)}?${MY_TASKS_PANEL.key}=${MY_TASKS_PANEL.open}`,
+      myTasks: `${p.build(Path.ProjectOverview)}?${MY_TASKS_PANEL.key}=${MY_TASKS_PANEL.open}`,
       teammates: membersHref(p),
       githubSettings: p.build(Path.ProjectSettingsGithub),
       sprint: (sprintId) => p.build(Path.SprintDetail, { sprintId }),

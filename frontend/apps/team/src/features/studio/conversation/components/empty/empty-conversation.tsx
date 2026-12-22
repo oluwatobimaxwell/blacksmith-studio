@@ -2,10 +2,15 @@ import type { ReactNode } from 'react'
 import { Flex, Wrap, WrapItem } from '@chakra-ui/react'
 import { Avatar, Heading, Text } from '@blacksmith/ui-kit'
 import { Kbd } from '@/shared/components/kbd'
+import { BAR_HEIGHT } from '@/shared/components/studio-frame'
 import type { StarterPrompt } from '../../utils/starter-prompt'
 import type { ChatIntro } from '../../utils/chat-intro'
 import type { StudioPerson } from '../../../run/utils/run-clock/studio-cast'
 import { StarterPromptChip } from './starter-prompt-chip'
+
+/** The chat's bar sits over this space, so the foot is padded by its height too: the whole lands in the middle of the
+ *  window, not of what is left under the bar. */
+const CENTRED_UNDER_BAR = `calc(var(--chakra-space-xxl) + ${BAR_HEIGHT})`
 
 interface Props {
   intro: ChatIntro
@@ -40,7 +45,16 @@ export function EmptyConversation({
 }: Props) {
   return (
     <Flex flex={1} minH={0} overflowY="auto" px="lg">
-      <Flex direction="column" justify="center" gap="lg" w="full" maxW="680px" mx="auto" py="xxl">
+      <Flex
+        direction="column"
+        justify="center"
+        gap="lg"
+        w="full"
+        maxW="680px"
+        mx="auto"
+        pt="xxl"
+        pb={CENTRED_UNDER_BAR}
+      >
         <Flex direction="column" align="center" gap="md" textAlign="center">
           <Avatar name={teammate.name} src={teammate.avatarUrl ?? undefined} size="lg" />
           <Flex direction="column" align="center" gap="xs" maxW="full">
@@ -66,17 +80,17 @@ export function EmptyConversation({
               </WrapItem>
             ))}
           </Wrap>
+          <Text fontSize="12px" color="ink.faint" textAlign="center">
+            {intro.branchNote}
+            {onStart && hasSkills && (
+              <>
+                {' '}
+                Type <Kbd>/</Kbd> for skills.
+              </>
+            )}
+          </Text>
         </Flex>
 
-        <Text fontSize="12px" color="ink.faint" textAlign="center">
-          {intro.branchNote}
-          {onStart && hasSkills && (
-            <>
-              {' '}
-              Type <Kbd>/</Kbd> for skills.
-            </>
-          )}
-        </Text>
         {below}
       </Flex>
     </Flex>

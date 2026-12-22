@@ -16,6 +16,8 @@ interface Props<T> {
   total: number
   onPageChange: (page: number) => void
   empty: { icon: ReactNode; title: string; description: string; action?: ReactNode }
+  /** A page's own list: hairlines between its rows and no card; its rows are on-page rows too. */
+  isOnPage?: boolean
 }
 
 /** A server-paginated list of rows with its pager, what it says when empty, and why it failed when it did. */
@@ -32,6 +34,7 @@ export function PagedRecordList<T>({
   total,
   onPageChange,
   empty,
+  isOnPage = false,
 }: Props<T>) {
   if (errorMessage) {
     return (
@@ -42,6 +45,7 @@ export function PagedRecordList<T>({
   }
   return (
     <RecordList
+      isOnPage={isOnPage}
       items={items}
       isLoading={isLoading}
       page={page}
@@ -51,7 +55,7 @@ export function PagedRecordList<T>({
       onPageChange={onPageChange}
       getItemKey={getItemKey}
       renderItem={renderItem}
-      emptyState={<PageEmpty isFramed {...empty} />}
+      emptyState={<PageEmpty isFramed={!isOnPage} {...empty} />}
     />
   )
 }

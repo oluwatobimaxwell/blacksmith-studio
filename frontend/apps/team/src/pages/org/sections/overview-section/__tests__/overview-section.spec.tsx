@@ -94,7 +94,7 @@ describe("a team workspace's overview", () => {
       'href',
       `/${WORKSPACE}/projects/p1`,
     )
-    expect(within(projects).getByText('4 of 10 tasks')).toBeInTheDocument()
+    expect(within(projects).getByText(/^Sprint 4/)).toBeInTheDocument()
     expect(screen.getByText('Ready to merge')).toBeInTheDocument()
     expect(screen.queryByText('Your team')).not.toBeInTheDocument()
     expect(screen.queryByText(/level/i)).not.toBeInTheDocument()

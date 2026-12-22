@@ -10,6 +10,6 @@ const p = {
 
 describe('fileStudioHref', () => {
   it('should open the file in the studio, on whichever chat it opens', () => {
-    expect(fileStudioHref(p, 'docs/a.md')).toBe('/w/projects/p/studio?open=docs%2Fa.md')
+    expect(fileStudioHref(p, 'docs/a.md')).toBe('/w/projects/p/new?open=docs%2Fa.md')
   })
 })

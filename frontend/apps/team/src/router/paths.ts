@@ -122,7 +122,8 @@ export enum Path {
   TaskEdit = '/:workspaceId/projects/:projectId/sprints/:sprintId/tasks/:taskId/edit',
 
   ProjectCodebase = '/:workspaceId/projects/:projectId/codebase',
-  ProjectStudio = '/:workspaceId/projects/:projectId/studio',
+  // A new code chat; the project's own address opens it.
+  ProjectStudio = '/:workspaceId/projects/:projectId/new',
   // The codebase studio on one chat, and on a tab beside it.
   ProjectStudioChat = '/:workspaceId/projects/:projectId/studio/:sessionId',
   ProjectStudioChatView = '/:workspaceId/projects/:projectId/studio/:sessionId/:view',

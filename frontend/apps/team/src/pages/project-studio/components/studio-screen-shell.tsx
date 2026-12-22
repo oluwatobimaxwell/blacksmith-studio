@@ -1,4 +1,8 @@
 import type { DragEventHandler, ReactNode } from 'react'
+import { PanelHost } from '@blacksmith/ui-kit'
+import { ProjectBarNotifications } from '@blacksmith/common/project-home'
+import { BAR_HEIGHT } from '@/shared/components/studio-frame'
+import { useCurrentProject } from '@/shared/hooks'
 import { ChatsBarSwitch } from '@/features/studio-panel'
 import { StudioBar } from '@/features/studio/screen/components/header/studio-bar'
 import { StudioBareBar } from '@/features/studio/screen/components/header/studio-bare-bar'
@@ -37,8 +41,9 @@ interface Props {
   children?: ReactNode
 }
 
-/** The studio on any chat, beside the person's chats: the bar (bare until something is said), the chat, the details
- *  on the right and the tabs. */
+/** The studio on any chat, beside the person's chats: the bar (bare until something is said, with the project's
+ *  notifications), the chat, the details on the right and the tabs; a panel the bar opens, such as the notifications,
+ *  slides in beside it all. */
 export function StudioScreenShell({
   title,
   status,
@@ -55,43 +60,47 @@ export function StudioScreenShell({
   onDragStart,
   children,
 }: Props) {
+  const { projectId } = useCurrentProject()
   const panel = <StudioDetails>{details}</StudioDetails>
   return (
-    <WorkStudioLayout
-      onDragStart={onDragStart}
-      side={isUnstarted && side.side === 'details' ? 'none' : side.side}
-      isPhone={side.isPhone}
-      header={
-        isUnstarted ? (
-          <StudioBareBar
-            leading={!sidebar.isOpen && <ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
-          />
-        ) : (
-          <StudioBar
-            title={title}
-            status={status}
-            backLabel="Back to the project"
-            onBack={onLeave}
+    <PanelHost headerHeight={BAR_HEIGHT}>
+      <WorkStudioLayout
+        onDragStart={onDragStart}
+        side={isUnstarted && side.side === 'details' ? 'none' : side.side}
+        isPhone={side.isPhone}
+        header={
+          isUnstarted ? (
+            <StudioBareBar
+              leading={!sidebar.isOpen && <ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
+              trailing={<ProjectBarNotifications projectId={projectId} />}
+            />
+          ) : (
+            <StudioBar
+              title={title}
+              status={status}
+              backLabel="Back to the project"
+              onBack={onLeave}
+              side={side}
+              leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
+              details={panel}
+            />
+          )
+        }
+        chat={chat}
+        details={panel}
+        pane={
+          <StudioPane
+            tabs={tabs}
             side={side}
-            leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} />}
-            details={panel}
+            leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
+            page={page}
+            step={step}
+            kept={kept}
           />
-        )
-      }
-      chat={chat}
-      details={panel}
-      pane={
-        <StudioPane
-          tabs={tabs}
-          side={side}
-          leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
-          page={page}
-          step={step}
-          kept={kept}
-        />
-      }
-    >
-      {children}
-    </WorkStudioLayout>
+        }
+      >
+        {children}
+      </WorkStudioLayout>
+    </PanelHost>
   )
 }

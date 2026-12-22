@@ -15,7 +15,7 @@ interface StudioChatRoute extends ChatSource {
   isInStudio: boolean
 }
 
-/** The studio's chat, named in its path: `/studio/:sessionId`, or a plain chat, `/studio/chats/:chatId`; `/studio`
+/** The studio's chat, named in its path: `/studio/:sessionId`, or a plain chat, `/studio/chats/:chatId`; `/new`
  *  for a new code chat and `/studio/chats` for a new plain chat. Turning to another goes straight to that chat, shown
  *  as it was last left, the one being left staying on screen until it is drawn, `isSwitching` meanwhile. */
 export function useStudioChatRoute(): StudioChatRoute {
