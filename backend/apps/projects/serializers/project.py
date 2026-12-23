@@ -146,6 +146,8 @@ class ProjectSerializer(serializers.ModelSerializer):
     is_apprenticeship = serializers.BooleanField(read_only=True)
     is_professional = serializers.BooleanField(read_only=True)
     is_blueprint_project = serializers.BooleanField(read_only=True)
+    #: Its tickets move through Flow's stages, not sprints: set to it, on an instance with Flow switched on.
+    is_flow = serializers.SerializerMethodField()
     # The composed question, so the endpoint, the settings form and
     # the task page cannot each compose the two conditions behind it
     # differently. `ai_teammates_enabled` below is the raw switch the
@@ -178,6 +180,12 @@ class ProjectSerializer(serializers.ModelSerializer):
     my_membership = MyMembershipSerializer(
         read_only=True, allow_null=True, source='*',
     )
+
+    @staticmethod
+    def get_is_flow(obj: Project) -> bool:
+        from apps.sprints.flow.services import FlowMode
+
+        return FlowMode.applies(obj)
 
     def get_can_manage(self, obj) -> bool:
         """Whether the caller can manage this project — the owner, or
@@ -314,6 +322,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'is_apprenticeship',
             'is_professional',
             'allows_ai_teammates',
+            'is_flow',
             'effective_archetype',
             'effective_specialization',
             'created_at',
@@ -324,6 +333,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'is_apprenticeship',
             'is_professional',
             'allows_ai_teammates',
+            'is_flow',
             'is_from_blueprint',
             'is_blueprint_project',
             'has_scaffold',

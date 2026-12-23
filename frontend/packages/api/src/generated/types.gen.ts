@@ -2441,6 +2441,7 @@ export type OrgWorkspaceProject = {
     readonly is_apprenticeship: boolean;
     readonly is_professional: boolean;
     readonly allows_ai_teammates: boolean;
+    readonly is_flow: boolean;
     readonly effective_archetype: string;
     readonly effective_specialization: string;
     readonly created_at: string;
@@ -3489,6 +3490,7 @@ export type Project = {
     readonly is_apprenticeship: boolean;
     readonly is_professional: boolean;
     readonly allows_ai_teammates: boolean;
+    readonly is_flow: boolean;
     readonly effective_archetype: string;
     readonly effective_specialization: string;
     readonly created_at: string;
@@ -5673,6 +5675,9 @@ export type Task = {
     readonly waits_on: Array<TaskLink>;
     readonly needed_by: Array<TaskLink>;
     readonly chat_session_id: string | null;
+    readonly blocked_reason: string;
+    readonly blocked_at: string | null;
+    readonly expedite: boolean;
     readonly created_at: string;
     readonly updated_at: string;
 };

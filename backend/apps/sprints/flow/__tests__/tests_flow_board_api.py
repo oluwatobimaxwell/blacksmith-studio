@@ -49,6 +49,20 @@ class FlowBoardApiTests(FlowCase):
     def test_should_answer_404_with_flow_switched_off(self) -> None:
         self.assertEqual(self.client.get(self.url()).status_code, 404)
 
+    def test_should_say_a_project_runs_on_flow(self) -> None:
+        self.assertTrue(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])
+
+        self.project.delivery_mode = DeliveryMode.SPRINT
+        self.project.save(update_fields=['delivery_mode'])
+        self.assertFalse(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])
+
+    def test_should_show_a_tickets_block_and_urgency_on_the_task_list(self) -> None:
+        self.ticket(TaskStatus.BUILD, blocked_reason='Waiting on the key', expedite=True)
+
+        row = self.client.get('/api/tasks/', {'sprint_id': str(self.board.pk)}).data['results'][0]
+
+        self.assertEqual((row['blocked_reason'], row['expedite']), ('Waiting on the key', True))
+
     def test_should_send_the_board_on_the_sprint_channel(self) -> None:
         with mock.patch('apps.realtime_v2.RealtimeBus.sprint') as sprint:
             FlowBoardLive().publish(self.project)
