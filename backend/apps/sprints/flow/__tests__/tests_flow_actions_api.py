@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from rest_framework.test import APIClient
 
-from apps.sprints.models import TaskStatus
+from apps.sprints.models import Task, TaskStatus
 from apps.sprints.flow.__tests__._flow_case import FlowCase
+from apps.sprints.services import TaskService
 from apps.sprints.services.__tests__._factories import seed_user
 
 
@@ -84,3 +85,38 @@ class FlowActionsApiTests(FlowCase):
         response = self.client.patch(f'/api/flow/{self.project.pk}/settings/', {'test_limit': 0}, format='json')
 
         self.assertEqual(response.status_code, 400)
+
+    def test_should_refuse_a_limit_above_the_most_and_keep_the_settings(self) -> None:
+        url = f'/api/flow/{self.project.pk}/settings/'
+        self.client.patch(url, {'test_limit': 5}, format='json')
+
+        response = self.client.patch(url, {'test_limit': 32768}, format='json')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get(url).data['test_limit'], 5)
+
+    def test_should_let_a_restored_ticket_back_after_another_was_made_urgent(self) -> None:
+        first, second = self.ticket(TaskStatus.BUILD), self.ticket(TaskStatus.BUILD)
+        self.client.post(f'/api/flow/tickets/{first.pk}/urgent/')
+        TaskService().cancel_task(actor=self.actor, task=first)
+        self.assertEqual(self.client.post(f'/api/flow/tickets/{second.pk}/urgent/').status_code, 204)
+
+        response = self.client.post(f'/api/tasks/{first.pk}/restore/')
+
+        self.assertEqual(response.status_code, 200)
+        first.refresh_from_db()
+        self.assertEqual((first.status, first.expedite), (TaskStatus.BACKLOG, False))
+        self.assertEqual(Task.objects.filter(sprint=self.board, expedite=True).count(), 1)
+
+    def test_should_reopen_a_finished_ticket_after_another_was_made_urgent(self) -> None:
+        first, second = self.ticket(TaskStatus.DEPLOY), self.ticket(TaskStatus.BUILD)
+        self.client.post(f'/api/flow/tickets/{first.pk}/urgent/')
+        TaskService().set_task_status(actor=self.actor, task=first, status=TaskStatus.DONE, force=True)
+        self.assertEqual(self.client.post(f'/api/flow/tickets/{second.pk}/urgent/').status_code, 204)
+
+        response = self.client.post(f'/api/tasks/{first.pk}/reopen/')
+
+        self.assertEqual(response.status_code, 200)
+        first.refresh_from_db()
+        self.assertEqual((first.status, first.expedite), (TaskStatus.DEPLOY, False))
+        self.assertEqual(Task.objects.filter(sprint=self.board, expedite=True).count(), 1)

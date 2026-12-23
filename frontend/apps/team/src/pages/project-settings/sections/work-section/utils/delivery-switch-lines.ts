@@ -11,7 +11,8 @@ export function deliverySwitchLines(plan: SwitchPlan): string[] {
     .join(', ')
   const lines = [
     tickets && (toFlow ? `Onto the board: ${tickets}.` : `Back to sprints: ${tickets}.`),
-    plan.goals.length > 0 && (toFlow ? `Become goals: ${formatList(plan.goals)}.` : `Goals closed: ${formatList(plan.goals)}.`),
+    plan.goals.length > 0 &&
+      (toFlow ? `Become goals: ${formatList(plan.goals)}.` : `Goals closed: ${formatList(plan.goals)}.`),
     plan.sprints_completed.length > 0 && `Completed: ${formatList(plan.sprints_completed)}.`,
     plan.sprints_archived.length > 0 && `Archived: ${formatList(plan.sprints_archived)}.`,
     plan.sprints_restored.length > 0 && `Reopened: ${formatList(plan.sprints_restored)}.`,

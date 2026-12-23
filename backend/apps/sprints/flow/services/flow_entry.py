@@ -47,11 +47,19 @@ class FlowEntry:
         if status == task.status or status in (TaskStatus.DRAFT, TaskStatus.CANCELLED):
             return
         self._require_ready(task, status)
-        if task.expedite or FlowStages.is_back(task.status, status) or (force and self._merged(task)):
+        if self._over_limit_allowed(task, status, force=force):
             return
         if status == TaskStatus.BUILD:
             self._require_owner_share(task)
         self._require_room(task, status)
+
+    @classmethod
+    def held_only_by_room(cls, task: Task, stage: str) -> bool:
+        """Whether a full `stage` is the one thing `check` would refuse the ticket for: it has what the stage needs,
+        is not let in over the limit, and its owner has room for more. Reads only; takes no lock."""
+        if not cls.ready(task, stage) or cls._over_limit_allowed(task, stage):
+            return False
+        return stage != TaskStatus.BUILD or cls._owner_waiting(task) < cls.OWNER_DEPLOY_SHARE
 
     @staticmethod
     def refusal_to_build(task: Task) -> str:
@@ -109,15 +117,25 @@ class FlowEntry:
             codes = ', '.join(unfinished.values_list('depends_on__code', flat=True))
             raise TaskMutationError(f'This ticket waits on {codes}. Finish or cancel those first.')
 
-    def _require_owner_share(self, task: Task) -> None:
-        """New work waits while its owner has their share waiting in Deploy. Never this ticket itself."""
-        waiting = (
+    @classmethod
+    def _over_limit_allowed(cls, task: Task, stage: str, *, force: bool = False) -> bool:
+        """Urgent work and work sent back go in over the limit, and with `force` work GitHub has merged already."""
+        return task.expedite or FlowStages.is_back(task.status, stage) or (force and cls._merged(task))
+
+    @staticmethod
+    def _owner_waiting(task: Task) -> int:
+        """The owner's other tickets waiting in Deploy."""
+        return (
             Task.objects.filter(
                 sprint_id=task.sprint_id, assignee_user_id=task.assignee_user_id, status=TaskStatus.DEPLOY
             )
             .exclude(pk=task.pk)
             .count()
         )
+
+    def _require_owner_share(self, task: Task) -> None:
+        """New work waits while its owner has their share waiting in Deploy. Never this ticket itself."""
+        waiting = self._owner_waiting(task)
         if waiting >= self.OWNER_DEPLOY_SHARE:
             raise TaskMutationError(
                 f'Its owner has {waiting} tickets waiting in Deploy. Accept one of those before starting another.',

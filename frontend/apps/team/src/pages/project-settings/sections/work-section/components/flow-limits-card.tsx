@@ -1,5 +1,5 @@
 import { VStack } from '@chakra-ui/react'
-import { Divider, SettingsCard } from '@blacksmith/ui-kit'
+import { Alert, Button, Divider, SettingsCard } from '@blacksmith/ui-kit'
 import type { FlowLimitsForm } from '../hooks'
 import { FLOW_LIMITS_DESCRIPTION } from '../utils'
 import { FlowLimitField } from './flow-limit-field'
@@ -10,16 +10,34 @@ export function FlowLimitsCard({ form }: { form: FlowLimitsForm }) {
     <SettingsCard
       title="Stage limits"
       description={
-        form.canEdit
+        form.mayPlan
           ? `${FLOW_LIMITS_DESCRIPTION} Left on Auto, a stage follows the size of the team.`
           : `${FLOW_LIMITS_DESCRIPTION} Somebody who plans the work on this project can change these.`
       }
     >
-      <VStack align="stretch" spacing={0} divider={<Divider />}>
-        {form.fields.map((field) => (
-          <FlowLimitField key={field.key} field={field} isDisabled={!form.canEdit} />
-        ))}
-      </VStack>
+      {form.loadError ? (
+        <VStack align="start" spacing="md">
+          <Alert intent="danger" title="Couldn't read the limits">
+            {form.loadError}
+          </Alert>
+          <Button variant="secondary" size="sm" onClick={form.retry}>
+            Try again
+          </Button>
+        </VStack>
+      ) : (
+        <VStack align="stretch" spacing="md">
+          {form.isStale && (
+            <Alert intent="warning" title="These may be out of date">
+              The limits couldn't be read again just now.
+            </Alert>
+          )}
+          <VStack align="stretch" spacing={0} divider={<Divider />}>
+            {form.fields.map((field) => (
+              <FlowLimitField key={field.key} field={field} isDisabled={!form.canEdit} />
+            ))}
+          </VStack>
+        </VStack>
+      )}
     </SettingsCard>
   )
 }

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  flowBoardRetrieveQueryKey,
   tasksAssignCreateMutation,
   tasksCreateBranchCreateMutation,
   tasksCreatePrCreateMutation,
@@ -17,6 +18,7 @@ import {
   type TaskStatusEnum,
 } from '@blacksmith/api'
 import { track } from '../../measurement'
+import { queryKeyPrefix } from '../../utils/query-key-prefix'
 import { sprintCountsQueryKeyPrefix, sprintsListQueryKeyPrefix } from '../sprints'
 import { tasksListQueryKeyPrefix } from './use-tasks-list'
 
@@ -30,6 +32,8 @@ export const taskInvalidationKeys = () => [
   tasksListQueryKeyPrefix(),
   sprintsListQueryKeyPrefix(),
   sprintCountsQueryKeyPrefix(),
+  // A Flow board's counts and waits move with its tickets.
+  queryKeyPrefix(flowBoardRetrieveQueryKey({ path: { project_id: '' } })),
 ]
 
 interface TransitionTaskPayload {

@@ -15,17 +15,32 @@ class TaskFilter(django_filters.FilterSet):
     assignee_user_id = django_filters.CharFilter(field_name='assignee_user_id')
     assignee_agent_slug = django_filters.CharFilter(field_name='assignee_agent_slug')
     search = django_filters.CharFilter(method='filter_search', label='Tickets whose code or title holds this.')
-    is_open = django_filters.BooleanFilter(method='filter_open', label='Tickets still to be worked: not drafts, not closed.')
+    is_open = django_filters.BooleanFilter(
+        method='filter_open', label='Tickets still to be worked: not drafts, not closed.'
+    )
     set_aside = django_filters.BooleanFilter(
         method='filter_set_aside',
         label='Work that was put down rather than finished.',
+    )
+    on_flow_board = django_filters.BooleanFilter(
+        method='filter_on_flow_board',
+        label='The tickets a Flow board shows: every one on a stage, and Done only lately.',
     )
 
     class Meta:
         model = Task
         fields = [
-            'sprint_id', 'project', 'code', 'status', 'priority',
-            'assignee_user_id', 'assignee_agent_slug', 'search', 'is_open', 'set_aside',
+            'sprint_id',
+            'project',
+            'code',
+            'status',
+            'priority',
+            'assignee_user_id',
+            'assignee_agent_slug',
+            'search',
+            'is_open',
+            'set_aside',
+            'on_flow_board',
         ]
 
     @staticmethod
@@ -47,6 +62,11 @@ class TaskFilter(django_filters.FilterSet):
         if not value:
             return queryset
         return queryset.exclude(status__in=[*CLOSED_STATUSES, TaskStatus.DRAFT])
+
+    def filter_on_flow_board(self, queryset, name, value):
+        from apps.sprints.flow.services import FlowBoard
+
+        return queryset.filter(FlowBoard.shown()) if value else queryset
 
     def filter_set_aside(self, queryset, name, value):
         """`?set_aside=true` — everything the board doesn't show, which

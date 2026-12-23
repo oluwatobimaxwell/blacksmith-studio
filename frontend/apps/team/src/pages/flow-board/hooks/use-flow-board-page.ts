@@ -9,15 +9,15 @@ import { useCurrentProject } from '@/shared/hooks'
 import { useSprintBoardData } from '@/pages/sprint'
 import { flowColumns, waitsOn } from '../utils'
 
-/** A Flow board: its columns with their tickets and limits, what waits for room, what waits on the person, and opening
- *  a ticket. */
+/** A Flow board: its columns with their tickets and limits, what waits for room, what waits on the person, opening a
+ *  ticket and adding one. */
 export function useFlowBoardPage() {
   const { projectId, project } = useCurrentProject()
   const { go } = usePlace()
   const p = useBuildPath()
   const board = useFlowBoard(projectId)
   const boardId = board.data?.board_id
-  const { tasks, currentUserId, isLoading, errorMessage } = useSprintBoardData({ sprintId: boardId })
+  const { tasks, currentUserId, isLoading, errorMessage } = useSprintBoardData({ sprintId: boardId, onFlowBoard: true })
 
   const columns = useMemo(() => (board.data ? flowColumns(board.data, tasks) : []), [board.data, tasks])
   const waitingOnYou = useMemo(
@@ -29,6 +29,9 @@ export function useFlowBoardPage() {
   const openTask = useStableCallback((task: Task) => {
     if (boardId) go(p.build(Path.TaskDetail, { sprintId: boardId, taskId: task.id }))
   })
+  // A new ticket starts in Backlog. Only for somebody who plans the project's work.
+  const addTask =
+    project?.can_manage_sprints && boardId ? () => go(p.build(Path.TaskNew, { sprintId: boardId })) : undefined
 
   return {
     projectId,
@@ -40,6 +43,8 @@ export function useFlowBoardPage() {
     waitingOnYou,
     waitingForRoom,
     openTask,
+    /** Undefined for someone who cannot add one. */
+    addTask,
     isLoading: board.isLoading || isLoading,
     errorMessage: board.errorMessage ?? errorMessage,
   }

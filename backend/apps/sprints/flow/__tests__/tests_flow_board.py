@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.utils import timezone
 
-from apps.sprints.models import FlowWaitReason, TaskStatus, TaskStatusChange, TestLeft
+from apps.sprints.models import FlowWaitReason, Task, TaskStatus, TaskStatusChange, TestLeft
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowBoard
 from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
@@ -68,6 +68,24 @@ class FlowBoardTests(FlowCase):
 
         self.assertEqual(self.read().waiting_for_room, [str(ready.pk)])
 
+    def test_should_not_mark_an_urgent_ticket_waiting_for_room_as_it_goes_in_over_the_limit(self) -> None:
+        self.fill(TaskStatus.DESIGN, 2)
+        self.fill(TaskStatus.BUILD, 2)
+        self.fill(TaskStatus.DEPLOY, 2)
+        plan = self.ticket(TaskStatus.PLAN, expedite=True)
+        with mock.patch.object(FlowStageRoute, 'test_left', return_value=TestLeft.PASSED):
+            for status in (TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.TEST):
+                Task.objects.filter(pk=plan.pk).update(status=status)
+                self.assertNotIn(str(plan.pk), self.read().waiting_for_room)
+
+    def test_should_not_mark_a_design_ticket_waiting_for_room_while_its_owner_has_their_share_in_deploy(self) -> None:
+        other = self.people(2)[1]
+        self.fill(TaskStatus.BUILD, 4, owner=other)
+        self.fill(TaskStatus.DEPLOY, 2)
+        mine = self.ticket(TaskStatus.DESIGN)
+
+        self.assertNotIn(str(mine.pk), self.read().waiting_for_room)
+
     def test_should_say_who_each_ticket_waits_on_oldest_first(self) -> None:
         accept = self.ticket(TaskStatus.DEPLOY, needs_design_review=False)
         qa = self.ticket(TaskStatus.TEST)
@@ -90,3 +108,34 @@ class FlowBoardTests(FlowCase):
         self.ticket(TaskStatus.DEPLOY)
         with mock.patch.object(StageRoute, 'design_left', return_value=True):
             self.assertEqual([w.reason for w in self.read().waiting_on], [FlowWaitReason.DESIGN_REVIEW])
+
+
+class FlowBoardTicketsTests(FlowCase):
+    """The board's tickets, over HTTP and live: every one on a stage, and Done only lately, however many."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.people(1)
+        self.open = self.fill(TaskStatus.BACKLOG, 3)
+        self.lately = self.ticket(TaskStatus.DONE, completed_at=timezone.now() - timedelta(days=2))
+        self.long_ago = self.ticket(TaskStatus.DONE, completed_at=timezone.now() - timedelta(days=30))
+        self.shown = sorted(str(t.pk) for t in (*self.open, self.lately))
+
+    def test_should_list_only_what_the_board_shows(self) -> None:
+        from rest_framework.test import APIClient
+
+        client = APIClient()
+        client.force_authenticate(self.owner)
+
+        response = client.get('/api/tasks/', {'sprint_id': str(self.board.pk), 'on_flow_board': 'true'})
+
+        self.assertEqual(sorted(str(row['id']) for row in response.data['results']), self.shown)
+
+    def test_should_send_live_only_what_the_board_shows(self) -> None:
+        from apps.sprints.services.live import TaskLive
+
+        with mock.patch('apps.realtime_v2.RealtimeBus') as bus:
+            TaskLive().publish_sprint(self.board.pk)
+
+        sent = bus.task_live.publish.call_args_list[0].kwargs['tasks']
+        self.assertEqual(sorted(str(row['id']) for row in sent), self.shown)

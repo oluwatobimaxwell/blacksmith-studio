@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.sprints.services.live.my_tasks_live import MyTasksLive
@@ -81,17 +82,19 @@ class TaskLive:
         FlowBoardLive().publish(project)
 
     def publish_sprint(self, sprint_id: Any) -> None:
-        """Every ticket on the sprint, in the order the list endpoint gives them."""
+        """Every ticket on the sprint, in the order the list endpoint gives them; on a Flow board those it shows."""
         from apps.realtime_v2 import RealtimeBus
 
+        from apps.sprints.flow.services import FlowBoard, FlowMode
         from apps.sprints.models import BOARD_STATUSES, Sprint, Task
         from apps.sprints.serializers import TaskLiveSerializer
         from apps.sprints.utils.task_ordering import TaskOrdering
 
         try:
-            sprint = Sprint.with_backlog.get(pk=sprint_id)
+            sprint = Sprint.with_backlog.select_related('project').get(pk=sprint_id)
+            on_board = FlowBoard.shown() if sprint.is_backlog and FlowMode.applies(sprint.project) else Q()
             tasks = TaskOrdering.ordered(
-                Task.objects.filter(sprint=sprint)
+                Task.objects.filter(on_board, sprint=sprint)
                 .select_related('sprint', 'sprint__project', 'assignee_user', 'created_by_user')
                 .prefetch_related(*TaskExtras.prefetches()),
             )

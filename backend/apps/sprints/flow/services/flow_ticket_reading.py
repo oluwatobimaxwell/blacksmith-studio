@@ -11,7 +11,7 @@ from apps.sprints.flow.services.flow_wait import FlowWait
 class FlowTicketReading:
     """Reads where each ticket on a Flow board stands, against the board's columns as they are now.
 
-    Waiting for room: Plan or Design with what the next stage needs, or Test passed, while the next stage is full.
+    Waiting for room: Plan or Design, or Test passed, while the next stage is full and nothing else keeps it out.
     Waiting on its owner: test cases to run once the review and CI passed, then in Deploy the design review, then
     acceptance.
     """
@@ -29,17 +29,19 @@ class FlowTicketReading:
             left = self._route.test_left(task)
             if left == TestLeft.TEST_CASES:
                 return FlowTicketStanding(wait=self._wait(task, FlowWaitReason.QA, since))
-            return FlowTicketStanding(waiting_for_room=left == TestLeft.PASSED and self._next_full(task))
+            return FlowTicketStanding(waiting_for_room=left == TestLeft.PASSED and self._held_for_room(task))
         if task.status == TaskStatus.DEPLOY:
             reason = FlowWaitReason.DESIGN_REVIEW if self._route.design_left(task) else FlowWaitReason.ACCEPT
             return FlowTicketStanding(wait=self._wait(task, reason, since))
-        if task.status in (TaskStatus.PLAN, TaskStatus.DESIGN) and self._next_full(task):
-            return FlowTicketStanding(waiting_for_room=FlowEntry.ready(task, FlowStages.next_of(task.status)))
+        if task.status in (TaskStatus.PLAN, TaskStatus.DESIGN):
+            return FlowTicketStanding(waiting_for_room=self._held_for_room(task))
         return FlowTicketStanding()
 
-    def _next_full(self, task: Task) -> bool:
-        column = self._stages.get(FlowStages.next_of(task.status))
-        return column is not None and column.full
+    def _held_for_room(self, task: Task) -> bool:
+        """The next stage is full, and that is all that keeps the ticket out (`FlowEntry.held_only_by_room`)."""
+        stage = FlowStages.next_of(task.status)
+        column = self._stages.get(stage)
+        return column is not None and column.full and FlowEntry.held_only_by_room(task, stage)
 
     @staticmethod
     def _wait(task: Task, reason: str, since) -> FlowWait | None:
