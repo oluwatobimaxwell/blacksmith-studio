@@ -15,6 +15,9 @@ from apps.sprints.services.__tests__._factories import seed_sprint, seed_user
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
 
+#: Test's own reading, for a test that wants Flow's rules unmocked.
+REAL_TEST_LEFT = FlowStageRoute.test_left
+
 
 @mock.patch.object(FlowStageRoute, 'test_left', return_value=TestLeft.CHECKS)
 class DeliverySwitchTests(FlowCase):
@@ -44,8 +47,12 @@ class DeliverySwitchTests(FlowCase):
         )
 
     def switch(self):
+        """The switch the preview shows, confirmed as the person would: its mode and its revision."""
+        preview = DeliverySwitch().preview(user=self.owner, project=self.project)
         with self.captureOnCommitCallbacks(execute=True):
-            return DeliverySwitch().switch(actor=self.actor, project=self.project)
+            return DeliverySwitch().switch(
+                actor=self.actor, project=self.project, to=preview.to, revision=preview.revision
+            )
 
     def test_should_preview_every_change_without_making_one(self, _test_left) -> None:
         self.sprint_ticket(self.running, TaskStatus.TODO, description='The checkout form')
@@ -80,7 +87,7 @@ class DeliverySwitchTests(FlowCase):
             waiting: TaskStatus.BACKLOG,
             building: TaskStatus.BUILD,
             reviewing: TaskStatus.TEST,
-            looking: TaskStatus.DEPLOY,
+            looking: TaskStatus.TEST,
         }
         for task, status in expected.items():
             task.refresh_from_db()
@@ -204,6 +211,67 @@ class DeliverySwitchTests(FlowCase):
 
         self.assertEqual(Task.objects.filter(sprint__project=self.project).count(), before)
 
+    def test_should_keep_an_agents_ticket_in_test_until_its_test_cases_pass_though_the_sprint_had_qa_off(
+        self, _test_left
+    ) -> None:
+        self.project.qa_enabled = False
+        self.project.save(update_fields=['qa_enabled'])
+        looked_at = self.sprint_ticket(self.running, TaskStatus.DESIGN_REVIEW, assignee_agent_slug='ravi')
+        walked = self.sprint_ticket(self.running, TaskStatus.WALKTHROUGH, assignee_agent_slug='ravi')
+
+        with mock.patch.object(FlowStageRoute, 'test_left', REAL_TEST_LEFT):
+            self.switch()
+
+        for task in (looked_at, walked):
+            task.refresh_from_db()
+            with self.subTest(task=task.code):
+                self.assertEqual(task.status, TaskStatus.TEST)
+
+    def test_should_bring_open_work_left_on_a_completed_sprint_onto_the_board(self, _test_left) -> None:
+        done_sprint = seed_sprint(self.project, number=3, status=SprintStatus.COMPLETED, name='Signup')
+        left = self.sprint_ticket(done_sprint, TaskStatus.IN_PROGRESS)
+        shipped = self.sprint_ticket(done_sprint, TaskStatus.DONE)
+
+        plan = self.switch()
+
+        left.refresh_from_db()
+        shipped.refresh_from_db()
+        self.assertEqual((left.sprint_id, left.status), (self.board.pk, TaskStatus.BUILD))
+        self.assertEqual(left.goal.title, 'Signup')
+        self.assertEqual(shipped.sprint_id, done_sprint.pk)
+        self.assertNotIn(done_sprint, plan.completed)
+
+    def test_should_restore_a_ticket_set_aside_before_the_switch_onto_the_board(self, _test_left) -> None:
+        set_aside = self.sprint_ticket(self.running, TaskStatus.CANCELLED)
+        self.switch()
+
+        from apps.sprints.services import TaskService
+
+        restored = TaskService().restore_task(actor=self.actor, task=Task.objects.get(pk=set_aside.pk))
+
+        self.assertEqual((restored.sprint_id, restored.status), (self.board.pk, TaskStatus.BACKLOG))
+
+    def test_should_keep_dependencies_within_a_goal_and_list_those_it_must_drop(self, _test_left) -> None:
+        from apps.sprints.models import TaskDependency
+
+        first = self.sprint_ticket(self.running, TaskStatus.IN_PROGRESS)
+        same_goal = self.sprint_ticket(self.running, TaskStatus.TODO)
+        other_goal = self.sprint_ticket(self.planned, TaskStatus.TODO)
+        self.switch()
+        TaskDependency.objects.create(task=same_goal, depends_on=first)
+        TaskDependency.objects.create(task=other_goal, depends_on=first)
+        self.project.refresh_from_db()
+
+        preview = DeliverySwitch().preview(user=self.owner, project=self.project)
+        self.assertEqual(preview.dependencies_dropped, [(other_goal.code, first.code)])
+        self.switch()
+
+        kept = list(TaskDependency.objects.filter(depends_on=first).values_list('task_id', flat=True))
+        self.assertEqual(kept, [same_goal.pk])
+        self.project.refresh_from_db()
+        self.switch()
+        self.assertTrue(TaskDependency.objects.filter(task=same_goal, depends_on=first).exists())
+
     def test_should_refuse_a_learning_project(self, _test_left) -> None:
         self.project.mode = ProjectMode.APPRENTICESHIP
         self.project.save(update_fields=['mode'])
@@ -226,6 +294,10 @@ class DeliverySwitchApiTests(FlowCase):
         self.client.force_authenticate(self.owner)
         self.url = f'/api/flow/{self.project.pk}/switch/'
 
+    @staticmethod
+    def confirm(preview) -> dict:
+        return {'to': preview.data['to'], 'revision': preview.data['revision']}
+
     def test_should_preview_and_then_switch_back_to_sprints(self, _test_left) -> None:
         self.ticket(TaskStatus.BUILD)
 
@@ -235,14 +307,40 @@ class DeliverySwitchApiTests(FlowCase):
         self.assertEqual(preview.data['tickets'], [{'status': TaskStatus.IN_PROGRESS, 'count': 1}])
 
         with self.captureOnCommitCallbacks(execute=True):
-            switched = self.client.post(self.url)
+            switched = self.client.post(self.url, self.confirm(preview), format='json')
         self.assertEqual(switched.status_code, 200)
         self.assertFalse(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])
 
     def test_should_refuse_somebody_who_does_not_plan_the_work(self, _test_left) -> None:
         with mock.patch('apps.projects.access.ProjectAccess.can_manage_sprints', return_value=False):
             self.assertIn('Only somebody', self.client.get(self.url).data['refusal'])
-            refused = self.client.post(self.url)
+            refused = self.client.post(self.url, {'to': DeliveryMode.SPRINT, 'revision': 'x'}, format='json')
 
         self.assertEqual(refused.status_code, 400)
+        self.assertTrue(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])
+
+    def test_should_do_nothing_more_when_the_same_switch_is_confirmed_twice(self, _test_left) -> None:
+        ticket = self.ticket(TaskStatus.BUILD)
+        confirm = self.confirm(self.client.get(self.url))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            first = self.client.post(self.url, confirm, format='json')
+            again = self.client.post(self.url, confirm, format='json')
+
+        self.assertEqual((first.status_code, again.status_code), (200, 200))
+        self.assertEqual(again.data['tickets'], [])
+        self.assertFalse(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, TaskStatus.IN_PROGRESS)
+
+    def test_should_answer_409_with_the_plan_as_it_is_when_the_work_changed_since_the_preview(self, _test_left) -> None:
+        self.ticket(TaskStatus.BUILD)
+        confirm = self.confirm(self.client.get(self.url))
+        self.ticket(TaskStatus.TEST)
+
+        changed = self.client.post(self.url, confirm, format='json')
+
+        self.assertEqual(changed.status_code, 409)
+        self.assertEqual(sorted(row['count'] for row in changed.data['tickets']), [1, 1])
+        self.assertNotEqual(changed.data['revision'], confirm['revision'])
         self.assertTrue(self.client.get(f'/api/projects/{self.project.pk}/').data['is_flow'])

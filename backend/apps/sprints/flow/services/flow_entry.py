@@ -18,8 +18,8 @@ class FlowEntry:
     merged already. The board is locked and what the rules read on the ticket read afresh before anything is
     decided, so two moves on one board happen one after the other.
 
-    Lock order: the board, then the ticket. Anything that writes a Flow ticket and then moves it in one transaction
-    calls `lock` before its first write, so it never holds the ticket while waiting for the board.
+    Lock order: the project (`WorkFence`), then the board, then the ticket. Anything that writes a ticket and then
+    moves it in one transaction calls `lock` before its first write, so it never holds the ticket while waiting.
     """
 
     #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
@@ -27,13 +27,21 @@ class FlowEntry:
 
     @staticmethod
     def lock(task: Task) -> None:
-        """On Flow: the board locked, then the ticket, and the whole ticket read again under the lock (its status,
-        owner, approvals, pull request and checks), for the rest of the transaction."""
-        if not FlowMode.applies(task.sprint.project):
-            return
-        list(Sprint.with_backlog.select_for_update().filter(pk=task.sprint_id).values_list('pk', flat=True))
+        """The project's work fence (`WorkFence`), then on Flow the board, then the ticket, and the whole ticket read
+        again under the lock (its sprint, status, owner, approvals, pull request and checks) with the project's mode as
+        it is now, for the rest of the transaction."""
+        from apps.sprints.services.work_fence import WorkFence
+
+        project = task.sprint.project
+        WorkFence.hold_for(project)
+        # Read again under the fence: a switch that ran first may have moved it.
+        task.refresh_from_db(fields=['sprint'])
+        if FlowMode.applies(project):
+            list(Sprint.with_backlog.select_for_update().filter(pk=task.sprint_id).values_list('pk', flat=True))
         list(Task.objects.select_for_update().filter(pk=task.pk).values_list('pk', flat=True))
         task.refresh_from_db()
+        task.sprint.refresh_from_db()
+        task.sprint.project = project
 
     def check(self, task: Task, status: str, *, force: bool = False) -> None:
         label = TaskStatus(status).label

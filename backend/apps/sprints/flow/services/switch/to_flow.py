@@ -14,8 +14,9 @@ from apps.sprints.flow.services.switch.switch_plan import SwitchPlan
 
 
 class ToFlow(SwitchDirection):
-    """Each running or planned sprint with work or a goal becomes a goal, keeping its name, goal and brief. Its open
-    tickets, and the backlog's, go onto the board at the stage `FlowStatusOf` gives. Running sprints are completed and
+    """Each running or planned sprint with work or a goal, and each completed one still holding open work, becomes a
+    goal, keeping its name, goal and brief. Its open tickets, and the backlog's, go onto the board at the stage
+    `FlowStatusOf` gives. Running sprints are completed and
     planned ones archived, their finished tickets left on them as history, and their booked calls cancelled. A
     project may start over its limits: nothing is pushed back."""
 
@@ -25,10 +26,16 @@ class ToFlow(SwitchDirection):
         from apps.sprints.services import ProjectBacklog
 
         board = ProjectBacklog().for_project(project)
+        open_work = Task.objects.exclude(status__in=self.STAYING)
+        # A completed sprint can keep unfinished work, left there when it closed: that work comes onto the board too.
         sprints = list(
-            Sprint.objects.filter(project=project, status__in=(SprintStatus.ACTIVE, SprintStatus.PLANNED)).order_by(
-                'number'
+            Sprint.objects.filter(project=project)
+            .filter(
+                Q(status__in=(SprintStatus.ACTIVE, SprintStatus.PLANNED))
+                | Q(status=SprintStatus.COMPLETED, tasks__in=open_work)
             )
+            .distinct()
+            .order_by('number')
         )
         tickets = list(
             Task.objects.filter(Q(sprint__in=sprints) | Q(sprint=board))
@@ -55,6 +62,7 @@ class ToFlow(SwitchDirection):
         plan.completed = [sprint for sprint in sprints if sprint.status == SprintStatus.ACTIVE]
         plan.archived = [sprint for sprint in sprints if sprint.status == SprintStatus.PLANNED]
         plan.call_ids = self._booked_calls(sprints)
+        plan.dependencies_dropped = self.dependencies_dropped(project, plan)
         return plan
 
     def apply(self, *, actor: ActorContext, project: Project, plan: SwitchPlan) -> None:

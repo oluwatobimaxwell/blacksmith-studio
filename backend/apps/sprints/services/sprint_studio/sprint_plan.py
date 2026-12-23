@@ -25,7 +25,10 @@ class SprintPlan:
     never left half the old plan and half the new."""
 
     def __init__(
-        self, studio: SprintStudio | None = None, tasks: PlanTasks | None = None, links: PlanLinks | None = None,
+        self,
+        studio: SprintStudio | None = None,
+        tasks: PlanTasks | None = None,
+        links: PlanLinks | None = None,
     ) -> None:
         self._studio = studio or SprintStudio()
         self._tasks = tasks or PlanTasks()
@@ -44,10 +47,19 @@ class SprintPlan:
         end_date: date,
         tasks: list[PlannedTask],
     ) -> Sprint:
+        from apps.sprints.services.work_fence import WorkFence
+
         ProjectAccess.require_can_manage_sprints(actor.user, sprint.project)
+        WorkFence.hold(sprint.project_id)
         sprint = Sprint.objects.select_for_update(of=('self',)).select_related('project').get(pk=sprint.pk)
         self._studio.write(
-            actor=actor, sprint=sprint, name=name, goal=goal, brief=brief, start_date=start_date, end_date=end_date,
+            actor=actor,
+            sprint=sprint,
+            name=name,
+            goal=goal,
+            brief=brief,
+            start_date=start_date,
+            end_date=end_date,
         )
         rows = self._tasks.sync(actor=actor, sprint=sprint, planned=tasks)
         self._links.replace(actor=actor, sprint=sprint, rows=rows, planned=tasks)

@@ -66,7 +66,7 @@ class TaskCreation:
         # grows — even when tasks are deleted, the next code keeps
         # going up so references in PRs / comments / branches don't
         # collide with a freshly recycled number.
-        locked = Sprint.with_backlog.select_for_update().get(pk=sprint.pk)
+        locked = self._lock(sprint)
         ordinal = locked.next_task_number
         task_code = f'{locked.code}-{ordinal:03d}'
         locked.next_task_number = ordinal + 1
@@ -203,7 +203,7 @@ class TaskCreation:
             raise TaskMutationError('No task specs provided.')
         self.check_can_create_tasks(sprint)
 
-        locked = Sprint.with_backlog.select_for_update().get(pk=sprint.pk)
+        locked = self._lock(sprint)
         next_order = (locked.tasks.aggregate(Max('order'))['order__max'] or 0) + self.ORDER_STEP
         ordinal = locked.next_task_number
 
@@ -245,6 +245,19 @@ class TaskCreation:
         TaskStatusLog().record_many(created)
         tasks_written.send(sender=Task, sprint=locked, tasks=created)
         return locked, created
+
+    @classmethod
+    def _lock(cls, sprint: Sprint) -> Sprint:
+        """The project's work fence, then the sprint, read again under them: a switch between Sprints and Flow that
+        ran first may have closed it, or left the project on Flow, where tickets go on the board."""
+        from apps.sprints.services.work_fence import WorkFence
+
+        WorkFence.hold(sprint.project_id)
+        locked = Sprint.with_backlog.select_for_update().select_related('project').get(pk=sprint.pk)
+        cls.check_can_create_tasks(locked)
+        if FlowMode.applies(locked.project) and not locked.is_backlog:
+            raise TaskMutationError('This project runs on Flow now, so new tickets go on its board.')
+        return locked
 
     @staticmethod
     def check_can_create_tasks(sprint: Sprint) -> None:

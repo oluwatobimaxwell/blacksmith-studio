@@ -1,6 +1,13 @@
 from .flow_block_input_serializer import FlowBlockInputSerializer
 from .flow_board_serializer import FlowBoardSerializer
 from .flow_settings_serializer import FlowSettingsSerializer
+from .switch_confirm_serializer import SwitchConfirmSerializer
 from .switch_plan_serializer import SwitchPlanSerializer
 
-__all__ = ['FlowBlockInputSerializer', 'FlowBoardSerializer', 'FlowSettingsSerializer', 'SwitchPlanSerializer']
+__all__ = [
+    'FlowBlockInputSerializer',
+    'FlowBoardSerializer',
+    'FlowSettingsSerializer',
+    'SwitchConfirmSerializer',
+    'SwitchPlanSerializer',
+]

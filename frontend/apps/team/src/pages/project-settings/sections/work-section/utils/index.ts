@@ -1,4 +1,4 @@
-export { FLOW_LIMITS_DESCRIPTION, WORK_DESCRIPTION } from './copy'
+export { CHANGED_SINCE_READ, FLOW_LIMITS_DESCRIPTION, WORK_DESCRIPTION } from './copy'
 export { workSchema, type WorkFormValues } from './schema'
 export { workFacts } from './work-facts'
 export { DELIVERY_MODES } from './delivery-modes'

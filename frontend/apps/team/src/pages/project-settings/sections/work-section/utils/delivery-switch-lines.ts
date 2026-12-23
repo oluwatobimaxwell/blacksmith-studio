@@ -19,6 +19,10 @@ export function deliverySwitchLines(plan: SwitchPlan): string[] {
     plan.kept_on_backlog > 0 &&
       `${pluralize('ticket', plan.kept_on_backlog, true)} with no sprint to go back to wait on the backlog.`,
     plan.calls_cancelled > 0 && `${pluralize('booked call', plan.calls_cancelled, true)} cancelled.`,
+    plan.dependencies_dropped.length > 0 &&
+      `Dependencies removed, their tickets ending on different sprints: ${formatList(
+        plan.dependencies_dropped.map(({ ticket, needs }) => `${ticket} needs ${needs}`),
+      )}.`,
   ]
   return lines.filter((line): line is string => !!line)
 }

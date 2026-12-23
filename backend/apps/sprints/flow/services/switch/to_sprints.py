@@ -48,6 +48,7 @@ class ToSprints(SwitchDirection):
         plan.restored = list(
             {move.target.pk: move.target for move in plan.moves if not move.target.is_backlog}.values()
         )
+        plan.dependencies_dropped = self.dependencies_dropped(project, plan)
         return plan
 
     def apply(self, *, actor: ActorContext, project: Project, plan: SwitchPlan) -> None:

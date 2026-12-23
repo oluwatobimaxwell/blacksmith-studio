@@ -82,6 +82,7 @@ export const LEDGER_FLOW_SETTINGS: FlowSettings = {
 export const LEDGER_TO_FLOW: SwitchPlan = {
   to: 'flow',
   refusal: '',
+  revision: 'probe',
   goals: ['Ledger import', 'Monthly close'],
   sprints_completed: ['Ledger import'],
   sprints_archived: ['Monthly close'],
@@ -95,6 +96,7 @@ export const LEDGER_TO_FLOW: SwitchPlan = {
     { status: 'backlog', count: 6 },
   ],
   kept_on_backlog: 0,
+  dependencies_dropped: [],
 }
 
 /** And back: the tickets return to the sprints their goals came from. */

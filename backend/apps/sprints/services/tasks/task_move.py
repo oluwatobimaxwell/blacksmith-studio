@@ -28,6 +28,9 @@ class TaskMove:
     @transaction.atomic
     def move(self, *, actor: ActorContext, tasks: list[Task], target: Sprint) -> list[Task]:
         """The tickets moved, in the order given; any already on `target` is left alone."""
+        from apps.sprints.services.work_fence import WorkFence
+
+        WorkFence.hold(target.project_id)
         self._require_open(target)
         moving = [task for task in tasks if task.sprint_id != target.pk]
         for task in moving:
@@ -57,7 +60,9 @@ class TaskMove:
     @staticmethod
     def _require_open(target: Sprint) -> None:
         if not target.takes_new_tasks:
-            raise SprintTransitionError('A ticket can only move to the backlog, or a sprint that is running or still to come.')
+            raise SprintTransitionError(
+                'A ticket can only move to the backlog, or a sprint that is running or still to come.'
+            )
 
     @staticmethod
     def _require_movable(task: Task, target: Sprint) -> None:

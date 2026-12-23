@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.projects.models import Project
-from apps.sprints.models import FlowSettings, SprintEventAction, TaskStatus
+from apps.sprints.models import FlowSettings, SprintEventAction, TaskDependency, TaskStatus
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
@@ -31,6 +31,20 @@ class SwitchDirection(ABC):
     @abstractmethod
     def apply(self, *, actor: ActorContext, project: Project, plan: SwitchPlan) -> None:
         """Make the changes `plan` lists, inside the caller's transaction."""
+
+    @staticmethod
+    def dependencies_dropped(project: Project, plan: SwitchPlan) -> list[tuple[str, str]]:
+        """The dependencies the plan cannot keep, as `(ticket, needs)` codes: those whose two tickets end on different
+        sprints once every move is made. Worked out for the whole plan, so one kept by where both tickets land is."""
+        ends = {move.task.pk: move.target.pk for move in plan.moves}
+        rows = TaskDependency.objects.filter(task__sprint__project=project).values_list(
+            'task_id', 'task__sprint_id', 'task__code', 'depends_on_id', 'depends_on__sprint_id', 'depends_on__code'
+        )
+        return sorted(
+            (code, needs_code)
+            for task, sprint, code, needs, needs_sprint, needs_code in rows
+            if ends.get(task, sprint) != ends.get(needs, needs_sprint)
+        )
 
     @staticmethod
     def move_tickets(*, actor: ActorContext, plan: SwitchPlan, goals: dict | None = None) -> None:

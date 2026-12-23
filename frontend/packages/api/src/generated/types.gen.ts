@@ -20172,6 +20172,10 @@ export type SwitchPlan = {
      */
     refusal: string;
     /**
+     * What the plan changes, as a fingerprint the switch is confirmed with.
+     */
+    revision: string;
+    /**
      * To Flow: the sprints that become goals. To Sprints: the goals closed.
      */
     readonly goals: Array<string>;
@@ -20184,6 +20188,26 @@ export type SwitchPlan = {
      * To Sprints: tickets with no sprint to go back to.
      */
     readonly kept_on_backlog: number;
+    /**
+     * The dependencies the switch removes, their two tickets ending on different sprints.
+     */
+    readonly dependencies_dropped: Array<SwitchDependency>;
+};
+
+/**
+ * A dependency a switch removes: `ticket` needed `needs` done first.
+ */
+export type SwitchDependency = {
+    ticket: string;
+    needs: string;
+};
+
+/**
+ * The switch the person confirmed: the mode, and the preview's `revision` they read.
+ */
+export type SwitchConfirm = {
+    to: DeliveryModeEnum;
+    revision: string;
 };
 
 export type SwitchTicketCount = {
@@ -20200,6 +20224,10 @@ export type SwitchPlanWritable = {
      * Why the switch is refused: empty when it may go ahead.
      */
     refusal: string;
+    /**
+     * What the plan changes, as a fingerprint the switch is confirmed with.
+     */
+    revision: string;
 };
 
 export type FlowSwitchPreviewData = {
@@ -20218,13 +20246,19 @@ export type FlowSwitchPreviewResponses = {
 export type FlowSwitchPreviewResponse = FlowSwitchPreviewResponses[keyof FlowSwitchPreviewResponses];
 
 export type FlowSwitchData = {
-    body?: never;
+    body: SwitchConfirm;
     path: {
         project_id: string;
     };
     query?: never;
     url: '/api/flow/{project_id}/switch/';
 };
+
+export type FlowSwitchErrors = {
+    409: SwitchPlan;
+};
+
+export type FlowSwitchError = FlowSwitchErrors[keyof FlowSwitchErrors];
 
 export type FlowSwitchResponses = {
     200: SwitchPlan;

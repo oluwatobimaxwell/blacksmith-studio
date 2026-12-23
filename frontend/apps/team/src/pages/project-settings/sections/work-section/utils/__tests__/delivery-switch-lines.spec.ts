@@ -5,6 +5,7 @@ import { deliverySwitchLines } from '../delivery-switch-lines'
 const plan = (fields: Partial<SwitchPlan>): SwitchPlan => ({
   to: 'flow',
   refusal: '',
+  revision: 'r1',
   goals: [],
   sprints_completed: [],
   sprints_archived: [],
@@ -12,6 +13,7 @@ const plan = (fields: Partial<SwitchPlan>): SwitchPlan => ({
   calls_cancelled: 0,
   tickets: [],
   kept_on_backlog: 0,
+  dependencies_dropped: [],
   ...fields,
 })
 
@@ -48,6 +50,7 @@ describe('deliverySwitchLines', () => {
           goals: ['Payments'],
           sprints_restored: ['Payments'],
           kept_on_backlog: 2,
+          dependencies_dropped: [{ ticket: 'PAY-2', needs: 'PAY-1' }],
         }),
       ),
     ).toEqual([
@@ -55,6 +58,7 @@ describe('deliverySwitchLines', () => {
       'Goals closed: Payments.',
       'Reopened: Payments.',
       '2 tickets with no sprint to go back to wait on the backlog.',
+      'Dependencies removed, their tickets ending on different sprints: PAY-2 needs PAY-1.',
     ])
   })
 

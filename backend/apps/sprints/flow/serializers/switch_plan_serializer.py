@@ -2,6 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.projects.models import DeliveryMode
+from apps.sprints.flow.serializers.switch_dependency_serializer import SwitchDependencySerializer
 from apps.sprints.flow.serializers.switch_ticket_count_serializer import SwitchTicketCountSerializer
 
 
@@ -10,6 +11,7 @@ class SwitchPlanSerializer(serializers.Serializer):
 
     to = serializers.ChoiceField(choices=DeliveryMode.choices)
     refusal = serializers.CharField(help_text='Why the switch is refused: empty when it may go ahead.')
+    revision = serializers.CharField(help_text='What the plan changes, as a fingerprint the switch is confirmed with.')
     goals = serializers.SerializerMethodField(
         help_text='To Flow: the sprints that become goals. To Sprints: the goals closed.'
     )
@@ -19,6 +21,9 @@ class SwitchPlanSerializer(serializers.Serializer):
     calls_cancelled = serializers.SerializerMethodField()
     tickets = serializers.SerializerMethodField()
     kept_on_backlog = serializers.SerializerMethodField(help_text='To Sprints: tickets with no sprint to go back to.')
+    dependencies_dropped = serializers.SerializerMethodField(
+        help_text='The dependencies the switch removes, their two tickets ending on different sprints.'
+    )
 
     def get_goals(self, plan) -> list[str]:
         return [sprint.name for sprint in plan.goals_from] + [goal.title for goal in plan.goals_closed]
@@ -43,3 +48,9 @@ class SwitchPlanSerializer(serializers.Serializer):
 
     def get_kept_on_backlog(self, plan) -> int:
         return plan.kept_on_backlog()
+
+    @extend_schema_field(SwitchDependencySerializer(many=True))
+    def get_dependencies_dropped(self, plan) -> list[dict]:
+        return SwitchDependencySerializer(
+            [{'ticket': ticket, 'needs': needs} for ticket, needs in plan.dependencies_dropped], many=True
+        ).data
