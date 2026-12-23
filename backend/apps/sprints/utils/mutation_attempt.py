@@ -1,10 +1,10 @@
-"""`MutationAttempt` — a change to a ticket's work, answered as a 400 with its reason when it is refused."""
+"""`MutationAttempt` — a change to a ticket's work, answered with its reason and status when it is refused."""
 
 from __future__ import annotations
 
 from typing import Callable, TypeVar
 
-from rest_framework.exceptions import ValidationError
+from apps.sprints.utils.task_refused import TaskRefused
 
 __all__ = ['MutationAttempt']
 
@@ -19,4 +19,4 @@ class MutationAttempt:
         try:
             return change()
         except TaskMutationError as exc:
-            raise ValidationError(exc.detail()) from exc
+            raise TaskRefused(exc) from exc

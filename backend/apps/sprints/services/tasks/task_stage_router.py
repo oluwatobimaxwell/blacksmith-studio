@@ -15,7 +15,7 @@ from typing import Callable
 from django.db import transaction
 
 from apps.sprints.models import Task
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowBoardLive, FlowEntry, StageFull
 from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
 
 __all__ = ['TaskStageRouter']
@@ -83,7 +83,6 @@ class TaskStageRouter:
             return
         from apps.ai.team_duties import TeamDuties
         from apps.sprints.services.actor import ActorContext
-        from apps.sprints.services.flow.stage_full import StageFull
         from apps.sprints.services.tasks.task_service import TaskService
 
         try:
@@ -95,5 +94,6 @@ class TaskStageRouter:
             )
         except StageFull as full:
             logger.info('stages: ticket %s waits for room in %s: %s', task.pk, full.stage, full.said)
+            transaction.on_commit(lambda: FlowBoardLive().publish(task.sprint.project))
             return
         logger.info('stages: ticket %s moved to %s', task.pk, status)

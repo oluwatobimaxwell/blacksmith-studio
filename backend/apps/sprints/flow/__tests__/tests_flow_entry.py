@@ -9,9 +9,9 @@ from django.utils import timezone
 from apps.projects.models import DeliveryMode
 from apps.sprints.models import SprintStatus, Task, TaskDependency, TaskStatus
 from apps.sprints.services.__tests__._factories import seed_sprint
-from apps.sprints.services.__tests__._flow_case import FlowCase
+from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.stage_full import StageFull
+from apps.sprints.flow.services import StageFull
 from apps.sprints.services.tasks.task_service import TaskService
 
 

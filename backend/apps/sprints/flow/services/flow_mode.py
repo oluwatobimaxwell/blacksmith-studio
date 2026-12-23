@@ -22,6 +22,13 @@ class FlowMode:
         return Q(**{f'{prefix}delivery_mode': DeliveryMode.FLOW})
 
     @classmethod
+    def require(cls, project: Project) -> None:
+        from apps.sprints.services.exceptions import TaskMutationError
+
+        if not cls.applies(project):
+            raise TaskMutationError('This project does not run on Flow.')
+
+    @classmethod
     def first_status(cls, project: Project) -> str:
         """Where a new or restored ticket starts: the backlog on Flow, To do on sprints."""
         return TaskStatus.BACKLOG if cls.applies(project) else TaskStatus.TODO

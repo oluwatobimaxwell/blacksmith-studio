@@ -17,8 +17,7 @@ from apps.sprints.services.chats.session_ticket_events import SessionTicketEvent
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_entry import FlowEntry
-from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.flow.services import FlowEntry, FlowMode
 from apps.sprints.services.tasks.task_service import TaskService
 
 __all__ = ['SessionTickets']
@@ -84,16 +83,31 @@ class SessionTickets:
         for ticket in self.of(session):
             self._give_work(ticket.task, session, actor)
 
+    def carried(self, session: ProjectSession) -> list[Task]:
+        """The chat's open tickets its pull request carries: not those that went out in a pull request of their own."""
+        open_tickets = self.of(session).exclude(task__status__in=(TaskStatus.DONE, TaskStatus.CANCELLED))
+        tasks = [ticket.task for ticket in open_tickets.select_related('task__sprint__project')]
+        return [task for task in tasks if not self.has_own_pull_request(task, session)]
+
+    def close_for_merge(self, session: ProjectSession, actor: ActorContext) -> None:
+        """Before the chat's pull request merges from the app: each Flow ticket it carries closes by every rule closing
+        has, under the board's lock (`TaskMutationError` when one refuses, so nothing merges); sprint tickets close as
+        they always have once it merged."""
+        for task in self.carried(session):
+            if FlowMode.applies(task.sprint.project):
+                self._tasks.set_task_status(actor=actor, task=task, status=TaskStatus.DONE)
+        self.close_merged(session)
+
     def close_merged(self, session: ProjectSession) -> None:
-        """The chat's pull request merged: each of its tickets still open closes, as work moving on by itself. Never
+        """The chat's pull request merged: each ticket it carried still open closes, as work moving on by itself. Never
         raises: the merge has happened whatever a ticket's checks say."""
         from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
-        for ticket in self.of(session).exclude(task__status__in=(TaskStatus.DONE, TaskStatus.CANCELLED)):
+        for task in self.carried(session):
             try:
-                TaskStageRouter.move(ticket.task, TaskStatus.DONE)
+                TaskStageRouter.move(task, TaskStatus.DONE)
             except Exception:
-                logger.exception('session tickets: could not close %s after %s merged', ticket.task_id, session.pk)
+                logger.exception('session tickets: could not close %s after %s merged', task.pk, session.pk)
 
     def ticket(self, session: ProjectSession, code: str) -> Task | None:
         """The chat's ticket by its code, any case; None when the chat works no ticket by that code."""

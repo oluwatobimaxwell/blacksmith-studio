@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from apps.projects.models import Project
 from apps.sprints.models import FlowSettings, TaskStatus
-from apps.sprints.services.flow.flow_limit import FlowLimit
-from apps.sprints.services.flow.flow_stages import FlowStages
-from apps.sprints.services.flow.sandbox_capacity import SandboxCapacity
+from apps.sprints.flow.services.flow_limit import FlowLimit
+from apps.sprints.flow.services.flow_stages import FlowStages
+from apps.sprints.flow.services.sandbox_capacity import SandboxCapacity
 
 
 class FlowLimits:

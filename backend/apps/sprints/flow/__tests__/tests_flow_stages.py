@@ -11,7 +11,7 @@ from apps.github.models import PullRequest, ReviewResult, ReviewRound
 from apps.github.models.pull_request import PullRequestStatus
 from apps.github.services.code_review import ReviewPlan
 from apps.sprints.models import DesignReviewResult, Task, TaskStatus
-from apps.sprints.services.__tests__._flow_case import FlowCase
+from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services.checks.design_review_service import DesignReviewService
 from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets

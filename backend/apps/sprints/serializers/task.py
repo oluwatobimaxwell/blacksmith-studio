@@ -108,6 +108,7 @@ class TaskSerializer(CapabilitySerializerMixin, serializers.ModelSerializer):
             'created_by_user', 'created_by_user_brief', 'created_by',
             'capabilities', 'responder_agent_slug', 'is_locked', 'is_preview',
             'waits_on', 'needed_by', 'chat_session_id',
+            'blocked_reason', 'blocked_at', 'expedite',
             'created_at', 'updated_at',
         ]
         read_only_fields = fields

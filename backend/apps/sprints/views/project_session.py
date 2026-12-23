@@ -50,14 +50,22 @@ from apps.sandboxes.serializers import SandboxMachinesSerializer
 from apps.sprints.models import ProjectSession, Task
 from apps.sprints.utils.enums import ProjectSessionKind
 from apps.sprints.serializers import (
-    PostSessionMessageInputSerializer, ProjectSessionSerializer, SessionAppPickSerializer, SessionProjectSerializer,
-    SessionTaskSerializer, SessionTeammateSerializer,
-    SessionWithTeammateSerializer, StartSessionSerializer, TaskMessageSerializer, TaskRunSerializer,
+    PostSessionMessageInputSerializer,
+    ProjectSessionSerializer,
+    SessionAppPickSerializer,
+    SessionProjectSerializer,
+    SessionTaskSerializer,
+    SessionTeammateSerializer,
+    SessionWithTeammateSerializer,
+    StartSessionSerializer,
+    TaskMessageSerializer,
+    TaskRunSerializer,
 )
 from apps.sprints.serializers.chat_codebase import ChatCodebaseSerializer
 from apps.sprints.serializers.sandbox_rebuild import SandboxRebuildSerializer
 from apps.sprints.serializers.task_usage import TaskUsageSerializer
 from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.utils.mutation_attempt import MutationAttempt
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.chats.session_draft import SessionDraft
 from apps.sprints.services.chats.task_to_chat import TaskToChat
@@ -84,17 +92,41 @@ from apps.sprints.views.task_server_commands import TaskServerCommandsMixin
 
 __all__ = ['ProjectSessionViewSet']
 
-PROJECT = OpenApiParameter('project', str, required=True, description="The project whose chats")
+PROJECT = OpenApiParameter('project', str, required=True, description='The project whose chats')
 AGENT = OpenApiParameter('agent_slug', str, required=True, description='The teammate the chats are with')
-WITH_KIND = OpenApiParameter('kind', str, enum=['devops', 'code', 'docs', 'security'], description='Only chats of this kind; every kind by default')
+WITH_KIND = OpenApiParameter(
+    'kind',
+    str,
+    enum=['devops', 'code', 'docs', 'security'],
+    description='Only chats of this kind; every kind by default',
+)
 TASK = OpenApiParameter('task', str, required=True, description='The ticket the chats worked')
-KIND = OpenApiParameter('kind', str, enum=['devops', 'code', 'docs', 'security'], description='Which kind of chat; the agent by default')
+KIND = OpenApiParameter(
+    'kind', str, enum=['devops', 'code', 'docs', 'security'], description='Which kind of chat; the agent by default'
+)
 
 
 class ProjectSessionViewSet(
-    TaskRunOutputMixin, TaskBranchFilesMixin, TaskBranchFileSaveMixin, SessionAppFilesMixin, TaskPrFilesMixin, TaskPushesMixin, TaskBranchSyncMixin, TaskFileChangeMixin,
-    TaskPrStatusMixin, TaskQaMixin, TaskDesignReviewMixin, TaskCodeReviewMixin, TaskAgentProposalsMixin, TaskServerCommandsMixin, TaskQuestionsMixin, SessionTicketsMixin,
-    SessionBaseBranchMixin, SessionReviewMixin, SessionArtifactAskMixin, viewsets.GenericViewSet,
+    TaskRunOutputMixin,
+    TaskBranchFilesMixin,
+    TaskBranchFileSaveMixin,
+    SessionAppFilesMixin,
+    TaskPrFilesMixin,
+    TaskPushesMixin,
+    TaskBranchSyncMixin,
+    TaskFileChangeMixin,
+    TaskPrStatusMixin,
+    TaskQaMixin,
+    TaskDesignReviewMixin,
+    TaskCodeReviewMixin,
+    TaskAgentProposalsMixin,
+    TaskServerCommandsMixin,
+    TaskQuestionsMixin,
+    SessionTicketsMixin,
+    SessionBaseBranchMixin,
+    SessionReviewMixin,
+    SessionArtifactAskMixin,
+    viewsets.GenericViewSet,
 ):
     """For everyone on the project, DevOps and Security chats only for whoever manages it; each person sees their own
     chats."""
@@ -119,7 +151,8 @@ class ProjectSessionViewSet(
     def get_object(self) -> ProjectSession:
         session = (
             ProjectSession.objects.select_related('project')
-            .filter(pk=self.kwargs.get('pk'), user=self.request.user, deleted_at__isnull=True).first()
+            .filter(pk=self.kwargs.get('pk'), user=self.request.user, deleted_at__isnull=True)
+            .first()
         )
         if session is None:
             raise NotFound('No such chat.')
@@ -151,16 +184,22 @@ class ProjectSessionViewSet(
         dropped = SessionTaskSerializer(data=request.data)
         dropped.is_valid(raise_exception=True)
         project, kind = self._scope(request.data)
-        task = Task.objects.select_related('sprint__project').filter(pk=dropped.validated_data['task'], sprint__project=project).first()
+        task = (
+            Task.objects.select_related('sprint__project')
+            .filter(pk=dropped.validated_data['task'], sprint__project=project)
+            .first()
+        )
         if task is None:
             raise NotFound('No such ticket on this project.')
-        try:
-            session = TaskToChat().hand_over(
-                user=request.user, task=task, kind=kind, note=dropped.validated_data.get('note', ''),
+        session = MutationAttempt.run(
+            lambda: TaskToChat().hand_over(
+                user=request.user,
+                task=task,
+                kind=kind,
+                note=dropped.validated_data.get('note', ''),
                 upload_ids=[str(each) for each in dropped.validated_data['upload_ids']],
             )
-        except TaskMutationError as exc:
-            raise ValidationError({'detail': exc.said}) from exc
+        )
         return Response(ProjectSessionSerializer(session).data, status=201)
 
     @extend_schema(request=StartSessionSerializer, responses={201: ProjectSessionSerializer})
@@ -186,7 +225,9 @@ class ProjectSessionViewSet(
     def mine(self, request: Request) -> Response:
         """Every chat of the person's on the project, of every kind and with every teammate."""
         project, _kind = self._scope(request.query_params)
-        return Response(ProjectSessionSerializer(ProjectSessionService.of_person(project, request.user), many=True).data)
+        return Response(
+            ProjectSessionSerializer(ProjectSessionService.of_person(project, request.user), many=True).data
+        )
 
     @extend_schema(parameters=[PROJECT, AGENT, WITH_KIND], responses={200: ProjectSessionSerializer(many=True)})
     @action(detail=False, methods=['get'], url_path='with')
@@ -196,7 +237,9 @@ class ProjectSessionViewSet(
         scope.is_valid(raise_exception=True)
         project = self._allowed(scope.validated_data['project'])
         found = scope.validated_data
-        sessions = ProjectSessionService.with_teammate(project, request.user, found['agent_slug'], found.get('kind', ''))
+        sessions = ProjectSessionService.with_teammate(
+            project, request.user, found['agent_slug'], found.get('kind', '')
+        )
         return Response(ProjectSessionSerializer(sessions, many=True).data)
 
     @extend_schema(request=SessionWithTeammateSerializer, responses={201: ProjectSessionSerializer})
@@ -208,7 +251,9 @@ class ProjectSessionViewSet(
         project = self._allowed(body.validated_data['project'], body.validated_data.get('kind', ''))
         try:
             asked = body.validated_data
-            session = ProjectSessionService().start_with(project, request.user, asked['agent_slug'], asked.get('kind', ''))
+            session = ProjectSessionService().start_with(
+                project, request.user, asked['agent_slug'], asked.get('kind', '')
+            )
         except TaskMutationError as exc:
             raise ValidationError({'detail': exc.said}) from exc
         return Response(ProjectSessionSerializer(session).data, status=201)
@@ -281,7 +326,8 @@ class ProjectSessionViewSet(
     def runs(self, request: Request, pk: str | None = None) -> Response:
         runs = (
             ProjectSessionService.runs(self.get_object())
-            .select_related('kept_trail').defer('kept_trail__outputs', 'kept_trail__files')
+            .select_related('kept_trail')
+            .defer('kept_trail__outputs', 'kept_trail__files')
         )
         return Response(TaskRunSerializer(runs, many=True).data)
 

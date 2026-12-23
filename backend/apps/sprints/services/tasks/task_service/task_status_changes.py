@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.sprints.models import (
+    CLOSED_STATUSES,
     REVIEWING_STATUSES,
     SprintEventAction,
     Task,
@@ -14,7 +15,7 @@ from apps.sprints.models import (
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowEntry
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.signals import task_closing
 
@@ -136,6 +137,10 @@ class TaskStatusChanges:
         previous = task.status
         task.status = status
         updates = ['status']
+        if status in CLOSED_STATUSES and task.expedite:
+            # Urgency ends when the work does: a ticket restored or reopened later comes back as ordinary work.
+            task.expedite = False
+            updates.append('expedite')
         if status == TaskStatus.DONE:
             task.completed_at = timezone.now()
             updates.append('completed_at')

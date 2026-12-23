@@ -45,6 +45,16 @@ class FlowStages:
     #: refused on its own).
     CODE_WORK: tuple[str, ...] = (TaskStatus.BUILD, TaskStatus.TEST, TaskStatus.DEPLOY, TaskStatus.DONE)
 
+    #: How far back Done goes on the board.
+    DONE_DAYS = 14
+
+    @classmethod
+    def next_of(cls, stage: str) -> str | None:
+        """The stage after this one, or None after Done and outside the order."""
+        if stage not in cls.ORDER or stage == cls.ORDER[-1]:
+            return None
+        return cls.ORDER[cls.ORDER.index(stage) + 1]
+
     @classmethod
     def is_back(cls, from_status: str, to_status: str) -> bool:
         """Work going back to an earlier stage: sent back, which always gets in."""

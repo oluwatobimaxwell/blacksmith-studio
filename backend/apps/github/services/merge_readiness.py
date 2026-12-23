@@ -39,7 +39,7 @@ class MergeReadiness:
         if failed:
             return f"{plural(failed, 'CI check')} didn't pass. Fix them first: every check has to pass."
         if running:
-            return f"CI is still checking the change ({plural(running, 'check')} running). Wait for them to pass."
+            return f'CI is still checking the change ({plural(running, "check")} running). Wait for them to pass.'
         return None
 
     @classmethod
@@ -57,6 +57,21 @@ class MergeReadiness:
             return 'The pull request has already merged.'
         if pr.status != PullRequestStatus.OPEN:
             return f'The pull request is {pr.status}.'
+        if refusal := cls._flow_refusal(subject):
+            return refusal
         if is_ticket and ReviewFreshness.is_stale(subject, pr=pr):
             return 'The pull request has changed since it was approved. Its new commits have to be reviewed first.'
         return cls.ci_refusal(pr) or GITHUB_REFUSALS.get(pr.mergeable_state)
+
+    @staticmethod
+    def _flow_refusal(subject: Any) -> str:
+        """On Flow, why the ticket, or a ticket the chat's pull request carries, may not merge yet, or ''."""
+        from apps.sprints.flow.services import FlowEntry
+        from apps.sprints.models import Task
+        from apps.sprints.services.chats.session_tickets import SessionTickets
+
+        tasks = [subject] if isinstance(subject, Task) else SessionTickets().carried(subject)
+        for task in tasks:
+            if refusal := FlowEntry.refusal_to_merge(task):
+                return f'{task.code}: {refusal}' if task is not subject else refusal
+        return ''

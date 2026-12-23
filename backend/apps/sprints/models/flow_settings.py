@@ -10,6 +10,9 @@ from utils.models import BaseModel
 
 
 class FlowSettings(BaseModel):
+    #: The most a fixed limit may be: more than any team's stage holds.
+    MAX_LIMIT = 99
+
     project = models.OneToOneField('projects.Project', on_delete=models.CASCADE, related_name='flow_settings')
     plan_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     design_limit = models.PositiveSmallIntegerField(null=True, blank=True)

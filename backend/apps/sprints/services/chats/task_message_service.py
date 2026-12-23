@@ -47,7 +47,7 @@ class TaskMessageService:
         turn when none is running. Refused with the reason when no turn can
         start, and then nothing is written. Said in `chat`, or else the
         ticket's current chat, started for its assignee when it has none."""
-        from apps.sprints.services.flow.flow_entry import FlowEntry
+        from apps.sprints.flow.services import FlowEntry
         from apps.sprints.services.runs.task_run_service import TaskRunService
 
         text = (body or '').strip()
@@ -158,7 +158,7 @@ class TaskMessageService:
         held = cls.held_for(run).first()
         if held is None or cls.waiting_for(run).exists():
             return ''
-        from apps.sprints.services.flow.flow_entry import FlowEntry
+        from apps.sprints.flow.services import FlowEntry
 
         held_on = held.ticket or held.task
         if held_on is None:
@@ -173,8 +173,7 @@ class TaskMessageService:
     def _held() -> Q:
         """On Flow: a brief whose ticket may not be worked now or was deleted, and a message in a ticket's own chat
         while that ticket may not be worked."""
-        from apps.sprints.services.flow.flow_entry import FlowEntry
-        from apps.sprints.services.flow.flow_mode import FlowMode
+        from apps.sprints.flow.services import FlowEntry, FlowMode
 
         orphaned = Q(ticket__isnull=True) & FlowMode.projects('session__project__')
         brief = Q(brief=True) & (orphaned | FlowEntry.unworkable('ticket__'))

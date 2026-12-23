@@ -13,7 +13,7 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
-from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.flow.services import FlowMode
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 
 __all__ = ['TaskLifecycle']

@@ -7,7 +7,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
-from apps.sprints.services.flow.sandbox_capacity import SandboxCapacity
+from apps.sprints.flow.services import SandboxCapacity
 from services.developer.container.errors import ContainerError
 
 

@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.projects.models import DeliveryMode, ProjectMembership, ProjectMode
 from apps.sprints.models import Task, TaskStatus
 from apps.sprints.services.__tests__._factories import actor_for, seed_project, seed_user
-from apps.sprints.services.flow.sandbox_capacity import SandboxCapacity
+from apps.sprints.flow.services import SandboxCapacity
 from apps.sprints.services.tasks.project_backlog import ProjectBacklog
 
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from apps.projects.models import ProjectMembership
 from apps.sprints.models import FlowSettings, TaskStatus
-from apps.sprints.services.__tests__._flow_case import FlowCase
-from apps.sprints.services.flow.flow_limits import FlowLimits
+from apps.sprints.flow.__tests__._flow_case import FlowCase
+from apps.sprints.flow.services import FlowLimits
 
 
 class FlowLimitsTests(FlowCase):

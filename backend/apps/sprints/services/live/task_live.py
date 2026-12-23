@@ -38,7 +38,10 @@ class TaskLive:
         try:
             task = Task.objects.select_related('sprint').get(pk=task_id)
             RealtimeBus.task_live.publish(
-                task.sprint.project_id, 'task', task_id=str(task.pk), task=TaskLiveSerializer(task).data,
+                task.sprint.project_id,
+                'task',
+                task_id=str(task.pk),
+                task=TaskLiveSerializer(task).data,
             )
         except Exception:
             logger.warning('flow: could not send ticket %s', task_id, exc_info=True)
@@ -62,15 +65,20 @@ class TaskLive:
 
     @staticmethod
     def _publish_subject(task: Any, action: str, what: str) -> None:
-        """That something on a ticket or a project session changed, named by `action`, for each viewer to read again."""
+        """That something on a ticket or a project session changed, named by `action`, for each viewer to read again.
+        On a Flow board a check can change who a ticket waits on, so the board goes too."""
         from apps.realtime_v2 import RealtimeBus
 
+        from apps.sprints.flow.services import FlowBoardLive
         from apps.sprints.utils.subject_ids import live_of, project_of
 
         try:
-            RealtimeBus.task_live.publish(project_of(task).pk, action, **live_of(task))
+            project = project_of(task)
+            RealtimeBus.task_live.publish(project.pk, action, **live_of(task))
         except Exception:
             logger.warning('flow: could not send %s of ticket %s', what, task.pk, exc_info=True)
+            return
+        FlowBoardLive().publish(project)
 
     def publish_sprint(self, sprint_id: Any) -> None:
         """Every ticket on the sprint, in the order the list endpoint gives them."""
@@ -88,8 +96,10 @@ class TaskLive:
                 .prefetch_related(*TaskExtras.prefetches()),
             )
             RealtimeBus.task_live.publish(
-                sprint.project_id, 'tasks',
-                sprint_id=str(sprint.pk), at=timezone.now().isoformat(),
+                sprint.project_id,
+                'tasks',
+                sprint_id=str(sprint.pk),
+                at=timezone.now().isoformat(),
                 tasks=TaskLiveSerializer(tasks, many=True).data,
                 # What a list asked for no status shows, so the rule stays here.
                 board_statuses=list(BOARD_STATUSES),
