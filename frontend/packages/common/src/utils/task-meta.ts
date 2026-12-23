@@ -56,9 +56,9 @@ export const TASK_STATUS_META: Record<TaskStatusEnum, TaskStatusMeta> = {
     badgeIntent: 'neutral',
     tone: 'neutral',
   },
-  design: {
+  specs: {
     meaning: 'The plan is approved. Someone is writing the spec, and building starts once it is approved.',
-    label: 'Design',
+    label: 'Specs',
     dotColor: 'border',
     badgeIntent: 'neutral',
     tone: 'neutral',

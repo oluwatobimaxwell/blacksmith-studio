@@ -20,8 +20,7 @@ def auto_start_due_sprints() -> int:
 
     today = timezone.now().date()
     due = (
-        Sprint.objects
-        .filter(status=SprintStatus.PLANNED, start_date__lte=today)
+        Sprint.objects.filter(status=SprintStatus.PLANNED, start_date__lte=today)
         # A proposal nobody has accepted has no tickets and no agreed
         # scope; it waits. `start_sprint` refuses it too — this just
         # keeps it out of the morning's failures.
@@ -42,7 +41,8 @@ def auto_start_due_sprints() -> int:
         except Exception:
             logger.exception(
                 'auto-start failed for sprint %s on project %s',
-                sprint.id, sprint.project_id,
+                sprint.id,
+                sprint.project_id,
             )
             continue
         _stamp_kickoff_note(service, actor, sprint)
@@ -63,7 +63,8 @@ def _stamp_kickoff_note(service, actor, sprint) -> None:
     except Exception:
         logger.exception(
             'kickoff note failed for sprint %s on project %s',
-            sprint.id, sprint.project_id,
+            sprint.id,
+            sprint.project_id,
         )
 
 
@@ -90,10 +91,8 @@ def flag_overdue_sprints() -> int:
     from apps.sprints.services import SprintService
 
     today = timezone.now().date()
-    overdue = (
-        Sprint.objects
-        .filter(status=SprintStatus.ACTIVE, end_date__lt=today)
-        .select_related('project', 'project__user')
+    overdue = Sprint.objects.filter(status=SprintStatus.ACTIVE, end_date__lt=today).select_related(
+        'project', 'project__user'
     )
 
     service = SprintService()
@@ -106,7 +105,8 @@ def flag_overdue_sprints() -> int:
         except Exception:
             logger.exception(
                 'overdue nudge failed for sprint %s on project %s',
-                sprint.id, sprint.project_id,
+                sprint.id,
+                sprint.project_id,
             )
             continue
         if updated.em_note == note and updated.em_note_set_by_agent == actor.agent_slug:
@@ -119,15 +119,9 @@ def _overdue_note(sprint) -> str:
 
     open_count = sprint.tasks.exclude(status__in=CLOSED_STATUSES).count()
     if open_count == 0:
-        return (
-            f'Sprint {sprint.number:02d} ran past its end date — every '
-            'task shipped though. Let’s close it out.'
-        )
+        return f'Sprint {sprint.number:02d} ran past its end date — every task shipped though. Let’s close it out.'
     label = '1 task' if open_count == 1 else f'{open_count} tasks'
-    return (
-        f'Sprint {sprint.number:02d} ran past its end date with '
-        f'{label} still open. Let’s wrap up or carry over.'
-    )
+    return f'Sprint {sprint.number:02d} ran past its end date with {label} still open. Let’s wrap up or carry over.'
 
 
 @shared_task(name='sprints.sweep_dead_runs')
@@ -156,3 +150,13 @@ def carry_on_dead_run(run_id: str) -> None:
     from apps.sprints.services.task_work.dead_runs import DeadRuns
 
     DeadRuns().carry_on(run_id)
+
+
+@shared_task(name='sprints.flow_auto_pull')
+def flow_auto_pull(project_id: str) -> int:
+    """Fill a Flow project's Build, if it pulls on its own (`FlowAutoPull`)."""
+    from apps.projects.models import Project
+    from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
+
+    project = Project.objects.filter(pk=project_id).first()
+    return FlowAutoPull().run(project) if project is not None else 0

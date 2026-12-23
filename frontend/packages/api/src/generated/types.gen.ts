@@ -5303,7 +5303,7 @@ export type SprintTaskCounts = {
     cancelled: number;
     backlog: number;
     plan: number;
-    design: number;
+    specs: number;
     build: number;
     test: number;
     deploy: number;
@@ -6145,7 +6145,7 @@ export type TaskStatusCount = {
  * * `cancelled` - Cancelled
  * * `backlog` - Backlog
  * * `plan` - Plan
- * * `design` - Design
+ * * `specs` - Specs
  * * `build` - Build
  * * `test` - Test
  * * `deploy` - Deploy
@@ -6164,7 +6164,7 @@ export const TaskStatusEnum = {
     CANCELLED: 'cancelled',
     BACKLOG: 'backlog',
     PLAN: 'plan',
-    DESIGN: 'design',
+    SPECS: 'specs',
     BUILD: 'build',
     TEST: 'test',
     DEPLOY: 'deploy',
@@ -6184,7 +6184,7 @@ export const TaskStatusEnum = {
  * * `cancelled` - Cancelled
  * * `backlog` - Backlog
  * * `plan` - Plan
- * * `design` - Design
+ * * `specs` - Specs
  * * `build` - Build
  * * `test` - Test
  * * `deploy` - Deploy
@@ -19976,7 +19976,7 @@ export type FlowLimit = {
  */
 export type FlowSettings = {
     plan_limit?: number | null;
-    design_limit?: number | null;
+    specs_limit?: number | null;
     build_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
@@ -20026,7 +20026,7 @@ export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWait
  */
 export type PatchedFlowSettingsRequest = {
     plan_limit?: number | null;
-    design_limit?: number | null;
+    specs_limit?: number | null;
     build_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;

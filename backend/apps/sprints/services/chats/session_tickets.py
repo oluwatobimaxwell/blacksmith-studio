@@ -134,13 +134,13 @@ class SessionTickets:
 
     @transaction.atomic
     def admit(self, task: Task, user) -> None:
-        """On Flow: a ticket in Design moves into Build, as any move does, so its limit and rules hold and a refusal
+        """On Flow: a ticket in Specs moves into Build, as any move does, so its limit and rules hold and a refusal
         stops the hand-over. Anywhere else code may not be written, it is refused. Called before a chat is started or
         sent to, so a refusal touches nothing."""
         if not FlowMode.applies(task.sprint.project):
             return
         FlowEntry.lock(task)
-        if task.status == TaskStatus.DESIGN:
+        if task.status == TaskStatus.SPECS:
             self._tasks.set_task_status(actor=ActorContext(user=user), task=task, status=TaskStatus.BUILD)
             return
         FlowEntry.require_buildable(task)

@@ -7,7 +7,7 @@ import {
   RowItem,
 } from '@blacksmith/ui-kit'
 import type { FlowLimitsForm } from '../hooks'
-import { limitFromInput } from '../utils'
+import { limitFromInput, MAX_FLOW_LIMIT } from '../utils'
 
 type Field = FlowLimitsForm['fields'][number]
 
@@ -26,6 +26,7 @@ export function FlowLimitField({ field, isDisabled }: { field: Field; isDisabled
           aria-label={`${field.label} limit`}
           size="sm"
           min={1}
+          max={MAX_FLOW_LIMIT}
           step={1}
           precision={0}
           value={field.value ?? ''}

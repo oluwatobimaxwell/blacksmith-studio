@@ -118,13 +118,13 @@ class FlowEntryTests(FlowCase):
 
     def test_should_need_an_approved_intent_for_design_and_spec_for_build(self) -> None:
         with self.assertRaisesMessage(TaskMutationError, 'Approve the intent'):
-            self.move(self.ticket(TaskStatus.PLAN, approved=False), TaskStatus.DESIGN)
+            self.move(self.ticket(TaskStatus.PLAN, approved=False), TaskStatus.SPECS)
         with self.assertRaisesMessage(TaskMutationError, 'Approve the spec'):
-            self.move(self.ticket(TaskStatus.DESIGN, approved=False), TaskStatus.BUILD)
+            self.move(self.ticket(TaskStatus.SPECS, approved=False), TaskStatus.BUILD)
 
     def test_should_need_an_owner_and_finished_dependencies_for_build(self) -> None:
         unowned = Task.objects.create(
-            sprint=self.board, title='Nobody', status=TaskStatus.DESIGN, spec_approved_at=timezone.now()
+            sprint=self.board, title='Nobody', status=TaskStatus.SPECS, spec_approved_at=timezone.now()
         )
         with self.assertRaisesMessage(TaskMutationError, 'owner'):
             self.move(unowned, TaskStatus.BUILD)
@@ -152,6 +152,6 @@ class FlowEntryTests(FlowCase):
         sprint = seed_sprint(self.project, status=SprintStatus.ACTIVE)
         task = Task.objects.create(sprint=sprint, title='Sprint work', status=TaskStatus.TODO)
 
-        for status in (TaskStatus.BACKLOG, TaskStatus.DESIGN, TaskStatus.DEPLOY):
+        for status in (TaskStatus.BACKLOG, TaskStatus.SPECS, TaskStatus.DEPLOY):
             with self.subTest(status=status), self.assertRaisesMessage(TaskMutationError, 'Only a Flow project'):
                 TaskService().set_task_status(actor=self.actor, task=task, status=status)

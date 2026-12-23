@@ -66,14 +66,14 @@ class TaskStatus(models.TextChoices):
     # Flow's own statuses, one per stage: only a Flow project's tickets
     # use them, and a Flow ticket uses no other but draft, done and
     # cancelled (`FlowStages`). Backlog: not planned yet. Plan: the
-    # intent is written. Design: the spec is written. Build: the code is
+    # intent is written. Specs: the spec is written. Build: the code is
     # written. Test: the code review, CI and QA run on the pull request.
     # Deploy: the design review, then the owner accepts and merges.
     # Maintain: raised by a watcher from a problem in production,
     # waiting to be triaged.
     BACKLOG = 'backlog', 'Backlog'
     PLAN = 'plan', 'Plan'
-    DESIGN = 'design', 'Design'
+    SPECS = 'specs', 'Specs'
     BUILD = 'build', 'Build'
     TEST = 'test', 'Test'
     DEPLOY = 'deploy', 'Deploy'
@@ -108,7 +108,7 @@ BOARD_STATUSES: tuple[str, ...] = (
     # A Flow board's own columns; a sprint's tickets never reach them.
     TaskStatus.BACKLOG,
     TaskStatus.PLAN,
-    TaskStatus.DESIGN,
+    TaskStatus.SPECS,
     TaskStatus.BUILD,
     TaskStatus.TEST,
     TaskStatus.DEPLOY,

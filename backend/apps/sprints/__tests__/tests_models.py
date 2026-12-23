@@ -16,7 +16,7 @@ from apps.sprints.models import Sprint, SprintStatus, Task, TaskStatus
 from apps.users.models import CustomUser
 
 #: A sprint's tickets never sit in Flow's own statuses.
-FLOW_STATUSES_EMPTY = {'backlog': 0, 'plan': 0, 'design': 0, 'build': 0, 'test': 0, 'deploy': 0, 'maintain': 0}
+FLOW_STATUSES_EMPTY = {'backlog': 0, 'plan': 0, 'specs': 0, 'build': 0, 'test': 0, 'deploy': 0, 'maintain': 0}
 
 
 def _seed_sprint_with_mixed_tasks() -> Sprint:

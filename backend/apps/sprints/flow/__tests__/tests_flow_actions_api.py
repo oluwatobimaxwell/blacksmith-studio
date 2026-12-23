@@ -29,7 +29,7 @@ class FlowActionsApiTests(FlowCase):
 
     def test_should_answer_409_when_a_ticket_handed_to_a_chat_meets_a_full_build(self) -> None:
         self.fill(TaskStatus.BUILD, 4)
-        ticket = self.ticket(TaskStatus.DESIGN)
+        ticket = self.ticket(TaskStatus.SPECS)
 
         response = self.client.post(
             '/api/project-sessions/task/',

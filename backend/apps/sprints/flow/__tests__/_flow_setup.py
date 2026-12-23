@@ -39,7 +39,7 @@ class FlowSetup:
             ProjectMembership.objects.get_or_create(project=self.project, user=user)
         return users
 
-    def ticket(self, status: str = TaskStatus.DESIGN, *, owner=None, approved: bool = True, **fields) -> Task:
+    def ticket(self, status: str = TaskStatus.SPECS, *, owner=None, approved: bool = True, **fields) -> Task:
         """A ticket on the board, its intent and spec approved unless `approved` is off."""
         self._numbers += 1
         now = timezone.now() if approved else None

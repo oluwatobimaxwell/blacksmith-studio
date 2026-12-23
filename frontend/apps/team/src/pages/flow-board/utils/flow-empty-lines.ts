@@ -4,7 +4,7 @@ import type { TaskStatusEnum } from '@blacksmith/api'
 export const FLOW_EMPTY_LINES: Partial<Record<TaskStatusEnum, string>> = {
   backlog: 'Nothing waiting to be planned.',
   plan: 'Nothing being planned.',
-  design: 'No spec being written.',
+  specs: 'No spec being written.',
   build: 'Nothing being built.',
   test: 'Nothing being tested.',
   deploy: 'Nothing waiting to ship.',

@@ -63,7 +63,7 @@ class DeliverySwitchTests(FlowCase):
         self.assertEqual(plan.to, DeliveryMode.FLOW)
         self.assertEqual(plan.refusal, '')
         self.assertEqual([sprint.name for sprint in plan.goals_from], ['Payments', 'Refunds'])
-        self.assertEqual(plan.tickets_by_status(), [(TaskStatus.DESIGN, 1), (TaskStatus.BACKLOG, 1)])
+        self.assertEqual(plan.tickets_by_status(), [(TaskStatus.SPECS, 1), (TaskStatus.BACKLOG, 1)])
         self.assertEqual(plan.call_ids, [self.kickoff.pk])
         self.project.refresh_from_db()
         self.assertEqual(self.project.delivery_mode, DeliveryMode.SPRINT)
@@ -81,7 +81,7 @@ class DeliverySwitchTests(FlowCase):
         self.switch()
 
         expected = {
-            specced: TaskStatus.DESIGN,
+            specced: TaskStatus.SPECS,
             unspecced: TaskStatus.PLAN,
             later: TaskStatus.BACKLOG,
             waiting: TaskStatus.BACKLOG,

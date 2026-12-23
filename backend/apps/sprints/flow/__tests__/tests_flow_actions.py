@@ -53,7 +53,7 @@ class FlowUrgentTests(FlowCase):
         self.owner, self.dev = self.people(2)
 
     def test_should_mark_one_ticket_urgent_at_a_time(self) -> None:
-        first, second = self.ticket(TaskStatus.BUILD), self.ticket(TaskStatus.DESIGN)
+        first, second = self.ticket(TaskStatus.BUILD), self.ticket(TaskStatus.SPECS)
         FlowUrgent().mark(actor=self.actor, task=first)
 
         with self.assertRaisesMessage(TaskMutationError, f'{first.code} is urgent already.'):

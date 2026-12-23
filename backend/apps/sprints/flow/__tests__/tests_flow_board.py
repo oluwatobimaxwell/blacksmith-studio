@@ -62,19 +62,19 @@ class FlowBoardTests(FlowCase):
         self.assertNotIn(str(checking.pk), [wait.task_id for wait in view.waiting_on])
 
     def test_should_mark_a_design_ticket_waiting_for_room_only_when_it_could_enter_build(self) -> None:
-        ready = self.ticket(TaskStatus.DESIGN)
-        self.ticket(TaskStatus.DESIGN, approved=False)
+        ready = self.ticket(TaskStatus.SPECS)
+        self.ticket(TaskStatus.SPECS, approved=False)
         self.fill(TaskStatus.BUILD, 2)
 
         self.assertEqual(self.read().waiting_for_room, [str(ready.pk)])
 
     def test_should_not_mark_an_urgent_ticket_waiting_for_room_as_it_goes_in_over_the_limit(self) -> None:
-        self.fill(TaskStatus.DESIGN, 2)
+        self.fill(TaskStatus.SPECS, 2)
         self.fill(TaskStatus.BUILD, 2)
         self.fill(TaskStatus.DEPLOY, 2)
         plan = self.ticket(TaskStatus.PLAN, expedite=True)
         with mock.patch.object(FlowStageRoute, 'test_left', return_value=TestLeft.PASSED):
-            for status in (TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.TEST):
+            for status in (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.TEST):
                 Task.objects.filter(pk=plan.pk).update(status=status)
                 self.assertNotIn(str(plan.pk), self.read().waiting_for_room)
 
@@ -82,7 +82,7 @@ class FlowBoardTests(FlowCase):
         other = self.people(2)[1]
         self.fill(TaskStatus.BUILD, 4, owner=other)
         self.fill(TaskStatus.DEPLOY, 2)
-        mine = self.ticket(TaskStatus.DESIGN)
+        mine = self.ticket(TaskStatus.SPECS)
 
         self.assertNotIn(str(mine.pk), self.read().waiting_for_room)
 

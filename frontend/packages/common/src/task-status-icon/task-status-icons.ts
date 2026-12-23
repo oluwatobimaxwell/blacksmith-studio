@@ -26,7 +26,7 @@ export const TASK_STATUS_ICONS: Record<TaskStatusEnum, LucideIcon> = {
   draft: CircleDotDashed,
   backlog: Inbox,
   plan: Lightbulb,
-  design: PencilRuler,
+  specs: PencilRuler,
   build: Code,
   test: TestTube,
   deploy: Rocket,

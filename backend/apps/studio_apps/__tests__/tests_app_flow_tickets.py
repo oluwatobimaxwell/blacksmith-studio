@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest import mock
 
-from django.test import override_settings
 from django.utils import timezone
 
 from apps.projects.models import DeliveryMode, ProjectMode
@@ -56,14 +55,14 @@ class AppFlowTicketTests(AppApiTestCase):
 
     def test_should_list_the_tickets_in_build_for_in_progress(self) -> None:
         building = self.ticket(TaskStatus.BUILD)
-        self.ticket(TaskStatus.DESIGN)
+        self.ticket(TaskStatus.SPECS)
 
         listed = self._api('get', 'tickets/?status=in_progress', self.token).data['results']
 
         self.assertEqual([each['id'] for each in listed], [str(building.pk)])
 
     def test_should_change_nothing_when_an_app_sets_the_status_a_ticket_already_reads_as(self) -> None:
-        design, deploy = self.ticket(TaskStatus.DESIGN), self.ticket(TaskStatus.DEPLOY)
+        design, deploy = self.ticket(TaskStatus.SPECS), self.ticket(TaskStatus.DEPLOY)
 
         answers = (
             self.patch(design, TaskStatus.TODO).status_code,
@@ -71,10 +70,10 @@ class AppFlowTicketTests(AppApiTestCase):
         )
 
         self.assertEqual(answers, (200, 200))
-        self.assertEqual((self.status_of(design), self.status_of(deploy)), (TaskStatus.DESIGN, TaskStatus.DEPLOY))
+        self.assertEqual((self.status_of(design), self.status_of(deploy)), (TaskStatus.SPECS, TaskStatus.DEPLOY))
 
     def test_should_move_a_ticket_to_the_stage_the_status_names(self) -> None:
-        design, building = self.ticket(TaskStatus.DESIGN), self.ticket(TaskStatus.BUILD)
+        design, building = self.ticket(TaskStatus.SPECS), self.ticket(TaskStatus.BUILD)
 
         answers = (self.patch(design, TaskStatus.IN_PROGRESS), self.patch(building, TaskStatus.CANCELLED))
 

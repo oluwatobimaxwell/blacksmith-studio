@@ -6,7 +6,7 @@ from apps.sprints.models import SprintStatus, Task, TaskStatus, TaskStatusChange
 
 
 class FlowStatusOf:
-    """To do becomes Design in a running sprint with a description (its spec taken as approved), Plan in one without,
+    """To do becomes Specs in a running sprint with a description (its spec taken as approved), Plan in one without,
     and Backlog anywhere else. Work under way keeps its place: In progress is Build; review, QA, design review and
     walkthrough are Test, or Deploy once Test has passed by Flow's rules. A blocked ticket takes the stage it was
     blocked from, with its block kept beside it."""
@@ -35,7 +35,7 @@ class FlowStatusOf:
         if task.sprint.is_backlog or task.sprint.status != SprintStatus.ACTIVE:
             return TaskStatus.BACKLOG, False, task.blocked_reason
         if task.description.strip():
-            return TaskStatus.DESIGN, True, task.blocked_reason
+            return TaskStatus.SPECS, True, task.blocked_reason
         return TaskStatus.PLAN, False, task.blocked_reason
 
     def _stage(self, task: Task, status: str) -> str:

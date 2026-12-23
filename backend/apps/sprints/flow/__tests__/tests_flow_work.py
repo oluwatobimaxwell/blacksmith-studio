@@ -41,7 +41,7 @@ class FlowWorkTests(StandInTeam, FlowCase):
         )
 
     def test_should_refuse_a_code_run_before_build(self) -> None:
-        for status in (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.MAINTAIN):
+        for status in (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.MAINTAIN):
             ticket = self.ticket(status, assignee_agent_slug=AgentSlug.RAVI)
             with self.subTest(status=status), self.assertRaisesMessage(TaskMutationError, 'before any code is written'):
                 TaskRunService.require_workable(ticket)
@@ -90,7 +90,7 @@ class FlowWorkTests(StandInTeam, FlowCase):
         held_back = (
             TaskStatus.BACKLOG,
             TaskStatus.PLAN,
-            TaskStatus.DESIGN,
+            TaskStatus.SPECS,
             TaskStatus.MAINTAIN,
             TaskStatus.CANCELLED,
             TaskStatus.DRAFT,

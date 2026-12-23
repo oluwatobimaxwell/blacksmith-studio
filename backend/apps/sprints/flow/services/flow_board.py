@@ -22,7 +22,7 @@ class FlowBoard:
     #: The columns, in the order the board shows them. Maintain sits apart, last.
     COLUMNS: tuple[str, ...] = (*FlowStages.ORDER, TaskStatus.MAINTAIN)
     #: Where a ticket can wait for room or on a person.
-    READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.TEST, TaskStatus.DEPLOY)
+    READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.TEST, TaskStatus.DEPLOY)
 
     @staticmethod
     def done_since():
