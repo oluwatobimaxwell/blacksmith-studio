@@ -108,3 +108,34 @@ class FlowBoardTests(FlowCase):
         self.ticket(TaskStatus.DEPLOY)
         with mock.patch.object(StageRoute, 'design_left', return_value=True):
             self.assertEqual([w.reason for w in self.read().waiting_on], [FlowWaitReason.DESIGN_REVIEW])
+
+
+class FlowBoardTicketsTests(FlowCase):
+    """The board's tickets, over HTTP and live: every one on a stage, and Done only lately, however many."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.people(1)
+        self.open = self.fill(TaskStatus.BACKLOG, 3)
+        self.lately = self.ticket(TaskStatus.DONE, completed_at=timezone.now() - timedelta(days=2))
+        self.long_ago = self.ticket(TaskStatus.DONE, completed_at=timezone.now() - timedelta(days=30))
+        self.shown = sorted(str(t.pk) for t in (*self.open, self.lately))
+
+    def test_should_list_only_what_the_board_shows(self) -> None:
+        from rest_framework.test import APIClient
+
+        client = APIClient()
+        client.force_authenticate(self.owner)
+
+        response = client.get('/api/tasks/', {'sprint_id': str(self.board.pk), 'on_flow_board': 'true'})
+
+        self.assertEqual(sorted(str(row['id']) for row in response.data['results']), self.shown)
+
+    def test_should_send_live_only_what_the_board_shows(self) -> None:
+        from apps.sprints.services.live import TaskLive
+
+        with mock.patch('apps.realtime_v2.RealtimeBus') as bus:
+            TaskLive().publish_sprint(self.board.pk)
+
+        sent = bus.task_live.publish.call_args_list[0].kwargs['tasks']
+        self.assertEqual(sorted(str(row['id']) for row in sent), self.shown)

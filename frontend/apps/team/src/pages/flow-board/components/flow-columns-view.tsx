@@ -55,6 +55,7 @@ export function FlowColumnsView({ projectId, columns, tasks, currentUserId, onTa
       <DragOverlay dropAnimation={BOARD_SETTLE}>
         {dnd.activeTask && <TaskCard task={dnd.activeTask} currentUserId={currentUserId} isOverlay />}
       </DragOverlay>
+      {dnd.doneDialog}
     </DndContext>
   )
 }

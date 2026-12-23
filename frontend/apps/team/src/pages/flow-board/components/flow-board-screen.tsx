@@ -1,4 +1,5 @@
-import { PageWidthToggle } from '@blacksmith/ui-kit'
+import { HStack } from '@chakra-ui/react'
+import { Button, PageWidthToggle } from '@blacksmith/ui-kit'
 import { ShellPage } from '@blacksmith/common/shell-page'
 import { WorkHead } from '@/shared/components/work-head'
 import { FlowRoomContext } from '@/features/flow'
@@ -13,7 +14,20 @@ export function FlowBoardScreen({ page }: { page: FlowBoardPageModel }) {
     <ShellPage
       widenKey="flow-board"
       hasOwnWidthToggle
-      header={<WorkHead actions={<PageWidthToggle />} />}
+      header={
+        <WorkHead
+          actions={
+            <HStack spacing="xs">
+              <PageWidthToggle />
+              {page.addTask && (
+                <Button variant="primary" size="sm" onClick={page.addTask}>
+                  New task
+                </Button>
+              )}
+            </HStack>
+          }
+        />
+      }
       errorMessage={page.errorMessage}
       isLoading={page.isLoading}
       loadingState={<BoardSkeleton view="kanban" />}

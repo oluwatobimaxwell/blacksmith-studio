@@ -1,6 +1,6 @@
 import { VStack } from '@chakra-ui/react'
 import type { Project } from '@blacksmith/api'
-import { SettingsCard, SettingsSaveBar, SettingsSectionPage } from '@blacksmith/ui-kit'
+import { Alert, Button, SettingsCard, SettingsSaveBar, SettingsSectionPage } from '@blacksmith/ui-kit'
 import { useFlowSettingsForm } from '../hooks'
 import { FLOW_DESCRIPTION } from '../utils'
 import { FlowLimitField } from './flow-limit-field'
@@ -18,11 +18,27 @@ export function FlowSettingsEditor({ project }: { project: Project }) {
             : 'Somebody who plans the work on this project can change these.'
         }
       >
-        <VStack align="stretch" spacing="md">
-          {form.fields.map((field) => (
-            <FlowLimitField key={field.key} field={field} isDisabled={!form.canEdit} />
-          ))}
-        </VStack>
+        {form.loadError ? (
+          <VStack align="start" spacing="md">
+            <Alert intent="danger" title="Couldn't read the limits">
+              {form.loadError}
+            </Alert>
+            <Button variant="secondary" size="sm" onClick={form.retry}>
+              Try again
+            </Button>
+          </VStack>
+        ) : (
+          <VStack align="stretch" spacing="md">
+            {form.isStale && (
+              <Alert intent="warning" title="These may be out of date">
+                The limits couldn't be read again just now.
+              </Alert>
+            )}
+            {form.fields.map((field) => (
+              <FlowLimitField key={field.key} field={field} isDisabled={!form.canEdit} />
+            ))}
+          </VStack>
+        )}
       </SettingsCard>
       {form.canEdit && (
         <SettingsSaveBar

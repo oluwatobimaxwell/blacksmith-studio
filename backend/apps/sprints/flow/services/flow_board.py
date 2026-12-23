@@ -24,12 +24,23 @@ class FlowBoard:
     #: Where a ticket can wait for room or on a person.
     READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.TEST, TaskStatus.DEPLOY)
 
+    @staticmethod
+    def done_since():
+        """Done shows the tickets closed since then."""
+        return timezone.now() - timedelta(days=FlowStages.DONE_DAYS)
+
+    @classmethod
+    def shown(cls, done_since=None) -> Q:
+        """The tickets the board shows: every one on a stage, and Done only since `done_since`."""
+        since = done_since or cls.done_since()
+        return Q(status__in=FlowStages.FLOW_ONLY) | Q(status=TaskStatus.DONE, completed_at__gte=since)
+
     def read(self, project: Project) -> FlowBoardView:
         # Lazy: the sprints services load Flow's.
         from apps.sprints.services import ProjectBacklog
 
         board = ProjectBacklog().for_project(project)
-        done_since = timezone.now() - timedelta(days=FlowStages.DONE_DAYS)
+        done_since = self.done_since()
         stages = self._stages(board, FlowLimits(project).all(), done_since)
         reading = FlowTicketReading({column.stage: column for column in stages})
         standings = [(task, reading.read(task, since=task.entered_at)) for task in self._to_read(board)]
@@ -44,9 +55,11 @@ class FlowBoard:
         )
 
     def _stages(self, board, limits, done_since) -> list[FlowStageCount]:
-        shown = Q(status__in=FlowStages.FLOW_ONLY) | Q(status=TaskStatus.DONE, completed_at__gte=done_since)
         counts = dict(
-            Task.objects.filter(shown, sprint=board).values('status').annotate(n=Count('pk')).values_list('status', 'n')
+            Task.objects.filter(self.shown(done_since), sprint=board)
+            .values('status')
+            .annotate(n=Count('pk'))
+            .values_list('status', 'n')
         )
         return [FlowStageCount(stage, counts.get(stage, 0), limits.get(stage)) for stage in self.COLUMNS]
 
