@@ -125,8 +125,9 @@ CHAT_PICTURE_URL = text('CHAT_PICTURE_URL', SITE_URL).rstrip('/')
 # the agent runs beside us over the shared sidecar, exactly as before.
 AGENT_SANDBOXES_ENABLED = flag('AGENT_SANDBOXES_ENABLED', default=False)
 
-# The mode a new project starts in: Flow, the way projects are moving to.
-PROJECT_DELIVERY_MODE = 'flow'
+# The mode a new project starts in: Flow, the way projects are moving to. Test baseline: sprints, which most of the
+# suite was written against; Flow tests put their project on Flow themselves.
+PROJECT_DELIVERY_MODE = 'sprint' if running_tests() else 'flow'
 # How many sandboxes one workspace may have at once, for now one number
 # for every workspace. Flow's Build limit never goes above it.
 WORKSPACE_MAX_SANDBOXES = number('WORKSPACE_MAX_SANDBOXES', 4)
