@@ -8,6 +8,7 @@ import { StudioRailIcon } from './studio-rail-icon'
 import { usePrimaryNavBadges } from './use-primary-nav-badges'
 import { useStudioStanding } from './use-studio-standing'
 import { useProjectStanding } from '@/pages/project'
+import { useCurrentProject } from '@/shared/hooks'
 import { PROJECT_RAIL_PAGES, railBadgeOf } from './utils'
 
 /** The project's pages for the sidebar: each with its address, whether it is open, and what is waiting on it, the
@@ -20,10 +21,11 @@ export function useProjectRail(projectId: string): RailEntry[] {
   const studio = useStudioStanding(projectId)
   const studioHref = useStudioHref(projectId)
   const standing = useProjectStanding()
+  const isFlow = useCurrentProject().project?.is_flow === true
   return useMemo(() => {
     const pages = PROJECT_RAIL_PAGES
     return pages.map((page, index) => {
-      const at = p.build(page.path)
+      const at = p.build(isFlow && page.onFlow ? page.onFlow : page.path)
       const isStudio = page.path === Path.ProjectStudio
       const href = isStudio ? studioHref : at
       return {
@@ -44,5 +46,5 @@ export function useProjectRail(projectId: string): RailEntry[] {
         ...(isStudio && studio.text && { label: `${page.label}, ${studio.text}` }),
       }
     })
-  }, [p, pathname, badges, studio, studioHref, standing])
+  }, [p, pathname, badges, studio, studioHref, standing, isFlow])
 }

@@ -5,15 +5,14 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Flex, Text, Tooltip, ringPulse, useLayerStyle, useTextStyle } from '@blacksmith/ui-kit'
 import { TaskStatusIcon } from '@blacksmith/common/task-status-icon'
-import type { Task } from '@blacksmith/api'
-import type { BoardLaneId } from '@/shared/utils/task-lanes'
+import type { Task, TaskStatusEnum } from '@blacksmith/api'
 import { LaneEmpty } from '@blacksmith/common/board'
 import { SortableTaskCard } from './sortable-task-card'
 
 interface KanbanColumnProps {
   /** Stable status id — used as both the droppable id and the
-   *  SortableContext id, so dnd-kit can route the drop. */
-  laneId: BoardLaneId
+   *  SortableContext id, so dnd-kit can route the drop. A sprint lane or a Flow stage. */
+  laneId: TaskStatusEnum
   /** Label shown next to the status icon. */
   label: string
   /** Pulse the icon — used by the active "In progress" column to
@@ -34,6 +33,8 @@ interface KanbanColumnProps {
   /** Why nothing can be dropped here: In review on a plan without code
    *  review. The lane dims and says so; its cards still show. */
   disabledReason?: string
+  /** In place of the plain count: a Flow stage's count against its limit. */
+  count?: ReactNode
 }
 
 export const KanbanColumn = memo(function KanbanColumn({
@@ -48,6 +49,7 @@ export const KanbanColumn = memo(function KanbanColumn({
   onTaskClick,
   emptyState,
   disabledReason,
+  count,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: laneId, disabled: !!disabledReason })
   const laneStyle = useLayerStyle('boardLane')
@@ -123,22 +125,24 @@ export const KanbanColumn = memo(function KanbanColumn({
             </Tooltip>
           )}
         </Flex>
-        <Flex
-          align="center"
-          justify="center"
-          px="xs"
-          minW="24px"
-          h="20px"
-          borderRadius="xs"
-          bg="surface.paper"
-          border="1px solid"
-          borderColor="border.subtle"
-          sx={countStyle}
-        >
-          <Text as="span" fontSize="13px" color="ink.faint" sx={{ fontFeatureSettings: '"tnum"' }}>
-            {tasks.length}
-          </Text>
-        </Flex>
+        {count ?? (
+          <Flex
+            align="center"
+            justify="center"
+            px="xs"
+            minW="24px"
+            h="20px"
+            borderRadius="xs"
+            bg="surface.paper"
+            border="1px solid"
+            borderColor="border.subtle"
+            sx={countStyle}
+          >
+            <Text as="span" fontSize="13px" color="ink.faint" sx={{ fontFeatureSettings: '"tnum"' }}>
+              {tasks.length}
+            </Text>
+          </Flex>
+        )}
       </Flex>
 
       <Flex direction="column" flex={1}>

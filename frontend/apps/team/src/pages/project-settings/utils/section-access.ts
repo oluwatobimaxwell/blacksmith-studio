@@ -16,5 +16,8 @@ export const canManage: SectionRule = ({ project }) => project.can_manage
  *  The project's workspace and members settings follow this. */
 export const canManageMembers: SectionRule = ({ project }) => project.can_manage_members
 
+/** Runs on Flow, whose stages and limits it has. */
+export const isFlow: SectionRule = ({ project }) => project.is_flow
+
 /** Can have a preview, or has had one. */
 export const hasPreview: SectionRule = ({ hasPreview }) => hasPreview

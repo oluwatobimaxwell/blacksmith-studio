@@ -1,10 +1,13 @@
-import { Flex, Text, useLayerStyle } from '@blacksmith/ui-kit'
+import { Flex, useLayerStyle } from '@blacksmith/ui-kit'
 import { Lock } from 'lucide-react'
 import type { Task } from '@blacksmith/api'
 import { TASK_LOCK } from '@blacksmith/common/utils'
+import { BlockedChip } from './blocked-chip'
 import { CardChip } from './card-chip'
 import { PrChip } from './pr-chip'
 import { ReviewChip } from './review-chip'
+import { RoomChip } from './room-chip'
+import { UrgentChip } from './urgent-chip'
 import { WaitsOnChip } from './waits-on-chip'
 
 interface TaskFooterInfoProps {
@@ -14,7 +17,6 @@ interface TaskFooterInfoProps {
 
 export function TaskFooterInfo({ task, isBlocked }: TaskFooterInfoProps) {
   const footerStyle = useLayerStyle('boardCardFooter')
-  const chipStyle = useLayerStyle('boardChip')
   return (
     <Flex
       align="center"
@@ -26,11 +28,9 @@ export function TaskFooterInfo({ task, isBlocked }: TaskFooterInfoProps) {
       whiteSpace="nowrap"
       sx={footerStyle}
     >
-      {isBlocked && (
-        <Text as="span" color="danger" fontWeight={600} data-tone="danger" sx={chipStyle}>
-          Blocked
-        </Text>
-      )}
+      {isBlocked && <BlockedChip reason={task.blocked_reason} />}
+      <UrgentChip isUrgent={task.expedite} />
+      <RoomChip taskId={task.id} />
       <WaitsOnChip links={task.waits_on} />
       {task.is_locked && <CardChip icon={Lock} tone="ink.muted" label={TASK_LOCK.short} tooltip={TASK_LOCK.sentence} />}
       <PrChip task={task} />

@@ -8,6 +8,7 @@ import { ledgerAuthHandlers } from './auth'
 import { ledgerCodebaseHandlers } from './codebase'
 import { ledgerDashboardHandlers } from './dashboard'
 import { ledgerDeploymentHandlers } from './deployments'
+import { ledgerFlowHandlers } from './flow'
 import { ledgerGithubHandlers } from './github'
 import { ledgerInfrastructureHandlers } from './infrastructures'
 import { ledgerInstanceSetupHandlers } from './instance-setup'
@@ -30,6 +31,7 @@ import { ledgerUploadHandlers } from './uploads'
  *  yet. MSW uses the first handler that matches, so the backlog comes before a sprint by id. */
 export const ledgerHandlers: (RequestHandler | (typeof realtimeHandlers)[number])[] = [
   ...realtimeHandlers,
+  ...ledgerFlowHandlers,
   ...ledgerAuthHandlers,
   ...ledgerSearchHandlers,
   ...ledgerArtifactHandlers,

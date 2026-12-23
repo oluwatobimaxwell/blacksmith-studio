@@ -4,6 +4,8 @@ type Of<A extends SprintLiveEvent['action']> = Extract<SprintLiveEvent, { action
 
 export const isSprints = (data: SprintLiveEvent): data is Of<'sprints'> => data.action === 'sprints'
 
+export const isFlowBoard = (data: SprintLiveEvent): data is Of<'flow_board'> => data.action === 'flow_board'
+
 export const isPulseOf =
   (sprintId: string) =>
   (data: SprintLiveEvent): data is Of<'pulse'> =>

@@ -1,0 +1,48 @@
+import { useMemo } from 'react'
+import type { Task } from '@blacksmith/api'
+import { useStableCallback } from '@blacksmith/common/hooks'
+import { usePlace } from '@blacksmith/common/place'
+import { useFlowBoard } from '@/api/hooks/flow'
+import { Path } from '@/router/paths'
+import { useBuildPath } from '@/router/use-build-path'
+import { useCurrentProject } from '@/shared/hooks'
+import { useSprintBoardData } from '@/pages/sprint'
+import { flowColumns, waitsOn } from '../utils'
+
+/** A Flow board: its columns with their tickets and limits, what waits for room, what waits on the person, and opening
+ *  a ticket. */
+export function useFlowBoardPage() {
+  const { projectId, project } = useCurrentProject()
+  const { go } = usePlace()
+  const p = useBuildPath()
+  const board = useFlowBoard(projectId)
+  const boardId = board.data?.board_id
+  const { tasks, currentUserId, isLoading, errorMessage } = useSprintBoardData({ sprintId: boardId })
+
+  const columns = useMemo(() => (board.data ? flowColumns(board.data, tasks) : []), [board.data, tasks])
+  const waitingOnYou = useMemo(
+    () => (board.data ? waitsOn(board.data, tasks, currentUserId) : []),
+    [board.data, tasks, currentUserId],
+  )
+  const waitingForRoom = useMemo(() => new Set(board.data?.waiting_for_room ?? []), [board.data])
+
+  const openTask = useStableCallback((task: Task) => {
+    if (boardId) go(p.build(Path.TaskDetail, { sprintId: boardId, taskId: task.id }))
+  })
+
+  return {
+    projectId,
+    isProjectKnown: project !== undefined,
+    isFlow: project?.is_flow === true,
+    columns,
+    tasks,
+    currentUserId,
+    waitingOnYou,
+    waitingForRoom,
+    openTask,
+    isLoading: board.isLoading || isLoading,
+    errorMessage: board.errorMessage ?? errorMessage,
+  }
+}
+
+export type FlowBoardPageModel = ReturnType<typeof useFlowBoardPage>
