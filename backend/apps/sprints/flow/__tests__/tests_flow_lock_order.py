@@ -8,7 +8,7 @@ import time
 from unittest import mock, skipUnless
 
 from django.db import connection, connections
-from django.test import TransactionTestCase, override_settings
+from django.test import TransactionTestCase
 
 from apps.sprints.models import DesignReviewResult, TaskStatus
 from apps.sprints.flow.__tests__._flow_setup import FlowSetup
@@ -18,7 +18,6 @@ from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Row locks need Postgres.')
-@override_settings(FLOW_ENABLED=True)
 class FlowLockOrderTests(FlowSetup, TransactionTestCase):
     def setUp(self) -> None:
         super().setUp()

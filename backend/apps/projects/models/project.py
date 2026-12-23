@@ -456,9 +456,12 @@ class Project(BaseModel, SearchableModel):
         Two conditions, asked as one question so the endpoint, the
         settings form and the task page cannot each compose them
         differently. Professional mode is what the feature belongs to;
-        the switch is whether this particular team wants it.
+        the switch is whether this particular team wants it. On Flow it is
+        always on: its Build stage is an agent writing the ticket.
         """
-        return self.is_professional and self.ai_teammates_enabled
+        from apps.sprints.flow.services.flow_mode import FlowMode
+
+        return self.is_professional and (self.ai_teammates_enabled or FlowMode.applies(self))
 
     @property
     def is_professional(self) -> bool:

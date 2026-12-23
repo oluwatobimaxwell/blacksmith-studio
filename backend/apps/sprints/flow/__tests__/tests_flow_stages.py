@@ -10,9 +10,10 @@ from django.utils import timezone
 from apps.github.models import PullRequest, ReviewResult, ReviewRound
 from apps.github.models.pull_request import PullRequestStatus
 from apps.github.services.code_review import ReviewPlan
-from apps.sprints.models import DesignReviewResult, Task, TaskStatus
+from apps.sprints.models import DesignReviewResult, QaCaseResult, Task, TaskStatus
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services.checks.design_review_service import DesignReviewService
+from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
 from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
@@ -68,6 +69,23 @@ class FlowStageRouterTests(FlowCase):
 
         self.router.after_review(ticket, approved=True)
 
+        self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
+
+    def test_should_keep_an_agent_ticket_in_test_until_its_test_cases_pass_even_with_qa_switched_off(self) -> None:
+        # On Flow every ticket is tested by a person in Test; the sprint QA switch does not apply.
+        self.project.qa_enabled = False
+        self.project.save(update_fields=['qa_enabled'])
+        ticket, pr = self.reviewed(ci='passed')
+        Task.objects.filter(pk=ticket.pk).update(assignee_agent_slug='tunde')
+        ticket.refresh_from_db()
+        self.approve(pr)
+
+        self.router.after_review(ticket, approved=True)
+        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+
+        service = QaChecklistService()
+        case = service.add(ticket, title='Saves the invoice')
+        service.mark(case, result=QaCaseResult.PASSED, user=self.owner)
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
     def test_should_keep_it_in_test_while_deploy_is_full(self) -> None:

@@ -19,6 +19,7 @@ export const LEDGER_PROJECT: Project = buildProject({
   can_manage_sprints: true,
   can_manage_members: true,
   is_professional: true,
+  is_flow: false,
   is_apprenticeship: false,
   my_membership: {
     id: 'membership-amara',

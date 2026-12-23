@@ -14,7 +14,6 @@ from apps.sprints.services.tasks.project_backlog import ProjectBacklog
 from apps.studio_apps.__tests__._app_api_test_case import AppApiTestCase
 
 
-@override_settings(FLOW_ENABLED=True)
 class AppFlowTicketTests(AppApiTestCase):
     def setUp(self) -> None:
         super().setUp()

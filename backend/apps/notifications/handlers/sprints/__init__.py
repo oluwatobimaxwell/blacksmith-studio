@@ -8,6 +8,7 @@ imports this package on startup so the dispatcher can resolve
 """
 
 from . import (  # noqa: F401
+    delivery_switched,
     next_sprint_ready,
     project_plan_ready,
     sprint_completed,

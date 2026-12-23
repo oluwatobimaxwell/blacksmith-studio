@@ -75,11 +75,12 @@ class SprintLifecycle:
 
     @transaction.atomic
     def complete_sprint(
-        self, *, actor: ActorContext, sprint: Sprint,
+        self, *, actor: ActorContext, sprint: Sprint, notify: bool = True,
     ) -> tuple[Sprint, list[Task]]:
         """`active → completed`. Returns `(sprint, open_tasks)` so the
         caller (HTTP or agent tool) can offer to carry the still-open
-        tasks over to the next planned sprint."""
+        tasks over to the next planned sprint. `notify=False` for a
+        caller that sends its own notice, as a move to Flow does."""
         self._require_sprint(sprint)
         if sprint.status == SprintStatus.COMPLETED:
             return sprint, []
@@ -101,7 +102,8 @@ class SprintLifecycle:
                 'open_task_ids': [str(t.id) for t in open_tasks],
             },
         )
-        self._notify_sprint_completed(sprint)
+        if notify:
+            self._notify_sprint_completed(sprint)
         sprint_completed.send(sender=Sprint, sprint=sprint)
         return sprint, open_tasks
 
@@ -143,6 +145,22 @@ class SprintLifecycle:
             action=SprintEventAction.SPRINT_REOPENED,
             actor=actor,
             payload={'to_status': new_status},
+        )
+        return sprint
+
+    @transaction.atomic
+    def resume_sprint(self, *, actor: ActorContext, sprint: Sprint) -> Sprint:
+        """`completed → active`, for a project moving back from Flow to the sprint its work came from."""
+        self._require_sprint(sprint)
+        if sprint.status != SprintStatus.COMPLETED:
+            raise SprintTransitionError(f'Cannot resume sprint in status {sprint.status}; must be completed.')
+        sprint.status, sprint.completed_at = SprintStatus.ACTIVE, None
+        sprint.save(update_fields=['status', 'completed_at', 'updated_at'])
+        record_event(
+            sprint=sprint,
+            action=SprintEventAction.SPRINT_REOPENED,
+            actor=actor,
+            payload={'to_status': sprint.status},
         )
         return sprint
 

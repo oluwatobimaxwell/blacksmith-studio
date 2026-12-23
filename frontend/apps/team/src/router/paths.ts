@@ -46,7 +46,6 @@ export enum Path {
   ProjectSettingsConnectors = '/:workspaceId/projects/:projectId/settings/connectors',
   ProjectSettingsSecurity = '/:workspaceId/projects/:projectId/settings/security',
   ProjectSettingsWork = '/:workspaceId/projects/:projectId/settings/work',
-  ProjectSettingsFlow = '/:workspaceId/projects/:projectId/settings/flow',
   ProjectSettingsDanger = '/:workspaceId/projects/:projectId/settings/danger',
   ProjectSetup = '/:workspaceId/projects/:projectId/setup',
   ProjectNotifications = '/:workspaceId/projects/:projectId/notifications',

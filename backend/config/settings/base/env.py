@@ -125,10 +125,6 @@ CHAT_PICTURE_URL = text('CHAT_PICTURE_URL', SITE_URL).rstrip('/')
 # the agent runs beside us over the shared sidecar, exactly as before.
 AGENT_SANDBOXES_ENABLED = flag('AGENT_SANDBOXES_ENABLED', default=False)
 
-# Flow, the second way to run a project (docs: "moving from sprints to
-# AI-SDLC flow"). Off until its release: with it off, a project set to
-# Flow still runs as sprints.
-FLOW_ENABLED = flag('FLOW_ENABLED', default=False)
 # The mode a new project starts in: Flow, the way projects are moving to.
 PROJECT_DELIVERY_MODE = 'flow'
 # How many sandboxes one workspace may have at once, for now one number

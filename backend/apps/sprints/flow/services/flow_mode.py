@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from django.conf import settings
 from django.db.models import Q
 
 from apps.projects.models import DeliveryMode, Project
@@ -8,17 +7,15 @@ from apps.sprints.models import TaskStatus
 
 
 class FlowMode:
-    """Whether a project runs as Flow: set to it, on an instance with Flow switched on."""
+    """Whether a project runs as Flow: its own choice, made in its Work settings."""
 
     @staticmethod
     def applies(project: Project) -> bool:
-        return settings.FLOW_ENABLED and project.delivery_mode == DeliveryMode.FLOW
+        return project.delivery_mode == DeliveryMode.FLOW
 
     @staticmethod
     def projects(prefix: str = '') -> Q:
-        """The projects, through `prefix`, that run as Flow: none with Flow switched off."""
-        if not settings.FLOW_ENABLED:
-            return Q(pk__in=[])
+        """The projects, through `prefix`, that run as Flow."""
         return Q(**{f'{prefix}delivery_mode': DeliveryMode.FLOW})
 
     @classmethod

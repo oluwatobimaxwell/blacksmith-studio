@@ -8,6 +8,7 @@ from .flow_settings_service import FlowSettingsService
 from .flow_urgent import FlowUrgent
 from .sandbox_capacity import SandboxCapacity
 from .stage_full import StageFull
+from .switch import DeliverySwitch
 
 __all__ = [
     'FlowBlock',
@@ -20,4 +21,5 @@ __all__ = [
     'FlowUrgent',
     'SandboxCapacity',
     'StageFull',
+    'DeliverySwitch',
 ]

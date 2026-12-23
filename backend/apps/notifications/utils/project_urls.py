@@ -90,6 +90,9 @@ class ProjectUrls:
     def sprint(self, sprint_id: Any) -> str:
         return self._url('sprints', sprint_id)
 
+    def board(self) -> str:
+        return self._url('board')
+
     def task(self, sprint_id: Any, task_id: Any) -> str:
         return self._url('sprints', sprint_id, 'tasks', task_id)
 

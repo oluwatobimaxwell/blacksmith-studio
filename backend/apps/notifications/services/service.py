@@ -50,8 +50,12 @@ class NotificationService:
         event: NotificationEvent,
         context: Mapping[str, Any] | None = None,
         exclude_user: CustomUser | None = None,
+        subject_id: str = '',
     ) -> None:
         """Fan a shared-project event out to every active member.
+
+        `subject_id` names what the notice is about when no id in the
+        context does, as `notify` takes it.
 
         Used for events about the shared workspace (sprint lifecycle,
         plan ready, doc published, kickoff) so an
@@ -91,7 +95,7 @@ class NotificationService:
             # the connection needs-rollback and silently roll their
             # mutation back while the request reports success.
             try:
-                self.notify(user=user, event=event, context=merged_context)
+                self.notify(user=user, event=event, context=merged_context, subject_id=subject_id)
             except DatabaseError:
                 raise
             except Exception:

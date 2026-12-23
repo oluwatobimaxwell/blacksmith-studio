@@ -20145,3 +20145,85 @@ export type FlowTicketUrgentResponses = {
 };
 
 export type FlowTicketUrgentResponse = FlowTicketUrgentResponses[keyof FlowTicketUrgentResponses];
+
+/**
+ * * `sprint` - Sprints
+ * * `flow` - Flow
+ */
+export const DeliveryModeEnum = { SPRINT: 'sprint', FLOW: 'flow' } as const;
+
+/**
+ * * `sprint` - Sprints
+ * * `flow` - Flow
+ */
+export type DeliveryModeEnum = typeof DeliveryModeEnum[keyof typeof DeliveryModeEnum];
+
+/**
+ * A `SwitchPlan`, as the preview shows it and the switch answers with what it did.
+ */
+export type SwitchPlan = {
+    to: DeliveryModeEnum;
+    /**
+     * Why the switch is refused: empty when it may go ahead.
+     */
+    refusal: string;
+    /**
+     * To Flow: the sprints that become goals. To Sprints: the goals closed.
+     */
+    readonly goals: Array<string>;
+    readonly sprints_completed: Array<string>;
+    readonly sprints_archived: Array<string>;
+    readonly sprints_restored: Array<string>;
+    readonly calls_cancelled: number;
+    readonly tickets: Array<SwitchTicketCount>;
+    /**
+     * To Sprints: tickets with no sprint to go back to.
+     */
+    readonly kept_on_backlog: number;
+};
+
+export type SwitchTicketCount = {
+    status: TaskStatusEnum;
+    count: number;
+};
+
+/**
+ * A `SwitchPlan`, as the preview shows it and the switch answers with what it did.
+ */
+export type SwitchPlanWritable = {
+    to: DeliveryModeEnum;
+    /**
+     * Why the switch is refused: empty when it may go ahead.
+     */
+    refusal: string;
+};
+
+export type FlowSwitchPreviewData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/switch/';
+};
+
+export type FlowSwitchPreviewResponses = {
+    200: SwitchPlan;
+};
+
+export type FlowSwitchPreviewResponse = FlowSwitchPreviewResponses[keyof FlowSwitchPreviewResponses];
+
+export type FlowSwitchData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/switch/';
+};
+
+export type FlowSwitchResponses = {
+    200: SwitchPlan;
+};
+
+export type FlowSwitchResponse = FlowSwitchResponses[keyof FlowSwitchResponses];

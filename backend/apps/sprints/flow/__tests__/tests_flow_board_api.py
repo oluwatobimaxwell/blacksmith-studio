@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest import mock
 
-from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.projects.models import DeliveryMode
@@ -43,10 +42,6 @@ class FlowBoardApiTests(FlowCase):
         self.project.delivery_mode = DeliveryMode.SPRINT
         self.project.save(update_fields=['delivery_mode'])
 
-        self.assertEqual(self.client.get(self.url()).status_code, 404)
-
-    @override_settings(FLOW_ENABLED=False)
-    def test_should_answer_404_with_flow_switched_off(self) -> None:
         self.assertEqual(self.client.get(self.url()).status_code, 404)
 
     def test_should_say_a_project_runs_on_flow(self) -> None:

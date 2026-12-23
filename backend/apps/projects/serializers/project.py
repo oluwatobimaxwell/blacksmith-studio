@@ -146,7 +146,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     is_apprenticeship = serializers.BooleanField(read_only=True)
     is_professional = serializers.BooleanField(read_only=True)
     is_blueprint_project = serializers.BooleanField(read_only=True)
-    #: Its tickets move through Flow's stages, not sprints: set to it, on an instance with Flow switched on.
+    #: Its tickets move through Flow's stages, not sprints: the project's own choice, in its Work settings.
     is_flow = serializers.SerializerMethodField()
     # The composed question, so the endpoint, the settings form and
     # the task page cannot each compose the two conditions behind it

@@ -5,11 +5,13 @@ import { TASK_STATUS_META } from '@blacksmith/common/utils'
 import { useFlowBoard, useFlowSettings, useUpdateFlowSettings } from '@/api/hooks/flow'
 import { FLOW_LIMIT_STAGES, flowLimitHelper, limitsOf } from '../utils'
 
-/** A Flow project's stage limits, staged until saved, by somebody who plans its work. Only what changed is sent. */
-export function useFlowSettingsForm(project: Project) {
+/** A Flow project's stage limits, staged until saved, by somebody who plans its work. Only what changed is sent.
+ *  Nothing loads on a project in sprints. */
+export function useFlowLimitsForm(project: Project) {
+  const flowId = project.is_flow ? project.id : undefined
   const toast = useToast()
-  const settings = useFlowSettings(project.id)
-  const board = useFlowBoard(project.id)
+  const settings = useFlowSettings(flowId)
+  const board = useFlowBoard(flowId)
   const update = useUpdateFlowSettings(project.id)
   const saved = useMemo(() => limitsOf(settings.data), [settings.data])
   const [limits, setLimits] = useState(saved)
@@ -50,4 +52,4 @@ export function useFlowSettingsForm(project: Project) {
   }
 }
 
-export type FlowSettingsForm = ReturnType<typeof useFlowSettingsForm>
+export type FlowLimitsForm = ReturnType<typeof useFlowLimitsForm>
