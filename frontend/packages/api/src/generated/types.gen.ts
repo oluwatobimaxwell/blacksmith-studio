@@ -13409,6 +13409,10 @@ export type TasksListData = {
          */
         is_open?: boolean;
         /**
+         * The tickets a Flow board shows: every one on a stage, and Done only lately.
+         */
+        on_flow_board?: boolean;
+        /**
          * A page number within the paginated result set.
          */
         page?: number;

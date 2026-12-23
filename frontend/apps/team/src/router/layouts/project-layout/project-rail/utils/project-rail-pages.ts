@@ -19,6 +19,8 @@ export interface ProjectRailPage {
   exact?: boolean
   /** Other pages it is open on, as one part of the project. */
   alsoOn?: readonly Path[]
+  /** Where it goes on a project that runs on Flow, in place of `path`. */
+  onFlow?: Path
   tourId?: string
   /** Not listed, reached from the project's menu. */
   isHidden?: boolean
@@ -41,7 +43,8 @@ export const PROJECT_RAIL_PAGES: readonly ProjectRailPage[] = [
     icon: icon(ListTodo),
     section: 'work',
     tourId: 'nav-works',
-    alsoOn: [Path.Sprints],
+    alsoOn: [Path.Sprints, Path.FlowBoard],
+    onFlow: Path.FlowBoard,
   },
   {
     path: Path.ProjectDocs,

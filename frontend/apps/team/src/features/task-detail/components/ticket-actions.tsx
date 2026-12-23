@@ -1,5 +1,6 @@
 import { MoreHorizontal } from 'lucide-react'
 import { ActionMenu, IconButton } from '@blacksmith/ui-kit'
+import { FlowBlockModal } from '@/features/flow'
 import { SprintPickerModal } from '@/shared/components/sprint-picker-modal'
 import { useTicketMenu } from '../hooks/use-ticket-menu'
 import type { TaskView } from '../hooks/use-task-view'
@@ -10,7 +11,7 @@ interface Props {
   onDeleted: () => void
 }
 
-/** The ticket's menu in its bar, with the move picker and delete prompt it opens. */
+/** The ticket's menu in its bar, with the move picker and the delete and block prompts it opens. */
 export function TicketActions({ view, onDeleted }: Props) {
   const menu = useTicketMenu(view, onDeleted)
   if (!menu) return null
@@ -31,6 +32,7 @@ export function TicketActions({ view, onDeleted }: Props) {
         listProps={{ minW: '240px' }}
       />
       {menu.deleteDialog}
+      <FlowBlockModal prompt={menu.blockPrompt} />
       <SprintPickerModal
         isOpen={move.isOpen}
         onClose={move.close}

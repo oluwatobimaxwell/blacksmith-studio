@@ -42,6 +42,7 @@ import { projectRoutes } from '@/pages/project'
 import { projectSettingsRoutes } from '@/pages/project-settings'
 import { sprintsRoutes } from '@/pages/sprints'
 import { backlogRoutes } from '@/pages/backlog'
+import { flowBoardRoutes } from '@/pages/flow-board'
 import { sprintRoutes } from '@/pages/sprint'
 import { taskStudioRoutes } from '@/pages/task-studio'
 import { sprintStudioRoutes } from '@/pages/sprint-studio'
@@ -166,6 +167,7 @@ const appRoutes: RouteObject[] = [
               ...projectNotificationsRedirects,
               ...sprintsRoutes,
               ...backlogRoutes,
+              ...flowBoardRoutes,
               ...sprintRoutes,
               ...taskStudioRoutes,
               ...sprintStudioRoutes,

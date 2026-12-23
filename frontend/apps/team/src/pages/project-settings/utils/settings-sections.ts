@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Briefcase,
+  Columns3,
   Code2,
   Github,
   Plug,
@@ -11,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Path } from '@/router/paths'
-import { canManage, canManageMembers, type SectionAccess, type SectionRule } from './section-access'
+import { canManage, canManageMembers, isFlow, type SectionAccess, type SectionRule } from './section-access'
 
 export interface SettingsSection {
   slug: string
@@ -39,6 +40,13 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Work',
     icon: Workflow,
     path: Path.ProjectSettingsWork,
+  },
+  {
+    slug: 'flow',
+    label: 'Flow',
+    icon: Columns3,
+    path: Path.ProjectSettingsFlow,
+    isAvailable: isFlow,
   },
   {
     slug: 'workspace',

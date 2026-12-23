@@ -1,4 +1,4 @@
-import type { Sprint, TaskActivityEvent, TeamMemberPulse } from '@blacksmith/api'
+import type { FlowBoard, Sprint, TaskActivityEvent, TeamMemberPulse } from '@blacksmith/api'
 
 /** The newest page of a feed, and how many there are, as the feed endpoints answer. */
 export interface LiveFeed {
@@ -16,3 +16,5 @@ export type SprintLiveEvent =
   | { action: 'activity'; sprint_id: string; task_id: string | null; sprint_feed: LiveFeed; task_feed: LiveFeed | null }
   /** A meeting on the project changed state: held, skipped, missed, booked again or cancelled. */
   | { action: 'meeting'; call_id: string; status: string }
+  /** A Flow board's columns, limits and waits, after anything on it changed. */
+  | { action: 'flow_board'; board: FlowBoard }

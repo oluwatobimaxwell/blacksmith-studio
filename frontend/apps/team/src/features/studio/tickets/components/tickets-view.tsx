@@ -7,6 +7,7 @@ import type { TicketRef } from '../../composer/utils/ticket-ref'
 import { useChatTaskTarget } from '../hooks/use-chat-task-target'
 import { useStudioWork } from '../hooks/use-studio-work'
 import { ChatTicketsPanel } from './chat-tickets-panel'
+import { FlowTicketsPanel } from './flow-tickets-panel'
 import { TicketDetail } from './ticket-detail'
 import { TicketsPanel } from './tickets-panel'
 import { WorkPageAt } from './work-page-at'
@@ -20,7 +21,7 @@ interface Props {
 }
 
 /** A chat's Tickets tab: the project's work as the app's own pages show it, managed from here (every sprint,
- *  the backlog, a sprint's board, dashboard and steps), moved between in the tab, with the work sidebar in a panel
+ *  the backlog, a sprint's board, dashboard and steps, or a Flow project's board), moved between in the tab, with the work sidebar in a panel
  *  beside it, as wide as it is dragged, or folded away; or the tickets this chat works. A ticket opens whole in the
  *  tab, to read and add to the chat, its own details in the panel's place; a card dragged off a board onto the
  *  composer is added to it too. */
@@ -35,13 +36,23 @@ export function TicketsView({ projectId, target, onPick }: Props) {
         <SplitScreen
           isOpen={isWorkShown}
           right={
-            <TicketsPanel
-              sidebar={work.sidebar}
-              inChat={work.chat.tickets.length}
-              isChat={work.isChat}
-              onShowChat={work.showChat}
-              onFold={panel.onClose}
-            />
+            work.isFlow ? (
+              <FlowTicketsPanel
+                board={work.board}
+                inChat={work.chat.tickets.length}
+                isChat={work.isChat}
+                onShowChat={work.showChat}
+                onFold={panel.onClose}
+              />
+            ) : (
+              <TicketsPanel
+                sidebar={work.sidebar}
+                inChat={work.chat.tickets.length}
+                isChat={work.isChat}
+                onShowChat={work.showChat}
+                onFold={panel.onClose}
+              />
+            )
           }
           rightWidth="280px"
           rightBg="surface.canvas"
@@ -54,7 +65,12 @@ export function TicketsView({ projectId, target, onPick }: Props) {
           <Flex position="relative" direction="column" flex={1} minH={0} overflowY="auto">
             {!panel.isOpen && !work.ticket.taskId && (
               <Box position="absolute" top="sm" right="sm" zIndex={1}>
-                <InnerSidebarToggle isCollapsed onToggle={panel.onOpen} side="right" label="Show the sprints" />
+                <InnerSidebarToggle
+                  isCollapsed
+                  onToggle={panel.onOpen}
+                  side="right"
+                  label={work.isFlow ? 'Show the work' : 'Show the sprints'}
+                />
               </Box>
             )}
             {work.ticket.taskId ? (

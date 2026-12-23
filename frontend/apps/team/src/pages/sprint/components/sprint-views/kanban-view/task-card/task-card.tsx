@@ -2,6 +2,7 @@ import { forwardRef, memo, type CSSProperties, type HTMLAttributes } from 'react
 import { Card, Flex, Text, useLayerStyle } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
 import { TaskAssignees, TaskDomainTag } from '@/shared/components/task-list'
+import { isTaskBlocked } from '@/shared/utils'
 import { TaskCodeRow } from './task-code-row'
 import { TaskFooterInfo } from './task-footer-info'
 
@@ -30,7 +31,7 @@ export const TaskCard = memo(
     ref,
   ) {
     const isYours = currentUserId !== null && task.assignee_user === currentUserId
-    const isBlocked = task.status === 'blocked'
+    const isBlocked = isTaskBlocked(task)
     const cardStyle = useLayerStyle('boardCard')
 
     return (

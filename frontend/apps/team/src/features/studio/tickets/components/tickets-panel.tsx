@@ -1,14 +1,8 @@
-import { ListChecks } from 'lucide-react'
 import { HStack } from '@chakra-ui/react'
-import { Text } from '@blacksmith/ui-kit'
 import { SprintsSidebarBody, type SprintsSidebarModel } from '@/pages/sprints'
 import { NewSprintButton } from '@/shared/components/new-sprint-button'
-import {
-  InnerSidebarItem,
-  InnerSidebarPanel,
-  InnerSidebarToggle,
-  SUB_BAR_HEIGHT,
-} from '@/shared/components/studio-frame'
+import { InnerSidebarPanel, InnerSidebarToggle, SUB_BAR_HEIGHT } from '@/shared/components/studio-frame'
+import { ChatTicketsItem } from './chat-tickets-item'
 
 interface Props {
   sidebar: SprintsSidebarModel
@@ -38,21 +32,7 @@ export function TicketsPanel({ sidebar, inChat, isChat, onShowChat, onFold }: Pr
     >
       <SprintsSidebarBody
         {...sidebar}
-        lead={
-          onShowChat && (
-            <InnerSidebarItem
-              to={onShowChat}
-              label="This chat"
-              icon={<ListChecks size={14} aria-hidden />}
-              end={
-                <Text as="span" fontSize="11px" color="ink.faint">
-                  {inChat}
-                </Text>
-              }
-              isActive={isChat}
-            />
-          )
-        }
+        lead={<ChatTicketsItem inChat={inChat} isChat={isChat} onShowChat={onShowChat} />}
       />
     </InnerSidebarPanel>
   )

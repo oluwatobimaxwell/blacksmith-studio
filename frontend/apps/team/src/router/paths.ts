@@ -46,12 +46,15 @@ export enum Path {
   ProjectSettingsConnectors = '/:workspaceId/projects/:projectId/settings/connectors',
   ProjectSettingsSecurity = '/:workspaceId/projects/:projectId/settings/security',
   ProjectSettingsWork = '/:workspaceId/projects/:projectId/settings/work',
+  ProjectSettingsFlow = '/:workspaceId/projects/:projectId/settings/flow',
   ProjectSettingsDanger = '/:workspaceId/projects/:projectId/settings/danger',
   ProjectSetup = '/:workspaceId/projects/:projectId/setup',
   ProjectNotifications = '/:workspaceId/projects/:projectId/notifications',
   Sprints = '/:workspaceId/projects/:projectId/sprints',
   // Tasks waiting for a sprint, which can be picked up from there.
   Backlog = '/:workspaceId/projects/:projectId/backlog',
+  // A Flow project's board: its tickets by stage, each stage against its limit, and what waits on whom.
+  FlowBoard = '/:workspaceId/projects/:projectId/board',
   SprintDetail = '/:workspaceId/projects/:projectId/sprints/:sprintId',
   TaskDetail = '/:workspaceId/projects/:projectId/sprints/:sprintId/tasks/:taskId',
   ProjectDocs = '/:workspaceId/projects/:projectId/docs',

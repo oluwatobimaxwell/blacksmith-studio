@@ -6,7 +6,7 @@ import { Flex } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
 import { filterTasks, useBoardLanes, useSprintBoardDnd, type BoardFilter } from '../../../hooks'
 import type { BoardLaneId } from '@/shared/utils/task-lanes'
-import { BOARD_SETTLE, LANE_EMPTY_LINES, LANE_MEANINGS } from '../../../utils'
+import { BOARD_LANE_MIN_WIDTH, BOARD_SETTLE, LANE_EMPTY_LINES, LANE_MEANINGS } from '../../../utils'
 import { EmptySprintState } from './empty-sprint-state'
 import { KanbanColumn } from './kanban-column'
 import { TaskCard } from './task-card'
@@ -22,11 +22,6 @@ interface KanbanViewProps {
 }
 
 type LaneId = BoardLaneId
-
-// Wide enough for a card's title to sit on two lines and its footer on
-// one. Lanes grow past it to fill the row when there is room, and the
-// track scrolls rather than shrinking them below it.
-const LANE_MIN_WIDTH = '250px'
 
 /**
  * Kanban view of the sprint: 5 droppable lanes with drag-and-drop,
@@ -84,7 +79,7 @@ export function KanbanView({ sprintId, tasks, currentUserId, isReadOnly, activeF
     >
       {/* A horizontal scroll-snap track at every width — swipe one
        *  near-full-width lane at a time on mobile. From md up the
-       *  lanes share the row but never squeeze below `LANE_MIN_WIDTH`;
+       *  lanes share the row but never squeeze below `BOARD_LANE_MIN_WIDTH`;
        *  past that the row scrolls rather than shrinking five columns
        *  into unreadable slivers. `LaneScroller` owns the track and
        *  the buttons that step through it. */}
@@ -93,8 +88,8 @@ export function KanbanView({ sprintId, tasks, currentUserId, isReadOnly, activeF
           {boardLanes.map((lane) => (
             <Flex
               key={lane.id}
-              flex={{ base: '0 0 85vw', md: `1 0 ${LANE_MIN_WIDTH}` }}
-              minW={{ base: '85vw', md: LANE_MIN_WIDTH }}
+              flex={{ base: '0 0 85vw', md: `1 0 ${BOARD_LANE_MIN_WIDTH}` }}
+              minW={{ base: '85vw', md: BOARD_LANE_MIN_WIDTH }}
               sx={{ scrollSnapAlign: 'start' }}
             >
               <KanbanColumn

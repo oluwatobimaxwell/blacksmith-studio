@@ -4,6 +4,8 @@ import { useCurrentProject } from '@/shared/hooks'
 
 interface UseSprintBoardDataOptions {
   sprintId: string | undefined
+  /** Only what a Flow board shows: every ticket on a stage, and Done only lately. */
+  onFlowBoard?: boolean
 }
 
 /**
@@ -15,9 +17,9 @@ interface UseSprintBoardDataOptions {
  * `currentUserId` is the Django integer id (what `Task.assignee_user`
  * references) — distinct from the Firebase / auth-provider user id.
  */
-export function useSprintBoardData({ sprintId }: UseSprintBoardDataOptions) {
+export function useSprintBoardData({ sprintId, onFlowBoard }: UseSprintBoardDataOptions) {
   const { projectId } = useCurrentProject()
-  const tasksQuery = useLiveTasksList({ projectId, sprintId })
+  const tasksQuery = useLiveTasksList({ projectId, sprintId, onFlowBoard })
   const meQuery = useApiQuery({ ...authMeRetrieveOptions() })
 
   return {
