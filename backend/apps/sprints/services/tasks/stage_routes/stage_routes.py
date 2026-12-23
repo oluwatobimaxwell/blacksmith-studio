@@ -14,6 +14,6 @@ class StageRoutes:
 
     @classmethod
     def of(cls, task: Task) -> StageRoute:
-        from apps.sprints.services.flow.flow_mode import FlowMode
+        from apps.sprints.flow.services import FlowMode
 
         return cls.FLOW if FlowMode.applies(task.sprint.project) else cls.SPRINT

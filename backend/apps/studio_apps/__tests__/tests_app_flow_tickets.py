@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.projects.models import DeliveryMode, ProjectMode
 from apps.sprints.models import Task, TaskStatus
-from apps.sprints.services.flow.sandbox_capacity import SandboxCapacity
+from apps.sprints.flow.services import SandboxCapacity
 from apps.sprints.services.tasks.project_backlog import ProjectBacklog
 from apps.studio_apps.__tests__._app_api_test_case import AppApiTestCase
 

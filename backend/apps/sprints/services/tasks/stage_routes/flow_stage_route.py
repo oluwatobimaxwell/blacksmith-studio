@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from apps.sprints.models import Task, TaskStatus
+from apps.sprints.models import Task, TaskStatus, TestLeft
 from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 
 
@@ -53,10 +53,15 @@ class FlowStageRoute(StageRoute):
             return 'The code review, CI and every test case have to pass before the ticket moves to Deploy.'
         return ''
 
-    def _passed(self, task: Task) -> bool:
-        """Test passed, on one reading of the pull request the ticket is linked to now: its review on the head, its
-        CI, and every test case."""
+    def test_left(self, task: Task) -> TestLeft:
+        """What Test still needs, on one reading of the pull request the ticket is linked to now: nothing, only its test
+        cases run, or its review on the head or its CI first."""
         from apps.github.services.merge_readiness import MergeReadiness
 
         pr = task.linked_pull_request()
-        return self.review_passed(task, pr) and not self.qa_left(task) and MergeReadiness.ci_refusal(pr) is None
+        if not self.review_passed(task, pr) or MergeReadiness.ci_refusal(pr) is not None:
+            return TestLeft.CHECKS
+        return TestLeft.TEST_CASES if self.qa_left(task) else TestLeft.PASSED
+
+    def _passed(self, task: Task) -> bool:
+        return self.test_left(task) == TestLeft.PASSED

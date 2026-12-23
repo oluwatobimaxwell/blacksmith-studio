@@ -12,7 +12,7 @@ from apps.sprints.services.chats.project_session_service import ProjectSessionSe
 from apps.sprints.services.chats.session_tickets import SessionTickets
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowEntry
 
 __all__ = ['TaskToChat']
 

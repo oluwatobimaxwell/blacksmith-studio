@@ -4,10 +4,10 @@ from django.db.models import Q
 
 from apps.sprints.models import CLOSED_STATUSES, Sprint, Task, TaskDependency, TaskStatus
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_limits import FlowLimits
-from apps.sprints.services.flow.flow_mode import FlowMode
-from apps.sprints.services.flow.flow_stages import FlowStages
-from apps.sprints.services.flow.stage_full import StageFull
+from apps.sprints.flow.services.flow_limits import FlowLimits
+from apps.sprints.flow.services.flow_mode import FlowMode
+from apps.sprints.flow.services.flow_stages import FlowStages
+from apps.sprints.flow.services.stage_full import StageFull
 
 
 class FlowEntry:
@@ -66,6 +66,15 @@ class FlowEntry:
         return f'This ticket is {stage.lower()}. Code is written once it is in Build.'
 
     @staticmethod
+    def refusal_to_merge(task: Task) -> str:
+        """Why a Flow ticket's pull request may not merge yet, or '': only from Deploy, once Test has passed."""
+        if not FlowMode.applies(task.sprint.project) or task.status == TaskStatus.DEPLOY:
+            return ''
+        return (
+            f'This ticket is in {TaskStatus(task.status).label}. On Flow a ticket merges from Deploy, once Test passes.'
+        )
+
+    @staticmethod
     def unworkable(prefix: str = '') -> Q:
         """The tickets, through `prefix`, `refusal_to_build` refuses: on Flow, and outside `FlowStages.CODE_WORK`."""
         return FlowMode.projects(f'{prefix}sprint__project__') & ~Q(**{f'{prefix}status__in': FlowStages.CODE_WORK})
@@ -75,6 +84,15 @@ class FlowEntry:
         refusal = cls.refusal_to_build(task)
         if refusal:
             raise TaskMutationError(refusal)
+
+    @classmethod
+    def ready(cls, task: Task, stage: str) -> bool:
+        """Whether the ticket has what `stage` needs, room aside."""
+        try:
+            cls._require_ready(task, stage)
+        except TaskMutationError:
+            return False
+        return True
 
     @staticmethod
     def _require_ready(task: Task, stage: str) -> None:

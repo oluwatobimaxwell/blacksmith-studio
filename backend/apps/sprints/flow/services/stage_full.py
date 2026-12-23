@@ -8,6 +8,7 @@ class StageFull(TaskMutationError):
     """A stage at its limit: names it, its count and the tickets that would free a place."""
 
     CODE = 'stage_full'
+    STATUS = 409
 
     def __init__(self, *, stage: str, count: int, limit: int, tickets: list[str]) -> None:
         label = TaskStatus(stage).label
@@ -20,6 +21,10 @@ class StageFull(TaskMutationError):
 
     def detail(self) -> dict:
         return {
-            'detail': self.said, 'code': self.CODE, 'stage': self.stage, 'count': self.count, 'limit': self.limit,
+            'detail': self.said,
+            'code': self.CODE,
+            'stage': self.stage,
+            'count': self.count,
+            'limit': self.limit,
             'tickets': self.tickets,
         }

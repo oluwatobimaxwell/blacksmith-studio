@@ -25,6 +25,9 @@ class TaskMutationError(Refusal, RuntimeError):
     typically a status change on a non-active sprint without
     `force=True`, or deleting a task that's already past `todo`."""
 
+    #: The HTTP status a view answers with.
+    STATUS = 400
+
     def detail(self) -> dict[str, str]:
         """The 400 body a view answers with."""
         return {'detail': self.said}

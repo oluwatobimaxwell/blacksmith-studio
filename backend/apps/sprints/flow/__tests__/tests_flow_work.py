@@ -16,12 +16,12 @@ from apps.sprints.models import (
     TaskRunState,
     TaskStatus,
 )
-from apps.sprints.services.__tests__._flow_case import FlowCase
+from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services.chats.session_tickets import SessionTickets
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.chats.task_to_chat import TaskToChat
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.stage_full import StageFull
+from apps.sprints.flow.services import StageFull
 from apps.sprints.services.runs.task_run_service import TaskRunService
 from apps.sprints.services.tasks.task_service import TaskDraftSpec, TaskService
 from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind

@@ -9,7 +9,7 @@ from django.db import transaction
 from apps.sprints.models import Sprint, Task
 from apps.sprints.services import TaskService
 from apps.sprints.services.actor import ActorContext
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowEntry
 from apps.sprints.utils.mutation_attempt import MutationAttempt
 from apps.studio_apps.services.app_ticket_status import AppTicketStatus
 from apps.studio_apps.tokens import AppCaller

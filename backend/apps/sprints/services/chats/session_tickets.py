@@ -17,8 +17,7 @@ from apps.sprints.services.chats.session_ticket_events import SessionTicketEvent
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_entry import FlowEntry
-from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.flow.services import FlowEntry, FlowMode
 from apps.sprints.services.tasks.task_service import TaskService
 
 __all__ = ['SessionTickets']

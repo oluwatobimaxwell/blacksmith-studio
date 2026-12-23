@@ -7,7 +7,7 @@ from .design_note_state import DesignNoteState
 from .design_note_width import DesignNoteWidth
 from .design_review import DesignReview, DesignReviewResult
 from .design_review_image import DesignReviewImage
-from .enums import GoalState, RaisedFrom
+from .enums import FlowWaitReason, GoalState, RaisedFrom, TestLeft
 from .flow_settings import FlowSettings
 from .goal import Goal
 from .project_session import ProjectSession
@@ -50,9 +50,11 @@ from .task_status_change import TaskStatusChange
 
 __all__ = [
     'FlowSettings',
+    'FlowWaitReason',
     'Goal',
     'GoalState',
     'RaisedFrom',
+    'TestLeft',
     'SessionTicket',
     'TaskChat',
     'Sprint',

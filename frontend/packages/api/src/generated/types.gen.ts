@@ -19918,3 +19918,225 @@ export type OrganizationsAppsBuildsPublishCreateResponses = {
 };
 
 export type OrganizationsAppsBuildsPublishCreateResponse = OrganizationsAppsBuildsPublishCreateResponses[keyof OrganizationsAppsBuildsPublishCreateResponses];
+
+export type FlowBlockInputRequest = {
+    /**
+     * What blocks the ticket.
+     */
+    reason: string;
+};
+
+/**
+ * A Flow board besides its tickets, which come from the task list for `board_id`.
+ */
+export type FlowBoard = {
+    board_id: string;
+    /**
+     * Done shows the tickets closed since then.
+     */
+    done_since: string;
+    stages: Array<FlowStageCount>;
+    waiting_for_room: Array<string>;
+    /**
+     * Oldest first.
+     */
+    waiting_on: Array<FlowWait>;
+};
+
+/**
+ * A stage's limit and where it comes from: people times a number each, a number somebody fixed, or the
+ * workspace's sandboxes for Build.
+ */
+export type FlowLimit = {
+    limit: number;
+    people: number;
+    per_person: number;
+    /**
+     * The fixed number or the team's, before Build is held to the sandboxes.
+     */
+    wanted: number;
+    /**
+     * The sandboxes that set Build's limit, when they do.
+     */
+    sandboxes: number | null;
+    fixed: boolean;
+};
+
+/**
+ * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ */
+export type FlowSettings = {
+    plan_limit?: number | null;
+    design_limit?: number | null;
+    build_limit?: number | null;
+    test_limit?: number | null;
+    deploy_limit?: number | null;
+    auto_pull?: boolean;
+};
+
+export type FlowStageCount = {
+    stage: TaskStatusEnum;
+    count: number;
+    /**
+     * None for Backlog, Done and Maintain.
+     */
+    limit: FlowLimit | null;
+    full: boolean;
+};
+
+export type FlowWait = {
+    task_id: string;
+    user_id: number;
+    reason: FlowWaitReasonEnum;
+    /**
+     * When the ticket entered the stage it is in.
+     */
+    since: string;
+};
+
+/**
+ * * `qa` - Test cases to run
+ * * `design_review` - Design to review
+ * * `accept` - Ticket to accept
+ */
+export const FlowWaitReasonEnum = {
+    QA: 'qa',
+    DESIGN_REVIEW: 'design_review',
+    ACCEPT: 'accept'
+} as const;
+
+/**
+ * * `qa` - Test cases to run
+ * * `design_review` - Design to review
+ * * `accept` - Ticket to accept
+ */
+export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWaitReasonEnum];
+
+/**
+ * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ */
+export type PatchedFlowSettingsRequest = {
+    plan_limit?: number | null;
+    design_limit?: number | null;
+    build_limit?: number | null;
+    test_limit?: number | null;
+    deploy_limit?: number | null;
+    auto_pull?: boolean;
+};
+
+export type FlowBoardRetrieveData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/';
+};
+
+export type FlowBoardRetrieveResponses = {
+    200: FlowBoard;
+};
+
+export type FlowBoardRetrieveResponse = FlowBoardRetrieveResponses[keyof FlowBoardRetrieveResponses];
+
+export type FlowSettingsRetrieveData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/settings/';
+};
+
+export type FlowSettingsRetrieveResponses = {
+    200: FlowSettings;
+};
+
+export type FlowSettingsRetrieveResponse = FlowSettingsRetrieveResponses[keyof FlowSettingsRetrieveResponses];
+
+export type FlowSettingsUpdateData = {
+    body?: PatchedFlowSettingsRequest;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/settings/';
+};
+
+export type FlowSettingsUpdateResponses = {
+    200: FlowSettings;
+};
+
+export type FlowSettingsUpdateResponse = FlowSettingsUpdateResponses[keyof FlowSettingsUpdateResponses];
+
+export type FlowTicketUnblockData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/block/';
+};
+
+export type FlowTicketUnblockResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketUnblockResponse = FlowTicketUnblockResponses[keyof FlowTicketUnblockResponses];
+
+export type FlowTicketBlockData = {
+    body: FlowBlockInputRequest;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/block/';
+};
+
+export type FlowTicketBlockResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketBlockResponse = FlowTicketBlockResponses[keyof FlowTicketBlockResponses];
+
+export type FlowTicketNotUrgentData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/urgent/';
+};
+
+export type FlowTicketNotUrgentResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketNotUrgentResponse = FlowTicketNotUrgentResponses[keyof FlowTicketNotUrgentResponses];
+
+export type FlowTicketUrgentData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/urgent/';
+};
+
+export type FlowTicketUrgentResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketUrgentResponse = FlowTicketUrgentResponses[keyof FlowTicketUrgentResponses];

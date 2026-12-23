@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/ai/', include('apps.ai.urls')),
     path('api/sprints/', include('apps.sprints.urls.sprints')),
     path('api/tasks/', include('apps.sprints.urls.tasks')),
+    path('api/flow/', include('apps.sprints.flow.urls')),
     path('api/project-sessions/', include('apps.sprints.urls.project_sessions')),
     path('api/sprint-studio/', include('apps.sprints.urls.sprint_studio')),
     path('api/task-document/', include('apps.sprints.urls.task_document')),

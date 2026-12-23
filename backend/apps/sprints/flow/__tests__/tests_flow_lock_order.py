@@ -11,7 +11,7 @@ from django.db import connection, connections
 from django.test import TransactionTestCase, override_settings
 
 from apps.sprints.models import DesignReviewResult, TaskStatus
-from apps.sprints.services.__tests__._flow_setup import FlowSetup
+from apps.sprints.flow.__tests__._flow_setup import FlowSetup
 from apps.sprints.services.checks.design_review_service import DesignReviewService
 from apps.sprints.services.tasks.task_service import TaskService
 from apps.sprints.services.tasks.task_stage_router import TaskStageRouter

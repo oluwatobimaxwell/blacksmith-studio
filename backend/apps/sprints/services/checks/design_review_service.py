@@ -9,7 +9,7 @@ from django.db import transaction
 from apps.sprints.models import DesignReview, DesignReviewImage, DesignReviewResult, Task, TaskDomain
 from apps.sprints.utils.subject_ids import is_open, project_of, runs_of
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowEntry
 
 __all__ = ['DesignReviewService']
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from apps.sprints.models import Task, TaskStatus
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.flow.services import FlowMode
 from apps.studio_apps.utils.app_ticket_status import AS_SPRINT_STATUS
 
 __all__ = ['AppTicketStatus']

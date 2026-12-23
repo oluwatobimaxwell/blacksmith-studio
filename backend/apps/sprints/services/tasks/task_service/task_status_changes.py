@@ -14,7 +14,7 @@ from apps.sprints.models import (
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_entry import FlowEntry
+from apps.sprints.flow.services import FlowEntry
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.signals import task_closing
 

@@ -20,7 +20,7 @@ from apps.sprints.models import (
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.services.flow.flow_mode import FlowMode
+from apps.sprints.flow.services import FlowMode
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 from apps.sprints.services.tasks.task_service.task_draft_spec import TaskDraftSpec
 from apps.sprints.signals import tasks_written

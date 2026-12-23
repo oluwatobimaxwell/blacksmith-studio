@@ -28,14 +28,15 @@ class SprintLive:
       and the counts all read;
     - `pulse`: the sprint's team pulse;
     - `activity`: the newest page of the sprint's feed, and the ticket's;
-    - the sprint's tickets, on `task_live`.
+    - the sprint's tickets, on `task_live`;
+    - on a Flow board, its columns and waits (`FlowBoardLive`).
 
     Each part is sent on its own, so one failing does not keep the rest
     from the tabs.
     """
 
     def recorded(self, event_id: Any) -> None:
-        event = SprintEvent.objects.select_related('sprint', 'task').get(pk=event_id)
+        event = SprintEvent.objects.select_related('sprint__project', 'task').get(pk=event_id)
         sprint = event.sprint
         # A draft is the plan's alone: nobody else sees it until it is committed.
         if sprint is None or sprint.status == SprintStatus.DRAFT:
@@ -46,11 +47,18 @@ class SprintLive:
             lambda: self._pulse(project_id, sprint),
             lambda: self._activity(project_id, event),
             lambda: self._tickets(event),
+            lambda: self._flow_board(sprint),
         ):
             try:
                 send()
             except Exception:
                 logger.warning('sprint: could not send what %s changed', event.pk, exc_info=True)
+
+    @staticmethod
+    def _flow_board(sprint: Sprint) -> None:
+        from apps.sprints.flow.services import FlowBoardLive
+
+        FlowBoardLive().publish(sprint.project)
 
     def road_moved(self, project: Any) -> None:
         """A meeting held on a blueprint project opens work no ticket's own
@@ -73,14 +81,12 @@ class SprintLive:
 
         from apps.sprints.serializers import SprintSerializer
 
-        sprints = (
-            Sprint.objects.filter(project_id=project_id)
-            .committed()
-            .prefetch_related('members', 'members__user')
-        )
+        sprints = Sprint.objects.filter(project_id=project_id).committed().prefetch_related('members', 'members__user')
         RealtimeBus.sprint.publish(
-            project_id, 'sprints',
-            project_id=str(project_id), at=timezone.now().isoformat(),
+            project_id,
+            'sprints',
+            project_id=str(project_id),
+            at=timezone.now().isoformat(),
             sprints=SprintSerializer(sprints, many=True).data,
         )
 
@@ -92,15 +98,18 @@ class SprintLive:
         from apps.sprints.services.sprint.team_pulse_service import TeamPulseService
 
         RealtimeBus.sprint.publish(
-            project_id, 'pulse',
-            sprint_id=str(sprint.pk), members=TeamMemberPulseSerializer(TeamPulseService.get_pulse(sprint), many=True).data,
+            project_id,
+            'pulse',
+            sprint_id=str(sprint.pk),
+            members=TeamMemberPulseSerializer(TeamPulseService.get_pulse(sprint), many=True).data,
         )
 
     def _activity(self, project_id: Any, event: SprintEvent) -> None:
         from apps.realtime_v2 import RealtimeBus
 
         RealtimeBus.sprint.publish(
-            project_id, 'activity',
+            project_id,
+            'activity',
             sprint_id=str(event.sprint_id),
             task_id=str(event.task_id) if event.task_id else None,
             sprint_feed=self._feed(SprintEvent.objects.filter(sprint_id=event.sprint_id)),
@@ -125,7 +134,9 @@ class SprintLive:
         moved_to = (event.payload or {}).get('to_sprint_id')
         if moved_to:
             sprints.add(str(moved_to))
-        current = Task.objects.filter(pk=event.task_id).values_list('sprint_id', flat=True).first() if event.task_id else None
+        current = (
+            Task.objects.filter(pk=event.task_id).values_list('sprint_id', flat=True).first() if event.task_id else None
+        )
         if current:
             # Sends the ticket and its sprint's list together.
             live.publish(event.task_id)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.test import TestCase, override_settings
 
-from apps.sprints.services.__tests__._flow_setup import FlowSetup
+from apps.sprints.flow.__tests__._flow_setup import FlowSetup
 
 
 @override_settings(FLOW_ENABLED=True)
