@@ -20,15 +20,17 @@ class DesignReviewService:
 
     @classmethod
     def applies(cls, task: Task) -> bool:
-        """Its project reviews design, and this ticket needs it: as somebody set, or else by its area. A Flow
-        ticket's design is reviewed in Deploy whatever the switch says. A project session's change is reviewed
-        whenever its project reviews design."""
+        """Its project reviews design, and this ticket needs it: as somebody set, or else by its area. A project
+        session's change is reviewed whenever its project reviews design. A Flow ticket has no design review step:
+        its test, against the spec, judges what it needs."""
         from apps.sprints.flow.services.flow_mode import FlowMode
 
         project = project_of(task)
+        if not project.design_review_enabled:
+            return False
         if not isinstance(task, Task):
-            return project.design_review_enabled
-        if not (FlowMode.applies(project) or project.design_review_enabled):
+            return True
+        if FlowMode.applies(project):
             return False
         if task.needs_design_review is not None:
             return task.needs_design_review

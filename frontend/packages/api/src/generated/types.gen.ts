@@ -20005,18 +20005,15 @@ export type FlowWait = {
 
 /**
  * * `qa` - Test cases to run
- * * `design_review` - Design to review
  * * `accept` - Ticket to accept
  */
 export const FlowWaitReasonEnum = {
     QA: 'qa',
-    DESIGN_REVIEW: 'design_review',
     ACCEPT: 'accept'
 } as const;
 
 /**
  * * `qa` - Test cases to run
- * * `design_review` - Design to review
  * * `accept` - Ticket to accept
  */
 export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWaitReasonEnum];

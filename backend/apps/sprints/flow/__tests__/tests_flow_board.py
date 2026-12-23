@@ -11,7 +11,6 @@ from apps.sprints.models import FlowWaitReason, Task, TaskStatus, TaskStatusChan
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowBoard
 from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
-from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 
 
 class FlowBoardTests(FlowCase):
@@ -103,11 +102,6 @@ class FlowBoardTests(FlowCase):
             [(w.task_id, w.user_id, w.reason) for w in waits],
             [(str(qa.pk), self.owner.pk, FlowWaitReason.QA), (str(accept.pk), self.owner.pk, FlowWaitReason.ACCEPT)],
         )
-
-    def test_should_wait_on_the_design_review_before_acceptance_in_deploy(self) -> None:
-        self.ticket(TaskStatus.DEPLOY)
-        with mock.patch.object(StageRoute, 'design_left', return_value=True):
-            self.assertEqual([w.reason for w in self.read().waiting_on], [FlowWaitReason.DESIGN_REVIEW])
 
 
 class FlowBoardTicketsTests(FlowCase):

@@ -24,7 +24,6 @@ class FlowEntry:
 
     #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
     OWNER_DEPLOY_SHARE = 2
-    DESIGN_OPEN = 'Its design review is still open. Review its design before you approve it.'
 
     @staticmethod
     def lock(task: Task) -> None:
@@ -56,8 +55,6 @@ class FlowEntry:
         if status == task.status or status in (TaskStatus.DRAFT, TaskStatus.CANCELLED):
             return
         self._require_ready(task, status)
-        if status == TaskStatus.DONE and not force:
-            self._require_design_reviewed(task)
         if self._over_limit_allowed(task, status, force=force):
             return
         if status == TaskStatus.BUILD:
@@ -89,31 +86,14 @@ class FlowEntry:
             )
         return f'This ticket is {stage.lower()}. Code is written once it is in Build.'
 
-    @classmethod
-    def refusal_to_merge(cls, task: Task) -> str:
-        """Why a Flow ticket's pull request may not merge yet, or '': only from Deploy, once Test has passed and its
-        design review, where it needs one, has approved it."""
-        if not FlowMode.applies(task.sprint.project):
-            return ''
-        if task.status != TaskStatus.DEPLOY:
-            return (
-                f'This ticket is in {TaskStatus(task.status).label}. '
-                'On Flow a ticket merges from Deploy, once Test passes.'
-            )
-        return cls.DESIGN_OPEN if cls._design_open(task) else ''
-
-    @classmethod
-    def _require_design_reviewed(cls, task: Task) -> None:
-        """A ticket is approved in Deploy only after its design review, where it needs one. Merged on GitHub
-        already (`force`), it closes anyway: the change has shipped."""
-        if cls._design_open(task):
-            raise TaskMutationError(cls.DESIGN_OPEN)
-
     @staticmethod
-    def _design_open(task: Task) -> bool:
-        from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
-
-        return StageRoute.design_left(task)
+    def refusal_to_merge(task: Task) -> str:
+        """Why a Flow ticket's pull request may not merge yet, or '': only from Deploy, once Test has passed."""
+        if not FlowMode.applies(task.sprint.project) or task.status == TaskStatus.DEPLOY:
+            return ''
+        return (
+            f'This ticket is in {TaskStatus(task.status).label}. On Flow a ticket merges from Deploy, once Test passes.'
+        )
 
     @staticmethod
     def unworkable(prefix: str = '') -> Q:

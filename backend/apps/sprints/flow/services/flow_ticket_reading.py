@@ -12,8 +12,7 @@ class FlowTicketReading:
     """Reads where each ticket on a Flow board stands, against the board's columns as they are now.
 
     Waiting for room: Plan or Specs, or Test passed, while the next stage is full and nothing else keeps it out.
-    Waiting on its owner: test cases to run once the review and CI passed, then in Deploy the design review, then
-    acceptance.
+    Waiting on its owner: test cases to run once the review and CI passed, then in Deploy its approval.
     """
 
     def __init__(self, stages: dict[str, FlowStageCount]) -> None:
@@ -31,8 +30,7 @@ class FlowTicketReading:
                 return FlowTicketStanding(wait=self._wait(task, FlowWaitReason.QA, since))
             return FlowTicketStanding(waiting_for_room=left == TestLeft.PASSED and self._held_for_room(task))
         if task.status == TaskStatus.DEPLOY:
-            reason = FlowWaitReason.DESIGN_REVIEW if self._route.design_left(task) else FlowWaitReason.ACCEPT
-            return FlowTicketStanding(wait=self._wait(task, reason, since))
+            return FlowTicketStanding(wait=self._wait(task, FlowWaitReason.ACCEPT, since))
         if task.status in (TaskStatus.PLAN, TaskStatus.SPECS):
             return FlowTicketStanding(waiting_for_room=self._held_for_room(task))
         return FlowTicketStanding()

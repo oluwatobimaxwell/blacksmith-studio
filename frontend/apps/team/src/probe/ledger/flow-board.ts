@@ -63,7 +63,7 @@ export const LEDGER_FLOW_BOARD: FlowBoard = {
   waiting_for_room: [byNumber(104)],
   waiting_on: [
     { task_id: byNumber(102), user_id: personId('amara'), reason: 'accept', since: '2026-12-22T09:30:00Z' },
-    { task_id: byNumber(106), user_id: personId('amara'), reason: 'design_review', since: '2026-12-22T16:10:00Z' },
+    { task_id: byNumber(106), user_id: personId('amara'), reason: 'accept', since: '2026-12-22T16:10:00Z' },
     { task_id: byNumber(105), user_id: personId('ines'), reason: 'qa', since: '2026-12-21T12:00:00Z' },
   ],
 }
