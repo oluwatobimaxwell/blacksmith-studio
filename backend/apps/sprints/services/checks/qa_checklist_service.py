@@ -262,11 +262,18 @@ class QaChecklistService:
 
     @staticmethod
     def requires_qa(task: Task) -> bool:
-        """A teammate's ticket on a project with QA on: it is not done until a person has tested it. A project
-        session's cases are its person's own checks: none are asked for."""
+        """A teammate's ticket on a project with QA on: it is not done until a person has tested it. On Flow every
+        ticket is tested in Test, whatever the switch says. A project session's cases are its person's own checks:
+        none are asked for."""
+        from apps.sprints.flow.services.flow_mode import FlowMode
+        from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
+
         if not isinstance(task, Task):
             return False
-        return task.sprint.project.qa_enabled and bool(task.assignee_agent_slug)
+        project = task.sprint.project
+        if FlowMode.applies(project):
+            return FlowStageRoute.tests_required(task)
+        return project.qa_enabled and bool(task.assignee_agent_slug)
 
     @staticmethod
     def can_change(task: Task) -> bool:

@@ -20149,3 +20149,119 @@ export type FlowTicketUrgentResponses = {
 };
 
 export type FlowTicketUrgentResponse = FlowTicketUrgentResponses[keyof FlowTicketUrgentResponses];
+
+/**
+ * * `sprint` - Sprints
+ * * `flow` - Flow
+ */
+export const DeliveryModeEnum = { SPRINT: 'sprint', FLOW: 'flow' } as const;
+
+/**
+ * * `sprint` - Sprints
+ * * `flow` - Flow
+ */
+export type DeliveryModeEnum = typeof DeliveryModeEnum[keyof typeof DeliveryModeEnum];
+
+/**
+ * A `SwitchPlan`, as the preview shows it and the switch answers with what it did.
+ */
+export type SwitchPlan = {
+    to: DeliveryModeEnum;
+    /**
+     * Why the switch is refused: empty when it may go ahead.
+     */
+    refusal: string;
+    /**
+     * What the plan changes, as a fingerprint the switch is confirmed with.
+     */
+    revision: string;
+    /**
+     * To Flow: the sprints that become goals. To Sprints: the goals closed.
+     */
+    readonly goals: Array<string>;
+    readonly sprints_completed: Array<string>;
+    readonly sprints_archived: Array<string>;
+    readonly sprints_restored: Array<string>;
+    readonly calls_cancelled: number;
+    readonly tickets: Array<SwitchTicketCount>;
+    /**
+     * To Sprints: tickets with no sprint to go back to.
+     */
+    readonly kept_on_backlog: number;
+    /**
+     * The dependencies the switch removes, their two tickets ending on different sprints.
+     */
+    readonly dependencies_dropped: Array<SwitchDependency>;
+};
+
+/**
+ * A dependency a switch removes: `ticket` needed `needs` done first.
+ */
+export type SwitchDependency = {
+    ticket: string;
+    needs: string;
+};
+
+/**
+ * The switch the person confirmed: the mode, and the preview's `revision` they read.
+ */
+export type SwitchConfirm = {
+    to: DeliveryModeEnum;
+    revision: string;
+};
+
+export type SwitchTicketCount = {
+    status: TaskStatusEnum;
+    count: number;
+};
+
+/**
+ * A `SwitchPlan`, as the preview shows it and the switch answers with what it did.
+ */
+export type SwitchPlanWritable = {
+    to: DeliveryModeEnum;
+    /**
+     * Why the switch is refused: empty when it may go ahead.
+     */
+    refusal: string;
+    /**
+     * What the plan changes, as a fingerprint the switch is confirmed with.
+     */
+    revision: string;
+};
+
+export type FlowSwitchPreviewData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/switch/';
+};
+
+export type FlowSwitchPreviewResponses = {
+    200: SwitchPlan;
+};
+
+export type FlowSwitchPreviewResponse = FlowSwitchPreviewResponses[keyof FlowSwitchPreviewResponses];
+
+export type FlowSwitchData = {
+    body: SwitchConfirm;
+    path: {
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/flow/{project_id}/switch/';
+};
+
+export type FlowSwitchErrors = {
+    409: SwitchPlan;
+};
+
+export type FlowSwitchError = FlowSwitchErrors[keyof FlowSwitchErrors];
+
+export type FlowSwitchResponses = {
+    200: SwitchPlan;
+};
+
+export type FlowSwitchResponse = FlowSwitchResponses[keyof FlowSwitchResponses];

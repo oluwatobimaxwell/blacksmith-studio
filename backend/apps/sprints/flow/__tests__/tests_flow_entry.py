@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from django.db import IntegrityError, transaction
-from django.test import override_settings
 from django.utils import timezone
 
 from apps.projects.models import DeliveryMode
@@ -146,12 +145,6 @@ class FlowEntryTests(FlowCase):
         reviewed = self.ticket(TaskStatus.TEST)
 
         self.assertEqual(self.move(reviewed, TaskStatus.CANCELLED).status, TaskStatus.CANCELLED)
-
-    @override_settings(FLOW_ENABLED=False)
-    def test_should_run_a_flow_project_as_sprints_with_flow_off(self) -> None:
-        moved = self.move(self.ticket(TaskStatus.BUILD, approved=False), TaskStatus.BLOCKED)
-
-        self.assertEqual(moved.status, TaskStatus.BLOCKED)
 
     def test_should_keep_a_sprint_ticket_out_of_flow_statuses(self) -> None:
         self.project.delivery_mode = DeliveryMode.SPRINT

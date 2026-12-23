@@ -8,7 +8,6 @@ const CodebaseAccessSection = lazy(() => import('./sections/codebase-access-sect
 const ConnectorsSection = lazy(() => import('./sections/connectors-section'))
 const DangerSection = lazy(() => import('./sections/danger-section'))
 const GeneralSection = lazy(() => import('./sections/general-section'))
-const FlowSection = lazy(() => import('./sections/flow-section'))
 const GithubSection = lazy(() => import('./sections/github-section'))
 const MembersSection = lazy(() => import('./sections/members-section'))
 const SecuritySection = lazy(() => import('./sections/security-section'))
@@ -23,7 +22,6 @@ export const projectSettingsRoutes: RouteObject[] = [
       { index: true, element: <FirstSectionRedirect to="general" /> },
       { path: 'general', element: <GeneralSection /> },
       { path: 'work', element: <WorkSection /> },
-      { path: 'flow', element: <FlowSection /> },
       { path: 'workspace', element: <WorkspaceSection /> },
       { path: 'github', element: <GithubSection /> },
       { path: 'codebase-access', element: <CodebaseAccessSection /> },

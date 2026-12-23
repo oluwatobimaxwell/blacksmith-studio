@@ -1,4 +1,4 @@
-import type { FlowBoard, FlowLimit, FlowSettings, Task, TaskStatusEnum } from '@blacksmith/api'
+import type { FlowBoard, FlowLimit, FlowSettings, SwitchPlan, Task, TaskStatusEnum } from '@blacksmith/api'
 import { LEDGER_BACKLOG_TICKETS } from './backlog'
 import { personId } from './people'
 import { LEDGER_TICKETS } from './tickets'
@@ -76,4 +76,41 @@ export const LEDGER_FLOW_SETTINGS: FlowSettings = {
   test_limit: null,
   deploy_limit: 3,
   auto_pull: false,
+}
+
+/** What moving Ledger to Flow would change: two sprints become goals, one running and one planned. */
+export const LEDGER_TO_FLOW: SwitchPlan = {
+  to: 'flow',
+  refusal: '',
+  revision: 'probe',
+  goals: ['Ledger import', 'Monthly close'],
+  sprints_completed: ['Ledger import'],
+  sprints_archived: ['Monthly close'],
+  sprints_restored: [],
+  calls_cancelled: 1,
+  tickets: [
+    { status: 'design', count: 3 },
+    { status: 'plan', count: 1 },
+    { status: 'build', count: 2 },
+    { status: 'test', count: 1 },
+    { status: 'backlog', count: 6 },
+  ],
+  kept_on_backlog: 0,
+  dependencies_dropped: [],
+}
+
+/** And back: the tickets return to the sprints their goals came from. */
+export const LEDGER_TO_SPRINTS: SwitchPlan = {
+  ...LEDGER_TO_FLOW,
+  to: 'sprint',
+  sprints_completed: [],
+  sprints_archived: [],
+  sprints_restored: ['Ledger import', 'Monthly close'],
+  calls_cancelled: 0,
+  tickets: [
+    { status: 'todo', count: 10 },
+    { status: 'in_progress', count: 2 },
+    { status: 'in_review', count: 1 },
+  ],
+  kept_on_backlog: 1,
 }

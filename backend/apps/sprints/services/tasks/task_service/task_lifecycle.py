@@ -78,8 +78,12 @@ class TaskLifecycle:
         un-restorable on exactly the completed sprints someone is most
         likely to be tidying up.
         """
+        from apps.sprints.services.work_fence import WorkFence
+
+        WorkFence.hold_for(task.sprint.project)
         if task.status in BOARD_STATUSES:
             return task
+        self._onto_flow_board(actor, task)
 
         previous_status = task.status
         task.status = FlowMode.first_status(task.sprint.project)
@@ -103,6 +107,19 @@ class TaskLifecycle:
             previous_status=previous_status,
         )
         return task
+
+    @staticmethod
+    def _onto_flow_board(actor: ActorContext, task: Task) -> None:
+        """On Flow, a ticket set aside on a sprint from before the project moved comes back on the board, where Flow's
+        work is, not on a sprint nobody sees any more."""
+        from apps.sprints.services.tasks.project_backlog import ProjectBacklog
+        from apps.sprints.services.tasks.task_move import TaskMove
+
+        project = task.sprint.project
+        if not FlowMode.applies(project) or task.sprint.is_backlog:
+            return
+        TaskMove().move(actor=actor, tasks=[task], target=ProjectBacklog().for_project(project))
+        task.refresh_from_db()
 
     @transaction.atomic
     def delete_task(self, *, actor: ActorContext, task: Task) -> None:

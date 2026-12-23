@@ -1,5 +1,5 @@
 """`FlowSetup` — a Flow project: its board, its people and tickets on it. Mixed into a test case run with
-`FLOW_ENABLED` on."""
+Flow."""
 
 from __future__ import annotations
 

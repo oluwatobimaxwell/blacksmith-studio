@@ -1,12 +1,11 @@
-"""`FlowCase` — a Flow project on an instance with Flow on: its board, its people and tickets on it."""
+"""`FlowCase` — a Flow project: its board, its people and tickets on it."""
 
 from __future__ import annotations
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from apps.sprints.flow.__tests__._flow_setup import FlowSetup
 
 
-@override_settings(FLOW_ENABLED=True)
 class FlowCase(FlowSetup, TestCase):
     pass

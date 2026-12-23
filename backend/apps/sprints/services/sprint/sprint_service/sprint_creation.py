@@ -62,10 +62,15 @@ class SprintCreation:
 
         `draft` opens it in the studio instead: a `draft` sprint the team
         plans before committing it."""
-        next_number = (
-            Sprint.objects.filter(project=project).aggregate(Max('number'))['number__max']
-            or 0
-        ) + 1
+        from apps.sprints.flow.services import FlowMode
+        from apps.sprints.services.exceptions import SprintTransitionError
+        from apps.sprints.services.work_fence import WorkFence
+
+        # Under the work fence: a switch to Flow that ran first leaves no place for a sprint.
+        WorkFence.hold_for(project)
+        if FlowMode.applies(project):
+            raise SprintTransitionError('This project runs on Flow, which has no sprints.')
+        next_number = (Sprint.objects.filter(project=project).aggregate(Max('number'))['number__max'] or 0) + 1
         name = name or f'Sprint {next_number}'
         resolved_level = level if level is not None else project.level
         resolved_code = self._resolve_sprint_code(project, code, name, next_number)

@@ -36,6 +36,7 @@ const BY_EVENT: Record<string, NotificationKind> = {
   sprint_started: SPRINT,
   next_sprint_ready: SPRINT,
   sprint_completed: SPRINT,
+  project_delivery_switched: SPRINT,
   sprint_ending_soon: { icon: Flag, color: 'warning' },
   sprint_score_ready: SPRINT,
   pending_signals_review: SPRINT,

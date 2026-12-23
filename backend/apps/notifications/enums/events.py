@@ -24,6 +24,8 @@ class NotificationEvent(str, Enum):
     SPRINT_COMPLETED = 'sprint_completed'
     SPRINT_ENDING_SOON = 'sprint_ending_soon'
     SPRINT_MISSED_RETRO = 'sprint_missed_retro'
+    # A project moved between sprints and Flow.
+    PROJECT_DELIVERY_SWITCHED = 'project_delivery_switched'
 
     # Meetings
     MEETING_SCHEDULED = 'meeting_scheduled'

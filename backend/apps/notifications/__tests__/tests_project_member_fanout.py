@@ -145,10 +145,10 @@ class FanOutIsolationTests(TestCase):
 
         original = NotificationService.notify
 
-        def flaky(self, *, user, event, context=None):
+        def flaky(self, *, user, event, context=None, subject_id=''):
             if user.pk == owner.pk:
                 raise RuntimeError('template exploded')
-            return original(self, user=user, event=event, context=context)
+            return original(self, user=user, event=event, context=context, subject_id=subject_id)
 
         with patch.object(NotificationService, 'notify', flaky):
             NotificationService().notify_project_members(
@@ -171,7 +171,7 @@ class FanOutIsolationTests(TestCase):
         project = _project(owner)
         ProjectMembership.objects.create(project=project, user=member)
 
-        def boom(self, *, user, event, context=None):
+        def boom(self, *, user, event, context=None, subject_id=''):
             raise DatabaseError('connection aborted')
 
         with patch.object(NotificationService, 'notify', boom):

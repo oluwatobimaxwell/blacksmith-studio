@@ -7,11 +7,12 @@ import { FLOW_LIMIT_STAGES, flowLimitHelper, limitsOf, type FlowLimits } from '.
 
 /** A Flow project's stage limits, staged until saved, by somebody who plans its work. Only what changed is kept and
  *  sent, so reading the settings again while editing keeps the edits. Nothing can be changed until the saved limits
- *  are known: a failed read is said, with a way to try again. */
-export function useFlowSettingsForm(project: Project) {
+ *  are known: a failed read is said, with a way to try again. Nothing loads on a project in sprints. */
+export function useFlowLimitsForm(project: Project) {
+  const flowId = project.is_flow ? project.id : undefined
   const toast = useToast()
-  const settings = useFlowSettings(project.id)
-  const board = useFlowBoard(project.id)
+  const settings = useFlowSettings(flowId)
+  const board = useFlowBoard(flowId)
   const update = useUpdateFlowSettings(project.id)
   const saved = useMemo(() => limitsOf(settings.data), [settings.data])
   const [edits, setEdits] = useState<Partial<FlowLimits>>({})
@@ -29,6 +30,8 @@ export function useFlowSettingsForm(project: Project) {
 
   return {
     fields,
+    /** Whether this person plans the work, so may change the limits once they are known. */
+    mayPlan: project.can_manage_sprints,
     canEdit: project.can_manage_sprints && isKnown,
     isLoading: settings.isLoading,
     loadError: isKnown ? null : (settings.errorMessage ?? null),
@@ -59,4 +62,4 @@ export function useFlowSettingsForm(project: Project) {
   }
 }
 
-export type FlowSettingsForm = ReturnType<typeof useFlowSettingsForm>
+export type FlowLimitsForm = ReturnType<typeof useFlowLimitsForm>

@@ -39,8 +39,19 @@ describe('workFacts', () => {
   it('should only describe what teammates decide while teammates can work', () => {
     const off = workFacts(project({ ai_teammates_enabled: false, allows_ai_teammates: false }))
 
-    expect(off.map((fact) => fact.label)).toEqual(['AI agent'])
-    expect(workFacts(project()).map((fact) => fact.label)).toEqual(['AI agent', 'QA', 'Design review'])
+    expect(off.map((fact) => fact.label)).toEqual(['How work runs', 'AI agent'])
+    expect(workFacts(project()).map((fact) => fact.label)).toEqual(['How work runs', 'AI agent', 'QA', 'Design review'])
+  })
+
+  it('should say whether the project runs in sprints or on Flow', () => {
+    expect(workFacts(project({ is_flow: false }))[0]?.value).toMatch(/^In sprints/)
+    expect(workFacts(project({ is_flow: true }))[0]?.value).toMatch(/^On Flow/)
+  })
+
+  it('should show only how work runs on Flow, whose stages carry the agent, QA and design review', () => {
+    const facts = workFacts(project({ is_flow: true, qa_enabled: true, design_review_enabled: true }))
+
+    expect(facts.map((fact) => fact.label)).toEqual(['How work runs'])
   })
 
   it('should name the test environment while design review is on', () => {

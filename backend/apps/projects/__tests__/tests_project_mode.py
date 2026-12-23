@@ -15,6 +15,7 @@ from rest_framework.test import APITestCase
 from apps.organizations.enums import ManagerRole, ManagerStatus
 from apps.organizations.models import OrganizationManager
 from apps.organizations.services import OrganizationService
+from apps.projects.models.enums.delivery_mode import DeliveryMode
 from apps.projects.models import (
     Archetype,
     Project,
@@ -209,9 +210,20 @@ class AiTeammatesEnabledTests(APITestCase):
         self.assertFalse(self.project.ai_teammates_enabled)
 
     def test_should_not_be_implied_by_professional_mode(self) -> None:
-        # The pin on the whole point of the second switch.
+        # The pin on the whole point of the second switch, on a project in sprints.
+        self.project.delivery_mode = DeliveryMode.SPRINT
+        self.project.save(update_fields=['delivery_mode'])
+
         self.assertTrue(self.project.is_professional)
         self.assertFalse(self.project.allows_ai_teammates)
+
+    def test_should_always_allow_them_on_flow(self) -> None:
+        # Flow's Build stage is an agent writing the ticket, so the switch does not apply there.
+        self.project.delivery_mode = DeliveryMode.FLOW
+        self.project.ai_teammates_enabled = False
+        self.project.save(update_fields=['delivery_mode', 'ai_teammates_enabled'])
+
+        self.assertTrue(self.project.allows_ai_teammates)
 
     def test_should_allow_them_once_both_are_answered(self) -> None:
         self.project.ai_teammates_enabled = True

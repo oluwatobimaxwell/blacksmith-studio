@@ -63,5 +63,18 @@ class FlowStageRoute(StageRoute):
             return TestLeft.CHECKS
         return TestLeft.TEST_CASES if self.qa_left(task) else TestLeft.PASSED
 
+    @staticmethod
+    def tests_required(task: Task) -> bool:
+        """On Flow every agent's ticket is tested by a person in Test, whatever the sprint QA switch says."""
+        return bool(task.assignee_agent_slug)
+
+    @staticmethod
+    def qa_left(task: Task) -> bool:
+        """Test cases still to pass, by Flow's own rule: so a project still on sprints reads its tickets as Flow
+        will, in the switch's preview."""
+        from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
+
+        return FlowStageRoute.tests_required(task) and not QaChecklistService().is_complete(task)
+
     def _passed(self, task: Task) -> bool:
         return self.test_left(task) == TestLeft.PASSED

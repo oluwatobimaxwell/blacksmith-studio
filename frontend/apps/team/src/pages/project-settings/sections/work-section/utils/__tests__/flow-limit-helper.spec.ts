@@ -5,16 +5,16 @@ const limit = { limit: 4, people: 2, per_person: 2, wanted: 4, sandboxes: null, 
 
 describe('flowLimitHelper', () => {
   it("should say what the team's own limit is", () => {
-    expect(flowLimitHelper(limit)).toBe('Left empty, it is 4: 2 people, 2 each.')
+    expect(flowLimitHelper(limit)).toBe('Auto is 4: 2 people, 2 each.')
   })
 
   it("should say Build is held to the workspace's sandboxes", () => {
     expect(flowLimitHelper({ ...limit, sandboxes: 3 })).toBe(
-      'Left empty, it is 4: 2 people, 2 each. Never more than 3, the sandboxes this workspace may run at once.',
+      'Auto is 4: 2 people, 2 each. Never more than 3, the sandboxes the workspace may run at once.',
     )
   })
 
   it('should say the team sets it before the board is read', () => {
-    expect(flowLimitHelper(undefined)).toBe('Left empty, the team sets it.')
+    expect(flowLimitHelper(undefined)).toBe('Auto follows the size of the team.')
   })
 })

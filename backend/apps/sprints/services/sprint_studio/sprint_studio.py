@@ -52,9 +52,13 @@ class SprintStudio:
         ProjectAccess.require_can_manage_sprints(actor.user, project)
         start = self._next_monday(timezone.localdate())
         return self._sprints.create_sprint(
-            actor=actor, project=project, name=None,
-            start_date=start, end_date=start + timedelta(days=self.SPRINT_LENGTH_DAYS),
-            awaiting_acceptance=False, draft=True,
+            actor=actor,
+            project=project,
+            name=None,
+            start_date=start,
+            end_date=start + timedelta(days=self.SPRINT_LENGTH_DAYS),
+            awaiting_acceptance=False,
+            draft=True,
         )
 
     def write(
@@ -75,8 +79,12 @@ class SprintStudio:
         if (start_date or sprint.start_date) >= (end_date or sprint.end_date):
             raise SprintStudioError('The sprint has to end after it starts.')
         self._sprints.change_fields(
-            actor=actor, sprint=sprint, name=name.strip() if name is not None else None,
-            goal=goal, start_date=start_date, end_date=end_date,
+            actor=actor,
+            sprint=sprint,
+            name=name.strip() if name is not None else None,
+            goal=goal,
+            start_date=start_date,
+            end_date=end_date,
         )
         if brief is not None and brief != sprint.brief:
             sprint.brief = brief
@@ -87,7 +95,10 @@ class SprintStudio:
         """The draft becomes the team's plan: its tickets go on the board.
         Nothing is written for it; the tickets are the ones the team
         wrote. One change, recorded once."""
+        from apps.sprints.services.work_fence import WorkFence
+
         ProjectAccess.require_can_manage_sprints(actor.user, sprint.project)
+        WorkFence.hold(sprint.project_id)
         sprint = Sprint.objects.select_for_update(of=('self',)).select_related('project__user').get(pk=sprint.pk)
         self._require_draft(sprint)
         if not sprint.goal.strip():
@@ -100,8 +111,14 @@ class SprintStudio:
         sprint.save(update_fields=['status', 'updated_at'])
         self._tasks.promote_drafts(actor=actor, tasks=drafted)
         record_event(
-            sprint=sprint, action=SprintEventAction.SPRINT_COMMITTED, actor=actor,
-            payload={'tasks': len(drafted), 'start_date': sprint.start_date.isoformat(), 'end_date': sprint.end_date.isoformat()},
+            sprint=sprint,
+            action=SprintEventAction.SPRINT_COMMITTED,
+            actor=actor,
+            payload={
+                'tasks': len(drafted),
+                'start_date': sprint.start_date.isoformat(),
+                'end_date': sprint.end_date.isoformat(),
+            },
         )
         sprint_committed.send(sender=Sprint, sprint=sprint)
         return sprint
