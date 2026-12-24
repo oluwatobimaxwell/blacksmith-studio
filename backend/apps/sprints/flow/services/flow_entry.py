@@ -2,28 +2,23 @@ from __future__ import annotations
 
 from django.db.models import Q
 
-from apps.sprints.models import CLOSED_STATUSES, Sprint, Task, TaskDependency, TaskStatus
-from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.flow.services.flow_limits import FlowLimits
 from apps.sprints.flow.services.flow_mode import FlowMode
 from apps.sprints.flow.services.flow_stages import FlowStages
-from apps.sprints.flow.services.stage_full import StageFull
+from apps.sprints.models import Sprint, Task, TaskStatus
+from apps.sprints.services.exceptions import TaskMutationError
 
 
 class FlowEntry:
-    """The one place that decides whether a ticket may enter a status by its project's delivery mode: a sprint
-    ticket never enters Flow's own; a Flow ticket enters a stage once it has what the stage needs, and there is room.
+    """What the board, the studio and GitHub ask of a Flow ticket before it moves: the board's lock, whether it is
+    ready for a stage, whether code may be written or merged. The moves themselves, and their rules, are Flow's state
+    machine (`FlowMover`, with each stage's rules in `lifecycle/stages/`).
 
-    Work sent back always gets in, and so does an urgent ticket. `force` skips the limit only for work GitHub has
-    merged already. The board is locked and what the rules read on the ticket read afresh before anything is
-    decided, so two moves on one board happen one after the other.
+    The board is locked and what the rules read on the ticket read afresh before anything is decided, so two moves on
+    one board happen one after the other.
 
     Lock order: the project (`WorkFence`), then the board, then the ticket. Anything that writes a ticket and then
     moves it in one transaction calls `lock` before its first write, so it never holds the ticket while waiting.
     """
-
-    #: A new ticket waits for Build while its owner already has this many waiting in Deploy.
-    OWNER_DEPLOY_SHARE = 2
 
     @staticmethod
     def lock(task: Task) -> None:
@@ -43,36 +38,22 @@ class FlowEntry:
         task.sprint.refresh_from_db()
         task.sprint.project = project
 
-    def check(self, task: Task, status: str, *, force: bool = False) -> None:
-        label = TaskStatus(status).label
-        if not FlowMode.applies(task.sprint.project):
-            if status in FlowStages.FLOW_ONLY:
-                raise TaskMutationError(f'Only a Flow project has a {label} column, so a ticket cannot move there.')
-            return
-        if status not in FlowStages.ON_FLOW:
-            raise TaskMutationError(f'Flow has no {label} column, so a ticket cannot move there.')
-        self.lock(task)
-        if status == task.status or status in (TaskStatus.DRAFT, TaskStatus.CANCELLED):
-            return
-        self._require_ready(task, status)
-        if self._over_limit_allowed(task, status, force=force):
-            return
-        if status == TaskStatus.BUILD:
-            self._require_owner_share(task)
-        self._require_room(task, status)
-
     @classmethod
     def held_only_by_room(cls, task: Task, stage: str) -> bool:
         """Whether a full `stage` is the one thing `check` would refuse the ticket for: it has what the stage needs,
         is not let in over the limit, and its owner has room for more. Reads only; takes no lock."""
-        if not cls.ready(task, stage) or cls._over_limit_allowed(task, stage):
+        from apps.sprints.flow.lifecycle.rules.over_limit import OverLimit
+
+        if not cls.ready(task, stage) or OverLimit.allowed(task, task.status, stage):
             return False
         return stage != TaskStatus.BUILD or cls.owner_has_room(task)
 
-    @classmethod
-    def owner_has_room(cls, task: Task) -> bool:
-        """The ticket's owner has fewer than `OWNER_DEPLOY_SHARE` others waiting on them in Deploy."""
-        return cls._owner_waiting(task) < cls.OWNER_DEPLOY_SHARE
+    @staticmethod
+    def owner_has_room(task: Task) -> bool:
+        """The ticket's owner has room for more: fewer than their share waiting in Deploy (`OwnerHasShare`)."""
+        from apps.sprints.flow.lifecycle.stages.on_build.rules.owner_has_share import OwnerHasShare
+
+        return OwnerHasShare.has_room(task)
 
     @staticmethod
     def refusal_to_build(task: Task) -> str:
@@ -106,68 +87,11 @@ class FlowEntry:
         if refusal:
             raise TaskMutationError(refusal)
 
-    @classmethod
-    def ready(cls, task: Task, stage: str) -> bool:
-        """Whether the ticket has what `stage` needs, room aside."""
-        try:
-            cls._require_ready(task, stage)
-        except TaskMutationError:
-            return False
-        return True
-
     @staticmethod
-    def _require_ready(task: Task, stage: str) -> None:
-        if stage == TaskStatus.SPECS and not task.intent_approved_at:
-            raise TaskMutationError('Approve the intent before the ticket moves to Specs.')
-        if stage != TaskStatus.BUILD:
-            return
-        if not task.spec_approved_at:
-            raise TaskMutationError('Approve the spec before the ticket moves to Build.')
-        if task.assignee_user_id is None:
-            raise TaskMutationError('Give this ticket an owner before it moves to Build.')
-        unfinished = TaskDependency.objects.filter(task=task).exclude(depends_on__status__in=CLOSED_STATUSES)
-        if unfinished.exists():
-            codes = ', '.join(unfinished.values_list('depends_on__code', flat=True))
-            raise TaskMutationError(f'This ticket waits on {codes}. Finish or cancel those first.')
+    def ready(task: Task, stage: str) -> bool:
+        """Whether the ticket has what `stage` needs, room and checks aside: the stage's readiness rules."""
+        from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
+        from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
+        from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 
-    @classmethod
-    def _over_limit_allowed(cls, task: Task, stage: str, *, force: bool = False) -> bool:
-        """Urgent work and work sent back go in over the limit, and with `force` work GitHub has merged already."""
-        return task.expedite or FlowStages.is_back(task.status, stage) or (force and cls._merged(task))
-
-    @staticmethod
-    def _owner_waiting(task: Task) -> int:
-        """The owner's other tickets waiting in Deploy."""
-        return (
-            Task.objects.filter(
-                sprint_id=task.sprint_id, assignee_user_id=task.assignee_user_id, status=TaskStatus.DEPLOY
-            )
-            .exclude(pk=task.pk)
-            .count()
-        )
-
-    def _require_owner_share(self, task: Task) -> None:
-        """New work waits while its owner has their share waiting in Deploy. Never this ticket itself."""
-        waiting = self._owner_waiting(task)
-        if waiting >= self.OWNER_DEPLOY_SHARE:
-            raise TaskMutationError(
-                f'Its owner has {waiting} tickets waiting in Deploy. Accept one of those before starting another.',
-            )
-
-    @staticmethod
-    def _require_room(task: Task, stage: str) -> None:
-        """Counted under the board's lock, taken in `check`."""
-        limit = FlowLimits(task.sprint.project).of(stage)
-        if limit is None:
-            return
-        holding = Task.objects.filter(sprint_id=task.sprint_id, status=stage).exclude(pk=task.pk)
-        count = holding.count()
-        if count >= limit.limit:
-            tickets = list(holding.order_by('updated_at').values_list('code', flat=True))
-            raise StageFull(stage=stage, count=count, limit=limit.limit, tickets=tickets)
-
-    @staticmethod
-    def _merged(task: Task) -> bool:
-        from apps.github.services.code_review import MergedPrDone
-
-        return MergedPrDone.applies(task)
+        return StageRegistry.ready(FlowStep(FlowMove(task), task.status, stage))

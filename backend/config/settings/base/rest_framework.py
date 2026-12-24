@@ -41,6 +41,9 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'DocumentFormatEnum': 'apps.projects.models.enums.document_format.DocumentFormat',
         'DeliveryModeEnum': 'apps.projects.models.enums.delivery_mode.DeliveryMode',
+        'FlowMomentEnum': 'apps.sprints.models.enums.flow_moment.FlowMoment',
+        'FlowActionKindEnum': 'apps.sprints.models.enums.flow_action_kind.FlowActionKind',
+        'FlowActionRunStatusEnum': 'apps.sprints.models.enums.flow_action_run_status.FlowActionRunStatus',
         'BuiltInAppEnum': 'apps.studio_apps.models.enums.built_in_app.BuiltInApp',
         'DataAreaEnum': 'apps.studio_apps.models.enums.data_area.DataArea',
         'DataAccessEnum': 'apps.studio_apps.models.enums.data_access.DataAccess',

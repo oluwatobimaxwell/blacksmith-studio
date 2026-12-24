@@ -15,6 +15,7 @@ class SprintsConfig(AppConfig):
         _register_upload_owners()
 
         from apps.sprints import signals
+        from apps.sprints.flow import lifecycle  # noqa: F401  registers Flow's stage classes
         from apps.sprints.services.page_views import PageViews
         from apps.sprints.services.page_views.backlog_page import BacklogPage
         from apps.sprints.services.page_views.codebase_page import CodebasePage

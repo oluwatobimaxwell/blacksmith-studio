@@ -64,7 +64,9 @@ class NoCodeReviewTests(TestCase):
         self.assertEqual(self.task.status, TaskStatus.IN_PROGRESS)
 
     def test_should_close_a_ticket_with_a_pull_request_without_a_review(self) -> None:
-        with mock.patch('apps.sprints.services.tasks.task_service.TaskService._open_pr_warning', return_value=None):
+        with mock.patch(
+            'apps.sprints.flow.lifecycle.status_change.done_gates.DoneGates.open_pr_warning', return_value=None
+        ):
             self.move(TaskStatus.DONE)
 
         self.task.refresh_from_db()

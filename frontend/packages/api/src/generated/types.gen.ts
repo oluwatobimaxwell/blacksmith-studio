@@ -20262,3 +20262,98 @@ export type FlowSwitchResponses = {
 };
 
 export type FlowSwitchResponse = FlowSwitchResponses[keyof FlowSwitchResponses];
+
+/**
+ * * `agent` - Agent
+ * * `email` - Email
+ * * `move` - Move
+ * * `record` - Record
+ */
+export const FlowActionKindEnum = {
+    AGENT: 'agent',
+    EMAIL: 'email',
+    MOVE: 'move',
+    RECORD: 'record'
+} as const;
+
+/**
+ * * `agent` - Agent
+ * * `email` - Email
+ * * `move` - Move
+ * * `record` - Record
+ */
+export type FlowActionKindEnum = typeof FlowActionKindEnum[keyof typeof FlowActionKindEnum];
+
+/**
+ * One run of a Flow stage action, as a ticket's lifecycle shows it.
+ */
+export type FlowActionRun = {
+    readonly id: string;
+    readonly task_id: string;
+    readonly stage: TaskStatusEnum;
+    readonly moment: FlowMomentEnum;
+    readonly from_status: TaskStatusEnum;
+    readonly to_status: TaskStatusEnum;
+    readonly action: string;
+    readonly kind: FlowActionKindEnum;
+    readonly summary: string;
+    readonly status: FlowActionRunStatusEnum;
+    /**
+     * An agent's chat, where its work streams.
+     */
+    readonly chat_id: string | null;
+    readonly created_at: string;
+    readonly started_at: string | null;
+    readonly finished_at: string | null;
+};
+
+/**
+ * * `queued` - Queued
+ * * `running` - Running
+ * * `done` - Done
+ * * `failed` - Failed
+ * * `not_built` - Not built
+ */
+export const FlowActionRunStatusEnum = {
+    QUEUED: 'queued',
+    RUNNING: 'running',
+    DONE: 'done',
+    FAILED: 'failed',
+    NOT_BUILT: 'not_built'
+} as const;
+
+/**
+ * * `queued` - Queued
+ * * `running` - Running
+ * * `done` - Done
+ * * `failed` - Failed
+ * * `not_built` - Not built
+ */
+export type FlowActionRunStatusEnum = typeof FlowActionRunStatusEnum[keyof typeof FlowActionRunStatusEnum];
+
+/**
+ * * `entered` - Entered
+ * * `left` - Left
+ */
+export const FlowMomentEnum = { ENTERED: 'entered', LEFT: 'left' } as const;
+
+/**
+ * * `entered` - Entered
+ * * `left` - Left
+ */
+export type FlowMomentEnum = typeof FlowMomentEnum[keyof typeof FlowMomentEnum];
+
+export type FlowTicketLifecycleData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/lifecycle/';
+};
+
+export type FlowTicketLifecycleResponses = {
+    200: Array<FlowActionRun>;
+};
+
+export type FlowTicketLifecycleResponse = FlowTicketLifecycleResponses[keyof FlowTicketLifecycleResponses];

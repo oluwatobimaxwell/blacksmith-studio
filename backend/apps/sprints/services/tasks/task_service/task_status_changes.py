@@ -3,21 +3,15 @@
 from __future__ import annotations
 
 from django.db import transaction
-from django.utils import timezone
 
-from apps.sprints.models import (
-    CLOSED_STATUSES,
-    REVIEWING_STATUSES,
-    SprintEventAction,
-    Task,
-    TaskStatus,
-)
+from apps.sprints.flow.lifecycle.machine.flow_mover import FlowMover
+from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
+from apps.sprints.flow.lifecycle.status_change import DoneGates, ReviewEntryGate, TaskStatusWrite
+from apps.sprints.flow.services import FlowEntry, FlowMode
+from apps.sprints.flow.services.flow_stages import FlowStages
+from apps.sprints.models import REVIEWING_STATUSES, Task, TaskStatus
 from apps.sprints.services.actor import ActorContext
-from apps.sprints.services.audit import record_event
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.flow.services import FlowEntry
-from apps.sprints.services.task_history.task_status_log import TaskStatusLog
-from apps.sprints.signals import task_closing
 
 __all__ = ['TaskStatusChanges']
 
@@ -35,7 +29,8 @@ class TaskStatusChanges:
         force: bool = False,
         completion_note: str = '',
     ) -> Task:
-        """Move a task through the small status machine. By policy
+        """Move a task to `status`: on Flow through its state machine (`FlowMover`), on sprints through the gates
+        below. By policy
         any engineer can flip any task — accountability sits in the
         audit log, not in access control. `force=True` bypasses the
         "sprint must be active" guard AND the review gates; reserved
@@ -59,27 +54,29 @@ class TaskStatusChanges:
         # it went through without them instead.
         closing_merged = status == TaskStatus.DONE and not force and MergedPrDone.applies(task)
         force = force or closing_merged
-        # On Flow: whether the stage it enters takes it, and has room.
-        FlowEntry().check(task, status, force=force)
-        # A blueprint project opens a developer's tasks one at a time.
-        # Only leaving To do for work is held: cancelling or redrafting
-        # a locked task stays possible, and `force` is staff's way past.
+        flow = FlowMode.applies(task.sprint.project)
+        if not flow and status in FlowStages.FLOW_ONLY:
+            raise TaskMutationError(
+                f'Only a Flow project has a {TaskStatus(status).label} column, so a ticket cannot move there.'
+            )
+        self._require_movable(task, status, force=force)
+        note = (completion_note or '').strip()
+        if flow:
+            move = FlowMove(task, actor, force=force, completion_note=note, closing_merged=closing_merged)
+            return FlowMover().move(move, status)
+        return self._move_on_sprint(task, status, actor=actor, force=force, note=note, closing_merged=closing_merged)
+
+    def _require_movable(self, task: Task, status: str, *, force: bool) -> None:
+        """What holds a move in either mode: a locked blueprint ticket, and a sprint that is not running."""
+        # A blueprint project opens a developer's tasks one at a time. Only leaving To do for work is held: cancelling
+        # or redrafting a locked task stays possible, and `force` is staff's way past.
         if not force and status not in (TaskStatus.CANCELLED, TaskStatus.DRAFT):
             self.require_open(task)
-        # Cancelling is exempt from the active-sprint guard: setting
-        # work down is cleanup, and it has to stay possible on a
-        # planned or completed sprint. Un-cancelling back into the
-        # workflow is an ordinary transition and is not exempt.
+        # Cancelling is exempt from the active-sprint guard: setting work down is cleanup, and it has to stay possible
+        # on a planned or completed sprint. So is the last step out of a walkthrough: its review passed while the
+        # sprint was live, and the expiry sweep forces exactly this move when nobody answers. Every gate in front of
+        # `done` still runs.
         cancelling = status == TaskStatus.CANCELLED
-        # So is the last step out of a walkthrough. That ticket is
-        # mid-transition: its review passed while the sprint was live,
-        # and the only move left is the one the conversation ends in.
-        # The guard exists to stop work being shuffled around a sprint
-        # that has finished, and this is not shuffling — the expiry
-        # sweep already forces exactly this move when nobody answers,
-        # so refusing it to the person who did answer would hold a
-        # ticket that the same rules release for silence. Every gate
-        # in front of `done` still runs.
         finishing_walkthrough = task.status == TaskStatus.WALKTHROUGH and status == TaskStatus.DONE
         if not force and not cancelling and not finishing_walkthrough and not task.sprint.takes_work:
             raise TaskMutationError(
@@ -88,21 +85,12 @@ class TaskStatusChanges:
                 'it to the running sprint first.',
             )
 
+    def _move_on_sprint(
+        self, task: Task, status: str, *, actor: ActorContext, force: bool, note: str, closing_merged: bool
+    ) -> Task:
+        """A sprint ticket's move: its gates, then the write. Flow's moves go through `FlowMover` instead."""
         if status in REVIEWING_STATUSES and not force:
-            # Lazy import: apps.sprints should not take a hard
-            # module-import dep on apps.github (the github app already
-            # imports from sprints in the other direction). The gate
-            # raises `InReviewGateError(TaskMutationError)` and posts
-            # a Lars TaskComment explaining what's missing — the view
-            # layer's existing TaskMutationError handler maps it to
-            # 400 without changes.
-            from apps.github.services.code_review import InReviewGate, ReviewPlan
-
-            # Before the gate: a plan without code review has nobody to
-            # hand the ticket to, which the 402 says.
-            ReviewPlan.require(task)
-            InReviewGate().check(task)
-
+            ReviewEntryGate.check(task)
         if not force:
             from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
@@ -110,77 +98,19 @@ class TaskStatusChanges:
             stage_refusal = TaskStageRouter().refusal_to_enter(task, status)
             if stage_refusal:
                 raise TaskMutationError(stage_refusal)
-
-        note = (completion_note or '').strip()
-        merge_warning: str | None = None
+        merge_warning = None
         if status == TaskStatus.DONE and not force:
-            from apps.github.services.code_review import CiGate, DoneGate
-
-            task_closing.send(sender=Task, task=task)
-            # With QA on, the test cases stand between the ticket and Done
-            # however it gets there: the board, the API.
-            from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-
-            qa_refusal = QaChecklistService().refusal_to_accept(task)
-            if qa_refusal:
-                raise TaskMutationError(qa_refusal)
-            from apps.sprints.services.checks.design_review_service import DesignReviewService
-
-            design_refusal = DesignReviewService().refusal_to_accept(task)
-            if design_refusal:
-                raise TaskMutationError(design_refusal)
-            # However it is closed (the studio, the board, the API), not on failing or unfinished CI.
-            CiGate.check(task)
-            DoneGate().check(task, completion_note=note)
-            merge_warning = self._open_pr_warning(task=task)
-
+            merge_warning = DoneGates().check(task, completion_note=note)
         previous = task.status
         task.status = status
-        updates = ['status']
-        if status in CLOSED_STATUSES and task.expedite:
-            # Urgency ends when the work does: a ticket restored or reopened later comes back as ordinary work.
-            task.expedite = False
-            updates.append('expedite')
-        if status == TaskStatus.DONE:
-            task.completed_at = timezone.now()
-            updates.append('completed_at')
-            if note and not task.github_pr_number:
-                # Stamp the user's note on the row — the no-PR
-                # completion path's audit trail lives here.
-                task.completion_note = note
-                updates.append('completion_note')
-        elif previous == TaskStatus.DONE:
-            # Walking back out of done; clear the stamp.
-            task.completed_at = None
-            updates.append('completed_at')
-
-        task.save(update_fields=[*updates, 'updated_at'])
-        TaskStatusLog().record(task, from_status=previous)
-        record_event(
-            sprint=task.sprint,
-            task=task,
-            action=SprintEventAction.TASK_STATUS_CHANGED,
+        return TaskStatusWrite().write(
+            task,
+            previous=previous,
             actor=actor,
-            payload={'from': previous, 'to': status},
+            completion_note=note,
+            closing_merged=closing_merged,
+            merge_warning=merge_warning,
         )
-        self._notify_promoted_from_draft(
-            task=task,
-            actor=actor,
-            previous_status=previous,
-        )
-        if closing_merged:
-            MergedPrDone.note(task, user=actor.user)
-
-        # Carried out on the instance because `_open_pr_warning` has
-        # to run *inside* the transition — it gates as well as warns
-        # (`ClosablePrGate`) — so the reminder is a by-product with
-        # nowhere else to go. Read by the walkthrough-close tool,
-        # which speaks it aloud. Not persisted and not on the wire:
-        # the ticket already shows an unmerged PR of its own accord,
-        # derived from `pull_request_status`.
-        if merge_warning:
-            task.merge_warning = merge_warning
-        return task
 
     def reopen(self, *, actor: ActorContext, task: Task) -> Task:
         """Take back accepting a ticket: it goes back to where it waited to be accepted (`TaskStageRouter.reopened`),
@@ -211,49 +141,14 @@ class TaskStatusChanges:
         A task not yet handed over moves to In review (Test on Flow) first, through the same gates as any move there; one already
         in review or further on stays where it is. Refusals (no branch, no PR, closed PR, empty diff) post the
         reviewer's comment and raise `InReviewGateError`; a plan without code review, the 402, before any of them."""
-        from apps.github.services.code_review import InReviewGate, ReviewPlan
         from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
 
         route = StageRoutes.of(task)
         if task.status in route.BEFORE_REVIEW:
             self.set_task_status(actor=actor, task=task, status=route.REVIEWING)
         else:
-            ReviewPlan.require(task)
-            InReviewGate().check(task)
+            ReviewEntryGate.check(task)
         self._dispatch_pr_review(task=task)
-
-    @staticmethod
-    def _open_pr_warning(*, task: Task) -> str | None:
-        """When a `DONE` transition lands on a task with a linked PR
-        that still needs merging, return a warning that it is not
-        merged yet. Accepting never merges by itself: merging is its own
-        step after, by the person (the merge button, which acts with
-        their GitHub account) or the teammate they ask, by
-        `MergeReadiness`.
-
-        Silent no-op when the local `PullRequest.status` says the PR
-        is already `merged` (webhook got there first, or the user
-        merged it themselves). `draft` / `closed` PRs still refuse the
-        transition, via `ClosablePrGate` — those are workflow gaps
-        ("the work isn't actually done"), not merge-friction cases.
-        The refusal lives there rather than here because walkthrough
-        entry has to make the same check, earlier. Read-only against
-        the local DB; no GitHub API call."""
-        if not task.github_pr_number:
-            return None
-
-        from apps.github.models.pull_request import PullRequestStatus
-        from apps.github.services.code_review import ClosablePrGate
-
-        pr = task.linked_pull_request()
-        if pr is None:
-            return None
-        if pr.status == PullRequestStatus.MERGED:
-            return None
-
-        ClosablePrGate.check(task, pr=pr)
-
-        return f'Task moved to done. Merge PR #{task.github_pr_number} on GitHub to publish the change.'
 
     @staticmethod
     def _dispatch_pr_review(*, task: Task) -> None:

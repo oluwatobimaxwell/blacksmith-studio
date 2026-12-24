@@ -67,3 +67,13 @@ class FlowAutoPullTests(FlowCase):
 
         self.assertEqual(delay.call_count, 2)
         delay.assert_called_with(str(self.project.pk))
+
+    def test_should_not_hand_over_a_ticket_another_pull_took_first(self) -> None:
+        taken = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        Task.objects.filter(pk=taken.pk).update(status=TaskStatus.BUILD)
+
+        with mock.patch.object(FlowNextBuild, 'next', side_effect=[taken, None]):
+            pulled = self.pull()
+
+        self.assertEqual(pulled, 0)
+        self.assertFalse(SessionTicket.objects.filter(task=taken).exists())
