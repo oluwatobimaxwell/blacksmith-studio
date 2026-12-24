@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from typing import Any
 
 from django.utils import timezone
 
@@ -29,7 +29,8 @@ class SprintLive:
     - `pulse`: the sprint's team pulse;
     - `activity`: the newest page of the sprint's feed, and the ticket's;
     - the sprint's tickets, on `task_live`;
-    - on a Flow board, its columns and waits (`FlowBoardLive`).
+    - on a Flow board, its columns and waits (`FlowBoardLive`), and a pull
+      asked for if it fills Build on its own (`FlowAutoPull`).
 
     Each part is sent on its own, so one failing does not keep the rest
     from the tabs.
@@ -48,6 +49,7 @@ class SprintLive:
             lambda: self._activity(project_id, event),
             lambda: self._tickets(event),
             lambda: self._flow_board(sprint),
+            lambda: self._flow_pull(sprint),
         ):
             try:
                 send()
@@ -59,6 +61,13 @@ class SprintLive:
         from apps.sprints.flow.services import FlowBoardLive
 
         FlowBoardLive().publish(sprint.project)
+
+    @staticmethod
+    def _flow_pull(sprint: Sprint) -> None:
+        """Any change to a ticket can make work ready or free room in Build: unblocked, deleted, given an owner."""
+        from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
+
+        FlowAutoPull.wake(sprint.project)
 
     def road_moved(self, project: Any) -> None:
         """A meeting held on a blueprint project opens work no ticket's own
@@ -78,7 +87,6 @@ class SprintLive:
     @staticmethod
     def _sprints(project_id: Any) -> None:
         from apps.realtime_v2 import RealtimeBus
-
         from apps.sprints.serializers import SprintSerializer
 
         sprints = Sprint.objects.filter(project_id=project_id).committed().prefetch_related('members', 'members__user')
@@ -93,7 +101,6 @@ class SprintLive:
     @staticmethod
     def _pulse(project_id: Any, sprint: Sprint) -> None:
         from apps.realtime_v2 import RealtimeBus
-
         from apps.sprints.serializers import TeamMemberPulseSerializer
         from apps.sprints.services.sprint.team_pulse_service import TeamPulseService
 

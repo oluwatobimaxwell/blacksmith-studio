@@ -20290,6 +20290,9 @@ export type FlowActionKindEnum = typeof FlowActionKindEnum[keyof typeof FlowActi
 export type FlowActionRun = {
     readonly id: string;
     readonly task_id: string;
+    /**
+     * The stage whose action it is.
+     */
     readonly stage: TaskStatusEnum;
     readonly moment: FlowMomentEnum;
     readonly from_status: TaskStatusEnum;
@@ -20299,7 +20302,7 @@ export type FlowActionRun = {
     readonly summary: string;
     readonly status: FlowActionRunStatusEnum;
     /**
-     * An agent's chat, where its work streams.
+     * An agent's chat, where its work streams: only for its person.
      */
     readonly chat_id: string | null;
     readonly created_at: string;

@@ -160,3 +160,27 @@ def flow_auto_pull(project_id: str) -> int:
 
     project = Project.objects.filter(pk=project_id).first()
     return FlowAutoPull().run(project) if project is not None else 0
+
+
+@shared_task(name='sprints.flow_run_actions')
+def flow_run_actions(run_ids: list[str]) -> None:
+    """Run the Flow stage actions a move queued (`FlowActionRunner`)."""
+    from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
+
+    FlowActionRunner().run(run_ids)
+
+
+@shared_task(name='sprints.flow_recover_actions')
+def flow_recover_actions() -> int:
+    """Send again the Flow action runs a lost job left queued."""
+    from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
+
+    return FlowActionRunner().recover()
+
+
+@shared_task(name='sprints.flow_auto_pull_all')
+def flow_auto_pull_all() -> int:
+    """Ask for a pull on every Flow project that pulls on its own: makes up a wake lost on the way."""
+    from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
+
+    return FlowAutoPull.wake_all()

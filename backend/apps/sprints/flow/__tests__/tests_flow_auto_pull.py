@@ -77,3 +77,107 @@ class FlowAutoPullTests(FlowCase):
 
         self.assertEqual(pulled, 0)
         self.assertFalse(SessionTicket.objects.filter(task=taken).exists())
+
+    def test_should_keep_the_owners_other_work_running_as_it_pulls(self) -> None:
+        from apps.sprints.models import ProjectSession, TaskRun, TaskRunState
+        from apps.sprints.utils.enums import ProjectSessionKind
+
+        FlowSettings.objects.filter(project=self.project).update(build_limit=2)
+        earlier = ProjectSession.objects.create(project=self.project, user=self.owner, kind=ProjectSessionKind.AGENT)
+        first = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        second = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+
+        self.assertEqual(self.pull(), 2)
+
+        live = TaskRun.objects.filter(state__in=[TaskRunState.QUEUED, TaskRunState.RUNNING])
+        self.assertEqual(set(live.values_list('session__tickets__task', flat=True)), {first.pk, second.pk})
+        earlier.refresh_from_db()
+        self.assertIsNone(earlier.deleted_at)
+
+    def test_should_start_nothing_when_switched_off_while_it_waited(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+
+        def switched_off_meanwhile(project):
+            FlowSettings.objects.filter(project=project).update(auto_pull=False)
+            return ticket
+
+        with mock.patch.object(FlowNextBuild, 'next', side_effect=switched_off_meanwhile):
+            self.assertEqual(self.pull(), 0)
+
+        self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
+
+    def test_should_start_nothing_on_a_ticket_blocked_while_it_waited(self) -> None:
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+
+        def blocked_meanwhile(project):
+            Task.objects.filter(pk=ticket.pk).update(blocked_at=ticket.created_at, blocked_reason='Key')
+            return ticket
+
+        # Picked before it was blocked: the pull reads it again under the lock.
+        with mock.patch.object(FlowNextBuild, 'next', side_effect=[blocked_meanwhile(self.project), None]):
+            self.assertEqual(self.pull(), 0)
+
+        self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
+
+    def test_should_pass_over_work_whose_owner_left_the_project(self) -> None:
+        from django.utils import timezone
+
+        from apps.projects.models import ProjectMembership
+        from apps.sprints.models import ProjectSession
+
+        FlowSettings.objects.filter(project=self.project).update(build_limit=2)
+        gone = self.people(2)[1]
+        left = self.ticket(owner=gone, assignee_agent_slug=AgentSlug.RAVI, order=1)
+        ProjectMembership.objects.filter(project=self.project, user=gone).update(removed_at=timezone.now())
+        stays = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+
+        self.assertEqual(self.pull(), 1)
+
+        self.assertFalse(ProjectSession.objects.filter(user=gone).exists())
+        self.assertTrue(SessionTicket.objects.filter(task=stays).exists())
+        left.refresh_from_db()
+        self.assertEqual(left.status, TaskStatus.SPECS)
+
+    def test_should_pull_urgent_work_first_even_with_its_owner_at_their_deploy_share(self) -> None:
+        self.ticket(TaskStatus.DEPLOY)
+        self.ticket(TaskStatus.DEPLOY)
+        ordinary = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        urgent = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=9, expedite=True)
+
+        self.assertEqual(FlowNextBuild().next(self.project), urgent)
+        self.assertEqual(self.pull(), 1)
+
+        urgent.refresh_from_db()
+        ordinary.refresh_from_db()
+        self.assertEqual((urgent.status, ordinary.status), (TaskStatus.BUILD, TaskStatus.SPECS))
+
+    def test_should_ask_for_a_pull_when_a_ticket_is_unblocked(self) -> None:
+        from apps.sprints.flow.services import FlowBlock
+
+        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        FlowBlock().block(actor=self.actor, task=ticket, reason='Key')
+
+        with mock.patch('apps.sprints.tasks.flow_auto_pull.delay') as delay:
+            with self.captureOnCommitCallbacks(execute=True):
+                FlowBlock().unblock(actor=self.actor, task=ticket)
+
+        delay.assert_called_with(str(self.project.pk))
+
+    def test_should_keep_a_change_and_its_other_work_when_the_pull_cannot_be_asked_for(self) -> None:
+        later = mock.Mock()
+
+        with mock.patch('apps.sprints.tasks.flow_auto_pull.delay', side_effect=RuntimeError('broker down')):
+            with self.captureOnCommitCallbacks(execute=True):
+                FlowSettingsService().update(user=self.owner, project=self.project, build_limit=3)
+                from django.db import transaction
+
+                transaction.on_commit(later)
+
+        later.assert_called_once()
+        self.assertEqual(FlowSettings.objects.get(project=self.project).build_limit, 3)
+
+    def test_should_ask_every_project_that_pulls_from_the_periodic_job(self) -> None:
+        with mock.patch('apps.sprints.tasks.flow_auto_pull.delay') as delay:
+            self.assertEqual(FlowAutoPull.wake_all(), 1)
+
+        delay.assert_called_once_with(str(self.project.pk))

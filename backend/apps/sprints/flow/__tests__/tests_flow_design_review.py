@@ -29,3 +29,12 @@ class FlowDesignReviewTests(FlowCase):
         screen.refresh_from_db()
 
         self.assertTrue(DesignReviewService.applies(screen))
+
+    def test_should_send_a_deploy_ticket_back_to_design_review_when_the_project_returns_to_sprints(self) -> None:
+        from apps.sprints.flow.services.switch.sprint_status_of import SprintStatusOf
+
+        screen = self.ticket(TaskStatus.DEPLOY, domain=TaskDomain.FRONTEND)
+        waived = self.ticket(TaskStatus.DEPLOY, domain=TaskDomain.FRONTEND, needs_design_review=False)
+
+        self.assertEqual(SprintStatusOf().of(screen), TaskStatus.DESIGN_REVIEW)
+        self.assertEqual(SprintStatusOf().of(waived), TaskStatus.IN_REVIEW)

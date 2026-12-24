@@ -76,7 +76,8 @@ class SessionStudioTests(APITestCase):
         self.assertEqual(self.client.get(self.url('pr/status/')).json()['pull_request']['pr_number'], 9)
 
     def test_should_merge_the_chats_pull_request_without_a_ticket_to_close(self) -> None:
-        PullRequestService.get_or_create(project=self.project, pr_number=7, head_branch='studio/abc')
+        pr = PullRequestService.get_or_create(project=self.project, pr_number=7, head_branch='studio/abc')
+        type(pr).objects.filter(pk=pr.pk).update(head_sha='b' * 40)
 
         with mock.patch('apps.github.services.task_pr_service.TaskPrService.merge_pr') as merge, \
                 mock.patch('apps.github.services.pull_request_checks.PullRequestChecks.refresh'):

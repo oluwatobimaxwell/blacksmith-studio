@@ -26,8 +26,10 @@ class OwnerHasShare(BaseRule):
             )
 
     @classmethod
-    def has_room(cls, task: Task) -> bool:
-        return cls.waiting(task) < cls.SHARE
+    def lets_in(cls, task: Task, source: str, target: str) -> bool:
+        """Whether this rule takes the ticket, as `check` does: urgent work and work sent back always, else while its
+        owner has room."""
+        return OverLimit.allowed(task, source, target) or cls.waiting(task) < cls.SHARE
 
     @staticmethod
     def waiting(task: Task) -> int:

@@ -15,4 +15,5 @@ class FlowLifecycleView(FlowTicketView):
     @extend_schema(responses={200: FlowActionRunSerializer(many=True)}, operation_id='flow_ticket_lifecycle')
     def get(self, request: Request, task_id) -> Response:
         task = self.ticket(request, task_id)
-        return Response(FlowActionRunSerializer(task.flow_action_runs.all(), many=True).data)
+        runs = task.flow_action_runs.select_related('chat')
+        return Response(FlowActionRunSerializer(runs, many=True, context={'viewer': request.user}).data)

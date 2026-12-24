@@ -47,7 +47,7 @@ class FlowEntry:
 
         if not cls.ready(task, stage) or OverLimit.allowed(task, task.status, stage):
             return False
-        return stage != TaskStatus.BUILD or OwnerHasShare.has_room(task)
+        return stage != TaskStatus.BUILD or OwnerHasShare.lets_in(task, task.status, stage)
 
     @staticmethod
     def refusal_to_build(task: Task) -> str:

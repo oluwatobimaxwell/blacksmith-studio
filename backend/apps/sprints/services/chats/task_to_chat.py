@@ -7,12 +7,12 @@ from typing import Sequence
 
 from django.db import transaction
 
+from apps.sprints.flow.services import FlowEntry
 from apps.sprints.models import ProjectSession, Task
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.chats.session_tickets import SessionTickets
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
-from apps.sprints.flow.services import FlowEntry
 
 __all__ = ['TaskToChat']
 
@@ -29,7 +29,7 @@ class TaskToChat:
         self._tickets = tickets or SessionTickets(sessions=self._sessions, claim=self._claim)
 
     def hand_over(
-        self, *, user, task: Task, kind: str, note: str = '', upload_ids: Sequence[str] = ()
+        self, *, user, task: Task, kind: str, note: str = '', upload_ids: Sequence[str] = (), unattended: bool = False
     ) -> ProjectSession:
         """The ticket worked in a new chat of `kind` by its teammate, or by the kind's own where none can be put on it,
         with what the person added and the files they sent, uploaded for the ticket."""
@@ -46,6 +46,7 @@ class TaskToChat:
                 kind=kind,
                 upload_ids=upload_ids,
                 ticket=task,
+                unattended=unattended,
             )
             self._tickets.record(session=session, task=task, user=user)
         return session

@@ -28,6 +28,7 @@ class TaskStatusChanges:
         status: str,
         force: bool = False,
         completion_note: str = '',
+        merging: bool = False,
     ) -> Task:
         """Move a task to `status`: on Flow through its state machine (`FlowMover`), on sprints through the gates
         below. By policy
@@ -41,6 +42,10 @@ class TaskStatusChanges:
         `completion_note` is consumed by the `DONE` gate when the task
         has no linked PR — it's the user's written explanation of what
         they did to complete the work, persisted on the row.
+
+        `merging`: the ticket closes as part of merging its pull request
+        from the app, the one way a Flow ticket with an open pull request
+        reaches Done.
         """
         if status not in TaskStatus.values:
             raise TaskMutationError(f'Unknown task status {status!r}.')
@@ -62,7 +67,9 @@ class TaskStatusChanges:
         self._require_movable(task, status, force=force)
         note = (completion_note or '').strip()
         if flow:
-            move = FlowMove(task, actor, force=force, completion_note=note, closing_merged=closing_merged)
+            move = FlowMove(
+                task, actor, force=force, completion_note=note, closing_merged=closing_merged, merging=merging
+            )
             return FlowMover().move(move, status)
         return self._move_on_sprint(task, status, actor=actor, force=force, note=note, closing_merged=closing_merged)
 

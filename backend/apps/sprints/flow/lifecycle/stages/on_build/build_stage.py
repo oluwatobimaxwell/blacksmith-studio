@@ -9,6 +9,7 @@ from apps.sprints.flow.lifecycle.stages.on_build.rules import (
     DependenciesFinished,
     HasOwner,
     OwnerHasShare,
+    OwnerOnProject,
     SpecApproved,
 )
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
@@ -18,6 +19,6 @@ from apps.sprints.models import TaskStatus
 @StageRegistry.register
 class BuildStage(BaseStage):
     status = TaskStatus.BUILD
-    rules = [SpecApproved, HasOwner, DependenciesFinished, OwnerHasShare, StageHasRoom]
+    rules = [SpecApproved, HasOwner, OwnerOnProject, DependenciesFinished, OwnerHasShare, StageHasRoom]
     entering = [HandBackFindings, StartTeammate]
     leaving = [StopTeammate]

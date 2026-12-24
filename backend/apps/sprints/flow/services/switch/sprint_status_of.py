@@ -25,5 +25,5 @@ class SprintStatusOf:
         if task.blocked_reason:
             return TaskStatus.BLOCKED
         if task.status == TaskStatus.DEPLOY:
-            return TaskStatus.DESIGN_REVIEW if DesignReviewService.applies(task) else TaskStatus.IN_REVIEW
+            return TaskStatus.DESIGN_REVIEW if DesignReviewService.applies_on_sprints(task) else TaskStatus.IN_REVIEW
         return self.STAGES.get(task.status, task.status)

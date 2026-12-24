@@ -18,5 +18,7 @@ class FlowMove:
     completion_note: str = ''
     #: GitHub has merged the work already: Done is only catching up.
     closing_merged: bool = False
+    #: The ticket closes as part of merging its pull request, from the app.
+    merging: bool = False
     #: Set by Done's checks when the ticket closes with a pull request still to merge.
     merge_warning: str | None = None

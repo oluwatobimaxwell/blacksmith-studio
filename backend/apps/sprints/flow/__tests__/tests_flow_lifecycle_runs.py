@@ -4,15 +4,17 @@ and finished, and the project's tabs hear `flow_step` and `flow_action` as it ha
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest import mock
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.sprints.flow.__tests__._flow_case import FlowCase
-from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
+from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
 from apps.sprints.flow.lifecycle.stages.on_build.actions import HandBackFindings, StartTeammate
-from apps.sprints.models import FlowActionRunStatus, FlowMoment, ProjectSession, TaskStatus
+from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, ProjectSession, TaskStatus
 from apps.sprints.services.__tests__._factories import seed_user
 from apps.sprints.services.tasks.task_service import TaskService
 from apps.sprints.utils.enums import ProjectSessionKind
@@ -75,20 +77,65 @@ class FlowLifecycleRunsTests(FlowCase):
 
         run = task.flow_action_runs.get()
         self.assertEqual((run.status, run.chat_id), (FlowActionRunStatus.DONE, chat.pk))
-        self.assertEqual(self.sent(publish, 'flow_action')[-1]['run']['chat_id'], str(chat.pk))
 
-    def test_should_keep_the_move_and_its_other_work_when_recording_fails(self) -> None:
+    def test_should_keep_the_move_and_its_runs_when_no_worker_takes_them(self) -> None:
         task = self.ticket(TaskStatus.SPECS)
         later = mock.Mock()
+        self.run_actions.side_effect = RuntimeError('broker down')
 
-        with mock.patch.object(FlowActionRecord, 'queue', side_effect=RuntimeError('database hiccup')):
-            with self.captureOnCommitCallbacks(execute=True):
-                TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.BUILD)
-                transaction.on_commit(later)
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.BUILD)
+            transaction.on_commit(later)
 
         task.refresh_from_db()
         self.assertEqual(task.status, TaskStatus.BUILD)
         later.assert_called_once()
+        self.assertEqual(task.flow_action_runs.get().status, FlowActionRunStatus.QUEUED)
+
+    def test_should_send_left_queued_runs_again_and_run_each_once(self) -> None:
+        task = self.ticket(TaskStatus.SPECS)
+        self.run_actions.side_effect = RuntimeError('broker down')
+        self.move(task, TaskStatus.BUILD)
+        FlowActionRun.objects.filter(task=task).update(created_at=timezone.now() - timedelta(minutes=10))
+        self.run_actions.side_effect = lambda run_ids: FlowActionRunner().run(run_ids)
+
+        self.assertEqual(FlowActionRunner().recover(), 1)
+        run = task.flow_action_runs.get()
+        FlowActionRunner().run([run.pk])
+
+        run.refresh_from_db()
+        self.assertEqual(run.status, FlowActionRunStatus.NOT_BUILT)
+        self.assertEqual(FlowActionRunner().recover(), 0)
+
+    def test_should_write_the_runs_with_the_move_in_the_order_moves_were_made(self) -> None:
+        task = self.ticket(TaskStatus.SPECS)
+
+        with self.captureOnCommitCallbacks(execute=False):
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.BUILD)
+            self.assertEqual(task.flow_action_runs.get().status, FlowActionRunStatus.QUEUED)
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.SPECS, force=True)
+
+        stages = list(task.flow_action_runs.order_by('created_at').values_list('action', flat=True))
+        self.assertEqual(stages, ['StartTeammate', 'StopTeammate', 'DraftSpec', 'AskSpecApproval'])
+
+    def test_should_show_an_agent_run_chat_only_to_its_person(self) -> None:
+        other = self.people(2)[1]
+        task = self.ticket(TaskStatus.SPECS)
+        chat = ProjectSession.objects.create(project=self.project, user=self.owner, kind=ProjectSessionKind.AGENT)
+        with (
+            mock.patch.object(StartTeammate, 'built', True),
+            mock.patch.object(StartTeammate, 'run', return_value=chat),
+        ):
+            with mock.patch(PUBLISH) as publish:
+                self.move(task, TaskStatus.BUILD)
+
+        self.assertIsNone(self.sent(publish, 'flow_action')[-1]['run']['chat_id'])
+        for viewer, seen in ((self.owner, str(chat.pk)), (other, None)):
+            client = APIClient()
+            client.force_authenticate(viewer)
+            response = client.get(f'/api/flow/tickets/{task.pk}/lifecycle/')
+            self.assertEqual(response.data[0]['chat_id'], seen)
+            self.assertEqual(response.data[0]['status'], FlowActionRunStatus.DONE)
 
     def test_should_record_the_runs_when_an_event_cannot_be_built(self) -> None:
         task = self.ticket(TaskStatus.SPECS)

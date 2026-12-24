@@ -282,7 +282,7 @@ class MergeEndpointTests(APITestCase):
         # Done: the ticket is closed, its checks passed and GitHub can merge it, so it may merge.
         Task.objects.filter(pk=self.pr.task_id).update(status=TaskStatus.DONE)
         PullRequest.objects.filter(pk=self.pr.pk).update(
-            status=PullRequestStatus.OPEN, mergeable_state='clean',
+            status=PullRequestStatus.OPEN, mergeable_state='clean', head_sha=SHA,
             checks=[{'name': 'tests', 'result': 'passed', 'url': '', 'started_at': None, 'completed_at': None}],
         )
         self.client.force_authenticate(self.pr.project.user)
@@ -310,8 +310,36 @@ class MergeEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(merge.call_args.kwargs['merge_method'], 'squash')
         self.assertEqual(merge.call_args.kwargs['actor'].user, self.pr.project.user)
+        self.assertEqual((merge.call_args.kwargs['number'], merge.call_args.kwargs['sha']), (11, SHA))
         self.refresh.assert_called_once()
         self.assertEqual(response.data['pull_request']['status'], 'merged')
+
+    def test_should_refuse_and_keep_the_ticket_open_when_github_cannot_be_read(self) -> None:
+        from apps.sprints.models import Task, TaskStatus
+        from clients.github import GithubClientError
+
+        Task.objects.filter(pk=self.pr.task_id).update(status=TaskStatus.IN_REVIEW)
+        self.refresh.side_effect = GithubClientError('timeout')
+        with mock.patch('apps.github.services.task_pr_service.TaskPrService.merge_pr') as merge:
+            response = self._post()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("GitHub didn't answer", response.data['detail'])
+        merge.assert_not_called()
+
+    def test_should_not_merge_when_the_branch_moved_after_it_was_read(self) -> None:
+        from clients.github import GithubValidationError
+
+        with mock.patch(
+            'apps.github.services.task_pr_service.TaskPrService.merge_pr',
+            side_effect=GithubValidationError('Head branch was modified', 409),
+        ):
+            response = self._post()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('changed while it was merging', response.data['detail'])
+        self.pr.refresh_from_db()
+        self.assertEqual(self.pr.status, PullRequestStatus.OPEN)
 
     def test_should_say_what_github_said_when_it_will_not(self) -> None:
         from clients.github import GithubValidationError

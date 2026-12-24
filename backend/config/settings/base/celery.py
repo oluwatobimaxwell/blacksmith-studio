@@ -6,9 +6,9 @@ defaults, worker tuning, and the beat schedule. Add new entries to
 `CELERY_BEAT_SCHEDULE` as features need them.
 """
 
-from config.settings.base.__utils__ import running_tests
-
 from celery.schedules import crontab
+
+from config.settings.base.__utils__ import running_tests
 
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
@@ -35,6 +35,16 @@ if running_tests():
     BILLING_MODE = 'plan'
 
 CELERY_BEAT_SCHEDULE: dict = {
+    # Flow projects that pull on their own: a pull is asked for on each change, and this makes up one lost on the way.
+    'sprints-flow-auto-pull': {
+        'task': 'sprints.flow_auto_pull_all',
+        'schedule': 300.0,
+    },
+    # Flow stage actions a lost job left queued, sent to a worker again.
+    'sprints-flow-recover-actions': {
+        'task': 'sprints.flow_recover_actions',
+        'schedule': 300.0,
+    },
     # The scheduler's sign of life, read by the instance's Scheduler check.
     'instance-beat-heartbeat': {
         'task': 'instance.beat_heartbeat',

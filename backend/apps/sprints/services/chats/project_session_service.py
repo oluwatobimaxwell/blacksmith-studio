@@ -90,7 +90,9 @@ class ProjectSessionService:
         sessions = cls.of_person(project, user).filter(agent_slug=agent_slug)
         return sessions.filter(kind=kind) if kind else sessions
 
-    def start(self, project, user, kind: str, origin_id=None, draft: SessionDraft | None = None) -> ProjectSession:
+    def start(
+        self, project, user, kind: str, origin_id=None, draft: SessionDraft | None = None, *, end_others: bool = True
+    ) -> ProjectSession:
         """A new, empty chat, remembering the plain chat it was started from when `origin_id` names one of the
         person's on the project; refused when it is not. Their other chats' open sessions end, so a sandbox is not kept
         for a chat they left. With a `draft`, what the studio's new chat held before its first message: the chat is
@@ -106,8 +108,9 @@ class ProjectSessionService:
             session = self._create(project, user, kind, origin, draft)
             for app_id in draft.app_ids:
                 AppBuilds().add(session, user, app_id)
-        for each in self.history(project, user, kind).exclude(pk=session.pk):
-            self._end(each)
+        if end_others:
+            for each in self.history(project, user, kind).exclude(pk=session.pk):
+                self._end(each)
         return session
 
     @staticmethod
@@ -116,11 +119,11 @@ class ProjectSessionService:
             raise TaskMutationError('This chat could not be started. Start a new one.')
         return made
 
-    def start_with(self, project, user, agent_slug: str, kind: str = '') -> ProjectSession:
+    def start_with(self, project, user, agent_slug: str, kind: str = '', *, end_others: bool = True) -> ProjectSession:
         """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have."""
         if agent_slug:
             self._require_teammate(agent_slug)
-        session = self.start(project, user, kind or ProjectSessionKind.AGENT)
+        session = self.start(project, user, kind or ProjectSessionKind.AGENT, end_others=end_others)
         if agent_slug and session.agent_slug != agent_slug and SessionKinds.of(session.kind).can_change_teammate:
             self.change_teammate(session, agent_slug)
         return session
@@ -236,15 +239,18 @@ class ProjectSessionService:
         kind: str = '',
         upload_ids: Sequence[str] = (),
         ticket: Task | None = None,
+        unattended: bool = False,
     ) -> ProjectSession:
         """Work handed on to a teammate: a new chat of `kind`, or else the agent's, theirs where its kind lets it change
         hands, with the brief as the person's first message, and the panel beside the page told to turn to
-        it. Checked before the person's other chats of the kind end."""
+        it. Checked before the person's other chats of the kind end. `unattended`, for work started without the
+        person (Flow's automatic pull): their other chats keep running and their panel stays where it is."""
         self._require_sendable(project, user)
         with transaction.atomic():
-            session = self.start_with(project, user, agent_slug, kind)
+            session = self.start_with(project, user, agent_slug, kind, end_others=not unattended)
             self.send(session, author=user, body=brief, upload_ids=upload_ids, ticket=ticket)
-            HandOverEvents.to_session(session)
+            if not unattended:
+                HandOverEvents.to_session(session)
         return session
 
     @staticmethod

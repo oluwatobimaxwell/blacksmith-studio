@@ -37,7 +37,12 @@ class BaseStage:
         return True
 
     def entered(self, step: FlowStep) -> None:
-        FlowActionRunner().after_commit(self.entering, step, moment=FlowMoment.ENTERED)
+        FlowActionRunner().queue(self.entering, step, moment=FlowMoment.ENTERED)
 
     def left(self, step: FlowStep) -> None:
-        FlowActionRunner().after_commit(self.leaving, step, moment=FlowMoment.LEFT)
+        FlowActionRunner().queue(self.leaving, step, moment=FlowMoment.LEFT)
+
+    def action_named(self, moment: str, name: str) -> BaseAction | None:
+        """The action a run names, for the moment it ran at, as the worker finds it again."""
+        actions = self.entering if moment == FlowMoment.ENTERED else self.leaving
+        return next((cls() for cls in actions if cls.__name__ == name), None)

@@ -1,5 +1,5 @@
-"""`FlowActionRecord` — a ticket's lifecycle as rows: one `FlowActionRun` per action a step runs, queued together, then
-started and finished one by one."""
+"""`FlowActionRecord` — a ticket's lifecycle as rows: one `FlowActionRun` per action a step runs, queued together with
+the move, then claimed and finished one by one."""
 
 from __future__ import annotations
 
@@ -25,9 +25,16 @@ class FlowActionRecord:
             for action in actions
         )
 
-    def start(self, run: FlowActionRun) -> None:
-        run.status, run.started_at = FlowActionRunStatus.RUNNING, timezone.now()
-        run.save(update_fields=['status', 'started_at', 'updated_at'])
+    @staticmethod
+    def claim(run: FlowActionRun) -> bool:
+        """Mark it running, if it is still queued: only one worker ever runs it."""
+        now = timezone.now()
+        claimed = FlowActionRun.objects.filter(pk=run.pk, status=FlowActionRunStatus.QUEUED).update(
+            status=FlowActionRunStatus.RUNNING, started_at=now, updated_at=now
+        )
+        if claimed:
+            run.status, run.started_at = FlowActionRunStatus.RUNNING, now
+        return bool(claimed)
 
     def finish(self, run: FlowActionRun, status: str, *, chat: ProjectSession | None = None) -> None:
         """`chat`, for an agent's run: the chat it started or works in."""

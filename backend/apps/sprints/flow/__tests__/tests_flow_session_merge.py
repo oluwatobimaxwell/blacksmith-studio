@@ -37,6 +37,7 @@ class FlowSessionMergeTests(FlowCase):
             head_branch='chat/tidy',
             status=PullRequestStatus.OPEN,
             mergeable_state='clean',
+            head_sha='a' * 40,
             checks=[{'name': 'tests', 'result': 'passed'}],
         )
 
