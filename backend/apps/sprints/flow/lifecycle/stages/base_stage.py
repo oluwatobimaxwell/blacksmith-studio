@@ -37,7 +37,7 @@ class BaseStage:
         return True
 
     def entered(self, step: FlowStep) -> None:
-        FlowActionRunner().after_commit(self.entering, step, stage=self.status, moment=FlowMoment.ENTERED)
+        FlowActionRunner().after_commit(self.entering, step, moment=FlowMoment.ENTERED)
 
     def left(self, step: FlowStep) -> None:
-        FlowActionRunner().after_commit(self.leaving, step, stage=self.status, moment=FlowMoment.LEFT)
+        FlowActionRunner().after_commit(self.leaving, step, moment=FlowMoment.LEFT)

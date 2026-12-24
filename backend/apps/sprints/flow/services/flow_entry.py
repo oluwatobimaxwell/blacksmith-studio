@@ -40,20 +40,14 @@ class FlowEntry:
 
     @classmethod
     def held_only_by_room(cls, task: Task, stage: str) -> bool:
-        """Whether a full `stage` is the one thing `check` would refuse the ticket for: it has what the stage needs,
-        is not let in over the limit, and its owner has room for more. Reads only; takes no lock."""
+        """Whether a full `stage` is the one thing the stage's rules would refuse the ticket for: it has what the
+        stage needs, is not let in over the limit, and its owner has room for more. Reads only; takes no lock."""
         from apps.sprints.flow.lifecycle.rules.over_limit import OverLimit
+        from apps.sprints.flow.lifecycle.stages.on_build.rules.owner_has_share import OwnerHasShare
 
         if not cls.ready(task, stage) or OverLimit.allowed(task, task.status, stage):
             return False
-        return stage != TaskStatus.BUILD or cls.owner_has_room(task)
-
-    @staticmethod
-    def owner_has_room(task: Task) -> bool:
-        """The ticket's owner has room for more: fewer than their share waiting in Deploy (`OwnerHasShare`)."""
-        from apps.sprints.flow.lifecycle.stages.on_build.rules.owner_has_share import OwnerHasShare
-
-        return OwnerHasShare.has_room(task)
+        return stage != TaskStatus.BUILD or OwnerHasShare.has_room(task)
 
     @staticmethod
     def refusal_to_build(task: Task) -> str:

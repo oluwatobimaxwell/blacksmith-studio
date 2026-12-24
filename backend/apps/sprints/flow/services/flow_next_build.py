@@ -12,6 +12,8 @@ class FlowNextBuild:
     no unfinished dependency, not blocked, and an owner with room for more."""
 
     def next(self, project: Project) -> Task | None:
+        from apps.sprints.flow.lifecycle.stages.on_build.rules.owner_has_share import OwnerHasShare
+
         specs = (
             Task.objects.filter(sprint__project=project, sprint__is_backlog=True, status=TaskStatus.SPECS)
             .filter(blocked_at__isnull=True)
@@ -19,6 +21,6 @@ class FlowNextBuild:
             .order_by('order', 'created_at')
         )
         return next(
-            (task for task in specs if FlowEntry.ready(task, TaskStatus.BUILD) and FlowEntry.owner_has_room(task)),
+            (task for task in specs if FlowEntry.ready(task, TaskStatus.BUILD) and OwnerHasShare.has_room(task)),
             None,
         )

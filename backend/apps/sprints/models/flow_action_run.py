@@ -14,8 +14,7 @@ from utils.models import BaseModel
 
 class FlowActionRun(BaseModel):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='flow_action_runs')
-    #: The stage whose action it is, and whether the ticket was entering or leaving it.
-    stage = models.CharField(max_length=16, choices=TaskStatus.choices)
+    #: Whether the ticket was entering or leaving the stage whose action it is (`stage`).
     moment = models.CharField(max_length=8, choices=FlowMoment.choices)
     #: The move it ran for.
     from_status = models.CharField(max_length=16, choices=TaskStatus.choices)
@@ -33,6 +32,10 @@ class FlowActionRun(BaseModel):
     class Meta:
         ordering = ['created_at']
         indexes = [models.Index(fields=['task', 'created_at'])]
+
+    @property
+    def stage(self) -> str:
+        return FlowMoment(self.moment).stage_of(self.from_status, self.to_status)
 
     def __str__(self) -> str:
         return f'{self.action} on {self.task_id}: {self.status}'

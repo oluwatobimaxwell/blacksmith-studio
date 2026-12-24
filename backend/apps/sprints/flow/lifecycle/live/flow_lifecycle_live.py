@@ -9,19 +9,19 @@ from collections.abc import Callable
 from typing import Any
 
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
-from apps.sprints.models import FlowActionRun
+from apps.sprints.models import FlowActionRun, FlowMoment
 
 logger = logging.getLogger(__name__)
 
 
 class FlowLifecycleLive:
-    def stepped(self, step: FlowStep, runs: list[FlowActionRun], *, stage: str, moment: str) -> None:
+    def stepped(self, step: FlowStep, runs: list[FlowActionRun], *, moment: str) -> None:
         """Never raises: the rows are the record."""
         self._send(
             step,
             'flow_step',
             lambda serialize: {
-                'stage': stage,
+                'stage': FlowMoment(moment).stage_of(step.source, step.target),
                 'moment': moment,
                 'from_status': step.source,
                 'to_status': step.target,

@@ -11,11 +11,10 @@ from apps.sprints.models import FlowActionRun, FlowActionRunStatus, ProjectSessi
 
 
 class FlowActionRecord:
-    def queue(self, actions: list[BaseAction], step: FlowStep, *, stage: str, moment: str) -> list[FlowActionRun]:
+    def queue(self, actions: list[BaseAction], step: FlowStep, *, moment: str) -> list[FlowActionRun]:
         return FlowActionRun.objects.bulk_create(
             FlowActionRun(
                 task=step.task,
-                stage=stage,
                 moment=moment,
                 from_status=step.source,
                 to_status=step.target,

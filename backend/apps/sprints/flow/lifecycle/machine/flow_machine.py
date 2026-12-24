@@ -40,7 +40,9 @@ class FlowMachine(StateMachine):
 
     @classmethod
     def takes(cls, status: str) -> bool:
-        return any(state.value == status for state in cls.states)
+        from apps.sprints.flow.services.flow_stages import FlowStages
+
+        return status in FlowStages.ON_FLOW
 
     @staticmethod
     def arrive(move: FlowMove, status: str) -> None:

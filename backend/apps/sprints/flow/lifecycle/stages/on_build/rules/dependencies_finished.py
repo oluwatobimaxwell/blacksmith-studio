@@ -12,7 +12,10 @@ class DependenciesFinished(BaseRule):
     readiness = True
 
     def check(self, step: FlowStep) -> None:
-        unfinished = TaskDependency.objects.filter(task=step.task).exclude(depends_on__status__in=CLOSED_STATUSES)
-        if unfinished.exists():
-            codes = ', '.join(unfinished.values_list('depends_on__code', flat=True))
+        codes = ', '.join(
+            TaskDependency.objects.filter(task=step.task)
+            .exclude(depends_on__status__in=CLOSED_STATUSES)
+            .values_list('depends_on__code', flat=True)
+        )
+        if codes:
             raise TaskMutationError(f'This ticket waits on {codes}. Finish or cancel those first.')
