@@ -1,14 +1,15 @@
-import { Box } from '@chakra-ui/react'
 import { Button, Flex, Text, TextareaField } from '@blacksmith/ui-kit'
 import type { IntentEditor } from '../../hooks/use-intent-editor'
 import { BriefProse } from '../task-brief/brief-prose'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 
 interface Props {
   text: string
   editor: IntentEditor
 }
 
-/** The ticket's intent above its brief, with a way to write or change it while the ticket is in Plan. */
+/** The ticket's intent above its brief, folded open as the first thing the ticket says, with a way to write or change
+ *  it while the ticket is in Plan. Shown only where `showsIntent` allows it. */
 export function IntentSection({ text, editor }: Props) {
   if (editor.isEditing) {
     return (
@@ -38,21 +39,31 @@ export function IntentSection({ text, editor }: Props) {
       </Flex>
     )
   }
-  if (!text && !editor.canEdit) return null
-  return (
-    <Box position="relative">
-      {text ? (
-        <BriefProse label="Intent" body={text} />
-      ) : (
+  if (!text) {
+    return (
+      <Flex align="center" justify="space-between" gap="md">
         <Text variant="muted" fontSize="13.5px">
           No intent yet.
         </Text>
-      )}
-      {editor.canEdit && (
-        <Button size="sm" variant="subtle" position="absolute" top={0} right={0} onClick={editor.start}>
-          {text ? 'Edit' : 'Write the intent'}
+        <Button size="sm" variant="subtle" onClick={editor.start}>
+          Write the intent
         </Button>
-      )}
-    </Box>
+      </Flex>
+    )
+  }
+  return (
+    <FoldingGroup
+      label="Intent"
+      isOnPage
+      action={
+        editor.canEdit && (
+          <Button size="sm" variant="subtle" onClick={editor.start}>
+            Edit
+          </Button>
+        )
+      }
+    >
+      <BriefProse body={text} />
+    </FoldingGroup>
   )
 }

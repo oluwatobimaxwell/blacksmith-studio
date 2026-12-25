@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Box } from '@chakra-ui/react'
-import { Flex, Markdown, Surface, Text } from '@blacksmith/ui-kit'
+import { Markdown, Text } from '@blacksmith/ui-kit'
 import { Criterion } from './criterion'
 
 interface CriteriaListProps {
@@ -21,19 +21,8 @@ interface CriteriaListProps {
  */
 export const CriteriaList = memo(function CriteriaList({ items, fallback }: CriteriaListProps) {
   return (
-    <Surface as="section" borderRadius="md" p={0}>
-      <Flex align="center" justify="space-between" gap="md" px="lg" pt="md" pb="sm">
-        <Text as="h2" variant="eyebrow">
-          Acceptance criteria
-        </Text>
-        {items.length > 0 && (
-          <Text as="span" fontFamily="mono" fontSize="11px" color="ink.faint" flexShrink={0}>
-            {items.length}
-          </Text>
-        )}
-      </Flex>
-
-      <Text as="p" px="lg" pb="md" fontSize="12.5px" color="ink.faint">
+    <Box as="section">
+      <Text as="p" pt="xs" pb="sm" fontSize="13px" color="ink.faint">
         All of these have to be true before the task can be called done.
       </Text>
 
@@ -44,10 +33,10 @@ export const CriteriaList = memo(function CriteriaList({ items, fallback }: Crit
           ))}
         </Box>
       ) : (
-        <Box px="lg" pb="lg" fontSize="14.5px" color="ink.subtle">
+        <Box fontSize="14px" color="ink.subtle">
           <Markdown>{fallback}</Markdown>
         </Box>
       )}
-    </Surface>
+    </Box>
   )
 })

@@ -83,7 +83,7 @@ export function TaskBody({
               )
             }
             tabs={tabs}
-            drafts={drafts.isFlow && <IntentSection text={drafts.intent?.text ?? ''} editor={drafts.editor} />}
+            drafts={drafts.showsIntent && <IntentSection text={drafts.intent?.text ?? ''} editor={drafts.editor} />}
           />
         }
         rail={details}

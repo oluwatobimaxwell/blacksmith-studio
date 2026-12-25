@@ -11,6 +11,7 @@ export function LifecycleRow({ run }: { run: FlowActionRun }) {
   const status = LIFECYCLE_RUN_STATUS[run.status]
   return (
     <RecordRow
+      isOnPage
       title={run.summary}
       subtitle={
         <Tooltip label={formatTaskDateTime(run.created_at)} openDelay={300}>

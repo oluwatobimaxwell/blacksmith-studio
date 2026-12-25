@@ -24,8 +24,7 @@ export function TaskWork({ task, status, tabs, drafts }: Props) {
         <TaskHeading task={task} />
         {status}
       </Flex>
-      {drafts}
-      <TaskBrief task={task} beforeCriteria={<LatestView taskId={task.id} />} />
+      <TaskBrief task={task} beforeCriteria={<LatestView taskId={task.id} />} lead={drafts || undefined} />
       {tabs}
     </Flex>
   )

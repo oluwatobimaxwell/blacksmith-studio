@@ -3,21 +3,16 @@ import { Activity, ListChecks, MessageSquare, Shapes } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Flex, UnderlineTabs, type UnderlineTab } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
-import { useCanvasAttachments } from '@/api/hooks/ai'
-import { useFlowLifecycle } from '@/api/hooks/flow'
-import { useLiveTaskActivity } from '@/api/ws-v2'
-import { useCurrentProject } from '@/shared/hooks'
 import { CommentSystem, type CommentSystemHandle } from '@blacksmith/common'
-import { useComments } from '@blacksmith/common'
 import { ReviewCommentChip } from '@/shared/components/review-drawer'
 import { QaChecklistFrame, type TaskQaChecklist } from '@/shared/components/qa-checklist'
 import { taskTarget } from '@/api/hooks/chat'
 import type { TaskFocus } from '../hooks/use-task-page-state'
+import { useTaskTabs } from '../hooks/use-task-tabs'
 import { ActivityFeed } from './activity'
-import { LifecycleList } from './lifecycle'
 import { TabLabel } from '@/shared/components/tab-label'
 import { TaskViews } from './task-views'
-import { shownTaskTabs, taskTabKey, type TaskTabKey } from '../utils'
+import type { TaskTabKey } from '../utils'
 
 interface TaskTabsProps {
   task: Task
@@ -61,27 +56,7 @@ export function TaskTabs({
 }: TaskTabsProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const commentsRef = useRef<CommentSystemHandle | null>(null)
-  const { projectId, project } = useCurrentProject()
-  const isFlow = project?.is_flow === true
-
-  // Pre-fetch counts so the segments can show them without waiting
-  // for their view to be opened.
-  const lifecycle = useFlowLifecycle(projectId, task.id, isFlow)
-  const activityQuery = useLiveTaskActivity({ projectId, taskId: task.id })
-  const viewsQuery = useCanvasAttachments({ taskId: task.id })
-  const commentsQuery = useComments({
-    subjectType: 'task',
-    subjectId: task.id,
-  })
-  const shown = shownTaskTabs({
-    isFlow,
-    status: task.status,
-    tests: qa.progress.total,
-    views: viewsQuery.data?.count ?? 0,
-  })
-  const activeKey = taskTabKey(focus, shown)
-  // On Flow, what each stage did shows in the activity, above what people did.
-  const stageRuns = isFlow ? lifecycle.runs : []
+  const { counts, shown, activeKey, stageRuns } = useTaskTabs(task, focus, qa.progress.total)
 
   useEffect(() => {
     if (focus && focus !== 'description') {
@@ -95,25 +70,25 @@ export function TaskTabs({
   const allTabs: UnderlineTab<TaskTabKey>[] = [
     {
       value: 'comments',
-      label: <TabLabel label="Comments" count={commentsQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Comments" count={counts.comments} />,
       icon: <MessageSquare size={14} aria-hidden />,
       ariaLabel: 'Comments',
     },
     {
       value: 'tests',
-      label: <TabLabel label="Tests" count={qa.progress.total} />,
+      label: <TabLabel label="Tests" count={counts.tests} />,
       icon: <ListChecks size={14} aria-hidden />,
       ariaLabel: 'Tests',
     },
     {
       value: 'activity',
-      label: <TabLabel label="Activity" count={(activityQuery.data?.count ?? 0) + stageRuns.length} />,
+      label: <TabLabel label="Activity" count={counts.activity} />,
       icon: <Activity size={14} aria-hidden />,
       ariaLabel: 'Activity',
     },
     {
       value: 'views',
-      label: <TabLabel label="Views" count={viewsQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Views" count={counts.views} />,
       icon: <Shapes size={14} aria-hidden />,
       ariaLabel: 'Views',
     },
@@ -137,16 +112,9 @@ export function TaskTabs({
         />
       </Box>
 
-      <Flex
-        role="tabpanel"
-        aria-label="Activity"
-        direction="column"
-        gap="lg"
-        display={activeKey === 'activity' ? 'flex' : 'none'}
-      >
-        {stageRuns.length > 0 && <LifecycleList runs={stageRuns} isLoading={false} />}
-        <ActivityFeed taskId={task.id} />
-      </Flex>
+      <Box role="tabpanel" aria-label="Activity" display={activeKey === 'activity' ? 'block' : 'none'}>
+        <ActivityFeed taskId={task.id} stageRuns={stageRuns} />
+      </Box>
 
       <Box role="tabpanel" aria-label="Views" display={activeKey === 'views' ? 'block' : 'none'}>
         <TaskViews taskId={task.id} isReadOnly={isReadOnly} />

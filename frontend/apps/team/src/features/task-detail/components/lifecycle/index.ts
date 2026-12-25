@@ -1,1 +1,1 @@
-export { LifecycleList } from './lifecycle-list'
+export { LifecycleRow } from './lifecycle-row'

@@ -54,7 +54,7 @@ function Tabs() {
         toggle
       </button>
       <Box display={open ? 'block' : 'none'}>
-        <ActivityFeed taskId="task-1" />
+        <ActivityFeed taskId="task-1" stageRuns={[]} />
       </Box>
     </>
   )
