@@ -13,5 +13,6 @@ from apps.sprints.models import TaskStatus
 @StageRegistry.register
 class PlanStage(BaseStage):
     status = TaskStatus.PLAN
+    needs_owner = True
     rules = [StageHasRoom]
     entering = [StopTeammate, DraftIntent, AskIntentApproval]

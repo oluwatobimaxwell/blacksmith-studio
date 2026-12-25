@@ -19,5 +19,6 @@ from apps.sprints.models import TaskStatus
 @StageRegistry.register
 class BuildStage(BaseStage):
     status = TaskStatus.BUILD
+    needs_owner = True
     rules = [SpecApproved, HasOwner, OwnerOnProject, DependenciesFinished, OwnerHasShare, StageHasRoom]
     entering = [HandBackFindings, StartTeammate]

@@ -13,5 +13,6 @@ from apps.sprints.models import TaskStatus
 @StageRegistry.register
 class TestStage(BaseStage):
     status = TaskStatus.TEST
+    needs_owner = True
     rules = [StageHasRoom, HasSomethingToReview]
     entering = [QueueReview, RunTestAgent]

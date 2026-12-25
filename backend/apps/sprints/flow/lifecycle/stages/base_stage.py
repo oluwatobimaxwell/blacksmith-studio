@@ -9,6 +9,7 @@ from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.rules.base_rule import BaseRule
+from apps.sprints.flow.lifecycle.work.ticket_owner import TicketOwner
 from apps.sprints.models import FlowMoment
 from apps.sprints.services.exceptions import TaskMutationError
 
@@ -19,6 +20,8 @@ class BaseStage:
     rules: ClassVar[list[type[BaseRule]]] = []
     entering: ClassVar[list[type[BaseAction]]] = []
     leaving: ClassVar[list[type[BaseAction]]] = []
+    #: Its work is done in the owner's chat: the person who moves an unowned ticket in takes it.
+    needs_owner: ClassVar[bool] = False
 
     def check(self, step: FlowStep) -> None:
         """Every rule, in order: the first that refuses raises. `force` skips the ones it takes a move past."""
@@ -37,6 +40,8 @@ class BaseStage:
         return True
 
     def entered(self, step: FlowStep) -> None:
+        if self.needs_owner:
+            TicketOwner().take(step)
         FlowActionRunner().queue(self.entering, step, moment=FlowMoment.ENTERED)
 
     def left(self, step: FlowStep) -> None:

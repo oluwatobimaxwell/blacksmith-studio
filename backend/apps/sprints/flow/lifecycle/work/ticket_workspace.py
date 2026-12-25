@@ -31,7 +31,9 @@ class TicketWorkspace:
         if found is not None:
             return found
         if task.assignee_user is None:
-            raise ActionRefused('The ticket has no owner, so there is no chat to work it in.')
+            raise ActionRefused(
+                'The ticket has no owner. Assign it to someone, then move it out of this stage and back to start.'
+            )
         chat = ProjectSessionService().start_with(
             task.sprint.project,
             task.assignee_user,

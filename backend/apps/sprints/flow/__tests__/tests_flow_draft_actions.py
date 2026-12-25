@@ -20,6 +20,7 @@ from apps.sprints.models import (
     FlowActionRunStatus,
     FlowDraftPart,
     ProjectSession,
+    Task,
     TaskMessage,
     TaskRun,
     TaskRunState,
@@ -75,6 +76,32 @@ class FlowDraftActionsTests(FlowCase):
         self.assertEqual(task.status, TaskStatus.PLAN)
         self.assertEqual(task.flow_action_runs.get(action='AskIntentApproval').status, FlowActionRunStatus.RUNNING)
         self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [])
+
+    def test_should_give_an_unowned_ticket_to_whoever_moves_it_into_plan(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        Task.objects.filter(pk=task.pk).update(assignee_user=None)
+        task.refresh_from_db()
+
+        self.move(task, TaskStatus.PLAN)
+
+        self.assertEqual(task.assignee_user, self.owner)
+        draft = task.flow_action_runs.get(action='DraftIntent')
+        self.assertEqual((draft.status, draft.chat.user), (FlowActionRunStatus.RUNNING, self.owner))
+
+    def test_should_not_give_a_ticket_to_an_agent_that_moves_it(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        Task.objects.filter(pk=task.pk).update(assignee_user=None)
+        task.refresh_from_db()
+        agent = ActorContext(user=self.owner, agent_slug=TeamDuties.planner_slug())
+
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskService().set_task_status(actor=agent, task=task, status=TaskStatus.PLAN)
+        task.refresh_from_db()
+
+        self.assertIsNone(task.assignee_user)
+        draft = task.flow_action_runs.get(action='DraftIntent')
+        self.assertEqual(draft.status, FlowActionRunStatus.FAILED)
+        self.assertIn('Assign it to someone', draft.message)
 
     def test_should_ask_the_owner_to_approve_the_intent_once_the_agent_wrote_it(self) -> None:
         task = self.ticket(TaskStatus.BACKLOG, approved=False)

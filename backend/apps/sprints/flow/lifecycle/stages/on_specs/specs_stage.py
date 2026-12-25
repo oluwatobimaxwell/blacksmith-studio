@@ -14,5 +14,6 @@ from apps.sprints.models import TaskStatus
 @StageRegistry.register
 class SpecsStage(BaseStage):
     status = TaskStatus.SPECS
+    needs_owner = True
     rules = [IntentApproved, StageHasRoom]
     entering = [StopTeammate, DraftSpec, AskSpecApproval]
