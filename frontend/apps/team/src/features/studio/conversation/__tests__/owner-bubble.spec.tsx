@@ -106,7 +106,7 @@ describe('OwnerBubble', () => {
 
     expect(screen.getByText('Upgrade tinypool')).toBeInTheDocument()
     expect(screen.getByText('Upgrade tinypool to 2.1.2.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open S1-003' }).getAttribute('href')).toContain('/sprints/s-1/tasks/t-3')
+    expect(screen.getByRole('link', { name: 'Open S1-003' }).getAttribute('href')).toContain('?ticket=t-3')
     expect(screen.getByText('Keep the lockfile otherwise as it is.')).toBeInTheDocument()
     expect(screen.queryByText(/Run the tests/)).not.toBeInTheDocument()
   })

@@ -14,7 +14,6 @@ const brief = {
   code: 'S2-004',
   title: 'Get the test suites green',
   taskId: 't4',
-  sprintId: 'sp1',
   description: 'Run both suites.',
 }
 

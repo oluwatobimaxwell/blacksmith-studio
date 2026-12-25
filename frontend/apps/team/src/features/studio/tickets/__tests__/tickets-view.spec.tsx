@@ -5,15 +5,6 @@ import userEvent from '@testing-library/user-event'
 import { renderRoute } from '@blacksmith/test-utils'
 import { TicketsView } from '../components/tickets-view'
 
-const ticket = {
-  id: 't2',
-  sprint: 'sp1',
-  code: 'S1-007',
-  title: 'Show the version',
-  status: 'todo',
-  domain: 'generic',
-  updated_at: '2026-12-01T10:00:00Z',
-}
 const counts = {
   total: 1,
   draft: 0,
@@ -71,16 +62,6 @@ vi.mock('@/pages/sprint', () => ({
   SprintDetail: ({ sprintId }: { sprintId: string }) => <p>Sprint page {sprintId}</p>,
 }))
 vi.mock('@/pages/backlog', () => ({ BacklogBoard: () => <p>The backlog board</p>, useBacklogPage: () => ({}) }))
-vi.mock('@/features/task-detail', () => ({
-  useTaskView: () => ({ task: ticket }),
-  useTaskDetailsRail: () => ({ isOpen: true, toggle: () => {} }),
-  TicketActions: () => null,
-  TaskDetailContent: ({ chat }: { chat?: { label: string; add: () => void } }) => (
-    <button type="button" onClick={chat?.add}>
-      {chat?.label}
-    </button>
-  ),
-}))
 
 function renderTab(sessionId: string, onPick = vi.fn()) {
   return renderRoute(
@@ -119,26 +100,13 @@ describe('TicketsView', () => {
     expect(await screen.findByText('Every sprint')).toBeInTheDocument()
   })
 
-  it('should list the tickets this chat works from the panel, and open one whole', async () => {
-    renderTab('s3')
+  it('should list the tickets this chat works from the panel, and open one in its drawer over the chat', async () => {
+    const tab = renderTab('s3')
 
     await userEvent.click(await screen.findByRole('button', { name: /This chat/ }))
     await userEvent.click(screen.getByText('Show the version'))
 
-    expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument()
-  })
-
-  it('should open a ticket whole, add it to the chat from there, and go back to the work', async () => {
-    const onPick = vi.fn()
-    renderTab('s4', onPick)
-
-    await userEvent.click(await screen.findByRole('button', { name: /This chat/ }))
-    await userEvent.click(screen.getByText('Show the version'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Add to chat' }))
-    expect(onPick).toHaveBeenCalledWith({ key: 't2', id: 't2', code: 'S1-007', title: 'Show the version' })
-
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
-    await userEvent.click(await screen.findByRole('button', { name: /Editor fixes/ }))
-    expect(screen.getByText('Sprint page sp1')).toBeInTheDocument()
+    expect(tab.router.state.location.pathname).toBe('/w1/projects/p1/chat')
+    expect(tab.router.state.location.search).toBe('?ticket=t2')
   })
 })

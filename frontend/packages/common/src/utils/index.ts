@@ -105,6 +105,7 @@ export {
   REVIEW_RESULT_META,
   TASK_STATUS_META,
   TASK_STATUS_ORDER,
+  pickableStatuses,
   type SprintProgress,
   type ReviewResultMeta,
   type TaskPriorityMeta,

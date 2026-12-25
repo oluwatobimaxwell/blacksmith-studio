@@ -148,7 +148,7 @@ describe('ProjectPage', () => {
     expect(await screen.findByText('The newest deploy failed')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Payment webhooks/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('/tasks/t2'),
+      expect.stringContaining('ticket=t2'),
     )
     expect(screen.getByRole('link', { name: /The newest deploy failed/ })).toBeInTheDocument()
   })

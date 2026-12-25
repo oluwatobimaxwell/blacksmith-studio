@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import type { FlowDraft, Task } from '@blacksmith/api'
+import { flowTrack } from '../flow-track'
+
+const ticket = (over: Partial<Task>) =>
+  ({
+    status: 'backlog',
+    blocked_reason: '',
+    github_pr_number: null,
+    github_pr_url: '',
+    github_branch: '',
+    github_branch_url: null,
+    latest_review_result: null,
+    completed_at: null,
+    ...over,
+  }) as Task
+
+const draft = (over: Partial<FlowDraft>) =>
+  ({ part: 'intent', stage: 'plan', text: 'Why', approved_at: null, approved_by_name: '', ...over }) as FlowDraft
+
+const states = (task: Task) => flowTrack(task, []).map((step) => `${step.key}:${step.state}`)
+
+describe('flowTrack', () => {
+  it('should mark the stages behind the ticket done, its own current and the rest to come', () => {
+    expect(states(ticket({ status: 'specs' }))).toEqual([
+      'backlog:done',
+      'plan:done',
+      'specs:active',
+      'build:todo',
+      'test:todo',
+      'deploy:todo',
+      'done:todo',
+    ])
+  })
+
+  it('should say what each written part is waiting for, and who approved it', () => {
+    const [backlog, plan, specs] = flowTrack(ticket({ status: 'specs' }), [
+      draft({ approved_at: '2026-12-20T10:00:00Z', approved_by_name: 'Tobi' }),
+      draft({ part: 'spec', stage: 'specs' }),
+    ])
+
+    expect(backlog?.value).toBe('Taken in')
+    expect(plan?.value).toBe('Intent approved by Tobi')
+    expect(specs?.value).toBe('Spec waiting for approval')
+  })
+
+  it("should show Build's pull request, linked", () => {
+    const build = flowTrack(ticket({ status: 'test', github_pr_number: 165, github_pr_url: 'https://pr' }), [])[3]
+
+    expect([build?.value, build?.href]).toEqual(['Pull request #165', 'https://pr'])
+  })
+
+  it('should mark a blocked stage in trouble, and add Maintain only for a ticket in it', () => {
+    expect(states(ticket({ status: 'build', blocked_reason: 'Waiting on the key' }))).toContain('build:attention')
+    expect(states(ticket({ status: 'maintain' })).slice(-2)).toEqual(['done:done', 'maintain:active'])
+    expect(states(ticket({ status: 'build' }))).not.toContain('maintain:todo')
+  })
+})

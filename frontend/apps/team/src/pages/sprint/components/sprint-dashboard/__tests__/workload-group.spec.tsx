@@ -13,7 +13,7 @@ const row = (n: number): WorkloadRow =>
 
 describe('WorkloadGroup', () => {
   it('should list the first five people and everyone in a drawer from See all', async () => {
-    const { user } = render(<WorkloadGroup rows={[1, 2, 3, 4, 5, 6].map(row)} sprintId="s1" />)
+    const { user } = render(<WorkloadGroup rows={[1, 2, 3, 4, 5, 6].map(row)} />)
 
     expect(screen.queryByText('Person 6')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /See all 6/ }))
@@ -22,7 +22,7 @@ describe('WorkloadGroup', () => {
   })
 
   it('should offer no See all when everyone fits', () => {
-    render(<WorkloadGroup rows={[1, 2].map(row)} sprintId="s1" />)
+    render(<WorkloadGroup rows={[1, 2].map(row)} />)
 
     expect(screen.queryByRole('button', { name: /See all/ })).not.toBeInTheDocument()
   })

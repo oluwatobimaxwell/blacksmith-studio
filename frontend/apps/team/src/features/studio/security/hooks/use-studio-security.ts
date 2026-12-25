@@ -17,7 +17,7 @@ import {
 } from '@/features/security/utils'
 import { startThreatDrag } from '../../composer/utils/threat-drag'
 import { subjectId, subjectTarget, type StudioSubject } from '../../screen/utils/studio-subject'
-import { useOpenTicketsTab } from '../../tickets/hooks/use-open-tickets-tab'
+import { useTicketDrawer } from '@/shared/ticket-link'
 import { handedThreats } from '../utils/handed-threats'
 import { useChatThreats } from './use-chat-threats'
 import { useOpenFix } from './use-open-fix'
@@ -36,7 +36,7 @@ export function useStudioSecurity(projectId: string, target: StudioSubject) {
   const data = useSecurityData(projectId, fixTab)
   const actions = useFixActions(projectId)
   const chatThreats = useChatThreats(subjectTarget(target))
-  const openTicket = useOpenTicketsTab(target)
+  const drawer = useTicketDrawer()
   const { place } = radarPlace
   const { openKey, open } = fix
   const scanner = useSecurityScanner(data, place)
@@ -89,8 +89,8 @@ export function useStudioSecurity(projectId: string, target: StudioSubject) {
         ? (event: DragEvent, group: FixGroup) => startThreatDrag(event.dataTransfer, [toThreatRef(group)])
         : undefined,
     dragThreat: (event: DragEvent, threat: ThreatRef) => startThreatDrag(event.dataTransfer, [threat]),
-    /** Opens a fix's ticket in this chat's Tickets tab. */
-    openTicket: openTicket ? (ticket: FixTicket) => openTicket(ticket.id) : undefined,
+    /** Opens a fix's ticket in its drawer. */
+    openTicket: (ticket: FixTicket) => drawer.open(ticket.id),
     /** The Security page, on the threat open here. */
   }
 }

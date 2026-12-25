@@ -7,6 +7,7 @@ import { useProjectMembers } from '@/api/hooks/project-members'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
+import { useTicketLink } from '@/shared/ticket-link'
 import { THE_AGENT } from '@/shared/utils/the-agent'
 import { applyTaskWrite } from '../utils/apply-task-write'
 import { taskOutline } from '../utils/task-outline'
@@ -21,6 +22,7 @@ export function useTaskEditor(document: TaskDocument) {
   const taskId = document.task?.id
   const navigate = useNavigate()
   const p = useBuildPath()
+  const ticketLink = useTicketLink()
   const { project } = useCurrentProject()
   const members = useProjectMembers(document.project_id)
   const { data: me } = useMe()
@@ -71,7 +73,7 @@ export function useTaskEditor(document: TaskDocument) {
     waitsOn,
     taskName: title.trim() || 'Untitled task',
     close: () =>
-      navigate(taskId ? p.build(Path.TaskDetail, { sprintId, taskId }) : p.build(Path.SprintDetail, { sprintId })),
+      navigate(taskId ? ticketLink({ id: taskId, sprint: sprintId }) : p.build(Path.SprintDetail, { sprintId })),
   }
 }
 

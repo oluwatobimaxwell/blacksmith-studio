@@ -5683,6 +5683,59 @@ export type Task = {
 };
 
 /**
+ * One ticket at its own address: the ticket, and the tickets either side of it on its board, so it can step to
+ * them without loading the board.
+ */
+export type TaskDetail = {
+    readonly id: string;
+    readonly sprint: string;
+    readonly code: string;
+    readonly title: string;
+    readonly description: string;
+    readonly status: TaskStatusEnum;
+    readonly priority: TaskPriorityEnum;
+    readonly domain: DomainEnum;
+    readonly assignee_user: number | null;
+    readonly assignee_user_brief: UserBrief | null;
+    readonly assignee_agent_slug: AgentSlugEnum;
+    readonly assignee: Actor | null;
+    readonly teammate: Actor | null;
+    readonly order: number;
+    readonly due_date: string | null;
+    readonly completed_at: string | null;
+    readonly is_assigned: boolean;
+    readonly enrichment_error: string;
+    readonly github_branch: string;
+    readonly github_branch_url: string | null;
+    readonly github_pr_number: number | null;
+    readonly github_pr_url: string;
+    readonly completion_note: string;
+    readonly latest_review_result: LatestReviewResultEnum | NullEnum;
+    readonly pull_request_status: PullRequestStatusEnum | NullEnum;
+    readonly walkthrough: TaskWalkthrough | null;
+    readonly walkthrough_required: boolean;
+    readonly needs_design_review: boolean | null;
+    readonly design_review_result: string;
+    readonly design_review_required: boolean;
+    readonly created_by_user: number | null;
+    readonly created_by_user_brief: UserBrief | null;
+    readonly created_by: Actor | null;
+    readonly capabilities: TaskCapabilities;
+    readonly responder_agent_slug: string;
+    readonly is_locked: boolean;
+    readonly is_preview: boolean;
+    readonly waits_on: Array<TaskLink>;
+    readonly needed_by: Array<TaskLink>;
+    readonly chat_session_id: string | null;
+    readonly blocked_reason: string;
+    readonly blocked_at: string | null;
+    readonly expedite: boolean;
+    readonly created_at: string;
+    readonly updated_at: string;
+    readonly neighbours: TaskNeighbours;
+};
+
+/**
  * Compact event shape for the task activity feed. Hydrates the
  * actor so the FE renders avatars/names without a second lookup.
  */
@@ -5864,6 +5917,14 @@ export type TaskLink = {
     readonly code: string;
     readonly title: string;
     readonly status: TaskStatusEnum;
+};
+
+/**
+ * The tickets either side of one on its board, as links: null at an end of it.
+ */
+export type TaskNeighbours = {
+    readonly previous: TaskLink | null;
+    readonly next: TaskLink | null;
 };
 
 export type TaskMessage = {
@@ -13490,7 +13551,7 @@ export type TasksRetrieveData = {
 };
 
 export type TasksRetrieveResponses = {
-    200: Task;
+    200: TaskDetail;
 };
 
 export type TasksRetrieveResponse = TasksRetrieveResponses[keyof TasksRetrieveResponses];

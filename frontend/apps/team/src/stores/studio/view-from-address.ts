@@ -11,7 +11,6 @@ const TEXT_FIELDS = [
   'reviews',
   'at',
   'width',
-  'ticket',
 ] as const satisfies readonly (keyof StudioView)[]
 export const VIEW_PARAMS = [...TEXT_FIELDS, 'q', 'tabs', 'line', 'case', 're', 'find', 'results'] as const
 

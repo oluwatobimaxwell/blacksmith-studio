@@ -5,9 +5,11 @@ import { useFlowBoardPage } from '../use-flow-board-page'
 
 const current = vi.hoisted(() => ({ project: { can_manage_sprints: true, is_flow: true } }))
 const go = vi.fn()
+const openTicket = vi.fn()
 
 vi.mock('@/shared/hooks', () => ({ useCurrentProject: () => ({ projectId: 'p1', project: current.project }) }))
 vi.mock('@blacksmith/common/place', () => ({ usePlace: () => ({ go }) }))
+vi.mock('@/shared/ticket-link', () => ({ useTicketDrawer: () => ({ open: openTicket }) }))
 vi.mock('@/router/use-build-path', () => ({
   useBuildPath: () => ({ build: (path: string, params: Record<string, string>) => `${path}:${params.sprintId}` }),
 }))
@@ -26,6 +28,14 @@ describe('useFlowBoardPage', () => {
     result.current.addTask?.()
 
     expect(go).toHaveBeenCalledWith(`${Path.TaskNew}:board-1`)
+  })
+
+  it('should open a ticket in its drawer', () => {
+    const { result } = renderHook(() => useFlowBoardPage())
+
+    result.current.openTask({ id: 't1' } as never)
+
+    expect(openTicket).toHaveBeenCalledWith('t1')
   })
 
   it('should not offer it to anybody else', () => {

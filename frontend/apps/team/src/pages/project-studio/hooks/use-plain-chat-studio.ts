@@ -12,6 +12,7 @@ import { useStudioPage } from '@/features/studio/screen/hooks/use-studio-page'
 import { useStudioSide } from '@/features/studio/screen/hooks/use-studio-side'
 import { useStudioTabs } from '@/features/studio/screen/hooks/use-studio-tabs'
 import { PLAIN_CHAT_STATUS } from '@/features/studio/screen/utils/studio-status'
+import { useOfferTicketPick } from '@/features/ticket-drawer'
 import { plainChatSubject } from '@/features/studio/screen/utils/studio-subject'
 
 /** A plain chat's tabs count no changes or test cases. */
@@ -23,6 +24,7 @@ export function usePlainChatStudio(projectId: string, chatId: string) {
   const subject = useMemo(() => plainChatSubject(projectId, chatId), [projectId, chatId])
   const { page } = useStudioPage(subject)
   const attached = usePlainChatAttached(projectId)
+  useOfferTicketPick(attached.addTicket)
   const studio = useGoToStudio(projectId, chatId)
   const thread = usePlainChatView({ projectId, chatId, starters: AGENT_CHAT.starters, studio, attached })
   const panel = useSidePanel(chatId, thread.items)

@@ -21,8 +21,8 @@ export function SprintDashboard({ sprint }: SprintDashboardProps) {
   return (
     <Grid sx={PAGE_WITH_FACTS} columnGap="xxl" rowGap="xl" alignItems="start">
       <Flex direction="column" gap="xl" minW={0}>
-        <AttentionGroup items={dashboard.attention} sprintId={sprint.id} />
-        <WorkloadGroup rows={dashboard.workload} sprintId={sprint.id} />
+        <AttentionGroup items={dashboard.attention} />
+        <WorkloadGroup rows={dashboard.workload} />
         <BurnupGroup burnup={dashboard.burnup} />
         <LatestGroup sprintId={sprint.id} />
         <ViewsSection sprintId={sprint.id} />

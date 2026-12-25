@@ -1,6 +1,7 @@
 export { tasksListQueryKeyPrefix, useTasksList } from './use-tasks-list'
 export { taskActivityQueryKey, useTaskActivity } from './use-task-activity'
 export { useTaskDetail } from './use-task-detail'
+export { usePrefetchTasks } from './use-prefetch-tasks'
 export { useTaskPr } from './use-task-pr'
 export { useRefreshTaskPr } from './use-refresh-task-pr'
 export {

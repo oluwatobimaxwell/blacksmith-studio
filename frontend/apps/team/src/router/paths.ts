@@ -55,6 +55,7 @@ export enum Path {
   // A Flow project's board: its tickets by stage, each stage against its limit, and what waits on whom.
   FlowBoard = '/:workspaceId/projects/:projectId/board',
   SprintDetail = '/:workspaceId/projects/:projectId/sprints/:sprintId',
+  // A ticket's old address, kept for links already sent: it opens the ticket's drawer over its board or sprint.
   TaskDetail = '/:workspaceId/projects/:projectId/sprints/:sprintId/tasks/:taskId',
   ProjectDocs = '/:workspaceId/projects/:projectId/docs',
   ProjectDocDetail = '/:workspaceId/projects/:projectId/docs/:docId',

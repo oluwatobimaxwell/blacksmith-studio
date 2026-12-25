@@ -21,6 +21,8 @@ export function useFlowDraftApproval(task: Task, isReadOnly: boolean) {
   return {
     editor,
     isFlow,
+    /** Every part written for it so far, approved or not. */
+    drafts: all,
     intent: intent?.text ? intent : undefined,
     awaited: awaited && !awaited.approved_at ? awaited : undefined,
     canApprove: !isReadOnly && !!awaited?.text,

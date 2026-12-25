@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { render } from '@blacksmith/test-utils'
 import { SessionTicketsSection } from '../components/session-tickets-section'
 import { useLiveSessionTickets } from '@/api/ws-v2'
-import { studioActions } from '@/stores'
+const openTicket = vi.hoisted(() => vi.fn())
 
 vi.mock('@/api/ws-v2', () => ({ useLiveSessionTickets: vi.fn() }))
+vi.mock('@/shared/ticket-link', () => ({ useTicketDrawer: () => ({ open: openTicket }) }))
 
 const ticket = (code: string, title: string, status: string, pr: number | null = null) => ({
   id: `st-${code}`,
@@ -20,7 +21,7 @@ const ticket = (code: string, title: string, status: string, pr: number | null =
 })
 
 describe('SessionTicketsSection', () => {
-  it('should list the tickets the chat has worked, each where it stands and opening whole in the Tickets tab', async () => {
+  it('should list the tickets the chat has worked, each where it stands and opening in its drawer', async () => {
     vi.mocked(useLiveSessionTickets).mockReturnValue({
       data: [
         ticket('S1-004', 'Add the logout button', 'in_review'),
@@ -30,7 +31,7 @@ describe('SessionTicketsSection', () => {
     render(<SessionTicketsSection sessionId="s1" />)
 
     await userEvent.click(screen.getByRole('button', { name: 'S1-004 Add the logout button' }))
-    expect(studioActions.get('s1')).toMatchObject({ page: 'tickets', ticket: 't-S1-004' })
+    expect(openTicket).toHaveBeenCalledWith('t-S1-004')
     expect(screen.getByText('In review')).toBeInTheDocument()
     expect(screen.getByText('In progress')).toBeInTheDocument()
   })

@@ -11,7 +11,7 @@ export const TICKETS_APP: AppManifest = {
   },
   shows: { in: ['chat', 'session'] },
   adds: {
-    tab: { builtIn: { page: 'tickets', repeats: { own: ['tickets', 'work', 'ticket'], identity: 'ticket' } } },
+    tab: { builtIn: { page: 'tickets' } },
   },
   shortcut: 'mod+i',
 }

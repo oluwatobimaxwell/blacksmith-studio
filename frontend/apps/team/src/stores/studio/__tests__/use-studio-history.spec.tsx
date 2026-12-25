@@ -19,14 +19,14 @@ describe('useStudioHistory', () => {
     const { result } = onChat('h1')
     const first = result.current.location.key
 
-    act(() => studioActions.update('h1', { page: 'tickets', tabs: ['tickets'], ticket: 't-1' }))
+    act(() => studioActions.update('h1', { page: 'tickets', tabs: ['tickets'], work: '/w/projects/p/backlog' }))
     expect(result.current.location.key).not.toBe(first)
 
     act(() => result.current.navigate(-1))
-    expect(studioActions.get('h1')).toMatchObject({ page: '', tabs: [], ticket: '' })
+    expect(studioActions.get('h1')).toMatchObject({ page: '', tabs: [], work: '' })
 
     act(() => result.current.navigate(1))
-    expect(studioActions.get('h1')).toMatchObject({ page: 'tickets', tabs: ['tickets'], ticket: 't-1' })
+    expect(studioActions.get('h1')).toMatchObject({ page: 'tickets', tabs: ['tickets'], work: '/w/projects/p/backlog' })
   })
 
   it('should not make an entry for what is done in a place, such as a search', () => {

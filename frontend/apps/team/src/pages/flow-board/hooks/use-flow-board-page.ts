@@ -7,6 +7,7 @@ import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useSprintBoardData } from '@/pages/sprint'
+import { useTicketDrawer } from '@/shared/ticket-link'
 import { flowColumns, waitsOn } from '../utils'
 
 /** A Flow board: its columns with their tickets and limits, what waits for room, what waits on the person, opening a
@@ -16,6 +17,7 @@ export function useFlowBoardPage() {
   const { go } = usePlace()
   const p = useBuildPath()
   const board = useFlowBoard(projectId)
+  const drawer = useTicketDrawer()
   const boardId = board.data?.board_id
   const { tasks, currentUserId, isLoading, errorMessage } = useSprintBoardData({ sprintId: boardId, onFlowBoard: true })
 
@@ -26,9 +28,7 @@ export function useFlowBoardPage() {
   )
   const waitingForRoom = useMemo(() => new Set(board.data?.waiting_for_room ?? []), [board.data])
 
-  const openTask = useStableCallback((task: Task) => {
-    if (boardId) go(p.build(Path.TaskDetail, { sprintId: boardId, taskId: task.id }))
-  })
+  const openTask = useStableCallback((task: Task) => drawer.open(task.id))
   // A new ticket starts in Backlog. Only for somebody who plans the project's work.
   const addTask =
     project?.can_manage_sprints && boardId ? () => go(p.build(Path.TaskNew, { sprintId: boardId })) : undefined

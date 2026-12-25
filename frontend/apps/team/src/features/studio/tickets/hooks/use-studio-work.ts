@@ -6,7 +6,6 @@ import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { placeLink } from '@blacksmith/common/place'
 import { useChatTickets } from './use-chat-tickets'
-import { useOpenTicket } from './use-open-ticket'
 import { useStudioWorkPlace } from './use-studio-work-place'
 import { useTicketsTab } from './use-tickets-tab'
 import { workPageAt } from '../utils/work-page-at'
@@ -14,8 +13,7 @@ import { workPageOn } from '../utils/work-page-on'
 import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 
 /** A chat's Tickets tab: the project's work, open where the tab was left (to start, the board on a Flow project, else
- *  the running sprint, else every sprint), its sidebar, the tickets a code chat works, and the ticket open whole over
- *  them. A plain chat works no tickets of its own, so its tab is the project's work alone. */
+ *  the running sprint, else every sprint), its sidebar, and the tickets a code chat works. A plain chat works no tickets of its own, so its tab is the project's work alone. */
 export function useStudioWork(projectId: string, target: StudioSubject) {
   const chatId = subjectId(target)
   const sessionId = target.kind === 'session' ? target.sessionId : ''
@@ -42,6 +40,5 @@ export function useStudioWork(projectId: string, target: StudioSubject) {
     showChat: sessionId ? () => setTab('chat') : null,
     showWork: () => setTab('open'),
     chat: useChatTickets(projectId, sessionId),
-    ticket: useOpenTicket(chatId),
   }
 }

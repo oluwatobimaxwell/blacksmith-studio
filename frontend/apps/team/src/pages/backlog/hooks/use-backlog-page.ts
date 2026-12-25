@@ -6,6 +6,7 @@ import { useBoardLayout, useSprintBoard } from '@/pages/sprint'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
+import { useTicketDrawer } from '@/shared/ticket-link'
 
 /** The backlog's tasks, on the board or as a list and narrowed by its filters, opening each, and adding one for someone
  *  who plans the project's sprints. */
@@ -16,10 +17,9 @@ export function useBacklogPage() {
   const backlog = useProjectBacklog(projectId)
   const backlogId = backlog.data?.id
   const board = useSprintBoard({ sprintId: backlogId })
+  const drawer = useTicketDrawer()
 
-  const openTask = useStableCallback((task: Task) => {
-    if (backlogId) go(p.build(Path.TaskDetail, { sprintId: backlogId, taskId: task.id }))
-  })
+  const openTask = useStableCallback((task: Task) => drawer.open(task.id))
 
   return {
     ...useBoardLayout(),

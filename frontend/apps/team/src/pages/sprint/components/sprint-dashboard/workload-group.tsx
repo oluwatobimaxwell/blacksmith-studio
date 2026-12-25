@@ -3,6 +3,7 @@ import { FoldingGroup, FoldingGroupEmpty, FoldingGroupLink } from '@blacksmith/c
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { CappedList } from '@/shared/components/dashboard-card'
+import { useTicketDrawer } from '@/shared/ticket-link'
 import type { WorkloadRow } from '../../utils'
 import { WorkloadPerson } from './workload-person'
 
@@ -11,12 +12,12 @@ const SHOWN = 5
 
 interface Props {
   rows: WorkloadRow[]
-  sprintId: string
 }
 
 /** Who is on what: each person and the agent on the sprint, with the tasks they still have open, those carrying the
  *  most first; the first few here, everyone in a drawer a click away, and the project's people from its heading. */
-export function WorkloadGroup({ rows, sprintId }: Props) {
+export function WorkloadGroup({ rows }: Props) {
+  const { hrefOf } = useTicketDrawer()
   const p = useBuildPath()
   return (
     <FoldingGroup
@@ -36,7 +37,7 @@ export function WorkloadGroup({ rows, sprintId }: Props) {
             <RecordList
               items={people}
               getItemKey={(row) => row.actor.id}
-              renderItem={(row) => <WorkloadPerson row={row} sprintId={sprintId} />}
+              renderItem={(row) => <WorkloadPerson row={row} hrefOf={hrefOf} />}
               isOnPage
             />
           )}

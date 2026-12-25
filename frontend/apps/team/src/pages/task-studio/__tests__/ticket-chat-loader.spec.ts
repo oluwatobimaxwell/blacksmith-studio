@@ -21,28 +21,13 @@ async function landing(chats: { id: string }[], view?: string) {
 describe('ticketChatLoader', () => {
   beforeEach(() => vi.restoreAllMocks())
 
-  it("should go to the reader's last chat that worked the ticket, open on the ticket", async () => {
-    expect(await landing([{ id: 'c1' }, { id: 'c0' }])).toBe('/w/projects/p/studio/c1')
-    expect(studioActions.get('c1')).toMatchObject({ page: 'tickets', ticket: 't1' })
+  it("should go to the reader's last chat that worked the ticket, with the ticket open in its drawer", async () => {
+    expect(await landing([{ id: 'c1' }, { id: 'c0' }])).toBe('/w/projects/p/studio/c1?ticket=t1')
   })
 
-  it('should fold the conversation away so the ticket is read first', async () => {
-    await landing([{ id: 'c3' }])
-    expect(studioActions.get('c3').side).toBe('full')
-  })
-
-  it('should leave the chat as it was kept when it already had the ticket open', async () => {
-    await landing([{ id: 'c4' }])
-    studioActions.update('c4', { side: 'pane' })
-
-    await landing([{ id: 'c4' }])
-
-    expect(studioActions.get('c4')).toMatchObject({ page: 'tickets', ticket: 't1', side: 'pane' })
-  })
-
-  it('should open the tab the address names in that chat', async () => {
-    await landing([{ id: 'c2' }], 'code')
-    expect(studioActions.get('c2').page).toBe('code')
+  it('should open the tab the address names in that chat, the full width', async () => {
+    expect(await landing([{ id: 'c2' }], 'code')).toBe('/w/projects/p/studio/c2')
+    expect(studioActions.get('c2')).toMatchObject({ page: 'code', side: 'full' })
   })
 
   it('should not take a failed lookup for a ticket no chat worked, and find the chat when asked again', async () => {
@@ -51,7 +36,7 @@ describe('ticketChatLoader', () => {
       .mockResolvedValueOnce([{ id: 'c5' }])
 
     await expect(arrive()).rejects.toThrow('503')
-    expect(await arrive()).toBe('/w/projects/p/studio/c5')
+    expect(await arrive()).toBe('/w/projects/p/studio/c5?ticket=t1')
   })
 
   it('should start a new chat with the ticket in the box when none of theirs worked it', async () => {

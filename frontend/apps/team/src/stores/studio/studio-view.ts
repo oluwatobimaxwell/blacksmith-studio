@@ -32,8 +32,7 @@ export interface StudioView {
    *  the app's own address of the sprints, the backlog or a sprint ('' for its start). */
   tickets: string
   work: string
-  /** The ticket open whole in the Tickets tab, and the test case open in the Test cases tab's drawer. */
-  ticket: string
+  /** The test case open in the Test cases tab's drawer. */
   testCase: string
   /** Which artifacts the Artifacts tab lists, every one, the unread ones or this chat's, and the one open in it, by key. */
   artifacts: string
@@ -97,7 +96,6 @@ export const EMPTY_STUDIO_VIEW: StudioView = {
   width: 'desktop',
   tickets: 'open',
   work: '',
-  ticket: '',
   testCase: '',
   artifacts: 'all',
   artifact: '',
@@ -158,7 +156,6 @@ export const PLACE_FIELDS = [
   'reviews',
   'tickets',
   'work',
-  'ticket',
   'testCase',
   'artifacts',
   'artifact',

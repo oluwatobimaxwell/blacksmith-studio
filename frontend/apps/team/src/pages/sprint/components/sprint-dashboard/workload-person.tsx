@@ -1,7 +1,5 @@
 import { PlaceLink } from '@blacksmith/common/place'
 import { Avatar, Flex, Link, RecordRow, Text, Tooltip } from '@blacksmith/ui-kit'
-import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
 import type { WorkloadRow } from '../../utils'
 
 /** How many tasks a person keeps on show before the rest are counted. */
@@ -9,8 +7,7 @@ const SHOWN = 4
 
 /** One person on the sprint, as a row of the page's list: their face and name, how many tasks they have open, and
  *  those tasks by code, each a way into it. */
-export function WorkloadPerson({ row, sprintId }: { row: WorkloadRow; sprintId: string }) {
-  const p = useBuildPath()
+export function WorkloadPerson({ row, hrefOf }: { row: WorkloadRow; hrefOf: (taskId: string) => string }) {
   const hidden = row.openTasks.length - SHOWN
   return (
     <RecordRow
@@ -25,7 +22,7 @@ export function WorkloadPerson({ row, sprintId }: { row: WorkloadRow; sprintId: 
             <Tooltip key={task.id} label={task.title} openDelay={300}>
               <Link
                 as={PlaceLink}
-                to={p.build(Path.TaskDetail, { sprintId, taskId: task.id })}
+                to={hrefOf(task.id)}
                 color="ink.faint"
                 _hover={{ color: 'ink', textDecoration: 'none' }}
               >

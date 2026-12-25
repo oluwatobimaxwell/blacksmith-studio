@@ -4,7 +4,8 @@ import type { Sprint, Task, TaskStatusEnum } from '@blacksmith/api'
 import { sprintCode } from '@blacksmith/common'
 import { useBuildPath } from '@/router/use-build-path'
 import { sprintHomePath } from '@/router/sprint-home-path'
-import { TASK_PRIORITY_META } from '@/shared/utils'
+import { useCurrentProject } from '@/shared/hooks'
+import { pickableStatuses, TASK_PRIORITY_META } from '@/shared/utils'
 import { AssigneePicker } from '@/shared/components/assignee-picker'
 import { DomainPicker } from '../components/domain-picker'
 import { StatusPill } from '../components/status-pill'
@@ -32,6 +33,7 @@ export function useTaskDetailItems({
   onChangeStatus,
 }: Args): DescriptionListItem[] {
   const p = useBuildPath()
+  const { project } = useCurrentProject()
   const due = formatTaskDue(task.due_date)
   const priority = TASK_PRIORITY_META[task.priority]
 
@@ -41,6 +43,7 @@ export function useTaskDetailItems({
       value: (
         <StatusPill
           status={task.status}
+          options={pickableStatuses(project?.is_flow === true)}
           onChange={onChangeStatus}
           isDisabled={isReadOnly}
           unavailable={unavailableStatuses(task)}

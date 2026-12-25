@@ -34,6 +34,23 @@ export const TASK_STATUS_ORDER: TaskStatusEnum[] = [
   'cancelled',
 ]
 
+/** The statuses a person may pick by hand on a Flow project: its stages in the order work moves through them, then
+ *  Maintain, which sits apart, and Cancelled. Blocked is a flag on Flow, not a stage. */
+const FLOW_STATUS_ORDER: TaskStatusEnum[] = [
+  'backlog',
+  'plan',
+  'specs',
+  'build',
+  'test',
+  'deploy',
+  'done',
+  'maintain',
+  'cancelled',
+]
+
+/** The statuses offered for a ticket, by how its project runs. */
+export const pickableStatuses = (isFlow: boolean): TaskStatusEnum[] => (isFlow ? FLOW_STATUS_ORDER : TASK_STATUS_ORDER)
+
 export const TASK_STATUS_META: Record<TaskStatusEnum, TaskStatusMeta> = {
   draft: {
     meaning: 'Not ready to be picked up yet.',

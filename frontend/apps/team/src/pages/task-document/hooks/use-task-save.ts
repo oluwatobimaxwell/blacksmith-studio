@@ -1,8 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { UseFormReturn } from 'react-hook-form'
 import { useAddTask, useSaveTaskDocument } from '@/api/hooks/task-document'
-import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useTicketLink } from '@/shared/ticket-link'
 import { documentToValues } from '../utils/document-to-values'
 import type { TaskFormValues } from '../utils/task-form-values'
 import { valuesToInput } from '../utils/values-to-input'
@@ -19,7 +18,7 @@ interface UseTaskSaveArgs {
 /** Adding a new task to its sprint, or saving a task whole; either way the page goes on to the task once saved. */
 export function useTaskSave({ sprintId, taskId, form, onInvalid }: UseTaskSaveArgs) {
   const navigate = useNavigate()
-  const p = useBuildPath()
+  const ticketLink = useTicketLink()
   const add = useAddTask(sprintId)
   const save = useSaveTaskDocument(taskId ?? '')
   const mutation = taskId ? save : add
@@ -32,7 +31,7 @@ export function useTaskSave({ sprintId, taskId, form, onInvalid }: UseTaskSaveAr
           onSuccess: (saved) => {
             if (!saved?.task) return
             form.reset(documentToValues(saved))
-            navigate(p.build(Path.TaskDetail, { sprintId, taskId: saved.task.id }), { replace: !taskId })
+            navigate(ticketLink({ id: saved.task.id, sprint: sprintId }), { replace: !taskId })
           },
         }),
       onInvalid,

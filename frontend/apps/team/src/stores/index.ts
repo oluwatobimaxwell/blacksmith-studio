@@ -8,6 +8,8 @@
  * - `last-projects/`: the project last opened in each workspace, for the workspace's own pages to show its sidebar.
  * - `new-chats/`: each project's new code chat, made on its first message.
  * - `outbox/`: each chat's messages on their way, while the app is open.
+ * - `ticket-drawer/`: what the ticket drawer offers from the screen under it, such as adding the ticket to its chat,
+ *   and the ticket it shows ahead of the address.
  * - `studio/`: how the studio shows each chat (its tabs, file, panels), kept between visits, and going to a chat.
  * - `persistence/`: how stores are kept in the browser.
  */
@@ -19,3 +21,4 @@ export * from './last-projects'
 export * from './new-chats'
 export * from './outbox'
 export * from './studio'
+export * from './ticket-drawer'

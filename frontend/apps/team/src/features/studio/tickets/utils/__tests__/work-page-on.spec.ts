@@ -14,10 +14,6 @@ describe('workPageOn', () => {
     expect(workPageOn(null, true)).toEqual({ kind: 'board' })
   })
 
-  it('should keep an open ticket on Flow', () => {
-    expect(workPageOn({ kind: 'ticket', taskId: 't1' }, true)).toEqual({ kind: 'ticket', taskId: 't1' })
-  })
-
   it('should keep the page it was left on for a project on sprints', () => {
     expect(workPageOn({ kind: 'backlog' }, false)).toEqual({ kind: 'backlog' })
   })
