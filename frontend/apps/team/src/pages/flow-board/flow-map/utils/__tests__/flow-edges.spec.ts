@@ -27,14 +27,14 @@ describe('flowEdges', () => {
     expect(edges.find((edge) => edge.id === 'specs->build')?.animated).toBe(true)
   })
 
-  it('should draw a move down a route Flow does not usually draw, from where its stages sit', () => {
+  it('should draw a move down a route Flow does not usually draw, going on out of the right side and back under the path', () => {
     const edges = flowEdges(ALL, NONE, ['deploy->plan', 'backlog->specs'])
     const handles = (id: string) => {
       const edge = edges.find((each) => each.id === id)
       return [edge?.sourceHandle, edge?.targetHandle]
     }
 
-    expect(handles('deploy->plan')).toEqual(['out-top', 'in-bottom'])
+    expect(handles('deploy->plan')).toEqual(['out-bottom', 'in-bottom'])
     expect(handles('backlog->specs')).toEqual(['out-right', 'in-left'])
   })
 

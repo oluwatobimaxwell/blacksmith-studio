@@ -1,6 +1,6 @@
 export const STAGE_WIDTH = 196
-export const STAGE_GAP = 72
-/** From one row of stages to the next: room for the tallest stage and the turn down to the next row. */
+export const STAGE_GAP = 44
+/** From the path down to Maintain: room for the tallest stage and the ways back under the path. */
 export const ROW_STEP = 230
 /** How far down a stage its heading's middle is, where its side edges attach. */
 export const STAGE_HEAD_MIDDLE = 22
