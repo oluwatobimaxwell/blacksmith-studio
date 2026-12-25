@@ -11,6 +11,9 @@ from apps.sprints.models import FlowActionRun, FlowActionRunStatus, ProjectSessi
 
 
 class FlowActionRecord:
+    #: What a run that failed on an error on our side says; the error itself goes to the log.
+    BROKE = 'This step stopped on an error on our side.'
+
     def queue(self, actions: list[BaseAction], step: FlowStep, *, moment: str) -> list[FlowActionRun]:
         return FlowActionRun.objects.bulk_create(
             FlowActionRun(
@@ -36,7 +39,15 @@ class FlowActionRecord:
             run.status, run.started_at = FlowActionRunStatus.RUNNING, now
         return bool(claimed)
 
-    def finish(self, run: FlowActionRun, status: str, *, chat: ProjectSession | None = None) -> None:
-        """`chat`, for an agent's run: the chat it started or works in."""
-        run.status, run.finished_at, run.chat = status, timezone.now(), chat
-        run.save(update_fields=['status', 'finished_at', 'chat', 'updated_at'])
+    def finish(self, run: FlowActionRun, status: str, *, chat: ProjectSession | None = None, message: str = '') -> None:
+        """`chat`, for an agent's run: the chat it started or works in. Kept when not given, so an agent's run
+        finishing as its turn ends keeps its link."""
+        run.status, run.finished_at, run.message = status, timezone.now(), message
+        run.chat = chat or run.chat
+        run.save(update_fields=['status', 'finished_at', 'chat', 'message', 'updated_at'])
+
+    @staticmethod
+    def wait(run: FlowActionRun, chat: ProjectSession, *, message: str = '') -> None:
+        """Running, linked to the chat whose turn it waits for: a running run with a chat is waiting on its agent."""
+        run.chat, run.message = chat, message
+        run.save(update_fields=['chat', 'message', 'updated_at'])

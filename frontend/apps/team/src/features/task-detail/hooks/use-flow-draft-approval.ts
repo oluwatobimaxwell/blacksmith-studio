@@ -1,0 +1,36 @@
+import type { Task } from '@blacksmith/api'
+import { useToast } from '@blacksmith/ui-kit'
+import { useApproveFlowDraft, useFlowDrafts } from '@/api/hooks/flow'
+import { useCurrentProject } from '@/shared/hooks'
+import { draftOfStage } from '../utils'
+
+/** On a Flow ticket: its intent, and the part its stage waits to have approved. */
+export function useFlowDraftApproval(task: Task, isReadOnly: boolean) {
+  const toast = useToast()
+  const { projectId, project } = useCurrentProject()
+  const isFlow = project?.is_flow === true
+  const drafts = useFlowDrafts(projectId, task.id, isFlow)
+  const approve = useApproveFlowDraft(task.id)
+
+  const all = drafts.data ?? []
+  const awaited = draftOfStage(all, task.status)
+  const intent = all.find((draft) => draft.part === 'intent')
+  return {
+    isFlow,
+    intent: intent?.text ? intent : undefined,
+    awaited: awaited && !awaited.approved_at ? awaited : undefined,
+    canApprove: !isReadOnly && !!awaited?.text,
+    isApproving: approve.isPending,
+    approve: () =>
+      awaited &&
+      approve.mutate(
+        { path: { task_id: task.id, part: awaited.part } },
+        {
+          onError: (error) =>
+            toast({ intent: 'danger', title: `Couldn't approve the ${awaited.part}`, description: error.message }),
+        },
+      ),
+  }
+}
+
+export type FlowDraftApproval = ReturnType<typeof useFlowDraftApproval>

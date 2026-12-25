@@ -1,10 +1,10 @@
 import { VStack } from '@chakra-ui/react'
 import { Alert, Button, Divider, SettingsCard, SwitchField } from '@blacksmith/ui-kit'
 import type { FlowLimitsForm } from '../hooks'
-import { AUTO_PULL_HELPER, FLOW_LIMITS_DESCRIPTION } from '../utils'
+import { FLOW_LIMITS_DESCRIPTION } from '../utils'
 import { FlowLimitField } from './flow-limit-field'
 
-/** A Flow project's limits, one per stage, and whether Build fills on its own: changed by somebody who plans its
+/** A Flow project's limits, one per stage, and its switches: changed by somebody who plans its
  *  work and read by everyone else. */
 export function FlowLimitsCard({ form }: { form: FlowLimitsForm }) {
   return (
@@ -38,13 +38,16 @@ export function FlowLimitsCard({ form }: { form: FlowLimitsForm }) {
             ))}
           </VStack>
           <Divider />
-          <SwitchField
-            label="Pull into Build automatically"
-            helper={AUTO_PULL_HELPER}
-            isChecked={form.autoPull.value}
-            onChange={(event) => form.autoPull.set(event.target.checked)}
-            isDisabled={!form.canEdit}
-          />
+          {form.switches.map((one) => (
+            <SwitchField
+              key={one.key}
+              label={one.label}
+              helper={one.helper}
+              isChecked={one.value}
+              onChange={(event) => one.set(event.target.checked)}
+              isDisabled={!form.canEdit}
+            />
+          ))}
         </VStack>
       )}
     </SettingsCard>

@@ -50,3 +50,20 @@ class TaskToChat:
             )
             self._tickets.record(session=session, task=task, user=user)
         return session
+
+    def continue_in(self, *, chat: ProjectSession, user, task: Task) -> ProjectSession:
+        """The ticket worked by its teammate in a chat it already has, such as the one its intent and spec were drafted
+        in, so its work goes on in the same sandbox."""
+        with transaction.atomic():
+            FlowEntry.lock(task)
+            task = self._claim.of(user, task)
+            self._tickets.admit(task, user)
+            self._sessions.send(
+                chat,
+                author=user,
+                body=TicketBrief.of(task, ''),
+                ticket=task,
+                agent_slug=task.assignee_agent_slug or chat.agent_slug,
+            )
+            self._tickets.record(session=chat, task=task, user=user)
+        return chat

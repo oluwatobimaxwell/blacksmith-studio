@@ -2,10 +2,20 @@
 
 from .flow_action_kind import FlowActionKind
 from .flow_action_run_status import FlowActionRunStatus
+from .flow_draft_part import FlowDraftPart
 from .flow_moment import FlowMoment
 from .flow_wait_reason import FlowWaitReason
 from .goal_state import GoalState
 from .raised_from import RaisedFrom
 from .test_left import TestLeft
 
-__all__ = ['FlowActionKind', 'FlowActionRunStatus', 'FlowMoment', 'FlowWaitReason', 'GoalState', 'RaisedFrom', 'TestLeft']
+__all__ = [
+    'FlowActionKind',
+    'FlowActionRunStatus',
+    'FlowDraftPart',
+    'FlowMoment',
+    'FlowWaitReason',
+    'GoalState',
+    'RaisedFrom',
+    'TestLeft',
+]

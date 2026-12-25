@@ -21,5 +21,8 @@ ATTENTION_EVENT_KINDS: frozenset[str] = frozenset(
         NotificationEvent.SPRINT_ENDING_SOON,
         NotificationEvent.SPRINT_MISSED_RETRO,
         NotificationEvent.TASK_ASSIGNED,
+        NotificationEvent.FLOW_INTENT_READY,
+        NotificationEvent.FLOW_SPEC_READY,
+        NotificationEvent.FLOW_READY_TO_MERGE,
     )
 )

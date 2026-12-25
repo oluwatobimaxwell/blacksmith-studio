@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import type { Sprint, Task, TaskLink, TaskStatusEnum } from '@blacksmith/api'
+import { useFlowDraftApproval } from '../hooks/use-flow-draft-approval'
 import { useTaskProgress } from '../hooks/use-task-progress'
 import { developmentSteps } from '../utils'
 import type { TaskChat } from '../utils/task-chat'
+import { FlowDraftApprovalCard } from './flow-drafts'
 import { TaskDetails } from './task-details'
 import { TaskDevelopment } from './task-development'
 import { TaskLayout } from './task-layout'
@@ -41,6 +43,7 @@ export function TaskBody({
   isRailOpen,
 }: Props) {
   const progress = useTaskProgress({ task, projectId, isReadOnly, onChangeStatus, chat })
+  const drafts = useFlowDraftApproval(task, isReadOnly)
   const details = (
     <TaskDetails
       task={task}
@@ -70,6 +73,7 @@ export function TaskBody({
               )
             }
             tabs={tabs}
+            drafts={<FlowDraftApprovalCard drafts={drafts} />}
           />
         }
         rail={details}

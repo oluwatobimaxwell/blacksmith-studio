@@ -18,6 +18,7 @@ class NotificationsConfig(AppConfig):
             account,
             billing,
             documents,
+            flow,
             meetings,
             messaging,
             setup,

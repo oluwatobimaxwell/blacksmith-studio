@@ -26,6 +26,13 @@ class NotificationEvent(str, Enum):
     SPRINT_MISSED_RETRO = 'sprint_missed_retro'
     # A project moved between sprints and Flow.
     PROJECT_DELIVERY_SWITCHED = 'project_delivery_switched'
+    # A Flow ticket reached a point someone hears about: its owner, its intent or spec drafted to approve, ready to
+    # merge in Deploy, or raised into Maintain to triage; everyone on the project, shipped.
+    FLOW_INTENT_READY = 'flow_intent_ready'
+    FLOW_SPEC_READY = 'flow_spec_ready'
+    FLOW_READY_TO_MERGE = 'flow_ready_to_merge'
+    FLOW_TICKET_SHIPPED = 'flow_ticket_shipped'
+    FLOW_TICKET_IN_MAINTAIN = 'flow_ticket_in_maintain'
 
     # Meetings
     MEETING_SCHEDULED = 'meeting_scheduled'

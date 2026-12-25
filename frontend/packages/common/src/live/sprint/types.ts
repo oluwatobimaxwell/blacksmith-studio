@@ -1,6 +1,7 @@
 import type {
   FlowActionRun,
   FlowBoard,
+  FlowDraftPartEnum,
   FlowMomentEnum,
   Sprint,
   TaskActivityEvent,
@@ -38,3 +39,5 @@ export type SprintLiveEvent =
     }
   /** One of those runs started or finished. An agent's links to its chat, where the agent's work streams. */
   | { action: 'flow_action'; task_id: string; run: FlowActionRun }
+  /** The ticket's intent or spec was written or approved. */
+  | { action: 'flow_draft'; task_id: string; part: FlowDraftPartEnum }

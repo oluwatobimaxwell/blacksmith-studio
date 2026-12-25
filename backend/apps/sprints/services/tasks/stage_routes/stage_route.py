@@ -15,6 +15,8 @@ class StageRoute:
     BEFORE_REVIEW: tuple[str, ...]
     #: Whether a ticket in review waits for CI before it moves on.
     WAITS_FOR_CI: bool = False
+    #: Whether moving a ticket into review queues its review by itself, so a caller that moved it does not.
+    REVIEWS_ON_ENTRY: bool = False
 
     def past_review(self, task: Task) -> str | None:
         """Where an approved ticket in review goes, or None to stay."""

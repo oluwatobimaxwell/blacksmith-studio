@@ -12,6 +12,8 @@ class FlowStageRoute(StageRoute):
     REVIEWING = TaskStatus.TEST
     BEFORE_REVIEW = (TaskStatus.BUILD,)
     WAITS_FOR_CI = True
+    #: Entering Test queues the review (`QueueReview`).
+    REVIEWS_ON_ENTRY = True
 
     @staticmethod
     def review_passed(task: Task, pr=None) -> bool:

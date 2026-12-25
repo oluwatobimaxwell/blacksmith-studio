@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.sprints.flow.__tests__._flow_case import FlowCase
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
 from apps.sprints.flow.lifecycle.stages.on_build.actions import HandBackFindings, StartTeammate
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, ProjectSession, TaskStatus
@@ -23,6 +24,10 @@ PUBLISH = 'apps.realtime_v2.RealtimeBus.sprint.publish'
 
 
 class FlowLifecycleRunsTests(FlowCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.placeholder_actions()
+
     def move(self, task, status: str) -> None:
         with self.captureOnCommitCallbacks(execute=True):
             TaskService().set_task_status(actor=self.actor, task=task, status=status)
@@ -70,7 +75,7 @@ class FlowLifecycleRunsTests(FlowCase):
 
         with (
             mock.patch.object(StartTeammate, 'built', True),
-            mock.patch.object(StartTeammate, 'run', return_value=chat),
+            mock.patch.object(StartTeammate, 'run', return_value=ActionResult(chat=chat)),
         ):
             with mock.patch(PUBLISH) as publish:
                 self.move(task, TaskStatus.BUILD)
@@ -151,7 +156,7 @@ class FlowLifecycleRunsTests(FlowCase):
 
             FlowActionRunner().run_ticket(task.pk)
 
-        written = ['StartTeammate', 'StopTeammate', 'QueueReview', 'RunTestAgent']
+        written = ['StartTeammate', 'QueueReview', 'RunTestAgent']
         self.assertEqual(ran, written)
 
     def test_should_write_the_runs_with_the_move_in_the_order_moves_were_made(self) -> None:
@@ -160,6 +165,8 @@ class FlowLifecycleRunsTests(FlowCase):
         with self.captureOnCommitCallbacks(execute=False):
             TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.BUILD)
             self.assertEqual(task.flow_action_runs.get().status, FlowActionRunStatus.QUEUED)
+            type(task).objects.filter(pk=task.pk).update(spec_approved_at=None)
+            task.refresh_from_db()
             TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.SPECS, force=True)
 
         stages = list(task.flow_action_runs.order_by('created_at').values_list('action', flat=True))
@@ -171,7 +178,7 @@ class FlowLifecycleRunsTests(FlowCase):
         chat = ProjectSession.objects.create(project=self.project, user=self.owner, kind=ProjectSessionKind.AGENT)
         with (
             mock.patch.object(StartTeammate, 'built', True),
-            mock.patch.object(StartTeammate, 'run', return_value=chat),
+            mock.patch.object(StartTeammate, 'run', return_value=ActionResult(chat=chat)),
         ):
             with mock.patch(PUBLISH) as publish:
                 self.move(task, TaskStatus.BUILD)

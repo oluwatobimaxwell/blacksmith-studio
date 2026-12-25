@@ -20,6 +20,10 @@ LOGGER = 'apps.sprints.flow.lifecycle'
 
 
 class FlowMachineTests(FlowCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.placeholder_actions()
+
     def move(self, task, status: str, **options):
         with self.captureOnCommitCallbacks(execute=True):
             return TaskService().set_task_status(actor=self.actor, task=task, status=status, **options)

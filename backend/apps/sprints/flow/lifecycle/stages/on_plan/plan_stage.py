@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from apps.sprints.flow.lifecycle.rules.stage_has_room import StageHasRoom
 from apps.sprints.flow.lifecycle.stages.base_stage import BaseStage
+from apps.sprints.flow.lifecycle.stages.common.actions import StopTeammate
 from apps.sprints.flow.lifecycle.stages.on_plan.actions import AskIntentApproval, DraftIntent
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.models import TaskStatus
@@ -13,4 +14,4 @@ from apps.sprints.models import TaskStatus
 class PlanStage(BaseStage):
     status = TaskStatus.PLAN
     rules = [StageHasRoom]
-    entering = [DraftIntent, AskIntentApproval]
+    entering = [StopTeammate, DraftIntent, AskIntentApproval]

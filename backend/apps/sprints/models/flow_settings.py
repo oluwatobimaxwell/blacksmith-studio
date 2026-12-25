@@ -21,6 +21,8 @@ class FlowSettings(BaseModel):
     deploy_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     # Off by default: each run spends AI credit, and the developer is meant to work alongside it.
     auto_pull = models.BooleanField(default=False)
+    #: Approving a ticket's intent moves it to Specs, and approving its spec moves it to Build, by themselves.
+    advance_on_approval = models.BooleanField(default=True)
     switched_at = models.DateTimeField(null=True, blank=True)
     switched_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

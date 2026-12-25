@@ -13,6 +13,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from apps.sprints.flow.lifecycle.actions.action_attempt import ActionAttempt
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
@@ -30,6 +31,7 @@ class FlowActionRunner:
     STUCK = timedelta(minutes=30)
     #: How long a job waits before trying again while another worker runs the ticket's actions.
     BUSY_RETRY_SECONDS = 5
+    #: What the person reads when an action broke on our side; the exception goes to the log.
 
     def __init__(self) -> None:
         self.record, self.live = FlowActionRecord(), FlowLifecycleLive()
@@ -93,18 +95,22 @@ class FlowActionRunner:
         )
 
     def recover(self) -> int:
-        """Fail every run left running past `STUCK`, its worker gone, and send again every ticket with a run left
-        queued past `STALE`, its job lost. Returns how many runs it did either to."""
+        """Fail every run left running past `STUCK`, its worker gone, settle every run waiting on an agent whose turn
+        ended unseen, and send again every ticket with a run left queued past `STALE`, its job lost. Returns how many
+        runs it did any of these to. A run waiting on its agent is never stuck: an agent may work for hours."""
+        from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
+
         now = timezone.now()
         stuck = list(
             FlowActionRun.objects.filter(
-                status=FlowActionRunStatus.RUNNING, started_at__lt=now - self.STUCK
+                status=FlowActionRunStatus.RUNNING, chat__isnull=True, started_at__lt=now - self.STUCK
             ).select_related('task__sprint__project')
         )
         for run in stuck:
             logger.error('Flow %s: %s was left running; its worker is gone.', run.task.code, run.action)
-            self.record.finish(run, FlowActionRunStatus.FAILED)
+            self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
             self.live.ran(FlowStep(FlowMove(run.task), run.from_status, run.to_status), run)
+        settled = FlowAgentRuns().settle_unseen(older_than=now - self.STALE)
         stale = list(
             FlowActionRun.objects.filter(
                 status=FlowActionRunStatus.QUEUED, created_at__lt=now - self.STALE
@@ -112,7 +118,7 @@ class FlowActionRunner:
         )
         for task_id in set(stale):
             self.dispatch(task_id)
-        return len(stuck) + len(stale)
+        return len(stuck) + settled + len(stale)
 
     def _run_one(self, run: FlowActionRun) -> None:
         if not self.record.claim(run):
@@ -120,23 +126,27 @@ class FlowActionRunner:
         step = FlowStep(FlowMove(run.task), run.from_status, run.to_status)
         self.live.ran(step, run)
         action = self._action_of(run)
-        chat = None
-        status = FlowActionRunStatus.FAILED
         if action is None:
             logger.error('Flow %s: no action %s in %s.', run.task.code, run.action, run.stage)
+            self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
         else:
             logger.info('Flow %s: %s %s: %s', run.task.code, action.kind, run.action, action.summary)
-            try:
-                chat = action.run(step)
-                status = FlowActionRunStatus.DONE if action.built else FlowActionRunStatus.NOT_BUILT
-            except Exception:
-                logger.exception('Flow %s: %s failed.', run.task.code, run.action)
-        self.record.finish(run, status, chat=chat)
+            self._settle(run, action, step)
         self.live.ran(step, run)
+
+    def _settle(self, run: FlowActionRun, action: BaseAction, step: FlowStep) -> None:
+        result, failed = ActionAttempt.call(run, lambda: action.run(step))
+        if result is None:
+            self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
+            return
+        if result.waiting and result.chat is not None:
+            self.record.wait(run, result.chat, message=result.message)
+            return
+        status = FlowActionRunStatus.DONE if action.built else FlowActionRunStatus.NOT_BUILT
+        self.record.finish(run, status, chat=result.chat, message=result.message)
 
     @staticmethod
     def _action_of(run: FlowActionRun) -> BaseAction | None:
         from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 
-        stage = StageRegistry.of(run.stage)
-        return stage.action_named(run.moment, run.action) if stage is not None else None
+        return StageRegistry.action_of(run)

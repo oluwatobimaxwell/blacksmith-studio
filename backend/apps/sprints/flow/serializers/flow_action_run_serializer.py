@@ -33,6 +33,7 @@ class FlowActionRunSerializer(serializers.ModelSerializer):
             'created_at',
             'started_at',
             'finished_at',
+            'message',
         ]
         read_only_fields = fields
 

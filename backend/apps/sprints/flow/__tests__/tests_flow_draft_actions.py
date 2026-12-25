@@ -1,0 +1,198 @@
+"""Plan's and Specs' real actions: entering a stage has the planning agent draft its part in the ticket's chat, the
+owner is asked to approve it once it is written, and approving moves the ticket on when the project says so."""
+
+from __future__ import annotations
+
+from unittest import mock
+
+from django.core.cache import cache
+from rest_framework.exceptions import PermissionDenied
+
+from apps.ai.team_duties import TeamDuties
+from apps.notifications.enums import NotificationEvent
+from apps.notifications.models import NotificationReceipt
+from apps.sprints.flow.__tests__._flow_case import FlowCase
+from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
+from apps.sprints.flow.services.drafts import FlowDraftApproval, FlowDraftReading, FlowDraftWriter
+from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
+from apps.sprints.models import (
+    FlowActionRunStatus,
+    FlowDraftPart,
+    ProjectSession,
+    TaskMessage,
+    TaskRun,
+    TaskRunState,
+    TaskStatus,
+)
+from apps.sprints.services.actor import ActorContext
+from apps.sprints.services.chats.task_message_service import TaskMessageService
+from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.services.runs.task_run_service import TaskRunService
+from apps.sprints.services.tasks.task_service import TaskService
+
+
+class FlowDraftActionsTests(FlowCase):
+    def setUp(self) -> None:
+        super().setUp()
+        for patch in (
+            mock.patch.object(TaskRunService, 'dispatch'),
+            mock.patch.object(TaskMessageService, 'require_credit'),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        cache.clear()
+
+    def move(self, task, status: str) -> None:
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskService().set_task_status(actor=self.actor, task=task, status=status)
+        task.refresh_from_db()
+
+    def end_turn(self, chat, state: str = TaskRunState.SUCCEEDED) -> None:
+        turn = TaskRun.objects.filter(session=chat).latest('created_at')
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskRunService().mark(turn, state, message='' if state == TaskRunState.SUCCEEDED else 'It broke.')
+
+    def asked(self, event: str) -> list:
+        return list(NotificationReceipt.objects.filter(event_kind=event).values_list('user', flat=True))
+
+    def test_should_have_the_planning_agent_draft_the_intent_in_the_tickets_chat(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+
+        self.move(task, TaskStatus.PLAN)
+
+        draft = task.flow_action_runs.get(action='DraftIntent')
+        self.assertEqual(draft.status, FlowActionRunStatus.RUNNING)
+        self.assertEqual(draft.chat.user, self.owner)
+        turn = TaskRun.objects.get(session=draft.chat)
+        self.assertEqual(turn.agent_slug, TeamDuties.planner_slug())
+        brief = TaskMessage.objects.get(session=draft.chat)
+        self.assertEqual(brief.ticket, task)
+        self.assertIn('write_ticket_draft', brief.body)
+        self.assertEqual(task.status, TaskStatus.PLAN)
+        self.assertEqual(task.flow_action_runs.get(action='AskIntentApproval').status, FlowActionRunStatus.RUNNING)
+        self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [])
+
+    def test_should_ask_the_owner_to_approve_the_intent_once_the_agent_wrote_it(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        chat = task.flow_action_runs.get(action='DraftIntent').chat
+
+        FlowDraftWriter().write(
+            actor=self.actor, task=task, part=FlowDraftPart.INTENT, text='Members sign in by email.'
+        )
+        self.end_turn(chat)
+
+        runs = {run.action: run for run in task.flow_action_runs.all()}
+        self.assertEqual(runs['DraftIntent'].status, FlowActionRunStatus.DONE)
+        self.assertEqual(runs['DraftIntent'].message, 'The intent is drafted.')
+        self.assertEqual(runs['AskIntentApproval'].status, FlowActionRunStatus.DONE)
+        self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [self.owner.pk])
+
+    def test_should_fail_the_draft_when_the_agent_wrote_nothing(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        chat = task.flow_action_runs.get(action='DraftIntent').chat
+
+        self.end_turn(chat)
+
+        runs = {run.action: run for run in task.flow_action_runs.all()}
+        self.assertEqual(runs['DraftIntent'].status, FlowActionRunStatus.FAILED)
+        self.assertIn('without writing the intent', runs['DraftIntent'].message)
+        self.assertEqual(runs['AskIntentApproval'].message, 'There is no intent to approve yet.')
+
+    def test_should_not_draft_again_a_part_already_approved(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, intent='Wanted.')
+
+        self.move(task, TaskStatus.PLAN)
+
+        self.assertFalse(task.flow_action_runs.filter(action__in=['DraftIntent', 'AskIntentApproval']).exists())
+
+    def test_should_draft_the_spec_in_the_same_chat_as_the_intent(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        chat = task.flow_action_runs.get(action='DraftIntent').chat
+        FlowDraftWriter().write(actor=self.actor, task=task, part=FlowDraftPart.INTENT, text='Wanted.')
+        self.end_turn(chat)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            FlowDraftApproval().approve(actor=self.actor, task=task, part=FlowDraftPart.INTENT)
+        task.refresh_from_db()
+
+        self.assertEqual(task.status, TaskStatus.SPECS)
+        self.assertEqual(task.flow_action_runs.get(action='DraftSpec').chat, chat)
+        self.assertEqual(ProjectSession.objects.filter(tickets__task=task).count(), 1)
+
+    def test_should_leave_the_ticket_where_it_is_when_moving_on_is_off(self) -> None:
+        task = self.ticket(TaskStatus.PLAN, approved=False, intent='Wanted.')
+        FlowSettingsService().update(user=self.owner, project=self.project, advance_on_approval=False)
+
+        FlowDraftApproval().approve(actor=self.actor, task=task, part=FlowDraftPart.INTENT)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.PLAN)
+        self.assertIsNotNone(task.intent_approved_at)
+        self.assertEqual(task.intent_approved_by, self.owner)
+
+    def test_should_refuse_to_approve_what_is_not_written_or_not_in_its_stage(self) -> None:
+        empty = self.ticket(TaskStatus.PLAN, approved=False)
+        elsewhere = self.ticket(TaskStatus.BUILD, approved=False, intent='Wanted.')
+
+        with self.assertRaisesMessage(TaskMutationError, 'Write the intent before approving it.'):
+            FlowDraftApproval().approve(actor=self.actor, task=empty, part=FlowDraftPart.INTENT)
+        with self.assertRaisesMessage(TaskMutationError, 'while the ticket is in Plan'):
+            FlowDraftApproval().approve(actor=self.actor, task=elsewhere, part=FlowDraftPart.INTENT)
+
+    def test_should_let_only_the_owner_or_a_manager_approve(self) -> None:
+        _, someone = self.people(2)
+        task = self.ticket(TaskStatus.PLAN, approved=False, intent='Wanted.')
+
+        with self.assertRaises(PermissionDenied):
+            FlowDraftApproval().approve(actor=ActorContext(user=someone), task=task, part=FlowDraftPart.INTENT)
+
+    def test_should_take_back_an_approval_when_the_part_is_rewritten(self) -> None:
+        task = self.ticket(TaskStatus.SPECS, intent='Wanted.')
+
+        FlowDraftWriter().write(actor=self.actor, task=task, part=FlowDraftPart.SPEC, text='Build the form.')
+
+        task.refresh_from_db()
+        self.assertEqual(task.description, 'Build the form.')
+        self.assertIsNone(task.spec_approved_at)
+        self.assertIsNotNone(task.intent_approved_at)
+
+    def test_should_read_both_parts_in_order_with_who_approved_them(self) -> None:
+        task = self.ticket(TaskStatus.SPECS, approved=False, intent='Wanted.', intent_approved_by=self.owner)
+        type(task).objects.filter(pk=task.pk).update(intent_approved_at=task.created_at)
+        task.refresh_from_db()
+
+        rows = FlowDraftReading().of(task)
+
+        self.assertEqual([row['part'] for row in rows], [FlowDraftPart.INTENT, FlowDraftPart.SPEC])
+        self.assertEqual(rows[0]['text'], 'Wanted.')
+        self.assertTrue(rows[0]['approved_by_name'])
+        self.assertIsNone(rows[1]['approved_at'])
+
+    def test_should_start_the_teammate_in_the_tickets_chat(self) -> None:
+        from apps.ai.agent_registry import agent_registry
+
+        teammate = next(iter(agent_registry.teammates))
+        type(self.project).objects.filter(pk=self.project.pk).update(ai_teammates_enabled=True)
+        task = self.ticket(TaskStatus.SPECS, assignee_agent_slug=teammate)
+        chat = TicketWorkspace().chat(task)
+
+        self.move(task, TaskStatus.BUILD)
+
+        self.assertEqual(task.flow_action_runs.get(action='StartTeammate').chat, chat)
+        self.assertEqual(TaskRun.objects.get(session=chat).agent_slug, teammate)
+
+    def test_should_tell_open_pages_when_a_part_is_written_or_approved(self) -> None:
+        task = self.ticket(TaskStatus.PLAN, approved=False)
+        FlowSettingsService().update(user=self.owner, project=self.project, advance_on_approval=False)
+
+        with mock.patch('apps.realtime_v2.RealtimeBus.sprint.publish') as publish:
+            with self.captureOnCommitCallbacks(execute=True):
+                FlowDraftWriter().write(actor=self.actor, task=task, part=FlowDraftPart.INTENT, text='Wanted.')
+            with self.captureOnCommitCallbacks(execute=True):
+                FlowDraftApproval().approve(actor=self.actor, task=task, part=FlowDraftPart.INTENT)
+
+        drafted = [call.kwargs for call in publish.call_args_list if call.args[1:2] == ('flow_draft',)]
+        self.assertEqual(drafted, [{'task_id': str(task.pk), 'part': 'intent'}] * 2)

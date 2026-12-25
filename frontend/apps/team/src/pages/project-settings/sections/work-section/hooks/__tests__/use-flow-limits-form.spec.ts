@@ -63,10 +63,22 @@ describe('useFlowLimitsForm', () => {
     settings.current = { data: fixed, isLoading: false, errorMessage: undefined }
     const { result } = renderHook(() => useFlowLimitsForm(project))
 
-    act(() => result.current.autoPull.set(true))
+    act(() => result.current.switches.find((one) => one.key === 'auto_pull')?.set(true))
     expect(result.current.isDirty).toBe(true)
     act(() => result.current.submit())
 
     expect(mutate.mock.calls[0]?.[0]).toEqual({ path: { project_id: 'p1' }, body: { auto_pull: true } })
+  })
+
+  it('should move tickets on when approved until the project turns it off', () => {
+    settings.current = { data: fixed, isLoading: false, errorMessage: undefined }
+    const { result } = renderHook(() => useFlowLimitsForm(project))
+    const advance = () => result.current.switches.find((one) => one.key === 'advance_on_approval')
+
+    expect(advance()?.value).toBe(true)
+    act(() => advance()?.set(false))
+    act(() => result.current.submit())
+
+    expect(mutate.mock.lastCall?.[0]).toEqual({ path: { project_id: 'p1' }, body: { advance_on_approval: false } })
   })
 })

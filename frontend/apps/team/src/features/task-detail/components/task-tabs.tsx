@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { Activity, ListChecks, MessageSquare, Shapes } from 'lucide-react'
+import { Activity, ListChecks, MessageSquare, Shapes, Workflow } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Flex, UnderlineTabs, type UnderlineTab } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
 import { useCanvasAttachments } from '@/api/hooks/ai'
+import { useFlowLifecycle } from '@/api/hooks/flow'
 import { useLiveTaskActivity } from '@/api/ws-v2'
 import { useCurrentProject } from '@/shared/hooks'
 import { CommentSystem, type CommentSystemHandle } from '@blacksmith/common'
@@ -13,8 +14,10 @@ import { QaChecklistFrame, type TaskQaChecklist } from '@/shared/components/qa-c
 import { taskTarget } from '@/api/hooks/chat'
 import type { TaskFocus } from '../hooks/use-task-page-state'
 import { ActivityFeed } from './activity'
+import { LifecycleList } from './lifecycle'
 import { TabLabel } from '@/shared/components/tab-label'
 import { TaskViews } from './task-views'
+import { taskTabKey, type TaskTabKey } from '../utils'
 
 interface TaskTabsProps {
   task: Task
@@ -26,9 +29,6 @@ interface TaskTabsProps {
   selectedCaseId: string | null
   onSelectCase: (caseId: string) => void
 }
-
-const TABS = ['comments', 'tests', 'activity', 'views'] as const
-type TabKey = (typeof TABS)[number]
 
 /**
  * The thread, the audit trail, the views drawn for this task and its
@@ -61,11 +61,13 @@ export function TaskTabs({
 }: TaskTabsProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const commentsRef = useRef<CommentSystemHandle | null>(null)
-  const activeKey: TabKey = focus === 'activity' || focus === 'views' || focus === 'tests' ? focus : 'comments'
+  const { projectId, project } = useCurrentProject()
+  const isFlow = project?.is_flow === true
+  const activeKey = taskTabKey(focus, isFlow)
 
   // Pre-fetch counts so the segments can show them without waiting
   // for their view to be opened.
-  const { projectId } = useCurrentProject()
+  const lifecycle = useFlowLifecycle(projectId, task.id, isFlow)
   const activityQuery = useLiveTaskActivity({ projectId, taskId: task.id })
   const viewsQuery = useCanvasAttachments({ taskId: task.id })
   const commentsQuery = useComments({
@@ -74,7 +76,7 @@ export function TaskTabs({
   })
 
   useEffect(() => {
-    if (focus === 'activity' || focus === 'comments' || focus === 'views' || focus === 'tests') {
+    if (focus && focus !== 'description') {
       containerRef.current?.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
@@ -82,7 +84,7 @@ export function TaskTabs({
     }
   }, [focus])
 
-  const tabs: UnderlineTab<TabKey>[] = [
+  const tabs: UnderlineTab<TaskTabKey>[] = [
     {
       value: 'comments',
       label: <TabLabel label="Comments" count={commentsQuery.data?.count ?? 0} />,
@@ -101,6 +103,16 @@ export function TaskTabs({
       icon: <Activity size={14} aria-hidden />,
       ariaLabel: 'Activity',
     },
+    ...(isFlow
+      ? [
+          {
+            value: 'lifecycle' as const,
+            label: <TabLabel label="Lifecycle" count={lifecycle.runs.length} />,
+            icon: <Workflow size={14} aria-hidden />,
+            ariaLabel: 'Lifecycle',
+          },
+        ]
+      : []),
     {
       value: 'views',
       label: <TabLabel label="Views" count={viewsQuery.data?.count ?? 0} />,
@@ -129,6 +141,12 @@ export function TaskTabs({
       <Box role="tabpanel" aria-label="Activity" display={activeKey === 'activity' ? 'block' : 'none'}>
         <ActivityFeed taskId={task.id} />
       </Box>
+
+      {isFlow && (
+        <Box role="tabpanel" aria-label="Lifecycle" display={activeKey === 'lifecycle' ? 'block' : 'none'}>
+          <LifecycleList runs={lifecycle.runs} isLoading={lifecycle.isLoading} />
+        </Box>
+      )}
 
       <Box role="tabpanel" aria-label="Views" display={activeKey === 'views' ? 'block' : 'none'}>
         <TaskViews taskId={task.id} isReadOnly={isReadOnly} />

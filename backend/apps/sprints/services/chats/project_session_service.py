@@ -198,10 +198,12 @@ class ProjectSessionService:
         design_note_ids: Sequence[str] = (),
         view: dict | None = None,
         ticket: Task | None = None,
+        agent_slug: str = '',
     ) -> TaskMessage:
         """Their message, with the files already uploaded for it (for the chat, or for `ticket`, the ticket it hands
         on, which it keeps) and the pictures of the design notes it passes on, read by the turn running now, or
-        starting one."""
+        starting one. `agent_slug`: the agent the turn it starts is taken by, when not the chat's own: Flow's
+        planning agent drafting in the ticket's chat."""
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
@@ -227,7 +229,7 @@ class ProjectSessionService:
         transaction.on_commit(lambda: TaskMessageService.announce(message))
         StudioNotices.seen(session)
         if self._runs.live_run_for(session) is None:
-            self._runs.queue(session, TaskRunKind.TURN, agent_slug=session.agent_slug)
+            self._runs.queue(session, TaskRunKind.TURN, agent_slug=agent_slug or session.agent_slug)
         return message
 
     def hand_over(

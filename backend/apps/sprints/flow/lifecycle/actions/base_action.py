@@ -6,8 +6,8 @@ from __future__ import annotations
 import logging
 from typing import ClassVar
 
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
-from apps.sprints.models import ProjectSession
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +23,13 @@ class BaseAction:
         """Whether this step calls for the action. Most run on every one."""
         return True
 
-    def run(self, step: FlowStep) -> ProjectSession | None:
-        """Does the action. An agent action returns the chat it started or works in, which its run links to; the
-        chat streams the agent's own work."""
+    def run(self, step: FlowStep) -> ActionResult:
+        """Does the action. An agent action returns the chat it started or works in, which its run links to and, when
+        `waiting`, finishes with. Raises `ActionRefused` for a reason the person can act on."""
         logger.info('Flow %s: %s is not built yet.', step.task.code, type(self).__name__)
-        return None
+        return ActionResult()
+
+    def agent_done(self, step: FlowStep) -> str:
+        """The agent this run waited on finished its work: what the action does then, and a sentence for the person.
+        Raises `ActionRefused` when what the agent left will not do."""
+        return ''

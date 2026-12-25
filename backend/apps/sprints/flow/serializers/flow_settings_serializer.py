@@ -8,7 +8,15 @@ class FlowSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = FlowSettings
-        fields = ['plan_limit', 'specs_limit', 'build_limit', 'test_limit', 'deploy_limit', 'auto_pull']
+        fields = [
+            'plan_limit',
+            'specs_limit',
+            'build_limit',
+            'test_limit',
+            'deploy_limit',
+            'auto_pull',
+            'advance_on_approval',
+        ]
         extra_kwargs = {
             name: {'min_value': 1, 'max_value': FlowSettings.MAX_LIMIT, 'allow_null': True, 'required': False}
             for name in ('plan_limit', 'specs_limit', 'build_limit', 'test_limit', 'deploy_limit')

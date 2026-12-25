@@ -1,11 +1,11 @@
-"""`AskSpecApproval` — ask the owner to approve the spec. Not built yet."""
+"""`AskSpecApproval` — the owner is asked to approve the spec once it is drafted."""
 
 from __future__ import annotations
 
-from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
-from apps.sprints.models.enums.flow_action_kind import FlowActionKind
+from apps.sprints.flow.lifecycle.stages.common.actions.ask_draft_approval import AskDraftApproval
+from apps.sprints.models import FlowDraftPart
 
 
-class AskSpecApproval(BaseAction):
-    kind = FlowActionKind.EMAIL
+class AskSpecApproval(AskDraftApproval):
+    part = FlowDraftPart.SPEC
     summary = 'Ask the owner to approve the spec.'

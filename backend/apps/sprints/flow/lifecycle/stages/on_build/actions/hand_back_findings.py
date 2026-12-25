@@ -1,16 +1,35 @@
-"""`HandBackFindings` — give the teammate what Test or Deploy found. Not built yet."""
+"""`HandBackFindings` — a ticket sent back from Test or Deploy: its chat takes a turn, whose brief carries the
+review's findings and the test cases that failed, so the teammate picks the work up where it was."""
 
 from __future__ import annotations
 
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
+from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.models import TaskStatus
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 
 class HandBackFindings(BaseAction):
     kind = FlowActionKind.AGENT
-    summary = 'Give the teammate what Test or Deploy found.'
+    summary = 'Hand the review findings and failed test cases back to the teammate.'
+    built = True
+
+    #: The stages a ticket comes back to Build from, with something for the teammate to fix.
+    SENT_BACK_FROM = (TaskStatus.TEST, TaskStatus.DEPLOY)
 
     def applies(self, step: FlowStep) -> bool:
-        return step.source in (TaskStatus.TEST, TaskStatus.DEPLOY)
+        return step.source in self.SENT_BACK_FROM
+
+    def run(self, step: FlowStep) -> ActionResult:
+        from apps.sprints.services.runs.task_run_service import TaskRunService
+        from apps.sprints.utils.enums import TaskRunKind
+
+        if (waiting := TicketChats.wait_on_busy(step.task)) is not None:
+            return waiting
+        chat = TicketChats.of(step.task).first()
+        if chat is None:
+            return ActionResult(message='No chat worked this ticket yet, so the teammate starts a new one.')
+        TaskRunService().queue(chat, TaskRunKind.TURN, agent_slug=chat.agent_slug)
+        return ActionResult(chat=chat, waiting=True)

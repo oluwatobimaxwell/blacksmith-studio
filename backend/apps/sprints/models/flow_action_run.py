@@ -1,6 +1,6 @@
 """`FlowActionRun` — one run of a Flow stage action, for a ticket's move: which stage ran it and when, what it does,
 and how it went. A ticket's runs are its lifecycle, as a page shows it. An agent's run links to the chat it works in,
-which streams the agent's own work: the run only says it started."""
+which streams the agent's own work. An agent's run stays running while the agent works, and finishes as its turn ends."""
 
 from django.db import models
 
@@ -28,6 +28,8 @@ class FlowActionRun(BaseModel):
     status = models.CharField(max_length=10, choices=FlowActionRunStatus.choices, default=FlowActionRunStatus.QUEUED)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    #: What went wrong, or what the action found to say, in a sentence for the person: never an internal error.
+    message = models.TextField(blank=True, default='')
 
     class Meta:
         ordering = ['created_at']

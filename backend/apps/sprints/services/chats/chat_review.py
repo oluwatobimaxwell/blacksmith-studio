@@ -121,9 +121,11 @@ class ChatReview:
         if not ReviewPlan.allows(tickets[0]):
             return "The project's plan has no code review."
         route = StageRoutes.of(tickets[0])
-        for ticket in tickets:
-            if ticket.status in route.BEFORE_REVIEW:
-                TaskStageRouter.move(ticket, route.REVIEWING)
+        moved = [ticket for ticket in tickets if ticket.status in route.BEFORE_REVIEW]
+        for ticket in moved:
+            TaskStageRouter.move(ticket, route.REVIEWING)
+        if route.REVIEWS_ON_ENTRY and any(ticket.status == route.REVIEWING for ticket in moved):
+            return ''
         reviewed = next((ticket for ticket in tickets if ticket.status == route.REVIEWING), tickets[0])
         cls.start(reviewed)
         return ''

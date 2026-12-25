@@ -442,6 +442,15 @@ class TaskRunService:
         transaction.on_commit(lambda: self.announce(run, ticket=moved))
         if moved:
             transaction.on_commit(lambda: self._tell_chat(run, ended=ended))
+        if moved and ended:
+            transaction.on_commit(lambda: self._tell_flow(run))
+
+    @staticmethod
+    def _tell_flow(run: TaskRun) -> None:
+        """A turn ended: a Flow stage action waiting on its chat finishes with it (`FlowAgentRuns`)."""
+        from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
+
+        FlowAgentRuns().ended(run)
 
     @staticmethod
     def _tell_chat(run: TaskRun, *, ended: bool) -> None:

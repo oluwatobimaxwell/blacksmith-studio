@@ -19981,6 +19981,7 @@ export type FlowSettings = {
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;
+    advance_on_approval?: boolean;
 };
 
 export type FlowStageCount = {
@@ -20028,6 +20029,7 @@ export type PatchedFlowSettingsRequest = {
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;
+    advance_on_approval?: boolean;
 };
 
 export type FlowBoardRetrieveData = {
@@ -20308,6 +20310,10 @@ export type FlowActionRun = {
     readonly created_at: string;
     readonly started_at: string | null;
     readonly finished_at: string | null;
+    /**
+     * What went wrong, or what the action found to say, in a sentence for the person: never an internal error.
+     */
+    readonly message: string;
 };
 
 /**
@@ -20360,3 +20366,80 @@ export type FlowTicketLifecycleResponses = {
 };
 
 export type FlowTicketLifecycleResponse = FlowTicketLifecycleResponses[keyof FlowTicketLifecycleResponses];
+
+export type FlowDraft = {
+    part: FlowDraftPartEnum;
+    stage: TaskStatusEnum;
+    text: string;
+    approved_at: string | null;
+    approved_by_name: string;
+};
+
+export type FlowDraftInputRequest = {
+    text: string;
+};
+
+/**
+ * * `intent` - Intent
+ * * `spec` - Spec
+ */
+export const FlowDraftPartEnum = { INTENT: 'intent', SPEC: 'spec' } as const;
+
+/**
+ * * `intent` - Intent
+ * * `spec` - Spec
+ */
+export type FlowDraftPartEnum = typeof FlowDraftPartEnum[keyof typeof FlowDraftPartEnum];
+
+export type FlowTicketDraftsData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/';
+};
+
+export type FlowTicketDraftsResponses = {
+    200: Array<FlowDraft>;
+};
+
+export type FlowTicketDraftsResponse = FlowTicketDraftsResponses[keyof FlowTicketDraftsResponses];
+
+export type FlowTicketDraftWriteData = {
+    body: FlowDraftInputRequest;
+    path: {
+        part: string;
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/{part}/';
+};
+
+export type FlowTicketDraftWriteResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketDraftWriteResponse = FlowTicketDraftWriteResponses[keyof FlowTicketDraftWriteResponses];
+
+export type FlowTicketDraftApproveData = {
+    body?: never;
+    path: {
+        part: string;
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/{part}/approve/';
+};
+
+export type FlowTicketDraftApproveResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketDraftApproveResponse = FlowTicketDraftApproveResponses[keyof FlowTicketDraftApproveResponses];

@@ -1,6 +1,7 @@
 import type { FlowSettings, TaskStatusEnum } from '@blacksmith/api'
+import type { FlowSwitchKey } from './flow-switches'
 
-export type FlowLimitKey = Exclude<keyof FlowSettings, 'auto_pull'>
+export type FlowLimitKey = Exclude<keyof FlowSettings, FlowSwitchKey>
 
 /** The stages a limit can be fixed on, in the order work goes, with their settings field. */
 export const FLOW_LIMIT_STAGES: readonly { stage: TaskStatusEnum; key: FlowLimitKey }[] = [

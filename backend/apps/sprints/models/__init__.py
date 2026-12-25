@@ -7,7 +7,16 @@ from .design_note_state import DesignNoteState
 from .design_note_width import DesignNoteWidth
 from .design_review import DesignReview, DesignReviewResult
 from .design_review_image import DesignReviewImage
-from .enums import FlowActionKind, FlowActionRunStatus, FlowMoment, FlowWaitReason, GoalState, RaisedFrom, TestLeft
+from .enums import (
+    FlowActionKind,
+    FlowActionRunStatus,
+    FlowDraftPart,
+    FlowMoment,
+    FlowWaitReason,
+    GoalState,
+    RaisedFrom,
+    TestLeft,
+)
 from .flow_action_run import FlowActionRun
 from .flow_settings import FlowSettings
 from .goal import Goal
@@ -55,6 +64,7 @@ __all__ = [
     'FlowActionKind',
     'FlowActionRun',
     'FlowActionRunStatus',
+    'FlowDraftPart',
     'FlowMoment',
     'Goal',
     'GoalState',

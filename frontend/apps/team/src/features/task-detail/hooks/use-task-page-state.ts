@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { TASK_TABS, type TaskTabKey } from '../utils/task-tab-key'
 
-export type TaskFocus = 'description' | 'activity' | 'comments' | 'views' | 'tests' | null
+export type TaskFocus = 'description' | TaskTabKey | null
 
-const VALID: ReadonlyArray<NonNullable<TaskFocus>> = ['description', 'activity', 'comments', 'views', 'tests']
+const VALID: ReadonlyArray<NonNullable<TaskFocus>> = ['description', ...TASK_TABS]
 
 /** URL `?focus=` state for deep-linking to a section of the task
  *  page. Drives both scroll-into-view on mount and the

@@ -3,9 +3,17 @@ import type { Project } from '@blacksmith/api'
 import { useToast } from '@blacksmith/ui-kit'
 import { TASK_STATUS_META } from '@blacksmith/common/utils'
 import { useFlowBoard, useFlowSettings, useUpdateFlowSettings } from '@/api/hooks/flow'
-import { FLOW_LIMIT_STAGES, flowLimitHelper, limitsOf, type FlowLimits } from '../utils'
+import {
+  FLOW_LIMIT_STAGES,
+  FLOW_SWITCHES,
+  flowLimitHelper,
+  limitsOf,
+  switchesOf,
+  type FlowLimits,
+  type FlowSwitchKey,
+} from '../utils'
 
-/** A Flow project's stage limits and automatic pulling, staged until saved, by somebody who plans its work. Only what changed is kept and
+/** A Flow project's stage limits and its switches (automatic pulling, moving on when approved), staged until saved, by somebody who plans its work. Only what changed is kept and
  *  sent, so reading the settings again while editing keeps the edits. Nothing can be changed until the saved limits
  *  are known: a failed read is said, with a way to try again. Nothing loads on a project in sprints. */
 export function useFlowLimitsForm(project: Project) {
@@ -16,17 +24,17 @@ export function useFlowLimitsForm(project: Project) {
   const update = useUpdateFlowSettings(project.id)
   const saved = useMemo(() => limitsOf(settings.data), [settings.data])
   const [edits, setEdits] = useState<Partial<FlowLimits>>({})
-  const [autoPullEdit, setAutoPull] = useState<boolean | null>(null)
+  const savedSwitches = useMemo(() => switchesOf(settings.data), [settings.data])
+  const [switchEdits, setSwitchEdits] = useState<Partial<Record<FlowSwitchKey, boolean>>>({})
   const limits = { ...saved, ...edits }
   const isKnown = settings.data !== undefined
-  const savedAutoPull = settings.data?.auto_pull ?? false
-  const autoPull = autoPullEdit ?? savedAutoPull
+  const switchValues = { ...savedSwitches, ...switchEdits }
 
   const changed = FLOW_LIMIT_STAGES.filter(({ key }) => limits[key] !== saved[key])
-  const autoPullChanged = autoPull !== savedAutoPull
+  const changedSwitches = FLOW_SWITCHES.filter(({ key }) => switchValues[key] !== savedSwitches[key])
   const discard = () => {
     setEdits({})
-    setAutoPull(null)
+    setSwitchEdits({})
   }
   const fields = FLOW_LIMIT_STAGES.map(({ stage, key }) => ({
     key,
@@ -38,7 +46,13 @@ export function useFlowLimitsForm(project: Project) {
 
   return {
     fields,
-    autoPull: { value: autoPull, set: setAutoPull },
+    switches: FLOW_SWITCHES.map(({ key, label, helper }) => ({
+      key,
+      label,
+      helper,
+      value: switchValues[key],
+      set: (value: boolean) => setSwitchEdits((now) => ({ ...now, [key]: value })),
+    })),
     /** Whether this person plans the work, so may change the limits once they are known. */
     mayPlan: project.can_manage_sprints,
     canEdit: project.can_manage_sprints && isKnown,
@@ -46,7 +60,7 @@ export function useFlowLimitsForm(project: Project) {
     loadError: isKnown ? null : (settings.errorMessage ?? null),
     isStale: isKnown && !!settings.errorMessage,
     retry: () => void settings.refetch(),
-    isDirty: changed.length > 0 || autoPullChanged,
+    isDirty: changed.length > 0 || changedSwitches.length > 0,
     isSubmitting: update.isPending,
     discard,
     submit: () =>
@@ -55,7 +69,7 @@ export function useFlowLimitsForm(project: Project) {
           path: { project_id: project.id },
           body: {
             ...Object.fromEntries(changed.map(({ key }) => [key, limits[key]])),
-            ...(autoPullChanged ? { auto_pull: autoPull } : {}),
+            ...Object.fromEntries(changedSwitches.map(({ key }) => [key, switchValues[key]])),
           },
         },
         {

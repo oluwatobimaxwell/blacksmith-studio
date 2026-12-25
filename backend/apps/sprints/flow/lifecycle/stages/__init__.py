@@ -3,6 +3,7 @@
 
 from .base_stage import BaseStage
 from .on_build import BuildStage
+from .on_cancelled import CancelledStage
 from .on_deploy import DeployStage
 from .on_done import DoneStage
 from .on_maintain import MaintainStage
@@ -14,6 +15,7 @@ from .stage_registry import StageRegistry
 __all__ = [
     'BaseStage',
     'BuildStage',
+    'CancelledStage',
     'DeployStage',
     'DoneStage',
     'MaintainStage',

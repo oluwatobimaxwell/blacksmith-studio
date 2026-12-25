@@ -4,10 +4,10 @@ from django.db import transaction
 
 from apps.projects.access import ProjectAccess
 from apps.projects.models import Project
-from apps.sprints.models import FlowSettings
 from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 from apps.sprints.flow.services.flow_board_live import FlowBoardLive
 from apps.sprints.flow.services.flow_mode import FlowMode
+from apps.sprints.models import FlowSettings
 
 
 class FlowSettingsService:
@@ -15,7 +15,15 @@ class FlowSettingsService:
     automatic pulling. Anyone on the project reads them; somebody who manages its sprints changes them."""
 
     #: What may be changed.
-    FIELDS: tuple[str, ...] = ('plan_limit', 'specs_limit', 'build_limit', 'test_limit', 'deploy_limit', 'auto_pull')
+    FIELDS: tuple[str, ...] = (
+        'plan_limit',
+        'specs_limit',
+        'build_limit',
+        'test_limit',
+        'deploy_limit',
+        'auto_pull',
+        'advance_on_approval',
+    )
 
     @staticmethod
     def of(project: Project) -> FlowSettings:

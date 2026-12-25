@@ -7,10 +7,18 @@ from rest_framework.test import APIClient
 from apps.ai.models import Call, CallKind, CallStatus, CallType
 from apps.notifications.enums import NotificationEvent
 from apps.projects.models import DeliveryMode, ProjectMembership, ProjectMode
-from apps.sprints.models import FlowSettings, Goal, GoalState, SprintStatus, Task
-from apps.sprints.models import TaskStatus, TaskStatusChange, TestLeft
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import DeliverySwitch
+from apps.sprints.models import (
+    FlowSettings,
+    Goal,
+    GoalState,
+    SprintStatus,
+    Task,
+    TaskStatus,
+    TaskStatusChange,
+    TestLeft,
+)
 from apps.sprints.services.__tests__._factories import seed_sprint, seed_user
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
