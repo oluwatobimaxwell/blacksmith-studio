@@ -5,18 +5,19 @@ import { useFlowLimitsForm } from '../use-flow-limits-form'
 
 const settings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const refetch = vi.fn()
+const mutate = vi.fn()
 
 vi.mock('@blacksmith/ui-kit', () => ({ useToast: () => vi.fn() }))
 vi.mock('@/api/hooks/flow', () => ({
   useFlowSettings: () => ({ ...settings.current, refetch }),
   useFlowBoard: () => ({ data: undefined }),
-  useUpdateFlowSettings: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateFlowSettings: () => ({ mutate, isPending: false }),
 }))
 
 const project = { id: 'p1', can_manage_sprints: true, is_flow: true } as Project
 const fixed = {
   plan_limit: null,
-  design_limit: null,
+  specs_limit: null,
   build_limit: 3,
   test_limit: null,
   deploy_limit: null,
@@ -56,5 +57,16 @@ describe('useFlowLimitsForm', () => {
     expect(result.current.fields.find((field) => field.key === 'test_limit')?.value).toBe(5)
     expect(result.current.isDirty).toBe(true)
     expect(result.current.isStale).toBe(true)
+  })
+
+  it('should save automatic pulling with the limits, sending only what changed', () => {
+    settings.current = { data: fixed, isLoading: false, errorMessage: undefined }
+    const { result } = renderHook(() => useFlowLimitsForm(project))
+
+    act(() => result.current.autoPull.set(true))
+    expect(result.current.isDirty).toBe(true)
+    act(() => result.current.submit())
+
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ path: { project_id: 'p1' }, body: { auto_pull: true } })
   })
 })

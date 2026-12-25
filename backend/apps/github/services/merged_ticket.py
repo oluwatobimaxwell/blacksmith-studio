@@ -30,7 +30,9 @@ class MergedTicket:
         if not isinstance(subject, Task):
             SessionTickets().close_for_merge(subject, ActorContext(user=actor))
         elif subject.status != TaskStatus.DONE:
-            TaskService().set_task_status(actor=ActorContext(user=actor), task=subject, status=TaskStatus.DONE)
+            TaskService().set_task_status(
+                actor=ActorContext(user=actor), task=subject, status=TaskStatus.DONE, merging=True
+            )
 
     @staticmethod
     def follow_github(pr: PullRequest) -> None:

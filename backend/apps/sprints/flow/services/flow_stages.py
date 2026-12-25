@@ -13,7 +13,7 @@ class FlowStages:
     ORDER: tuple[str, ...] = (
         TaskStatus.BACKLOG,
         TaskStatus.PLAN,
-        TaskStatus.DESIGN,
+        TaskStatus.SPECS,
         TaskStatus.BUILD,
         TaskStatus.TEST,
         TaskStatus.DEPLOY,
@@ -23,7 +23,7 @@ class FlowStages:
     FLOW_ONLY: tuple[str, ...] = (
         TaskStatus.BACKLOG,
         TaskStatus.PLAN,
-        TaskStatus.DESIGN,
+        TaskStatus.SPECS,
         TaskStatus.BUILD,
         TaskStatus.TEST,
         TaskStatus.DEPLOY,
@@ -34,13 +34,13 @@ class FlowStages:
     #: The stages with a limit, and how many each person on the project may have in them.
     PER_PERSON: dict[str, int] = {
         TaskStatus.PLAN: 1,
-        TaskStatus.DESIGN: 1,
+        TaskStatus.SPECS: 1,
         TaskStatus.BUILD: 2,
         TaskStatus.TEST: 2,
         TaskStatus.DEPLOY: 2,
     }
     #: Where nothing is built yet: the intent and spec are written here, and a watcher's ticket is triaged.
-    BEFORE_BUILD: tuple[str, ...] = (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.DESIGN, TaskStatus.MAINTAIN)
+    BEFORE_BUILD: tuple[str, ...] = (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.MAINTAIN)
     #: Where code may be written: Build and the stages after it, and Done for a follow-up (a merged pull request is
     #: refused on its own).
     CODE_WORK: tuple[str, ...] = (TaskStatus.BUILD, TaskStatus.TEST, TaskStatus.DEPLOY, TaskStatus.DONE)

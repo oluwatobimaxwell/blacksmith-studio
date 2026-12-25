@@ -192,16 +192,20 @@ class TaskPrService:
         actor: ActorContext,
         task,
         merge_method: str = 'merge',
+        number: int | None = None,
+        sha: str = '',
     ) -> None:
         """Merge the task's linked PR into its base branch using the
         actor's OAuth token. Raises `NoOAuthGrantError` when the user
         has no live OAuth grant, `GithubNotConfigured` when the task
         has no linked PR, and re-raises `GithubValidationError` /
         `GithubForbiddenError` verbatim so the caller can surface the
-        GitHub-provided message (conflict, branch protection, etc.)."""
+        GitHub-provided message (conflict, branch protection, etc.).
+        `number` and `sha`, when the caller read the pull request: merge
+        that one, and only while `sha` is its head."""
         project = project_of(task)
         repo_full_name, _ = _ensure_github_configured(project)
-        number = task.github_pr_number or pr_number_from_url(
+        number = number or task.github_pr_number or pr_number_from_url(
             task.github_pr_url or '',
         )
         if not number:
@@ -210,7 +214,7 @@ class TaskPrService:
             )
         user_client = self._user_client_for(project=project, user=actor.user)
         user_client.merge_pull_request(
-            repo_full_name, number, merge_method=merge_method,
+            repo_full_name, number, merge_method=merge_method, sha=sha,
         )
 
     def get_pr(self, task) -> GithubPullRequest | None:

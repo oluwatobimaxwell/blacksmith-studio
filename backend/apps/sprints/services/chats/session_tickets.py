@@ -10,6 +10,7 @@ from typing import Sequence
 from django.db import transaction
 from django.db.models import QuerySet
 
+from apps.sprints.flow.services import FlowEntry, FlowMode
 from apps.sprints.models import ProjectSession, SessionTicket, Task, TaskMessage, TaskStatus
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
@@ -17,7 +18,6 @@ from apps.sprints.services.chats.session_ticket_events import SessionTicketEvent
 from apps.sprints.services.chats.ticket_brief import TicketBrief
 from apps.sprints.services.chats.ticket_claim import TicketClaim
 from apps.sprints.services.exceptions import TaskMutationError
-from apps.sprints.flow.services import FlowEntry, FlowMode
 from apps.sprints.services.tasks.task_service import TaskService
 
 __all__ = ['SessionTickets']
@@ -95,7 +95,7 @@ class SessionTickets:
         they always have once it merged."""
         for task in self.carried(session):
             if FlowMode.applies(task.sprint.project):
-                self._tasks.set_task_status(actor=actor, task=task, status=TaskStatus.DONE)
+                self._tasks.set_task_status(actor=actor, task=task, status=TaskStatus.DONE, merging=True)
         self.close_merged(session)
 
     def close_merged(self, session: ProjectSession) -> None:
@@ -134,13 +134,13 @@ class SessionTickets:
 
     @transaction.atomic
     def admit(self, task: Task, user) -> None:
-        """On Flow: a ticket in Design moves into Build, as any move does, so its limit and rules hold and a refusal
+        """On Flow: a ticket in Specs moves into Build, as any move does, so its limit and rules hold and a refusal
         stops the hand-over. Anywhere else code may not be written, it is refused. Called before a chat is started or
         sent to, so a refusal touches nothing."""
         if not FlowMode.applies(task.sprint.project):
             return
         FlowEntry.lock(task)
-        if task.status == TaskStatus.DESIGN:
+        if task.status == TaskStatus.SPECS:
             self._tasks.set_task_status(actor=ActorContext(user=user), task=task, status=TaskStatus.BUILD)
             return
         FlowEntry.require_buildable(task)

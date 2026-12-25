@@ -21,7 +21,7 @@ class FlowLimitsTests(FlowCase):
             self.limits(),
             {
                 TaskStatus.PLAN: 3,
-                TaskStatus.DESIGN: 3,
+                TaskStatus.SPECS: 3,
                 TaskStatus.BUILD: 6,
                 TaskStatus.TEST: 6,
                 TaskStatus.DEPLOY: 6,
@@ -33,7 +33,7 @@ class FlowLimitsTests(FlowCase):
 
         limits = FlowLimits(self.project).all()
 
-        self.assertEqual((limits[TaskStatus.PLAN].limit, limits[TaskStatus.DESIGN].limit), (4, 4))
+        self.assertEqual((limits[TaskStatus.PLAN].limit, limits[TaskStatus.SPECS].limit), (4, 4))
         self.assertEqual((limits[TaskStatus.BUILD].limit, limits[TaskStatus.BUILD].sandboxes), (6, 6))
 
     def test_should_leave_out_a_manager_who_only_holds_the_project(self) -> None:

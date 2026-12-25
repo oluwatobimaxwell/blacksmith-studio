@@ -529,7 +529,7 @@ class MergePrTests(TestCase):
         )
         user_factory.assert_called_once_with('gho_user_token')
         user_client.merge_pull_request.assert_called_once_with(
-            'octo/repo', 42, merge_method='merge',
+            'octo/repo', 42, merge_method='merge', sha='',
         )
 
     def test_should_reject_when_task_has_no_pr(self) -> None:

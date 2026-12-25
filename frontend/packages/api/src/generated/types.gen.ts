@@ -5303,7 +5303,7 @@ export type SprintTaskCounts = {
     cancelled: number;
     backlog: number;
     plan: number;
-    design: number;
+    specs: number;
     build: number;
     test: number;
     deploy: number;
@@ -6145,7 +6145,7 @@ export type TaskStatusCount = {
  * * `cancelled` - Cancelled
  * * `backlog` - Backlog
  * * `plan` - Plan
- * * `design` - Design
+ * * `specs` - Specs
  * * `build` - Build
  * * `test` - Test
  * * `deploy` - Deploy
@@ -6164,7 +6164,7 @@ export const TaskStatusEnum = {
     CANCELLED: 'cancelled',
     BACKLOG: 'backlog',
     PLAN: 'plan',
-    DESIGN: 'design',
+    SPECS: 'specs',
     BUILD: 'build',
     TEST: 'test',
     DEPLOY: 'deploy',
@@ -6184,7 +6184,7 @@ export const TaskStatusEnum = {
  * * `cancelled` - Cancelled
  * * `backlog` - Backlog
  * * `plan` - Plan
- * * `design` - Design
+ * * `specs` - Specs
  * * `build` - Build
  * * `test` - Test
  * * `deploy` - Deploy
@@ -19976,7 +19976,7 @@ export type FlowLimit = {
  */
 export type FlowSettings = {
     plan_limit?: number | null;
-    design_limit?: number | null;
+    specs_limit?: number | null;
     build_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
@@ -20005,18 +20005,15 @@ export type FlowWait = {
 
 /**
  * * `qa` - Test cases to run
- * * `design_review` - Design to review
  * * `accept` - Ticket to accept
  */
 export const FlowWaitReasonEnum = {
     QA: 'qa',
-    DESIGN_REVIEW: 'design_review',
     ACCEPT: 'accept'
 } as const;
 
 /**
  * * `qa` - Test cases to run
- * * `design_review` - Design to review
  * * `accept` - Ticket to accept
  */
 export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWaitReasonEnum];
@@ -20026,7 +20023,7 @@ export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWait
  */
 export type PatchedFlowSettingsRequest = {
     plan_limit?: number | null;
-    design_limit?: number | null;
+    specs_limit?: number | null;
     build_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
@@ -20265,3 +20262,101 @@ export type FlowSwitchResponses = {
 };
 
 export type FlowSwitchResponse = FlowSwitchResponses[keyof FlowSwitchResponses];
+
+/**
+ * * `agent` - Agent
+ * * `email` - Email
+ * * `move` - Move
+ * * `record` - Record
+ */
+export const FlowActionKindEnum = {
+    AGENT: 'agent',
+    EMAIL: 'email',
+    MOVE: 'move',
+    RECORD: 'record'
+} as const;
+
+/**
+ * * `agent` - Agent
+ * * `email` - Email
+ * * `move` - Move
+ * * `record` - Record
+ */
+export type FlowActionKindEnum = typeof FlowActionKindEnum[keyof typeof FlowActionKindEnum];
+
+/**
+ * One run of a Flow stage action, as a ticket's lifecycle shows it.
+ */
+export type FlowActionRun = {
+    readonly id: string;
+    readonly task_id: string;
+    /**
+     * The stage whose action it is.
+     */
+    readonly stage: TaskStatusEnum;
+    readonly moment: FlowMomentEnum;
+    readonly from_status: TaskStatusEnum;
+    readonly to_status: TaskStatusEnum;
+    readonly action: string;
+    readonly kind: FlowActionKindEnum;
+    readonly summary: string;
+    readonly status: FlowActionRunStatusEnum;
+    /**
+     * An agent's chat, where its work streams: only for its person.
+     */
+    readonly chat_id: string | null;
+    readonly created_at: string;
+    readonly started_at: string | null;
+    readonly finished_at: string | null;
+};
+
+/**
+ * * `queued` - Queued
+ * * `running` - Running
+ * * `done` - Done
+ * * `failed` - Failed
+ * * `not_built` - Not built
+ */
+export const FlowActionRunStatusEnum = {
+    QUEUED: 'queued',
+    RUNNING: 'running',
+    DONE: 'done',
+    FAILED: 'failed',
+    NOT_BUILT: 'not_built'
+} as const;
+
+/**
+ * * `queued` - Queued
+ * * `running` - Running
+ * * `done` - Done
+ * * `failed` - Failed
+ * * `not_built` - Not built
+ */
+export type FlowActionRunStatusEnum = typeof FlowActionRunStatusEnum[keyof typeof FlowActionRunStatusEnum];
+
+/**
+ * * `entered` - Entered
+ * * `left` - Left
+ */
+export const FlowMomentEnum = { ENTERED: 'entered', LEFT: 'left' } as const;
+
+/**
+ * * `entered` - Entered
+ * * `left` - Left
+ */
+export type FlowMomentEnum = typeof FlowMomentEnum[keyof typeof FlowMomentEnum];
+
+export type FlowTicketLifecycleData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/lifecycle/';
+};
+
+export type FlowTicketLifecycleResponses = {
+    200: Array<FlowActionRun>;
+};
+
+export type FlowTicketLifecycleResponse = FlowTicketLifecycleResponses[keyof FlowTicketLifecycleResponses];

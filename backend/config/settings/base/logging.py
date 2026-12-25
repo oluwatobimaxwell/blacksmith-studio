@@ -63,5 +63,7 @@ LOGGING = {
         # watcher narrating itself.
         'django.server': {'level': 'WARNING'},
         'django.utils.autoreload': {'level': 'WARNING'},
+        # Flow's state machine narrates every transition at DEBUG.
+        'statemachine': {'level': 'INFO'},
     },
 }

@@ -5,6 +5,9 @@ from __future__ import annotations
 from django.db import transaction
 from django.utils import timezone
 
+from apps.sprints.flow.lifecycle.machine.flow_mover import FlowMover
+from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
+from apps.sprints.flow.services import FlowMode
 from apps.sprints.models import (
     BOARD_STATUSES,
     SprintEventAction,
@@ -13,7 +16,6 @@ from apps.sprints.models import (
 )
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
-from apps.sprints.flow.services import FlowMode
 from apps.sprints.services.task_history.task_status_log import TaskStatusLog
 
 __all__ = ['TaskLifecycle']
@@ -21,6 +23,14 @@ __all__ = ['TaskLifecycle']
 
 class TaskLifecycle:
     """Part of `TaskService`: setting a ticket down and bringing it back: cancelling, promoting drafts, restoring and deleting."""
+
+    @staticmethod
+    def _place(task: Task, status: str, *, actor: ActorContext) -> None:
+        """Puts the ticket in `status` without saving it: on Flow through its state machine, as every Flow move goes."""
+        if not FlowMode.applies(task.sprint.project):
+            task.status = status
+            return
+        FlowMover.place(FlowMove(task, actor, force=True), status)
 
     @transaction.atomic
     def cancel_task(self, *, actor: ActorContext, task: Task) -> Task:
@@ -57,10 +67,11 @@ class TaskLifecycle:
         if not drafts:
             return
         first = FlowMode.first_status(drafts[0].sprint.project)
+        for task in drafts:
+            self._place(task, first, actor=actor)
         Task.objects.filter(pk__in=[task.pk for task in drafts]).update(status=first, updated_at=timezone.now())
         for task in drafts:
-            task.status = first
-            self._notify_promoted_from_draft(task=task, actor=actor, previous_status=TaskStatus.DRAFT)
+            self.notify_promoted_from_draft(task=task, actor=actor, previous_status=TaskStatus.DRAFT)
         TaskStatusLog().record_many(drafts, from_status=TaskStatus.DRAFT)
 
     @transaction.atomic
@@ -86,7 +97,7 @@ class TaskLifecycle:
         self._onto_flow_board(actor, task)
 
         previous_status = task.status
-        task.status = FlowMode.first_status(task.sprint.project)
+        self._place(task, FlowMode.first_status(task.sprint.project), actor=actor)
         task.save(update_fields=['status', 'updated_at'])
         TaskStatusLog().record(task, from_status=previous_status)
         record_event(
@@ -101,7 +112,7 @@ class TaskLifecycle:
                 'to_status': task.status,
             },
         )
-        self._notify_promoted_from_draft(
+        self.notify_promoted_from_draft(
             task=task,
             actor=actor,
             previous_status=previous_status,

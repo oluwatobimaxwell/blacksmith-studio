@@ -15,7 +15,7 @@ class FlowSettings(BaseModel):
 
     project = models.OneToOneField('projects.Project', on_delete=models.CASCADE, related_name='flow_settings')
     plan_limit = models.PositiveSmallIntegerField(null=True, blank=True)
-    design_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    specs_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     build_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     test_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     deploy_limit = models.PositiveSmallIntegerField(null=True, blank=True)

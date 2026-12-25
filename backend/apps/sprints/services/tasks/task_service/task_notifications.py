@@ -76,7 +76,7 @@ class TaskNotifications:
                 task.pk, new_user_id,
             )
 
-    def _notify_promoted_from_draft(
+    def notify_promoted_from_draft(
         self, *, task: Task, actor: ActorContext, previous_status: str,
     ) -> None:
         """Announce a drafted task the first time it becomes real work.

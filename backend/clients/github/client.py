@@ -691,8 +691,10 @@ class GithubClient:
         merge_method: str = 'merge',
         commit_title: str = '',
         commit_message: str = '',
+        sha: str = '',
     ) -> None:
-        """Merge `number` into its base branch.
+        """Merge `number` into its base branch. With `sha`, only while that commit is still the head: GitHub answers
+        409 when the branch moved.
 
         `merge_method` is `merge` / `squash` / `rebase` — GitHub picks
         `merge` by default. 405 ("PR is not mergeable") and 409 ("head
@@ -705,6 +707,8 @@ class GithubClient:
             payload['commit_title'] = commit_title
         if commit_message:
             payload['commit_message'] = commit_message
+        if sha:
+            payload['sha'] = sha
         try:
             self._call(
                 lambda: self._gh.rest.pulls.merge(

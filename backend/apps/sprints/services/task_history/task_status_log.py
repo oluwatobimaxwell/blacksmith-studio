@@ -12,6 +12,7 @@ class TaskStatusLog:
         self.record_many([task], from_status=from_status)
 
     def record_many(self, tasks: Iterable[Task], *, from_status: str = '') -> None:
+        tasks = list(tasks)
         TaskStatusChange.objects.bulk_create(
             TaskStatusChange(task=task, from_status=from_status, to_status=task.status) for task in tasks
         )

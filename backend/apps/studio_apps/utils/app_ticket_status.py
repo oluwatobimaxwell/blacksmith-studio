@@ -9,7 +9,7 @@ from apps.sprints.models import TaskStatus
 AS_SPRINT_STATUS: dict[str, str] = {
     TaskStatus.BACKLOG: TaskStatus.TODO,
     TaskStatus.PLAN: TaskStatus.TODO,
-    TaskStatus.DESIGN: TaskStatus.TODO,
+    TaskStatus.SPECS: TaskStatus.TODO,
     TaskStatus.MAINTAIN: TaskStatus.TODO,
     TaskStatus.BUILD: TaskStatus.IN_PROGRESS,
     TaskStatus.TEST: TaskStatus.IN_REVIEW,

@@ -28,7 +28,7 @@ class TaskOrdering:
         # A Flow board's columns, in the order work moves through them.
         When(status=TaskStatus.BACKLOG, then=Value(10)),
         When(status=TaskStatus.PLAN, then=Value(11)),
-        When(status=TaskStatus.DESIGN, then=Value(12)),
+        When(status=TaskStatus.SPECS, then=Value(12)),
         When(status=TaskStatus.BUILD, then=Value(13)),
         When(status=TaskStatus.TEST, then=Value(14)),
         When(status=TaskStatus.DEPLOY, then=Value(15)),

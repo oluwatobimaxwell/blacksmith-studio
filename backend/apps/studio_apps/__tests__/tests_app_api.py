@@ -41,7 +41,7 @@ class AppApiTests(AppApiTestCase):
     def test_should_read_a_flow_status_as_the_sprint_status_nearest_it(self) -> None:
         token = self._token()
         for status, read in (
-            (TaskStatus.DESIGN, TaskStatus.TODO),
+            (TaskStatus.SPECS, TaskStatus.TODO),
             (TaskStatus.BUILD, TaskStatus.IN_PROGRESS),
             (TaskStatus.DEPLOY, TaskStatus.IN_REVIEW),
         ):

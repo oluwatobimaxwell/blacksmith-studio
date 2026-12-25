@@ -3,7 +3,7 @@ hands a task to a human member.
 
 Trigger lives on `TaskService`, at two moments: an explicit
 assignment (`assign_task`, `add_task`), and the first time a drafted
-task crosses onto the board (`_notify_promoted_from_draft`, reached
+task crosses onto the board (`notify_promoted_from_draft`, reached
 from enrichment, an explicit status change, or a restore). The second
 exists because `bulk_create_drafts` writes the assignee straight onto
 the row, so a task the planner hands to a teammate would otherwise

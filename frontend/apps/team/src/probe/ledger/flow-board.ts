@@ -8,7 +8,7 @@ const STAGES: Record<number, Partial<Task> & { status: TaskStatusEnum }> = {
   101: { status: 'build' },
   102: { status: 'deploy' },
   103: { status: 'build' },
-  104: { status: 'design' },
+  104: { status: 'specs' },
   105: { status: 'test' },
   106: { status: 'deploy' },
   107: { status: 'build', blocked_reason: 'Waiting on the payment provider to turn on test webhooks.' },
@@ -16,7 +16,7 @@ const STAGES: Record<number, Partial<Task> & { status: TaskStatusEnum }> = {
   109: { status: 'done', completed_at: '2026-12-18T11:00:00Z' },
   110: { status: 'test', expedite: true },
   111: { status: 'plan' },
-  112: { status: 'design' },
+  112: { status: 'specs' },
   113: { status: 'done', completed_at: '2026-12-15T10:00:00Z' },
 }
 
@@ -53,7 +53,7 @@ export const LEDGER_FLOW_BOARD: FlowBoard = {
   stages: [
     stage('backlog', null),
     stage('plan', team(1)),
-    stage('design', team(1)),
+    stage('specs', team(1)),
     stage('build', team(2, { limit: 3, sandboxes: 3 })),
     stage('test', team(2)),
     stage('deploy', team(2, { limit: 3, wanted: 3, fixed: true })),
@@ -63,7 +63,7 @@ export const LEDGER_FLOW_BOARD: FlowBoard = {
   waiting_for_room: [byNumber(104)],
   waiting_on: [
     { task_id: byNumber(102), user_id: personId('amara'), reason: 'accept', since: '2026-12-22T09:30:00Z' },
-    { task_id: byNumber(106), user_id: personId('amara'), reason: 'design_review', since: '2026-12-22T16:10:00Z' },
+    { task_id: byNumber(106), user_id: personId('amara'), reason: 'accept', since: '2026-12-22T16:10:00Z' },
     { task_id: byNumber(105), user_id: personId('ines'), reason: 'qa', since: '2026-12-21T12:00:00Z' },
   ],
 }
@@ -71,7 +71,7 @@ export const LEDGER_FLOW_BOARD: FlowBoard = {
 /** Deploy held to 3 whatever the team, as the board says. */
 export const LEDGER_FLOW_SETTINGS: FlowSettings = {
   plan_limit: null,
-  design_limit: null,
+  specs_limit: null,
   build_limit: null,
   test_limit: null,
   deploy_limit: 3,
@@ -89,7 +89,7 @@ export const LEDGER_TO_FLOW: SwitchPlan = {
   sprints_restored: [],
   calls_cancelled: 1,
   tickets: [
-    { status: 'design', count: 3 },
+    { status: 'specs', count: 3 },
     { status: 'plan', count: 1 },
     { status: 'build', count: 2 },
     { status: 'test', count: 1 },

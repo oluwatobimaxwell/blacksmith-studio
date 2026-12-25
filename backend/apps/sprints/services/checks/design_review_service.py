@@ -6,10 +6,10 @@ from typing import Iterable
 
 from django.db import transaction
 
-from apps.sprints.models import DesignReview, DesignReviewImage, DesignReviewResult, Task, TaskDomain
-from apps.sprints.utils.subject_ids import is_open, project_of, runs_of
-from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.flow.services import FlowEntry
+from apps.sprints.models import DesignReview, DesignReviewImage, DesignReviewResult, Task, TaskDomain
+from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.utils.subject_ids import is_open, project_of, runs_of
 
 __all__ = ['DesignReviewService']
 
@@ -21,8 +21,20 @@ class DesignReviewService:
     @classmethod
     def applies(cls, task: Task) -> bool:
         """Its project reviews design, and this ticket needs it: as somebody set, or else by its area. A project
-        session's change is reviewed whenever its project reviews design."""
-        if not project_of(task).design_review_enabled:
+        session's change is reviewed whenever its project reviews design. A Flow ticket has no design review step:
+        its test, against the spec, judges what it needs."""
+        from apps.sprints.flow.services.flow_mode import FlowMode
+
+        if isinstance(task, Task) and FlowMode.applies(project_of(task)):
+            return False
+        return cls.applies_on_sprints(task)
+
+    @classmethod
+    def applies_on_sprints(cls, task: Task) -> bool:
+        """Whether the ticket needs a design review once it is worked on sprints, whatever its project runs on now:
+        what a switch back from Flow reads."""
+        project = project_of(task)
+        if not project.design_review_enabled:
             return False
         if not isinstance(task, Task):
             return True
@@ -57,9 +69,8 @@ class DesignReviewService:
     def review(self, task: Task, *, result: str, note: str = '', upload_ids: Iterable = (), user=None) -> DesignReview:
         """A verdict on how the change looks, kept with who gave it and any screenshots. Changes requested need a
         note: it is what the teammate works from."""
-        from apps.uploads.enums import UploadPurpose
-
         from apps.sprints.services.chats.ticket_uploads import TicketUploads
+        from apps.uploads.enums import UploadPurpose
 
         self._ensure_open(task)
         if result not in DesignReviewResult.values:

@@ -23,7 +23,7 @@ describe('deliverySwitchLines', () => {
       deliverySwitchLines(
         plan({
           tickets: [
-            { status: 'design', count: 2 },
+            { status: 'specs', count: 2 },
             { status: 'build', count: 1 },
           ],
           goals: ['Payments', 'Refunds'],
@@ -33,7 +33,7 @@ describe('deliverySwitchLines', () => {
         }),
       ),
     ).toEqual([
-      'Onto the board: 2 tickets to Design, 1 ticket to Build.',
+      'Onto the board: 2 tickets to Specs, 1 ticket to Build.',
       'Become goals: Payments and Refunds.',
       'Completed: Payments.',
       'Archived: Refunds.',

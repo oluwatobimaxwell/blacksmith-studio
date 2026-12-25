@@ -6,7 +6,7 @@ from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 
 class FlowStageRoute(StageRoute):
     """Flow: a stage is one status, and its checks are passed inside it. Test holds the code review, CI and QA; with
-    all three passed the ticket moves to Deploy, where the design review is done and the owner accepts and merges."""
+    all three passed the ticket moves to Deploy, where the owner accepts and merges."""
 
     BUILDING = TaskStatus.BUILD
     REVIEWING = TaskStatus.TEST

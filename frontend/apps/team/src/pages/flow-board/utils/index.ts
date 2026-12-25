@@ -1,3 +1,4 @@
+export { approveLabel } from './approve-label'
 export { FLOW_EMPTY_LINES } from './flow-empty-lines'
 export { flowColumns, type FlowColumn } from './flow-columns'
 export { flowDrop, type FlowDrop } from './flow-drop'

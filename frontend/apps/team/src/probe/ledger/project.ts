@@ -81,7 +81,7 @@ export const LEDGER_SPRINT: Sprint = buildSprint({
     design_review: 1,
     backlog: 0,
     plan: 0,
-    design: 0,
+    specs: 0,
     build: 0,
     test: 0,
     deploy: 0,
