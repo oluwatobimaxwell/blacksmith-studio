@@ -16,5 +16,9 @@ export function studioSideOf(value: string, fallback: StudioSide, isFull: boolea
   return side === 'pane' && isFull ? 'full' : side
 }
 
+/** What is beside a chat as it is shown: nothing before anything is said in it, whatever was left open, so a new chat
+ *  is its composer alone; the chat's own side once it has begun. */
+export const shownSide = (side: StudioSide, isUnstarted: boolean): StudioSide => (isUnstarted ? 'none' : side)
+
 /** The tabs are shown, beside the chat or the full width. */
 export const isPaneShown = (side: StudioSide) => side === 'pane' || side === 'full'
