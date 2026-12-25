@@ -90,6 +90,8 @@ export type TurnBlock =
   /** A Flow ticket's intent or spec written, or the ticket moved: its tool call, kept under `ref` with what it
    *  answered. */
   | { type: 'flow'; id: string; runId: string; ref: string; step: FlowStep }
+  /** GitHub refused the developer's access: the card to reconnect it, where the teammate asked. */
+  | { type: 'github'; id: string }
   /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its
    *  folder. One per app in a turn, moved on to where its work last was. */
   | { type: 'app'; id: string; runId: string; key: string; name: string; calls: AppCall[]; work: WorkBlock }

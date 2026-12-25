@@ -8,6 +8,8 @@ import {
   artifactStepText,
   parseArtifactStep,
   FLOW_STEP_KIND,
+  GITHUB_STEP_KIND,
+  GITHUB_STEP_TEXT,
   flowStepText,
   parseFlowStep,
   askedQuestionText,
@@ -90,6 +92,7 @@ export function ActivityLine({ line, isLatest, isLive, hasNext, kind: lineKind =
     const step = parseFlowStep(line)
     return <SaidLine text={step ? flowStepText(step) : ''} hasNext={hasNext} />
   }
+  if (lineKind === GITHUB_STEP_KIND) return <SaidLine text={GITHUB_STEP_TEXT} hasNext={hasNext} />
   if (lineKind === 'connector') {
     const call = parseConnectorCall(line)
     return <SaidLine text={call ? connectorCallText(call) : ''} hasNext={hasNext} />

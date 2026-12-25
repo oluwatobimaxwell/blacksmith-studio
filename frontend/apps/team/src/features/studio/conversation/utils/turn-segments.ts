@@ -16,6 +16,7 @@ export type TurnSegment =
   | { type: 'preview'; block: Extract<TurnBlock, { type: 'preview' }> }
   | { type: 'artifact'; block: Extract<TurnBlock, { type: 'artifact' }> }
   | { type: 'flow'; block: Extract<TurnBlock, { type: 'flow' }> }
+  | { type: 'github'; block: Extract<TurnBlock, { type: 'github' }> }
   | { type: 'app'; block: Extract<TurnBlock, { type: 'app' }> }
   | { type: 'skill'; block: Extract<TurnBlock, { type: 'skill' }> }
   | { type: 'interrupted'; block: Extract<TurnBlock, { type: 'interrupted' }> }
@@ -37,6 +38,7 @@ export function turnSegments(blocks: readonly TurnBlock[]): TurnSegment[] {
     else if (block.type === 'preview') segments.push({ type: 'preview', block })
     else if (block.type === 'artifact') segments.push({ type: 'artifact', block })
     else if (block.type === 'flow') segments.push({ type: 'flow', block })
+    else if (block.type === 'github') segments.push({ type: 'github', block })
     else if (block.type === 'app') segments.push({ type: 'app', block })
     else if (block.type === 'skill') segments.push({ type: 'skill', block })
     else if (block.type === 'interrupted') segments.push({ type: 'interrupted', block })

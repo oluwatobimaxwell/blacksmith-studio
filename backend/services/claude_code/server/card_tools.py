@@ -7,6 +7,7 @@ __all__ = [
     'ARTIFACT_TOOLS',
     'ASK_TOOL',
     'FLOW_TOOLS',
+    'GITHUB_RECONNECT_TOOL',
     'PLAN_TOOL',
     'PREVIEW_TOOLS',
     'RUN_ON_SERVER_TOOL',
@@ -36,6 +37,8 @@ SECURITY_TOOLS = ('mute_security_findings', 'write_fix_ticket')
 #: Working a Flow ticket: writing its intent or spec, or moving it to a stage. Each drawn as a card of the ticket, with
 #: what it answered (a refusal says why).
 FLOW_TOOLS = ('write_ticket_draft', 'set_task_status')
+#: GitHub refused the developer's access: a card with the way to reconnect it.
+GITHUB_RECONNECT_TOOL = 'reconnect_github'
 
 
 def _tool_of(tools: tuple[str, ...], name: str) -> str | None:

@@ -80,7 +80,7 @@ class GithubTokenEndpointTests(TestCase):
 
         self.connection.refresh_from_db()
         self.assertEqual(response.status_code, 409)
-        self.assertIn('reconnect GitHub', response.content.decode())
+        self.assertIn('reconnect_github', response.content.decode())
         self.assertEqual(self.connection.access_token, '')
 
     def test_should_ask_for_a_reconnect_when_the_developer_never_connected(self) -> None:

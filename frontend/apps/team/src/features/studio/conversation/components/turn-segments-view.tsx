@@ -12,6 +12,7 @@ import { PreviewStepCard } from './preview-step/preview-step-card'
 import { ArtifactStepCard } from './artifact-step/artifact-step-card'
 import { AppStepCard } from './app-step/app-step-card'
 import { FlowStepCard } from './flow-step'
+import { GithubReconnectCard } from './github-step'
 import { CardList } from './card-list'
 import { ProseBlock } from './prose-block'
 import { ToolLines } from './tool-lines'
@@ -91,6 +92,8 @@ export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId
                 isRunLive={turn.isLive}
               />
             )
+          case 'github':
+            return <GithubReconnectCard key={segment.block.id} teammateName={teammateName} />
           case 'app':
             return (
               <AppStepCard

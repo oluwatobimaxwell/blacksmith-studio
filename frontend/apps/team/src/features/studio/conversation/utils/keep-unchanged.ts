@@ -73,6 +73,8 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
     return a.ref === b.ref && a.answer === b.answer && a.step.title === b.step.title
   // A Flow card reads its answer and the ticket itself: the block is the same while its call is.
   if (a.type === 'flow' && b.type === 'flow') return a.ref === b.ref
+  // The GitHub card reads the connection itself: the block is the same while it is there.
+  if (a.type === 'github') return true
   // A proposal's card reads the proposal itself: the block is the same while its id is.
   if (a.type === 'proposal') return true
   if ('run' in a && 'run' in b) return sameRun(a.run, b.run)

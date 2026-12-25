@@ -3,6 +3,7 @@ import {
   parseAppStep,
   ARTIFACT_STEP_KIND,
   FLOW_STEP_KIND,
+  GITHUB_STEP_KIND,
   parseFlowStep,
   connectorCallText,
   parseArtifactStep,
@@ -126,6 +127,7 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
     const id = `${runId}:${step.seq}`
     return flow ? [...blocks, { type: 'flow', id, runId, ref: step.ref ?? '', step: flow }] : [...blocks]
   }
+  if (step.kind === GITHUB_STEP_KIND) return [...blocks, { type: 'github', id: `${runId}:${step.seq}` }]
   if (step.kind === APP_STEP_KIND) {
     const app = parseAppStep(step.line)
     if (!app) return [...blocks]

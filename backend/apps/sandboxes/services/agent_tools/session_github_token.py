@@ -9,8 +9,8 @@ __all__ = ['SessionGithubToken']
 
 #: What `gh` says when the developer's GitHub access is gone: the one thing that brings it back is them.
 RECONNECT_GITHUB = (
-    "The developer's GitHub access has ended and could not be renewed. Ask them to reconnect GitHub in "
-    'Blacksmith (Settings, then Integrations), then try again.'
+    "The developer's GitHub access has ended and could not be renewed. Call the reconnect_github tool, which shows "
+    'them a card to reconnect it, and try again once they say they did.'
 )
 
 

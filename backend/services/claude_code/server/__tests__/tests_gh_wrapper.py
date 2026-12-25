@@ -87,7 +87,7 @@ class GhWrapperTests(SimpleTestCase):
         code, given, _ = self.run_gh(['a', 'b', 'c'], [(1, 'HTTP 401'), (1, 'HTTP 401'), (1, 'HTTP 401')])
 
         self.assertEqual((code, len(given)), (4, 3))
-        self.assertIn('Ask the developer to reconnect GitHub', self.said())
+        self.assertIn('Call the reconnect_github tool', self.said())
 
     def test_should_stop_at_once_when_the_developers_access_is_gone(self) -> None:
         code, given, _ = self.run_gh([refused(409, 'Ask them to reconnect GitHub in Blacksmith.')], [])

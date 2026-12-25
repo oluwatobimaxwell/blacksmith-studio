@@ -27,8 +27,8 @@ SESSION_ENDED = (
     'again.\n'
 )
 INTERVENTION = (
-    "gh: GitHub refused the developer's access {tries} times. Ask the developer to reconnect GitHub in Blacksmith "
-    '(Settings, then Integrations), then run this again.\n'
+    "gh: GitHub refused the developer's access {tries} times. Call the reconnect_github tool, which shows the "
+    'developer a card to reconnect it, and run this again once they say they did.\n'
 )
 
 

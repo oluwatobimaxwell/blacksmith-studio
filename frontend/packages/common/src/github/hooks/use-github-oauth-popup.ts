@@ -44,13 +44,16 @@ function currentCallbackUrl(): string {
   return `${window.location.origin}${GITHUB_CALLBACK_PATH}`
 }
 
-export function useGithubOAuthPopup(): UseGithubOAuthPopupResult {
+/** `onConnected` runs once GitHub says the connection went through. */
+export function useGithubOAuthPopup(onConnected?: () => void): UseGithubOAuthPopupResult {
   const queryClient = useQueryClient()
   const oauthUrl = useGithubOauthUrl()
   const popupRef = useRef<Window | null>(null)
   const pollRef = useRef<number | null>(null)
   const [isConnecting, setIsConnecting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const connected = useRef(onConnected)
+  connected.current = onConnected
 
   const cleanup = useCallback(() => {
     if (pollRef.current !== null) {
@@ -75,6 +78,7 @@ export function useGithubOAuthPopup(): UseGithubOAuthPopupResult {
         queryClient.invalidateQueries({
           queryKey: githubConnectionStatusRetrieveQueryKey(),
         })
+        connected.current?.()
       } else {
         setErrorMessage(data.message ?? 'GitHub connection failed.')
       }

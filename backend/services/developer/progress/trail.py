@@ -102,6 +102,8 @@ SECURITY = 'security'
 #: A Flow ticket's intent or spec written, or the ticket moved to a stage, kept as the call's JSON (`tool`, `task_id`,
 #: and the `part` written or the `status` moved to); what it answered, a refusal saying why, is kept as its output.
 FLOW = 'flow'
+#: GitHub refused the developer's access: the card to reconnect it, kept as the call's JSON (`tool`).
+GITHUB = 'github'
 #: What the developer might send next, as Claude Code predicted it after a reply: the message itself.
 SUGGESTION = 'suggestion'
 
