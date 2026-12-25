@@ -20,6 +20,7 @@ class StartTeammate(BaseAction):
     kind = FlowActionKind.AGENT
     summary = "Start the AI teammate on the ticket's branch."
     built = True
+    done_on_reply = True
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.sprints.services.chats.task_to_chat import TaskToChat

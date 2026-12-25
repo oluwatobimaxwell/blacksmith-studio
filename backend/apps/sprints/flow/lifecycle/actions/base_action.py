@@ -23,6 +23,9 @@ class BaseAction:
     summary: ClassVar[str]
     #: False while `run` is the placeholder below: its runs are recorded as not built.
     built: ClassVar[bool] = False
+    #: True when the agent's reply ending is the action's work done: a chat's session stays open after it, for the
+    #: next message, so waiting for the session to end would keep the run going for up to an hour.
+    done_on_reply: ClassVar[bool] = False
 
     def applies(self, step: FlowStep) -> bool:
         """Whether this step calls for the action. Most run on every one."""
@@ -40,6 +43,11 @@ class BaseAction:
         if turn.state not in DONE_STATES:
             raise ActionRefused(turn.message or 'The agent stopped before it finished.')
         return ActionResult(message=self.agent_done(step))
+
+    def replied(self, step: FlowStep, turn: TaskRun) -> ActionResult | None:
+        """The agent this run waits on finished a reply, its session still open: the run's end now when the action is
+        `done_on_reply`, else None to keep waiting for the session to end."""
+        return ActionResult(message=self.agent_done(step)) if self.done_on_reply else None
 
     def ticket_changed(self, step: FlowStep) -> ActionResult | None:
         """Something this run may be waiting for was written on the ticket while its turn is still open (a chat's turn

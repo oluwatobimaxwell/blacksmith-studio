@@ -1,6 +1,6 @@
 """`FlowAgentRuns` — a stage action that waits on its agent, settled as the agent's turn ends: the action says, through
-`turn_ended`, whether the run is done, failed, or waits on another turn. A run waiting out a turn not its own runs its
-action again instead."""
+`turn_ended`, whether the run is done, failed, or waits on another turn; an action done once its agent replied settles
+as the reply ends, its session staying open. A run waiting out a turn not its own runs its action again instead."""
 
 from __future__ import annotations
 
@@ -66,23 +66,41 @@ class FlowAgentRuns:
                 settled += 1
         return settled
 
+    def replied(self, turn: TaskRun) -> None:
+        """A chat's reply ended, its session open for the next message: each run waiting on that turn whose action is
+        done once its agent replied ends now. A run waiting out the session (`waits_out`) keeps waiting for it to end.
+        Never raises: the reply is the agent's record."""
+        if turn.session_id is None:
+            return
+        try:
+            for run in self.waiting_on(turn):
+                if not run.waits_out:
+                    self._settle_if(run, lambda action, step: action.replied(step, turn))
+        except Exception:
+            logger.exception('flow: could not settle the actions waiting on chat %s', turn.session_id)
+
     def ticket_changed(self, task: Task) -> None:
         """Something was written on the ticket: each of its waiting runs that the change settles ends now, without
         waiting for its turn to end. Never raises: the write is the person's or the agent's, not Flow's."""
-        from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
-
         try:
             waiting = FlowActionRun.objects.filter(task=task, status=FlowActionRunStatus.RUNNING, chat__isnull=False)
             for run in waiting.select_related('task__sprint__project'):
-                action = StageRegistry.action_of(run)
-                if action is None:
-                    continue
-                step = self._step(run)
-                result, failed = ActionAttempt.call(run, lambda: action.ticket_changed(step))
-                if result is not None or failed:
-                    self._settle(run, step, result, failed)
+                self._settle_if(run, lambda action, step: action.ticket_changed(step))
         except Exception:
             logger.exception('flow: could not settle the actions waiting on ticket %s', task.pk)
+
+    def _settle_if(self, run: FlowActionRun, ask) -> None:
+        """The run settles when its action, asked through `ask(action, step)`, gives its end or fails; None keeps it
+        waiting."""
+        from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
+
+        action = StageRegistry.action_of(run)
+        if action is None:
+            return
+        step = self._step(run)
+        result, failed = ActionAttempt.call(run, lambda: ask(action, step))
+        if result is not None or failed:
+            self._settle(run, step, result, failed)
 
     def _finish(self, run: FlowActionRun, turn: TaskRun) -> None:
         from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry

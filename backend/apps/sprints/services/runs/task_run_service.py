@@ -420,6 +420,7 @@ class TaskRunService:
 
     def _write(self, run: TaskRun, state: str, held: str, **fields: Any) -> None:
         changed = {'state', 'updated_at', *fields}
+        replied = fields.get('phase') == RunPhase.READY and run.phase != RunPhase.READY
         run.state = state
         for key, value in fields.items():
             setattr(run, key, value)
@@ -444,6 +445,8 @@ class TaskRunService:
             transaction.on_commit(lambda: self._tell_chat(run, ended=ended))
         if moved and ended:
             transaction.on_commit(lambda: self._tell_flow(run))
+        elif replied:
+            transaction.on_commit(lambda: self._tell_flow_replied(run))
 
     @staticmethod
     def _tell_flow(run: TaskRun) -> None:
@@ -451,6 +454,14 @@ class TaskRunService:
         from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
 
         FlowAgentRuns().ended(run)
+
+    @staticmethod
+    def _tell_flow_replied(run: TaskRun) -> None:
+        """A chat's reply ended, its session staying open for the next message: a Flow stage action done once its
+        agent has replied finishes now (`FlowAgentRuns`)."""
+        from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
+
+        FlowAgentRuns().replied(run)
 
     @staticmethod
     def _tell_chat(run: TaskRun, *, ended: bool) -> None:

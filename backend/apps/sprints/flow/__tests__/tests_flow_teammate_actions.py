@@ -82,6 +82,21 @@ class FlowTeammateActionsTests(FlowCase):
         run.refresh_from_db()
         self.assertEqual(run.status, FlowActionRunStatus.DONE)
 
+    def test_should_finish_starting_the_teammate_once_it_replies_with_its_session_still_open(self) -> None:
+        from apps.sprints.models.run_phase import RunPhase
+
+        task = self.ticket(assignee_agent_slug=self.teammate)
+        self.move(task, TaskStatus.BUILD)
+        run = self.run_of(task, 'StartTeammate')
+        turn = TaskRun.objects.filter(session=run.chat).latest('created_at')
+
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskRunService().mark(turn, TaskRunState.RUNNING, phase=RunPhase.READY)
+
+        run.refresh_from_db()
+        turn.refresh_from_db()
+        self.assertEqual((run.status, turn.state), (FlowActionRunStatus.DONE, TaskRunState.RUNNING))
+
     def test_should_fail_with_the_turns_message_when_the_turn_fails(self) -> None:
         task = self.ticket(assignee_agent_slug=self.teammate)
         self.move(task, TaskStatus.BUILD)
