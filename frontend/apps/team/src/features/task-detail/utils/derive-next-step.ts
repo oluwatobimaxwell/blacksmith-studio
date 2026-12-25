@@ -10,7 +10,8 @@ import type { WorkstripNextStep } from '@blacksmith/common'
  *  run that nothing dispatches yet. They exist as names so the panel
  *  can offer them and `useTaskProgress` has one place to grow a
  *  mutation into. */
-export type NextStepAction = 'create-branch' | 'open-pr' | 'request-review' | 'move-to-done' | 'open-run-studio'
+export type NextStepAction =
+  'create-branch' | 'open-pr' | 'request-review' | 'move-to-done' | 'open-run-studio' | 'approve-draft'
 
 /** The one thing to do next, as the status band shows it. On a ticket a
  *  teammate is writing, the secondary action is the work area. */

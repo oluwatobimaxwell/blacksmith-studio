@@ -140,7 +140,7 @@ class FlowActionRunner:
             self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
             return
         if result.waiting and result.chat is not None:
-            self.record.wait(run, result.chat, message=result.message)
+            self.record.wait(run, result)
             return
         status = FlowActionRunStatus.DONE if action.built else FlowActionRunStatus.NOT_BUILT
         self.record.finish(run, status, chat=result.chat, message=result.message)

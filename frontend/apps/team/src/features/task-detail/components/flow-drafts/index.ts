@@ -1,1 +1,1 @@
-export { FlowDraftApprovalCard } from './flow-draft-approval'
+export { IntentSection } from './intent-section'

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import {
   flowTicketDraftApproveMutation,
+  flowTicketDraftWriteMutation,
   flowTicketDraftsOptions,
   flowTicketDraftsQueryKey,
   useApiMutation,
@@ -31,6 +32,14 @@ export function useFlowDrafts(projectId: string | undefined, taskId: string, ena
 export function useApproveFlowDraft(taskId: string) {
   return useApiMutation({
     ...flowTicketDraftApproveMutation(),
+    invalidateKeys: [...flowTicketKeys(taskId), flowTicketDraftsQueryKey({ path: { task_id: taskId } })],
+  })
+}
+
+/** Write a Flow ticket's intent or spec, while the ticket is in that part's stage. */
+export function useWriteFlowDraft(taskId: string) {
+  return useApiMutation({
+    ...flowTicketDraftWriteMutation(),
     invalidateKeys: [...flowTicketKeys(taskId), flowTicketDraftsQueryKey({ path: { task_id: taskId } })],
   })
 }

@@ -13,4 +13,6 @@ class ActionResult:
     chat: ProjectSession | None = None
     #: The run stays running until the chat's turn ends (`FlowAgentRuns`), so the lifecycle shows the agent at work.
     waiting: bool = False
+    #: Waiting on a turn that is not the action's own, such as the teammate's stopping: when it ends, `run` again.
+    waits_out: bool = False
     message: str = ''

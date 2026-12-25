@@ -196,3 +196,35 @@ class FlowDraftActionsTests(FlowCase):
 
         drafted = [call.kwargs for call in publish.call_args_list if call.args[1:2] == ('flow_draft',)]
         self.assertEqual(drafted, [{'task_id': str(task.pk), 'part': 'intent'}] * 2)
+
+    def test_should_wait_out_the_teammates_turn_before_drafting_again(self) -> None:
+        from apps.ai.agent_registry import agent_registry
+        from apps.sprints.utils.enums import TaskRunKind
+
+        teammate = next(iter(agent_registry.teammates))
+        task = self.ticket(TaskStatus.BUILD, assignee_agent_slug=teammate)
+        type(task).objects.filter(pk=task.pk).update(intent_approved_at=None)
+        task.refresh_from_db()
+        chat = TicketWorkspace().chat(task)
+        working = TaskRunService().queue(chat, TaskRunKind.TURN, agent_slug=teammate)
+        TaskRun.objects.filter(pk=working.pk).update(state=TaskRunState.RUNNING)
+
+        # The teammate is asked to stop, and its turn is still under way as the ticket enters Plan.
+        with mock.patch.object(TaskRunService, 'stop'):
+            self.move(task, TaskStatus.PLAN)
+
+        draft = task.flow_action_runs.get(action='DraftIntent')
+        self.assertEqual(
+            (draft.status, draft.turn_id, draft.waits_out), (FlowActionRunStatus.RUNNING, working.pk, True)
+        )
+
+        working.refresh_from_db()
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskRunService().mark(working, TaskRunState.CANCELLED, message='Stopped.')
+
+        draft.refresh_from_db()
+        drafting = TaskRun.objects.filter(session=chat).exclude(pk=working.pk).get()
+        self.assertEqual(
+            (draft.status, draft.turn_id, draft.waits_out), (FlowActionRunStatus.RUNNING, drafting.pk, False)
+        )
+        self.assertEqual(drafting.agent_slug, TeamDuties.planner_slug())

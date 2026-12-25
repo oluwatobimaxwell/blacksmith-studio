@@ -6,10 +6,15 @@ from __future__ import annotations
 import logging
 from typing import ClassVar
 
+from apps.sprints.flow.lifecycle.actions.action_refused import ActionRefused
 from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
+from apps.sprints.models import TaskRun, TaskRunState
 
 logger = logging.getLogger(__name__)
+
+#: The turn's states that count as its work done.
+DONE_STATES = (TaskRunState.SUCCEEDED, TaskRunState.NO_CHANGE)
 
 
 class BaseAction:
@@ -28,6 +33,13 @@ class BaseAction:
         `waiting`, finishes with. Raises `ActionRefused` for a reason the person can act on."""
         logger.info('Flow %s: %s is not built yet.', step.task.code, type(self).__name__)
         return ActionResult()
+
+    def turn_ended(self, step: FlowStep, turn: TaskRun) -> ActionResult:
+        """The turn this run waited on ended. Its work done: `agent_done`. Stopped or failed: the run fails with the
+        turn's message. An action that waited out somebody else's turn can start its own here, and wait again."""
+        if turn.state not in DONE_STATES:
+            raise ActionRefused(turn.message or 'The agent stopped before it finished.')
+        return ActionResult(message=self.agent_done(step))
 
     def agent_done(self, step: FlowStep) -> str:
         """The agent this run waited on finished its work: what the action does then, and a sentence for the person.

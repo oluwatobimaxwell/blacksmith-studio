@@ -11,11 +11,11 @@ interface Props {
   status: ReactNode
   /** The discussion, under the brief. */
   tabs: ReactNode
-  /** Above the brief: on Flow, the intent and the part waiting to be approved. */
+  /** Above the brief: on Flow, the ticket's intent. */
   drafts?: ReactNode
 }
 
-/** The ticket's work column: its title and what is happening on it, on Flow its intent and what waits for approval,
+/** The ticket's work column: its title and what is happening on it, on Flow its intent,
  *  the brief with the newest view above its criteria, then its discussion. */
 export function TaskWork({ task, status, tabs, drafts }: Props) {
   return (

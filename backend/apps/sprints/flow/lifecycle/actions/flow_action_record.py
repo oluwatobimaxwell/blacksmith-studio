@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from django.utils import timezone
 
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, ProjectSession
@@ -47,7 +48,11 @@ class FlowActionRecord:
         run.save(update_fields=['status', 'finished_at', 'chat', 'message', 'updated_at'])
 
     @staticmethod
-    def wait(run: FlowActionRun, chat: ProjectSession, *, message: str = '') -> None:
-        """Running, linked to the chat whose turn it waits for: a running run with a chat is waiting on its agent."""
-        run.chat, run.message = chat, message
-        run.save(update_fields=['chat', 'message', 'updated_at'])
+    def wait(run: FlowActionRun, result: ActionResult) -> None:
+        """Running, linked to the chat and the turn under way in it that it waits for: a running run with a chat is
+        waiting on its agent."""
+        from apps.sprints.services.runs.task_run_service import TaskRunService
+
+        run.chat, run.message, run.waits_out = result.chat, result.message, result.waits_out
+        run.turn = TaskRunService.live_run_for(result.chat)
+        run.save(update_fields=['chat', 'turn', 'message', 'waits_out', 'updated_at'])

@@ -3,8 +3,10 @@ import { useToast } from '@blacksmith/ui-kit'
 import { useApproveFlowDraft, useFlowDrafts } from '@/api/hooks/flow'
 import { useCurrentProject } from '@/shared/hooks'
 import { draftOfStage } from '../utils'
+import { useIntentEditor } from './use-intent-editor'
 
-/** On a Flow ticket: its intent, and the part its stage waits to have approved. */
+/** On a Flow ticket: its intent, its editor, and the part its stage waits to have approved, with the way to approve
+ *  it. */
 export function useFlowDraftApproval(task: Task, isReadOnly: boolean) {
   const toast = useToast()
   const { projectId, project } = useCurrentProject()
@@ -15,12 +17,13 @@ export function useFlowDraftApproval(task: Task, isReadOnly: boolean) {
   const all = drafts.data ?? []
   const awaited = draftOfStage(all, task.status)
   const intent = all.find((draft) => draft.part === 'intent')
+  const editor = useIntentEditor(task, intent?.text ?? '', !isReadOnly)
   return {
+    editor,
     isFlow,
     intent: intent?.text ? intent : undefined,
     awaited: awaited && !awaited.approved_at ? awaited : undefined,
     canApprove: !isReadOnly && !!awaited?.text,
-    isApproving: approve.isPending,
     approve: () =>
       awaited &&
       approve.mutate(

@@ -4,7 +4,7 @@ import { useFlowDraftApproval } from '../hooks/use-flow-draft-approval'
 import { useTaskProgress } from '../hooks/use-task-progress'
 import { developmentSteps } from '../utils'
 import type { TaskChat } from '../utils/task-chat'
-import { FlowDraftApprovalCard } from './flow-drafts'
+import { IntentSection } from './flow-drafts'
 import { TaskDetails } from './task-details'
 import { TaskDevelopment } from './task-development'
 import { TaskLayout } from './task-layout'
@@ -42,8 +42,8 @@ export function TaskBody({
   chat,
   isRailOpen,
 }: Props) {
-  const progress = useTaskProgress({ task, projectId, isReadOnly, onChangeStatus, chat })
   const drafts = useFlowDraftApproval(task, isReadOnly)
+  const progress = useTaskProgress({ task, projectId, isReadOnly, onChangeStatus, chat, drafts })
   const details = (
     <TaskDetails
       task={task}
@@ -73,7 +73,7 @@ export function TaskBody({
               )
             }
             tabs={tabs}
-            drafts={<FlowDraftApprovalCard drafts={drafts} />}
+            drafts={drafts.isFlow && <IntentSection text={drafts.intent?.text ?? ''} editor={drafts.editor} />}
           />
         }
         rail={details}

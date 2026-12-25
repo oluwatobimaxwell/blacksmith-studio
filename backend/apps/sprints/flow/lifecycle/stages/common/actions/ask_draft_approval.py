@@ -1,5 +1,6 @@
 """`AskDraftApproval` — the ticket's owner is asked to approve one part of it, once it is written: at once when it is
-there already, or when the agent drafting it is done. A part already approved is not asked about. Each stage's ask
+there already, or once no turn is under way on the ticket: the planning agent's drafting, or the teammate's stopping
+before it. A part already approved is not asked about. Each stage's ask
 action names its part."""
 
 from __future__ import annotations
@@ -17,13 +18,10 @@ class AskDraftApproval(DraftPartAction):
     kind = FlowActionKind.EMAIL
 
     def run(self, step: FlowStep) -> ActionResult:
-        if (drafting := TicketChats.wait_on_busy(step.task)) is not None:
-            return drafting
-        return ActionResult(message=self._ask(step))
-
-    def agent_done(self, step: FlowStep) -> str:
+        if (busy := TicketChats.wait_on_busy(step.task)) is not None:
+            return ActionResult(chat=busy.chat, waiting=True, waits_out=True)
         step.task.refresh_from_db()
-        return self._ask(step)
+        return ActionResult(message=self._ask(step))
 
     def _ask(self, step: FlowStep) -> str:
         draft, task = self.draft, step.task

@@ -11,6 +11,7 @@ import {
   reviewBlockedReason,
   deriveNextStep,
   deriveTeammateStep,
+  flowDraftStep,
   promptsTeammate,
   type NextStep,
   type NextStepAction,
@@ -20,6 +21,7 @@ import {
   type SpeakerMark,
 } from '../utils'
 import { useBranchConnection } from './use-branch-connection'
+import type { FlowDraftApproval } from './use-flow-draft-approval'
 import { usePrConnection } from './use-pr-connection'
 import { useOpenTaskStudio } from './use-open-task-studio'
 import { stepInChat, type TaskChat } from '../utils/task-chat'
@@ -32,6 +34,8 @@ interface UseTaskProgressArgs {
   onChangeStatus: (status: TaskStatusEnum) => void
   /** Shown beside another chat: the way the ticket goes into that one, in place of opening its own studio. */
   chat?: TaskChat
+  /** On Flow: the part waiting for approval, which is the next step while there is one. */
+  drafts?: FlowDraftApproval
 }
 
 interface TaskProgress {
@@ -64,6 +68,7 @@ export function useTaskProgress({
   isReadOnly,
   onChangeStatus,
   chat,
+  drafts,
 }: UseTaskProgressArgs): TaskProgress {
   const { project } = useCurrentProject()
 
@@ -90,6 +95,8 @@ export function useTaskProgress({
         return reviewRequest.open()
       case 'open-run-studio':
         return toStudio()
+      case 'approve-draft':
+        return drafts?.approve()
     }
   }
 
@@ -110,6 +117,9 @@ export function useTaskProgress({
       })
     : null
 
+  // On Flow, a part waiting for approval in Plan or Specs is the next step before anything the teammate has.
+  const draftStep = drafts?.awaited ? flowDraftStep(drafts.awaited, drafts.canApprove) : null
+
   return {
     promptsTeammate: promptsTeammate(task, !!project?.allows_ai_teammates, isReadOnly),
     openStudio: toStudio,
@@ -126,7 +136,8 @@ export function useTaskProgress({
     // will do the work, and almost none of it survives a reader who
     // is not going to.
     nextStep: stepInChat(
-      teammateStep ??
+      draftStep ??
+        teammateStep ??
         (task.assignee_agent_slug
           ? null
           : deriveNextStep({
@@ -138,7 +149,7 @@ export function useTaskProgress({
             })),
       chat,
     ),
-    speaker: teammateStep ? STEP_SPEAKERS[teammateStep.speaker] : THE_AGENT,
+    speaker: teammateStep && !draftStep ? STEP_SPEAKERS[teammateStep.speaker] : THE_AGENT,
     menus: { branch: branch.items, pr: pr.items },
     run,
     dialogs: (

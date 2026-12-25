@@ -30,6 +30,10 @@ class FlowActionRun(BaseModel):
     finished_at = models.DateTimeField(null=True, blank=True)
     #: What went wrong, or what the action found to say, in a sentence for the person: never an internal error.
     message = models.TextField(blank=True, default='')
+    #: The turn a waiting run waits for: its end settles the run, and no other turn's in the chat does.
+    turn = models.ForeignKey('sprints.TaskRun', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    #: Waiting out a turn that is not its own: when that turn ends, the action runs again instead of settling.
+    waits_out = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['created_at']
