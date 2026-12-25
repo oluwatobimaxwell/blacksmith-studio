@@ -5,15 +5,15 @@ import { TaskPanelSection } from '../task-details/task-panel-section'
 import { DevelopmentStepRow } from './development-step-row'
 
 interface Props {
-  /** The track's name: Development on a sprint, Flow on a Flow ticket. */
+  /** The track's name: Development on a sprint; Flow, then Code, on a Flow ticket. */
   title: string
   steps: PipelineStep[]
-  menus: Partial<Record<PipelineStepKey, ActionMenuItem[]>>
+  menus?: Partial<Record<PipelineStepKey, ActionMenuItem[]>>
 }
 
 /** Where the ticket stands, down a track in the order it gets there, each step marked done, current or still to come:
- *  its branch, pull request, review and tests on a sprint, its stages on Flow. */
-export function TaskDevelopment({ title, steps, menus }: Props) {
+ *  its branch, pull request, review and tests on a sprint; its stages, and apart its code, on Flow. */
+export function TaskDevelopment({ title, steps, menus = {} }: Props) {
   if (steps.length === 0) return null
   return (
     <TaskPanelSection title={title}>

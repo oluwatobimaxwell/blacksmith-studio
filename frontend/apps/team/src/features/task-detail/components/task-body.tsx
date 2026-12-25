@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Sprint, Task, TaskLink, TaskStatusEnum } from '@blacksmith/api'
 import { useFlowDraftApproval } from '../hooks/use-flow-draft-approval'
 import { useTaskProgress } from '../hooks/use-task-progress'
-import { developmentSteps, flowMenus, flowTrack } from '../utils'
+import { developmentSteps, flowCodeSteps, flowTrack } from '../utils'
 import type { TaskChat } from '../utils/task-chat'
 import { IntentSection } from './flow-drafts'
 import { TaskDetails } from './task-details'
@@ -55,11 +55,10 @@ export function TaskBody({
       linkHref={linkHref}
       development={
         drafts.isFlow ? (
-          <TaskDevelopment
-            title="Flow"
-            steps={flowTrack(task, drafts.drafts)}
-            menus={flowMenus(progress.menus, task.status)}
-          />
+          <>
+            <TaskDevelopment title="Flow" steps={flowTrack(task, drafts.drafts)} />
+            <TaskDevelopment title="Code" steps={flowCodeSteps(progress.steps, task.status)} menus={progress.menus} />
+          </>
         ) : (
           <TaskDevelopment title="Development" steps={developmentSteps(progress.steps)} menus={progress.menus} />
         )

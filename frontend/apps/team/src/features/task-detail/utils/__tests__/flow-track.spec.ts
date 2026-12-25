@@ -50,10 +50,10 @@ describe('flowTrack', () => {
     expect(specs?.value).toBe('Spec written')
   })
 
-  it("should show Build's pull request, linked", () => {
+  it('should say Build opened a pull request, leaving its link to the Code section', () => {
     const build = flowTrack(ticket({ status: 'test', github_pr_number: 165, github_pr_url: 'https://pr' }), [])[3]
 
-    expect([build?.value, build?.href]).toEqual(['Pull request #165', 'https://pr'])
+    expect([build?.value, build?.href]).toEqual(['Pull request opened', null])
   })
 
   it('should mark a blocked stage in trouble, and add Maintain only for a ticket in it', () => {

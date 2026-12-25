@@ -28,9 +28,11 @@ function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPa
     case 'specs':
       return { ...draftValue(part('spec'), 'Spec', isCurrent), href: null }
     case 'build':
-      return task.github_pr_number
-        ? { value: `Pull request #${task.github_pr_number}`, placeholder: '', href: task.github_pr_url || null }
-        : { value: task.github_branch || null, placeholder: 'No code yet', href: task.github_branch_url }
+      return {
+        value: task.github_pr_url ? 'Pull request opened' : task.github_branch ? 'Code on its branch' : null,
+        placeholder: 'No code yet',
+        href: null,
+      }
     case 'test': {
       const review = task.latest_review_result ? REVIEW_RESULT_META[task.latest_review_result] : null
       return {
