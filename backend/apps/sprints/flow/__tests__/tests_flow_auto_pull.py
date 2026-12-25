@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest import mock
 
-from apps.ai.agent_slugs import AgentSlug
+from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowAutoPull, FlowNextBuild, FlowSettingsService
 from apps.sprints.models import FlowSettings, SessionTicket, Task, TaskStatus
@@ -15,6 +15,8 @@ from apps.sprints.services.runs.task_run_service import TaskRunService
 class FlowAutoPullTests(FlowCase):
     def setUp(self) -> None:
         super().setUp()
+        #: A teammate this install has: Studio alone has only its own agent, Experience adds its named team.
+        self.teammate = next(iter(agent_registry.teammates))
         self.people(1)
         type(self.project).objects.filter(pk=self.project.pk).update(ai_teammates_enabled=True)
         self.project.refresh_from_db()
@@ -25,8 +27,8 @@ class FlowAutoPullTests(FlowCase):
             return FlowAutoPull().run(self.project)
 
     def test_should_pull_the_top_ready_ticket_until_build_is_full(self) -> None:
-        first = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
-        second = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        first = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        second = self.ticket(assignee_agent_slug=self.teammate, order=2)
 
         self.assertEqual(self.pull(), 1)
 
@@ -39,7 +41,7 @@ class FlowAutoPullTests(FlowCase):
         unapproved = self.ticket(approved=False, order=1)
         blocked = self.ticket(order=2)
         Task.objects.filter(pk=blocked.pk).update(blocked_at=blocked.created_at)
-        ready = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=3)
+        ready = self.ticket(assignee_agent_slug=self.teammate, order=3)
 
         self.assertEqual(FlowNextBuild().next(self.project), ready)
         self.pull()
@@ -49,7 +51,7 @@ class FlowAutoPullTests(FlowCase):
 
     def test_should_pull_nothing_when_the_project_has_it_switched_off(self) -> None:
         FlowSettings.objects.filter(project=self.project).update(auto_pull=False)
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        ticket = self.ticket(assignee_agent_slug=self.teammate)
 
         self.assertEqual(self.pull(), 0)
         ticket.refresh_from_db()
@@ -69,7 +71,7 @@ class FlowAutoPullTests(FlowCase):
         delay.assert_called_with(str(self.project.pk))
 
     def test_should_not_hand_over_a_ticket_another_pull_took_first(self) -> None:
-        taken = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        taken = self.ticket(assignee_agent_slug=self.teammate, order=1)
         Task.objects.filter(pk=taken.pk).update(status=TaskStatus.BUILD)
 
         with mock.patch.object(FlowNextBuild, 'next', side_effect=[taken, None]):
@@ -84,8 +86,8 @@ class FlowAutoPullTests(FlowCase):
 
         FlowSettings.objects.filter(project=self.project).update(build_limit=2)
         earlier = ProjectSession.objects.create(project=self.project, user=self.owner, kind=ProjectSessionKind.AGENT)
-        first = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
-        second = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        first = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        second = self.ticket(assignee_agent_slug=self.teammate, order=2)
 
         self.assertEqual(self.pull(), 2)
 
@@ -95,7 +97,7 @@ class FlowAutoPullTests(FlowCase):
         self.assertIsNone(earlier.deleted_at)
 
     def test_should_start_nothing_when_switched_off_while_it_waited(self) -> None:
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        ticket = self.ticket(assignee_agent_slug=self.teammate)
 
         def switched_off_meanwhile(project, **_):
             FlowSettings.objects.filter(project=project).update(auto_pull=False)
@@ -107,7 +109,7 @@ class FlowAutoPullTests(FlowCase):
         self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
 
     def test_should_start_nothing_on_a_ticket_blocked_while_it_waited(self) -> None:
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        ticket = self.ticket(assignee_agent_slug=self.teammate)
 
         def blocked_meanwhile(project):
             Task.objects.filter(pk=ticket.pk).update(blocked_at=ticket.created_at, blocked_reason='Key')
@@ -127,9 +129,9 @@ class FlowAutoPullTests(FlowCase):
 
         FlowSettings.objects.filter(project=self.project).update(build_limit=2)
         gone = self.people(2)[1]
-        left = self.ticket(owner=gone, assignee_agent_slug=AgentSlug.RAVI, order=1)
+        left = self.ticket(owner=gone, assignee_agent_slug=self.teammate, order=1)
         ProjectMembership.objects.filter(project=self.project, user=gone).update(removed_at=timezone.now())
-        stays = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        stays = self.ticket(assignee_agent_slug=self.teammate, order=2)
 
         self.assertEqual(self.pull(), 1)
 
@@ -141,8 +143,8 @@ class FlowAutoPullTests(FlowCase):
     def test_should_pull_urgent_work_first_even_with_its_owner_at_their_deploy_share(self) -> None:
         self.ticket(TaskStatus.DEPLOY)
         self.ticket(TaskStatus.DEPLOY)
-        ordinary = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
-        urgent = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=9, expedite=True)
+        ordinary = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        urgent = self.ticket(assignee_agent_slug=self.teammate, order=9, expedite=True)
 
         self.assertEqual(FlowNextBuild().next(self.project), urgent)
         self.assertEqual(self.pull(), 1)
@@ -154,7 +156,7 @@ class FlowAutoPullTests(FlowCase):
     def test_should_ask_for_a_pull_when_a_ticket_is_unblocked(self) -> None:
         from apps.sprints.flow.services import FlowBlock
 
-        ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
+        ticket = self.ticket(assignee_agent_slug=self.teammate)
         FlowBlock().block(actor=self.actor, task=ticket, reason='Key')
 
         with mock.patch('apps.sprints.tasks.flow_auto_pull.delay') as delay:
@@ -185,8 +187,8 @@ class FlowAutoPullTests(FlowCase):
     def test_should_pass_over_a_ticket_it_cannot_hand_over_and_pull_the_next(self) -> None:
         from apps.sprints.services.exceptions import TaskMutationError
 
-        stuck = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
-        after = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        stuck = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        after = self.ticket(assignee_agent_slug=self.teammate, order=2)
         tried = []
 
         def hand_over(project, task):
@@ -204,8 +206,8 @@ class FlowAutoPullTests(FlowCase):
     def test_should_stop_once_build_is_full(self) -> None:
         from apps.sprints.flow.services.stage_full import StageFull
 
-        self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
-        self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        self.ticket(assignee_agent_slug=self.teammate, order=1)
+        self.ticket(assignee_agent_slug=self.teammate, order=2)
 
         with mock.patch.object(
             FlowAutoPull, '_pull', side_effect=StageFull(stage=TaskStatus.BUILD, count=1, limit=1, tickets=[])
