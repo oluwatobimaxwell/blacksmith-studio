@@ -15,7 +15,6 @@ from django.utils import timezone
 
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
-from apps.sprints.flow.lifecycle.actions.flow_ticket_actions_lock import FlowTicketActionsLock
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
@@ -74,6 +73,9 @@ class FlowActionRunner:
     def run_ticket(self, task_id) -> None:
         """In the worker: the ticket's queued runs, oldest first, until none is left, while no other worker runs them.
         Busy, it tries again shortly: the other worker may have finished before this run was written."""
+        # Imported here: the lock's package loads the developer services, which load this app's own.
+        from apps.sprints.flow.lifecycle.actions.flow_ticket_actions_lock import FlowTicketActionsLock
+
         with FlowTicketActionsLock(task_id).held() as ours:
             if not ours:
                 self.dispatch(task_id, countdown=self.BUSY_RETRY_SECONDS)
