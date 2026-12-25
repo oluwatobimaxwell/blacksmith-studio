@@ -1,11 +1,12 @@
 """`FlowDraftWriter` — a ticket's intent or spec written: by the planning agent from the ticket's chat, or by a person.
 Written while the ticket is in the part's stage, by its owner or whoever manages the project. A change takes back an
-approval it had."""
+approval it had, and settles the stage actions waiting for it."""
 
 from __future__ import annotations
 
 from django.db import transaction
 
+from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.services.drafts.flow_draft_access import FlowDraftAccess
 from apps.sprints.models import Task
@@ -21,4 +22,5 @@ class FlowDraftWriter:
             raise TaskMutationError(f'Write the {draft.label}.')
         draft.write(task, text.strip(), actor=actor)
         FlowLifecycleLive().drafted(task, part)
+        transaction.on_commit(lambda: FlowAgentRuns().ticket_changed(task))
         return task

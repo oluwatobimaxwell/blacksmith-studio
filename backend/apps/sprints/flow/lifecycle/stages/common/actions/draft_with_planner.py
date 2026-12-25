@@ -19,16 +19,12 @@ class DraftWithPlanner(DraftPartAction):
     kind = FlowActionKind.AGENT
 
     def run(self, step: FlowStep) -> ActionResult:
-        if (busy := TicketChats.wait_on_busy(step.task)) is not None:
-            return ActionResult(
-                chat=busy.chat,
-                waiting=True,
-                waits_out=True,
-                message='Waiting for the agent at work on the ticket to stop.',
-            )
         from apps.ai.team_duties import TeamDuties
 
-        chat = TicketWorkspace().ask(step.task, TeamDuties.planner_slug(), self.draft.brief(step.task))
+        planner = TeamDuties.planner_slug()
+        if (waiting := TicketChats.make_room(step.task, planner)) is not None:
+            return waiting
+        chat = TicketWorkspace().ask(step.task, planner, self.draft.brief(step.task))
         return ActionResult(chat=chat, waiting=True)
 
     def agent_done(self, step: FlowStep) -> str:
@@ -39,4 +35,7 @@ class DraftWithPlanner(DraftPartAction):
                 f'The planning agent finished without writing the {draft.label}. Write it on the ticket, or move the '
                 f'ticket out of {TaskStatus(draft.stage).label} and back to draft it again.'
             )
-        return f'The {draft.label} is drafted.'
+        return self.written(step)
+
+    def written(self, step: FlowStep) -> str:
+        return f'The {self.draft.label} is drafted.'

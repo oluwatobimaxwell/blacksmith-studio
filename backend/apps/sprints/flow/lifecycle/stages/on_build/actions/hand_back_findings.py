@@ -1,5 +1,6 @@
 """`HandBackFindings` — a ticket sent back from Test or Deploy: its chat takes a turn, whose brief carries the
-review's findings and the test cases that failed, so the teammate picks the work up where it was."""
+review's findings and the test cases that failed, so the teammate picks the work up where it was. A session still
+open on the ticket is ended and waited out first, as a new turn only starts once none is."""
 
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ class HandBackFindings(BaseAction):
         from apps.sprints.services.runs.task_run_service import TaskRunService
         from apps.sprints.utils.enums import TaskRunKind
 
-        if (waiting := TicketChats.wait_on_busy(step.task)) is not None:
+        if (waiting := TicketChats.make_room(step.task, None)) is not None:
             return waiting
         chat = TicketChats.of(step.task).first()
         if chat is None:

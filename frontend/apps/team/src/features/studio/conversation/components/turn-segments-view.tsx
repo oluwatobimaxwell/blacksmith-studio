@@ -11,6 +11,7 @@ import { ProposalInTurn } from './agent-proposal/proposal-in-turn'
 import { PreviewStepCard } from './preview-step/preview-step-card'
 import { ArtifactStepCard } from './artifact-step/artifact-step-card'
 import { AppStepCard } from './app-step/app-step-card'
+import { FlowStepCard } from './flow-step'
 import { CardList } from './card-list'
 import { ProseBlock } from './prose-block'
 import { ToolLines } from './tool-lines'
@@ -78,6 +79,16 @@ export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId
                 step={segment.block.step}
                 isRunLive={turn.isLive}
                 answer={segment.block.answer}
+              />
+            )
+          case 'flow':
+            return (
+              <FlowStepCard
+                key={segment.block.id}
+                runId={segment.block.runId}
+                callRef={segment.block.ref}
+                step={segment.block.step}
+                isRunLive={turn.isLive}
               />
             )
           case 'app':

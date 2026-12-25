@@ -43,9 +43,12 @@ class TicketWorkspace:
         return chat
 
     def ask(self, task: Task, agent_slug: str, brief: str) -> ProjectSession:
-        """`agent_slug` takes a turn in the ticket's chat on `brief`, sent as the owner's message about the ticket."""
+        """`agent_slug` takes a turn in the ticket's chat on `brief`, sent as the owner's message about the ticket: not
+        a hand-over to build it, so it is read in any stage."""
         from apps.sprints.services.chats.project_session_service import ProjectSessionService
 
         chat = self.chat(task)
-        ProjectSessionService().send(chat, author=task.assignee_user, body=brief, ticket=task, agent_slug=agent_slug)
+        ProjectSessionService().send(
+            chat, author=task.assignee_user, body=brief, ticket=task, hands_over=False, agent_slug=agent_slug
+        )
         return chat

@@ -39,6 +39,29 @@ class TicketChats:
         return turn.session if turn is not None else None
 
     @classmethod
+    def make_room(cls, task: Task, agent_slug: str | None) -> ActionResult | None:
+        """Before `agent_slug` takes a turn on the ticket: None when it can (no session open, or its own between
+        replies, which reads the next message), else a run waiting out the session there. A chat session stays open
+        between replies, for an hour, so another agent's that is only waiting is asked to end, which takes seconds.
+        With no `agent_slug`, any open session is ended, for an action that queues a new turn itself."""
+        from apps.sprints.models.run_phase import RunPhase
+        from apps.sprints.services.task_work.session_ending import SessionEnding
+
+        turn = cls.live_turn(task)
+        if turn is None:
+            return None
+        if turn.phase == RunPhase.READY:
+            if turn.agent_slug == agent_slug:
+                return None
+            SessionEnding().ask(turn)
+        return ActionResult(
+            chat=turn.session,
+            waiting=True,
+            waits_out=True,
+            message='Waiting for the agent at work on the ticket to stop.',
+        )
+
+    @classmethod
     def wait_on_busy(cls, task: Task) -> ActionResult | None:
         """An agent action's run waiting on the turn under way on the ticket, or None when none is."""
         busy = cls.busy_chat(task)

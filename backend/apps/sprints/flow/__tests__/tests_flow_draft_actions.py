@@ -12,6 +12,7 @@ from apps.ai.team_duties import TeamDuties
 from apps.notifications.enums import NotificationEvent
 from apps.notifications.models import NotificationReceipt
 from apps.sprints.flow.__tests__._flow_case import FlowCase
+from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
 from apps.sprints.flow.services.drafts import FlowDraftApproval, FlowDraftReading, FlowDraftWriter
 from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
@@ -68,6 +69,9 @@ class FlowDraftActionsTests(FlowCase):
         brief = TaskMessage.objects.get(session=draft.chat)
         self.assertEqual(brief.ticket, task)
         self.assertIn('write_ticket_draft', brief.body)
+        # About the ticket, not a hand-over to build it, so the planning agent reads it before Build.
+        self.assertFalse(brief.brief)
+        self.assertEqual(TaskMessageService.refusal_to_deliver(turn), '')
         self.assertEqual(task.status, TaskStatus.PLAN)
         self.assertEqual(task.flow_action_runs.get(action='AskIntentApproval').status, FlowActionRunStatus.RUNNING)
         self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [])
@@ -85,6 +89,20 @@ class FlowDraftActionsTests(FlowCase):
         runs = {run.action: run for run in task.flow_action_runs.all()}
         self.assertEqual(runs['DraftIntent'].status, FlowActionRunStatus.DONE)
         self.assertEqual(runs['DraftIntent'].message, 'The intent is drafted.')
+        self.assertEqual(runs['AskIntentApproval'].status, FlowActionRunStatus.DONE)
+        self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [self.owner.pk])
+
+    def test_should_ask_for_approval_as_soon_as_the_intent_is_saved_with_the_turn_still_open(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            FlowDraftWriter().write(
+                actor=self.actor, task=task, part=FlowDraftPart.INTENT, text='Members sign in by email.'
+            )
+
+        runs = {run.action: run for run in task.flow_action_runs.all()}
+        self.assertEqual(runs['DraftIntent'].status, FlowActionRunStatus.DONE)
         self.assertEqual(runs['AskIntentApproval'].status, FlowActionRunStatus.DONE)
         self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [self.owner.pk])
 
@@ -228,3 +246,49 @@ class FlowDraftActionsTests(FlowCase):
             (draft.status, draft.turn_id, draft.waits_out), (FlowActionRunStatus.RUNNING, drafting.pk, False)
         )
         self.assertEqual(drafting.agent_slug, TeamDuties.planner_slug())
+
+    def test_should_end_the_planners_waiting_session_before_the_teammate_starts(self) -> None:
+        from apps.sprints.models.run_phase import RunPhase
+
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        planning = TaskRun.objects.get(session=task.flow_action_runs.get(action='DraftIntent').chat)
+        TaskRun.objects.filter(pk=planning.pk).update(state=TaskRunState.RUNNING, phase=RunPhase.READY)
+
+        waiting = TicketChats.make_room(task, 'someone-else')
+        planning.refresh_from_db()
+
+        self.assertIsNotNone(planning.end_asked_at)
+        self.assertTrue(waiting.waits_out)
+        self.assertIsNone(TicketChats.make_room(task, planning.agent_slug))
+
+    def test_should_list_each_move_with_the_actions_it_set_off_and_who_made_it(self) -> None:
+        from apps.sprints.flow.services.moves import FlowTicketMoves
+
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+
+        self.move(task, TaskStatus.PLAN)
+
+        move = FlowTicketMoves().of([task])[-1]
+        self.assertEqual((move.from_status, move.to_status), (TaskStatus.BACKLOG, TaskStatus.PLAN))
+        self.assertTrue(move.by_name)
+        self.assertEqual([run.action for run in move.runs], ['DraftIntent', 'AskIntentApproval'])
+
+    def test_should_show_a_chat_the_moves_of_its_tickets_and_nobody_else(self) -> None:
+        from django.urls import reverse
+        from rest_framework.test import APIClient
+
+        from apps.sprints.services.__tests__._factories import seed_user
+
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        url = reverse('flow-chat-moves', args=[TicketWorkspace().find(task).pk])
+        client = APIClient()
+
+        client.force_authenticate(self.owner)
+        moves = client.get(url).json()
+        client.force_authenticate(seed_user('someone@example.com'))
+
+        self.assertEqual(moves[-1]['to_status'], TaskStatus.PLAN)
+        self.assertEqual(moves[-1]['runs'][0]['action'], 'DraftIntent')
+        self.assertEqual(client.get(url).status_code, 404)

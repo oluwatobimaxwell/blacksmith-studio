@@ -2,7 +2,7 @@ import type { Task } from '@blacksmith/api'
 import { useToast } from '@blacksmith/ui-kit'
 import { useApproveFlowDraft, useFlowDrafts } from '@/api/hooks/flow'
 import { useCurrentProject } from '@/shared/hooks'
-import { draftOfStage } from '../utils'
+import { draftOfStage } from '@/shared/utils'
 import { useIntentEditor } from './use-intent-editor'
 
 /** On a Flow ticket: its intent, its editor, and the part its stage waits to have approved, with the way to approve

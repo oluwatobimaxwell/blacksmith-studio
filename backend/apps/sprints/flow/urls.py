@@ -4,11 +4,13 @@ from apps.sprints.flow.views import (
     DeliverySwitchView,
     FlowBlockView,
     FlowBoardView,
+    FlowChatMovesView,
     FlowDraftApproveView,
     FlowDraftsView,
     FlowDraftView,
     FlowLifecycleView,
     FlowSettingsView,
+    FlowTicketMovesView,
     FlowUrgentView,
 )
 
@@ -24,6 +26,8 @@ urlpatterns = [
         name='flow-ticket-draft-approve',
     ),
     path('tickets/<uuid:task_id>/lifecycle/', FlowLifecycleView.as_view(), name='flow-ticket-lifecycle'),
+    path('tickets/<uuid:task_id>/moves/', FlowTicketMovesView.as_view(), name='flow-ticket-moves'),
+    path('chats/<uuid:session_id>/moves/', FlowChatMovesView.as_view(), name='flow-chat-moves'),
     path('tickets/<uuid:task_id>/block/', FlowBlockView.as_view(), name='flow-ticket-block'),
     path('tickets/<uuid:task_id>/urgent/', FlowUrgentView.as_view(), name='flow-ticket-urgent'),
 ]

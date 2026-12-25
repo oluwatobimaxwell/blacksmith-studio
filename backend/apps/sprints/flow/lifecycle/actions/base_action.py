@@ -41,6 +41,11 @@ class BaseAction:
             raise ActionRefused(turn.message or 'The agent stopped before it finished.')
         return ActionResult(message=self.agent_done(step))
 
+    def ticket_changed(self, step: FlowStep) -> ActionResult | None:
+        """Something this run may be waiting for was written on the ticket while its turn is still open (a chat's turn
+        stays open while messages keep coming): the run's end now, or None to keep waiting for the turn."""
+        return None
+
     def agent_done(self, step: FlowStep) -> str:
         """The agent this run waited on finished its work: what the action does then, and a sentence for the person.
         Raises `ActionRefused` when what the agent left will not do."""

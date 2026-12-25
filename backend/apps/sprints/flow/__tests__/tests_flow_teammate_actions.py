@@ -127,6 +127,31 @@ class FlowTeammateActionsTests(FlowCase):
         self.assertEqual(TaskRun.objects.filter(session=chat).count(), 1)
         self.assertEqual(self.run_of(task, 'StartTeammate').chat, chat)
 
+    def test_should_end_the_teammates_open_session_before_handing_findings_back(self) -> None:
+        from apps.sprints.models.run_phase import RunPhase
+
+        task = self.ticket(TaskStatus.TEST, assignee_agent_slug=self.teammate)
+        chat = self.chat_on(task)
+        open_session = TaskRunService().queue(chat, TaskRunKind.TURN, agent_slug=self.teammate)
+        TaskRun.objects.filter(pk=open_session.pk).update(state=TaskRunState.RUNNING, phase=RunPhase.READY)
+
+        self.move(task, TaskStatus.BUILD, force=True)
+
+        handed = self.run_of(task, 'HandBackFindings')
+        open_session.refresh_from_db()
+        self.assertIsNotNone(open_session.end_asked_at)
+        self.assertEqual(
+            (handed.status, handed.turn_id, handed.waits_out), (FlowActionRunStatus.RUNNING, open_session.pk, True)
+        )
+
+        self.end_turn(chat, TaskRunState.CANCELLED)
+
+        handed.refresh_from_db()
+        turn = TaskRun.objects.filter(session=chat).exclude(pk=open_session.pk).get()
+        self.assertEqual(
+            (handed.status, handed.turn_id, handed.waits_out), (FlowActionRunStatus.RUNNING, turn.pk, False)
+        )
+
     def test_should_hand_back_only_to_work_sent_back(self) -> None:
         task = self.ticket(assignee_agent_slug=self.teammate)
         move = FlowMove(task, self.actor)

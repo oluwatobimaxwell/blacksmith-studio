@@ -6,3 +6,4 @@ export { useDeliverySwitch, useDeliverySwitchPreview } from './use-delivery-swit
 export { useFlowMerge } from './use-flow-merge'
 export { useFlowLifecycle } from './use-flow-lifecycle'
 export { useApproveFlowDraft, useFlowDrafts, useWriteFlowDraft } from './use-flow-drafts'
+export { useFlowChatMoves } from './use-flow-chat-moves'

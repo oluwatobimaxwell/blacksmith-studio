@@ -20443,3 +20443,50 @@ export type FlowTicketDraftApproveResponses = {
 };
 
 export type FlowTicketDraftApproveResponse = FlowTicketDraftApproveResponses[keyof FlowTicketDraftApproveResponses];
+
+/**
+ * A Flow ticket's move from one stage to the next, with the stage actions it set off.
+ */
+export type FlowTicketMove = {
+    readonly id: string;
+    readonly task_id: string;
+    readonly task_code: string;
+    readonly from_status: TaskStatusEnum | BlankEnum;
+    readonly to_status: TaskStatusEnum;
+    readonly at: string;
+    /**
+     * Who moved it; empty when Flow did.
+     */
+    readonly by_name: string;
+    readonly runs: Array<FlowActionRun>;
+};
+
+export type FlowChatMovesData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/flow/chats/{session_id}/moves/';
+};
+
+export type FlowChatMovesResponses = {
+    200: Array<FlowTicketMove>;
+};
+
+export type FlowChatMovesResponse = FlowChatMovesResponses[keyof FlowChatMovesResponses];
+
+export type FlowTicketMovesData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/moves/';
+};
+
+export type FlowTicketMovesResponses = {
+    200: Array<FlowTicketMove>;
+};
+
+export type FlowTicketMovesResponse = FlowTicketMovesResponses[keyof FlowTicketMovesResponses];

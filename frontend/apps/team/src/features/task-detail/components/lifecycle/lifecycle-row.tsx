@@ -2,7 +2,8 @@ import { Badge, RecordRow, Text, Tooltip } from '@blacksmith/ui-kit'
 import type { FlowActionRun } from '@blacksmith/api'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
-import { formatTaskDateTime, formatTaskRelative, LIFECYCLE_RUN_STATUS, lifecycleMoment } from '../../utils'
+import { LIFECYCLE_RUN_STATUS } from '@/shared/utils'
+import { formatTaskDateTime, formatTaskRelative, lifecycleMoment } from '../../utils'
 
 /** One thing a stage did for the ticket: what, when in its life, and how it went. An agent's run opens its chat. */
 export function LifecycleRow({ run }: { run: FlowActionRun }) {

@@ -130,6 +130,16 @@ class RunProgressProseTests(SimpleTestCase):
         self.assertEqual(json.loads(trail.push.call_args.args[1]), called)
         self.assertEqual(trail.push.call_args.kwargs['kind'], 'security')
 
+    def test_should_keep_a_flow_ticket_call_for_its_card(self) -> None:
+        progress, trail = _run_progress()
+        called = {'tool': 'set_task_status', 'task_id': 't-1', 'part': '', 'status': 'specs'}
+
+        with mock.patch.object(RunProgress, 'announce_step'):
+            progress.step({'kind': 'tool', 'id': 'toolu_7', 'name': 'mcp__blacksmith__set_task_status', 'flow': called})
+
+        self.assertEqual(json.loads(trail.push.call_args.args[1]), called)
+        self.assertEqual(trail.push.call_args.kwargs['kind'], 'flow')
+
     def test_should_leave_a_review_trail_as_it_was(self) -> None:
         """Only the work flow's runs speak. The review drawer has no
         place for prose."""

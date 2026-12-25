@@ -8,10 +8,12 @@ export const isFlowBoard = (data: SprintLiveEvent): data is Of<'flow_board'> => 
 
 /** A Flow ticket's lifecycle as it happens: a stage queuing its actions for a move, or one of them starting or
  *  finishing. */
-export const isFlowLifecycleOf =
-  (taskId: string) =>
+export const isFlowLifecycleOfAny =
+  (taskIds: ReadonlySet<string>) =>
   (data: SprintLiveEvent): data is Of<'flow_step'> | Of<'flow_action'> =>
-    (data.action === 'flow_step' || data.action === 'flow_action') && data.task_id === taskId
+    (data.action === 'flow_step' || data.action === 'flow_action') && taskIds.has(data.task_id)
+
+export const isFlowLifecycleOf = (taskId: string) => isFlowLifecycleOfAny(new Set([taskId]))
 
 export const isFlowDraftOf =
   (taskId: string) =>

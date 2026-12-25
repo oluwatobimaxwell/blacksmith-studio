@@ -99,6 +99,9 @@ ARTIFACT = 'artefact'
 APP = 'app'
 #: Findings the agent muted or wrote a fix ticket for, kept as the call's JSON (`tool`, `finding_ids`).
 SECURITY = 'security'
+#: A Flow ticket's intent or spec written, or the ticket moved to a stage, kept as the call's JSON (`tool`, `task_id`,
+#: and the `part` written or the `status` moved to); what it answered, a refusal saying why, is kept as its output.
+FLOW = 'flow'
 #: What the developer might send next, as Claude Code predicted it after a reply: the message itself.
 SUGGESTION = 'suggestion'
 

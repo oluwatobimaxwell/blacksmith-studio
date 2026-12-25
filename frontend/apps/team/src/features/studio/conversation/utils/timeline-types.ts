@@ -1,9 +1,10 @@
-import type { TaskRun } from '@blacksmith/api'
+import type { TaskRun, FlowTicketMove } from '@blacksmith/api'
 import type {
   AppStepTool,
   ArtifactStep,
   AskedQuestion,
   ConnectorCall,
+  FlowStep,
   PresentedPlan,
   PreviewStep,
   QuestionAnswer,
@@ -86,6 +87,9 @@ export type TurnBlock =
        *  Left out when the answer is kept by the chat's session. */
       answer?: string | null
     }
+  /** A Flow ticket's intent or spec written, or the ticket moved: its tool call, kept under `ref` with what it
+   *  answered. */
+  | { type: 'flow'; id: string; runId: string; ref: string; step: FlowStep }
   /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its
    *  folder. One per app in a turn, moved on to where its work last was. */
   | { type: 'app'; id: string; runId: string; key: string; name: string; calls: AppCall[]; work: WorkBlock }
@@ -126,3 +130,5 @@ export type TimelineItem =
     }
   /** Sent by the developer and not yet shown back by the server. */
   | { type: 'pending'; id: string; pending: OutgoingMessage }
+  /** On Flow: a ticket of the chat moved to a stage, with the stage actions it set off, where it happened. */
+  | { type: 'flow-move'; id: string; move: FlowTicketMove }

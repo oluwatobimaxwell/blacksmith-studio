@@ -2,6 +2,8 @@ import {
   APP_STEP_KIND,
   parseAppStep,
   ARTIFACT_STEP_KIND,
+  FLOW_STEP_KIND,
+  parseFlowStep,
   connectorCallText,
   parseArtifactStep,
   parseSecurityStep,
@@ -118,6 +120,11 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
           step: artifact,
         })
       : [...blocks]
+  }
+  if (step.kind === FLOW_STEP_KIND) {
+    const flow = parseFlowStep(step.line)
+    const id = `${runId}:${step.seq}`
+    return flow ? [...blocks, { type: 'flow', id, runId, ref: step.ref ?? '', step: flow }] : [...blocks]
   }
   if (step.kind === APP_STEP_KIND) {
     const app = parseAppStep(step.line)

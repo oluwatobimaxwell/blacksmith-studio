@@ -37,13 +37,7 @@ interface GithubAccessPromptProps {
  * this tab; `I've done it` is for a window that never lost focus.
  */
 
-export function GithubAccessPrompt({
-  installUrl,
-  owner,
-  onRecheck,
-  isChecking,
-  description,
-}: GithubAccessPromptProps) {
+export function GithubAccessPrompt({ installUrl, owner, onRecheck, isChecking, description }: GithubAccessPromptProps) {
   const brand = useBrand()
   return (
     <Alert intent="warning" title="One more step on GitHub">

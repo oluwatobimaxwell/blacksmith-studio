@@ -1,4 +1,5 @@
 import { APP_STEP_KIND } from './app-step'
+import { FLOW_STEP_KIND } from './flow-step'
 
 /** One thing an agent did, as the backend numbered it. */
 /** The kind of an artifact the agent wrote or changed: stored and sent as it was first spelled. */
@@ -7,7 +8,8 @@ export const ARTIFACT_STEP_KIND = 'artefact'
 /** `said` for the agent's own words, `ask` for a question it put to the developer (its JSON), `plan` for a plan it
  *  presented (its JSON), `answer` for the developer's answer to either (its JSON), `permit` for a command
  *  it asked to run on the project's server (its JSON), `preview` for a step of getting the work showing in Previews (its
- *  JSON), `security` for findings the agent acted on (its JSON), `app` for work on a Studio app (its JSON),
+ *  JSON), `security` for findings the agent acted on (its JSON), `app` for work on a Studio app (its JSON), `flow` for a Flow ticket's
+ *  part written or the ticket moved (its JSON),
  *  `suggestion` for what the developer might send next after a reply (the message itself), `step` otherwise. */
 export const WORK_STEP_KINDS = [
   'step',
@@ -22,6 +24,7 @@ export const WORK_STEP_KINDS = [
   ARTIFACT_STEP_KIND,
   'security',
   APP_STEP_KIND,
+  FLOW_STEP_KIND,
   'suggestion',
 ] as const
 export type WorkStepKind = (typeof WORK_STEP_KINDS)[number]

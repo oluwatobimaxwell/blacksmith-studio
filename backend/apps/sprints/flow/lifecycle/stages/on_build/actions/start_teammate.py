@@ -28,7 +28,7 @@ class StartTeammate(BaseAction):
         from apps.sprints.utils.enums.project_session_kind import ProjectSessionKind
 
         task = step.task
-        if (waiting := TicketChats.wait_on_busy(task)) is not None:
+        if (waiting := TicketChats.make_room(task, task.assignee_agent_slug)) is not None:
             return waiting
         found = TicketWorkspace().find(task)
         try:

@@ -7,6 +7,9 @@ import {
   ARTIFACT_STEP_KIND,
   artifactStepText,
   parseArtifactStep,
+  FLOW_STEP_KIND,
+  flowStepText,
+  parseFlowStep,
   askedQuestionText,
   connectorCallText,
   parseAskedQuestion,
@@ -82,6 +85,10 @@ export function ActivityLine({ line, isLatest, isLive, hasNext, kind: lineKind =
   if (lineKind === 'security') {
     const step = parseSecurityStep(line)
     return <SaidLine text={step ? securityStepText(step) : ''} hasNext={hasNext} />
+  }
+  if (lineKind === FLOW_STEP_KIND) {
+    const step = parseFlowStep(line)
+    return <SaidLine text={step ? flowStepText(step) : ''} hasNext={hasNext} />
   }
   if (lineKind === 'connector') {
     const call = parseConnectorCall(line)

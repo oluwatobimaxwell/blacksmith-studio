@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.drafts import BaseDraft, DraftRegistry
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
@@ -21,3 +22,14 @@ class DraftPartAction(BaseAction):
 
     def applies(self, step: FlowStep) -> bool:
         return not self.draft.is_approved(step.task)
+
+    def ticket_changed(self, step: FlowStep) -> ActionResult | None:
+        """The part was written: the action's work is ready to settle without waiting for the turn to end."""
+        step.task.refresh_from_db()
+        if not self.draft.text(step.task).strip():
+            return None
+        return ActionResult(message=self.written(step))
+
+    def written(self, step: FlowStep) -> str:
+        """What the action does once its part is written, and a sentence for the person."""
+        raise NotImplementedError

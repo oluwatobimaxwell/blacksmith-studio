@@ -10,11 +10,12 @@ from datetime import datetime
 from django.db.models import Q
 
 from apps.sprints.flow.lifecycle.actions.action_attempt import ActionAttempt
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
-from apps.sprints.models import FlowActionRun, FlowActionRunStatus, TaskRun
+from apps.sprints.models import FlowActionRun, FlowActionRunStatus, Task, TaskRun
 from apps.sprints.models.task_run import LIVE_RUN_STATES
 
 logger = logging.getLogger(__name__)
@@ -65,20 +66,46 @@ class FlowAgentRuns:
                 settled += 1
         return settled
 
+    def ticket_changed(self, task: Task) -> None:
+        """Something was written on the ticket: each of its waiting runs that the change settles ends now, without
+        waiting for its turn to end. Never raises: the write is the person's or the agent's, not Flow's."""
+        from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
+
+        try:
+            waiting = FlowActionRun.objects.filter(task=task, status=FlowActionRunStatus.RUNNING, chat__isnull=False)
+            for run in waiting.select_related('task__sprint__project'):
+                action = StageRegistry.action_of(run)
+                if action is None:
+                    continue
+                step = self._step(run)
+                result, failed = ActionAttempt.call(run, lambda: action.ticket_changed(step))
+                if result is not None or failed:
+                    self._settle(run, step, result, failed)
+        except Exception:
+            logger.exception('flow: could not settle the actions waiting on ticket %s', task.pk)
+
     def _finish(self, run: FlowActionRun, turn: TaskRun) -> None:
         from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 
-        step = FlowStep(FlowMove(run.task), run.from_status, run.to_status)
+        step = self._step(run)
         action = StageRegistry.action_of(run)
         if action is None:
             self.record.finish(run, FlowActionRunStatus.DONE)
+            self.live.ran(step, run)
+            return
+        settle = (lambda: action.run(step)) if run.waits_out else (lambda: action.turn_ended(step, turn))
+        result, failed = ActionAttempt.call(run, settle)
+        self._settle(run, step, result, failed)
+
+    @staticmethod
+    def _step(run: FlowActionRun) -> FlowStep:
+        return FlowStep(FlowMove(run.task), run.from_status, run.to_status)
+
+    def _settle(self, run: FlowActionRun, step: FlowStep, result: ActionResult | None, failed: str) -> None:
+        if result is None:
+            self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
+        elif result.waiting and result.chat is not None:
+            self.record.wait(run, result)
         else:
-            settle = (lambda: action.run(step)) if run.waits_out else (lambda: action.turn_ended(step, turn))
-            result, failed = ActionAttempt.call(run, settle)
-            if result is None:
-                self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
-            elif result.waiting and result.chat is not None:
-                self.record.wait(run, result)
-            else:
-                self.record.finish(run, FlowActionRunStatus.DONE, chat=result.chat, message=result.message)
+            self.record.finish(run, FlowActionRunStatus.DONE, chat=result.chat, message=result.message)
         self.live.ran(step, run)

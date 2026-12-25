@@ -3,8 +3,19 @@
 from __future__ import annotations
 
 __all__ = [
-    'APP_TOOLS', 'ARTIFACT_TOOLS', 'ASK_TOOL', 'PLAN_TOOL', 'PREVIEW_TOOLS', 'RUN_ON_SERVER_TOOL', 'SECURITY_TOOLS',
-    'app_tool_of', 'artifact_tool_of', 'preview_tool_of', 'security_tool_of',
+    'APP_TOOLS',
+    'ARTIFACT_TOOLS',
+    'ASK_TOOL',
+    'FLOW_TOOLS',
+    'PLAN_TOOL',
+    'PREVIEW_TOOLS',
+    'RUN_ON_SERVER_TOOL',
+    'SECURITY_TOOLS',
+    'app_tool_of',
+    'artifact_tool_of',
+    'flow_tool_of',
+    'preview_tool_of',
+    'security_tool_of',
 ]
 
 #: Asking the developer, with Claude Code's own tool: shown to them as a card they answer, inside the agent's turn.
@@ -22,6 +33,9 @@ ARTIFACT_TOOLS = ('write_document', 'update_document', 'write_page', 'write_whit
 APP_TOOLS = ('start_app', 'open_app', 'offer_publish')
 #: Acting on the project's security findings: each kept with the findings it acted on, for the chat's details.
 SECURITY_TOOLS = ('mute_security_findings', 'write_fix_ticket')
+#: Working a Flow ticket: writing its intent or spec, or moving it to a stage. Each drawn as a card of the ticket, with
+#: what it answered (a refusal says why).
+FLOW_TOOLS = ('write_ticket_draft', 'set_task_status')
 
 
 def _tool_of(tools: tuple[str, ...], name: str) -> str | None:
@@ -43,3 +57,7 @@ def app_tool_of(name: str) -> str | None:
 
 def security_tool_of(name: str) -> str | None:
     return _tool_of(SECURITY_TOOLS, name)
+
+
+def flow_tool_of(name: str) -> str | None:
+    return _tool_of(FLOW_TOOLS, name)

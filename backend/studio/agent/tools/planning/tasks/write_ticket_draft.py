@@ -23,7 +23,10 @@ class WriteTicketDraftTool(StudioTool):
         "Saves a Flow ticket's intent or spec. `intent`, while the ticket is in Plan: what is wanted, why, and the limits "
         'the work stays within, in a few plain sentences. `spec`, while it is in Specs: what to build, the parts of the '
         "code it changes, and requirements a person can test; it replaces the ticket's description. The text replaces "
-        'what is there, so pass all of it. Saving takes back an approval the part had, and its owner approves it again.'
+        'what is there, so pass all of it. Saving takes back an approval the part had, and its owner approves it again.\n'
+        'Only a person approves a part, in the app: no tool does. A ticket in Plan cannot take a spec or move on until '
+        'its intent is approved, and Flow moves it to Specs then. When a save is refused for its stage, say what waits '
+        'on whom and stop: trying again changes nothing.'
     )
     effect = Effect.WRITE
 

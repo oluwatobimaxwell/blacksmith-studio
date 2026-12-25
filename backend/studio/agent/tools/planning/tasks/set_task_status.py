@@ -44,7 +44,10 @@ class SetTaskStatusTool(StudioTool):
         'In a studio chat, ask the developer first, with `AskUserQuestion`, and use `request_review` once they say '
         'to send it.\n'
         'Moving a task with no linked pull request to `done` needs a `completion_note`: a short account of what was '
-        'done to complete the work, kept on the task.'
+        'done to complete the work, kept on the task.\n'
+        'On a Flow project the stages are `backlog → plan → specs → build → test → deploy → done`. A ticket leaves Plan '
+        'only once a person approved its intent, and Specs once they approved its spec; Flow moves it on itself then. '
+        'A move refused for its stage is not tried again: say what it waits for.'
     )
 
     class Arguments(ToolArguments):
@@ -55,6 +58,7 @@ class SetTaskStatusTool(StudioTool):
             description='What was done to complete the work, in a sentence or two. Needed to move a task with no '
             'linked pull request to `done`; ignored otherwise.',
         )
+
     effect = Effect.WRITE
 
     @checked
