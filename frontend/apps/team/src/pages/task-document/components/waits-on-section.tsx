@@ -14,7 +14,7 @@ const SECTION = TASK_SECTIONS.links
 export function WaitsOnSection({ editor }: { editor: TaskEditor }) {
   const drawer = useTicketDrawer()
   const hrefOf = (link: TaskLink) => drawer.hrefOf(link.id)
-  const { options, waitsOn, neededBy, rows } = editor.waitsOn
+  const { options, waitsOn, neededBy } = editor.waitsOn
   return (
     <DocumentSection id={SECTION.id} title={SECTION.title} description={SECTION.description}>
       <VStack align="stretch" spacing="lg">
@@ -35,9 +35,8 @@ export function WaitsOnSection({ editor }: { editor: TaskEditor }) {
           hint="These have to be done before this one can start."
           links={waitsOn}
           hrefOf={hrefOf}
-          rows={rows}
         />
-        <TaskLinkGroup label="Needed by" hint="These wait on this one." links={neededBy} hrefOf={hrefOf} rows={rows} />
+        <TaskLinkGroup label="Needed by" hint="These wait on this one." links={neededBy} hrefOf={hrefOf} />
       </VStack>
     </DocumentSection>
   )

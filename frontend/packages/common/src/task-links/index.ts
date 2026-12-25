@@ -2,4 +2,3 @@
 export { TaskLinkGroup } from './task-link-group'
 export { TaskLinkRow } from './task-link-row'
 export { TaskLinks } from './task-links'
-export { useLinkedTaskRows } from './hooks'

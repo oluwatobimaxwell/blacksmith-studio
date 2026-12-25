@@ -7,4 +7,3 @@ export { TaskRunsProvider, useTaskRunsSource, type TaskRunsSource } from './task
 export { useTaskRuns, type TaskRunRow } from './use-task-runs'
 export { taskSaid } from './task-said'
 export { TaskMark } from './task-mark'
-export { TaskHoverPreview, TaskPreview, TaskPreviewById } from './task-hover-preview'
