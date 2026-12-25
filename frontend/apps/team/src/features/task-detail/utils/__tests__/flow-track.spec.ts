@@ -44,6 +44,12 @@ describe('flowTrack', () => {
     expect(specs?.value).toBe('Spec waiting for approval')
   })
 
+  it('should not say a part waits for approval before the ticket reaches its stage', () => {
+    const specs = flowTrack(ticket({ status: 'backlog' }), [draft({ part: 'spec', stage: 'specs' })])[2]
+
+    expect(specs?.value).toBe('Spec written')
+  })
+
   it("should show Build's pull request, linked", () => {
     const build = flowTrack(ticket({ status: 'test', github_pr_number: 165, github_pr_url: 'https://pr' }), [])[3]
 

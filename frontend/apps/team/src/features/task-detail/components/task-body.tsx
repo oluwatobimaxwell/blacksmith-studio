@@ -55,7 +55,11 @@ export function TaskBody({
       linkHref={linkHref}
       development={
         drafts.isFlow ? (
-          <TaskDevelopment title="Flow" steps={flowTrack(task, drafts.drafts)} menus={flowMenus(progress.menus)} />
+          <TaskDevelopment
+            title="Flow"
+            steps={flowTrack(task, drafts.drafts)}
+            menus={flowMenus(progress.menus, task.status)}
+          />
         ) : (
           <TaskDevelopment title="Development" steps={developmentSteps(progress.steps)} menus={progress.menus} />
         )

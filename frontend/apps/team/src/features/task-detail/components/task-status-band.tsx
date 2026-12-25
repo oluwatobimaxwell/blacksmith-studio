@@ -6,8 +6,8 @@ import { NextStepActions } from './next-step-actions'
 
 interface Props {
   step: NextStep
-  /** Whose words they are. */
-  speaker: SpeakerMark
+  /** Whose words they are; none where nobody is saying them, such as a Flow stage waiting on a person. */
+  speaker: SpeakerMark | null
   onRun: (action: NextStepAction) => void
   /** Under a hairline at its foot: another way forward, such as handing it to a teammate. */
   footer?: ReactNode
@@ -30,12 +30,14 @@ export function TaskStatusBand({ step, speaker, onRun, footer }: Props) {
       borderColor={isMarked ? 'warning.line' : 'border.subtle'}
       bg={isMarked ? 'warning.soft' : 'surface'}
     >
-      <Avatar size="sm" name={speaker.name} src={speaker.avatarUrl} flexShrink={0} />
+      {speaker && <Avatar size="sm" name={speaker.name} src={speaker.avatarUrl} flexShrink={0} />}
       <Flex direction="column" gap="xs" flex={1} minW={0}>
         <Flex align="baseline" gap="sm" minW={0}>
-          <Text as="span" fontSize="13px" fontWeight={600} color="ink" noOfLines={1}>
-            {speaker.name}
-          </Text>
+          {speaker && (
+            <Text as="span" fontSize="13px" fontWeight={600} color="ink" noOfLines={1}>
+              {speaker.name}
+            </Text>
+          )}
           <Text
             as="span"
             variant="eyebrow"

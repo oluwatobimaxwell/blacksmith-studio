@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Activity, ListChecks, MessageSquare, Shapes, Workflow } from 'lucide-react'
+import { Activity, ListChecks, MessageSquare, Shapes } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Flex, UnderlineTabs, type UnderlineTab } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
@@ -17,7 +17,7 @@ import { ActivityFeed } from './activity'
 import { LifecycleList } from './lifecycle'
 import { TabLabel } from '@/shared/components/tab-label'
 import { TaskViews } from './task-views'
-import { taskTabKey, type TaskTabKey } from '../utils'
+import { shownTaskTabs, taskTabKey, type TaskTabKey } from '../utils'
 
 interface TaskTabsProps {
   task: Task
@@ -63,7 +63,6 @@ export function TaskTabs({
   const commentsRef = useRef<CommentSystemHandle | null>(null)
   const { projectId, project } = useCurrentProject()
   const isFlow = project?.is_flow === true
-  const activeKey = taskTabKey(focus, isFlow)
 
   // Pre-fetch counts so the segments can show them without waiting
   // for their view to be opened.
@@ -74,6 +73,15 @@ export function TaskTabs({
     subjectType: 'task',
     subjectId: task.id,
   })
+  const shown = shownTaskTabs({
+    isFlow,
+    status: task.status,
+    tests: qa.progress.total,
+    views: viewsQuery.data?.count ?? 0,
+  })
+  const activeKey = taskTabKey(focus, shown)
+  // On Flow, what each stage did shows in the activity, above what people did.
+  const stageRuns = isFlow ? lifecycle.runs : []
 
   useEffect(() => {
     if (focus && focus !== 'description') {
@@ -84,7 +92,7 @@ export function TaskTabs({
     }
   }, [focus])
 
-  const tabs: UnderlineTab<TaskTabKey>[] = [
+  const allTabs: UnderlineTab<TaskTabKey>[] = [
     {
       value: 'comments',
       label: <TabLabel label="Comments" count={commentsQuery.data?.count ?? 0} />,
@@ -99,20 +107,10 @@ export function TaskTabs({
     },
     {
       value: 'activity',
-      label: <TabLabel label="Activity" count={activityQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Activity" count={(activityQuery.data?.count ?? 0) + stageRuns.length} />,
       icon: <Activity size={14} aria-hidden />,
       ariaLabel: 'Activity',
     },
-    ...(isFlow
-      ? [
-          {
-            value: 'lifecycle' as const,
-            label: <TabLabel label="Lifecycle" count={lifecycle.runs.length} />,
-            icon: <Workflow size={14} aria-hidden />,
-            ariaLabel: 'Lifecycle',
-          },
-        ]
-      : []),
     {
       value: 'views',
       label: <TabLabel label="Views" count={viewsQuery.data?.count ?? 0} />,
@@ -120,6 +118,7 @@ export function TaskTabs({
       ariaLabel: 'Views',
     },
   ]
+  const tabs = allTabs.filter((tab) => shown.includes(tab.value))
 
   return (
     <Flex direction="column" gap="lg" ref={containerRef}>
@@ -138,15 +137,16 @@ export function TaskTabs({
         />
       </Box>
 
-      <Box role="tabpanel" aria-label="Activity" display={activeKey === 'activity' ? 'block' : 'none'}>
+      <Flex
+        role="tabpanel"
+        aria-label="Activity"
+        direction="column"
+        gap="lg"
+        display={activeKey === 'activity' ? 'flex' : 'none'}
+      >
+        {stageRuns.length > 0 && <LifecycleList runs={stageRuns} isLoading={false} />}
         <ActivityFeed taskId={task.id} />
-      </Box>
-
-      {isFlow && (
-        <Box role="tabpanel" aria-label="Lifecycle" display={activeKey === 'lifecycle' ? 'block' : 'none'}>
-          <LifecycleList runs={lifecycle.runs} isLoading={lifecycle.isLoading} />
-        </Box>
-      )}
+      </Flex>
 
       <Box role="tabpanel" aria-label="Views" display={activeKey === 'views' ? 'block' : 'none'}>
         <TaskViews taskId={task.id} isReadOnly={isReadOnly} />

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { TICKET_FOCUS_PARAM } from '@/shared/ticket-link'
-import { TASK_TABS, type TaskTabKey } from '../utils/task-tab-key'
+import { focusOf, TASK_TABS, type TaskTabKey } from '../utils/task-tab-key'
 
 export type TaskFocus = 'description' | TaskTabKey | null
 
@@ -12,7 +12,7 @@ const VALID: ReadonlyArray<NonNullable<TaskFocus>> = ['description', ...TASK_TAB
  *  Comments/Activity/Views/Tests tabs. */
 export function useTaskPageState() {
   const [params, setParams] = useSearchParams()
-  const raw = params.get(TICKET_FOCUS_PARAM)
+  const raw = focusOf(params.get(TICKET_FOCUS_PARAM))
   const focus: TaskFocus = VALID.includes(raw as NonNullable<TaskFocus>) ? (raw as TaskFocus) : null
 
   const setFocus = useCallback(

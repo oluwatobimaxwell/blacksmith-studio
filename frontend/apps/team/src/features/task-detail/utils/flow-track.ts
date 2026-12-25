@@ -6,16 +6,17 @@ type Stage = Extract<PipelineStepKey, 'backlog' | 'plan' | 'specs' | 'build' | '
 
 const STAGES: readonly Stage[] = ['backlog', 'plan', 'specs', 'build', 'test', 'deploy', 'done']
 
-/** What a stage's written part says: approved, by whom; written and waiting; or not written yet. */
-function draftValue(draft: FlowDraft | undefined, name: string): { value: string | null; placeholder: string } {
+/** What a stage's written part says: approved, by whom; written, and waiting for approval once the ticket is in its
+ *  stage; or not written yet. */
+function draftValue(draft: FlowDraft | undefined, name: string, isCurrent: boolean) {
   if (draft?.approved_at)
     return { value: `${name} approved by ${draft.approved_by_name || 'the owner'}`, placeholder: '' }
-  if (draft?.text) return { value: `${name} waiting for approval`, placeholder: '' }
+  if (draft?.text) return { value: isCurrent ? `${name} waiting for approval` : `${name} written`, placeholder: '' }
   return { value: null, placeholder: `${name} not written yet` }
 }
 
 /** What each stage holds for this ticket: what happened there once it is behind it, what it waits for until then. */
-function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPast: boolean) {
+function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPast: boolean, isCurrent: boolean) {
   const part = (name: FlowDraft['part']) => drafts.find((draft) => draft.part === name)
   switch (stage) {
     case 'backlog':
@@ -23,9 +24,9 @@ function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPa
         ? { value: 'Taken in', placeholder: '', href: null }
         : { value: null, placeholder: 'Waiting to be planned', href: null }
     case 'plan':
-      return { ...draftValue(part('intent'), 'Intent'), href: null }
+      return { ...draftValue(part('intent'), 'Intent', isCurrent), href: null }
     case 'specs':
-      return { ...draftValue(part('spec'), 'Spec'), href: null }
+      return { ...draftValue(part('spec'), 'Spec', isCurrent), href: null }
     case 'build':
       return task.github_pr_number
         ? { value: `Pull request #${task.github_pr_number}`, placeholder: '', href: task.github_pr_url || null }
@@ -67,7 +68,7 @@ export function flowTrack(task: Task, drafts: readonly FlowDraft[]): PipelineSte
   const at = stages.indexOf(task.status as Stage)
   return stages.map((stage, index) => {
     const state = stageState(task, index, at, stage === 'done')
-    const facts = stageFacts(stage, task, drafts, state === 'done')
+    const facts = stageFacts(stage, task, drafts, state === 'done', index === at)
     return {
       key: stage,
       label: TASK_STATUS_META[stage].label,
