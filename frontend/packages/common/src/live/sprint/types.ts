@@ -41,3 +41,6 @@ export type SprintLiveEvent =
   | { action: 'flow_action'; task_id: string; run: FlowActionRun }
   /** The ticket's intent or spec was written or approved. */
   | { action: 'flow_draft'; task_id: string; part: FlowDraftPartEnum }
+
+/** A Flow ticket's lifecycle on the channel: a stage's step as a ticket moves, or one of its actions' runs moving on. */
+export type FlowLifecycleEvent = Extract<SprintLiveEvent, { action: 'flow_step' | 'flow_action' }>

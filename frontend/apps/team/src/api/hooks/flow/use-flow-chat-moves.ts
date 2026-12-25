@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { flowChatMovesOptions, flowTicketMovesOptions, useApiQuery } from '@blacksmith/api'
+import { allMatching } from '@blacksmith/common/realtime'
 import { isFlowLifecycleOfAny, liveMoves, useSprintChannel } from '@blacksmith/common/live'
 import type { ChatTarget } from '@/api/hooks/chat'
 
@@ -23,10 +24,7 @@ export function useFlowChatMoves(projectId: string, target: ChatTarget, enabled:
     () => new Set([...(data ?? []).map((move) => move.task_id), ...(taskId ? [taskId] : [])]),
     [data, taskId],
   )
-  const events = useMemo(() => {
-    const matches = isFlowLifecycleOfAny(taskIds)
-    return messages.flatMap((message) => (message.data && matches(message.data) ? [message.data] : []))
-  }, [messages, taskIds])
+  const events = useMemo(() => allMatching(messages, isFlowLifecycleOfAny(taskIds)), [messages, taskIds])
   const moved = events.filter((event) => event.action === 'flow_step').length
 
   useEffect(() => {

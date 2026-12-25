@@ -2,7 +2,7 @@ import type { Task } from '@blacksmith/api'
 import { useStableCallback } from '@blacksmith/common/hooks'
 import { usePlace } from '@blacksmith/common/place'
 import { useProjectBacklog } from '@/api/hooks/sprints'
-import { useBoardLayout, useSprintBoard } from '@/pages/sprint'
+import { BOARD_LAYOUTS, useBoardLayout, useSprintBoard } from '@/pages/sprint'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
@@ -22,7 +22,7 @@ export function useBacklogPage() {
   const openTask = useStableCallback((task: Task) => drawer.open(task.id))
 
   return {
-    ...useBoardLayout(),
+    ...useBoardLayout({ layouts: BOARD_LAYOUTS }),
     projectId,
     backlogId,
     board,

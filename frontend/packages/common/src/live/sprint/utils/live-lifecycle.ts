@@ -1,8 +1,6 @@
 import type { FlowActionRun } from '@blacksmith/api'
 import { FlowActionRunStatusEnum } from '@blacksmith/api'
-import type { SprintLiveEvent } from '../types'
-
-type LifecycleEvent = Extract<SprintLiveEvent, { action: 'flow_step' | 'flow_action' }>
+import type { FlowLifecycleEvent } from '../types'
 
 /** How far a run has got: a run is only ever moved forward, so an event that arrives late never undoes a newer one. */
 const PROGRESS: Record<FlowActionRunStatusEnum, number> = {
@@ -15,7 +13,10 @@ const PROGRESS: Record<FlowActionRunStatusEnum, number> = {
 
 /** A ticket's runs, as fetched and then as sent live, oldest first. Of two copies of one run the one further on wins,
  *  and a chat link the fetch gave is kept: the live channel never carries one. */
-export function liveLifecycle(fetched: readonly FlowActionRun[], events: readonly LifecycleEvent[]): FlowActionRun[] {
+export function liveLifecycle(
+  fetched: readonly FlowActionRun[],
+  events: readonly FlowLifecycleEvent[],
+): FlowActionRun[] {
   const runs = new Map(fetched.map((run) => [run.id, run]))
   const take = (run: FlowActionRun) => {
     const held = runs.get(run.id)

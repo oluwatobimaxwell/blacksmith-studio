@@ -1,5 +1,6 @@
 export { useFlowBlock, useFlowUnblock } from './use-flow-block'
 export { useFlowBoard } from './use-flow-board'
+export { useFlowBoardLifecycle } from './use-flow-board-lifecycle'
 export { useFlowSettings, useUpdateFlowSettings } from './use-flow-settings'
 export { useFlowNotUrgent, useFlowUrgent } from './use-flow-urgent'
 export { useDeliverySwitch, useDeliverySwitchPreview } from './use-delivery-switch'

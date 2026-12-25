@@ -17,6 +17,7 @@ vi.mock('@/pages/sprint', () => ({
   BoardSkeleton: () => <p>Loading tasks</p>,
   BoardControls: () => <p>Filters</p>,
   useBoardLayout: () => ({ layout: 'kanban', setLayout: vi.fn() }),
+  BOARD_LAYOUTS: [],
   useSprintBoard: () => ({}),
 }))
 

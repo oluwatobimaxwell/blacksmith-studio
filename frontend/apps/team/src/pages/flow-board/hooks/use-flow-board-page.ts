@@ -8,16 +8,16 @@ import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useBoardLayout, useSprintBoardData } from '@/pages/sprint'
 import { useTicketDrawer } from '@/shared/ticket-link'
-import { flowColumns, waitsOn } from '../utils'
+import { FLOW_LAYOUT_PAGE, FLOW_LAYOUTS, flowColumns, waitsOn } from '../utils'
 
-/** A Flow board: its columns with their tickets and limits, drawn as the board or a list, what waits for room, what
+/** A Flow board: its columns with their tickets and limits, drawn as the board, a list or the flow, what waits for room, what
  *  waits on the person, opening a ticket and adding one. */
 export function useFlowBoardPage() {
   const { projectId, project } = useCurrentProject()
   const { go } = usePlace()
   const p = useBuildPath()
   const board = useFlowBoard(projectId)
-  const { layout, setLayout } = useBoardLayout()
+  const { layout, setLayout } = useBoardLayout({ layouts: FLOW_LAYOUTS, keepAs: `work:${projectId}` })
   const drawer = useTicketDrawer()
   const boardId = board.data?.board_id
   const { tasks, currentUserId, isLoading, errorMessage } = useSprintBoardData({ sprintId: boardId, onFlowBoard: true })
@@ -41,6 +41,7 @@ export function useFlowBoardPage() {
     columns,
     layout,
     setLayout,
+    layoutPage: FLOW_LAYOUT_PAGE[layout],
     tasks,
     currentUserId,
     waitingOnYou,

@@ -1,20 +1,20 @@
-import { SegmentedControl } from '@blacksmith/ui-kit'
-import type { BoardView } from '../hooks'
-import { BOARD_LAYOUTS } from '../utils'
+import { SegmentedControl, type SegmentedControlOption } from '@blacksmith/ui-kit'
 
-interface Props {
-  value: BoardView
-  onChange: (next: BoardView) => void
+interface Props<T extends string> {
+  value: T
+  onChange: (next: T) => void
+  /** The ways the page offers. */
+  options: SegmentedControlOption<T>[]
 }
 
-/** The Tasks tab's, the backlog's and the Flow board's switch between the board and the list. */
-export function BoardLayoutSwitch({ value, onChange }: Props) {
+/** The switch between a page's layouts: the Tasks tab's and the backlog's board and list, and the Flow board's three. */
+export function BoardLayoutSwitch<T extends string>({ value, onChange, options }: Props<T>) {
   return (
-    <SegmentedControl<BoardView>
+    <SegmentedControl<T>
       ariaLabel="Layout"
       size="xs"
       isFullWidth={false}
-      options={BOARD_LAYOUTS}
+      options={options}
       value={value}
       onChange={onChange}
       flexShrink={0}

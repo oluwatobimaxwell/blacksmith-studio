@@ -19,6 +19,7 @@ vi.mock('@/api/hooks/flow', () => ({
 vi.mock('@/pages/sprint', () => ({
   useSprintBoardData: () => ({ tasks: [], currentUserId: 1, isLoading: false, errorMessage: null }),
   useBoardLayout: () => ({ layout: 'kanban', setLayout: vi.fn() }),
+  BOARD_LAYOUTS: [],
 }))
 
 describe('useFlowBoardPage', () => {

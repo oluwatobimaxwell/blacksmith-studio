@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useStateParams } from '@blacksmith/common/hooks'
 import { oneOf } from '../utils/one-of'
+import { BOARD_LAYOUTS } from '../utils/board-layouts'
 import { useBoardLayout } from './use-board-layout'
 
 /** The sprint page's two tabs: its tasks, and its dashboard. */
@@ -23,6 +24,6 @@ export function useSprintView() {
   return {
     view: oneOf(SPRINT_VIEWS, params.view, DEFAULTS.view),
     setView,
-    ...useBoardLayout(),
+    ...useBoardLayout({ layouts: BOARD_LAYOUTS }),
   }
 }

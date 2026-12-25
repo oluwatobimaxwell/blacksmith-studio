@@ -3,6 +3,7 @@ import { FilterMenu } from '@blacksmith/common/filter-menu'
 import { MemberFilter } from '@/shared/components/member-filter'
 import type { BoardView, SprintBoardModel } from '../hooks'
 import { boardFilterOptions } from '../utils'
+import { BOARD_LAYOUTS } from '../utils'
 import { BoardLayoutSwitch } from './board-layout-switch'
 
 interface Props {
@@ -29,7 +30,9 @@ export function BoardControls({ board, layout, onLayoutChange }: Props) {
         onChange={board.setAssignee}
         isOnPage
       />
-      {layout && onLayoutChange && <BoardLayoutSwitch value={layout} onChange={onLayoutChange} />}
+      {layout && onLayoutChange && (
+        <BoardLayoutSwitch value={layout} onChange={onLayoutChange} options={BOARD_LAYOUTS} />
+      )}
     </HStack>
   )
 }
