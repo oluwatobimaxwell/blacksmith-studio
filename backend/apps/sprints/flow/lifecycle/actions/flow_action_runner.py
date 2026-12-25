@@ -1,7 +1,9 @@
 """`FlowActionRunner` — a stage's actions for one step. Their runs are written with the move, in its transaction
 (`queue`), so a move that rolls back leaves none and one that commits always has them, in the order the moves took the
-board's lock. Once it commits, the step is sent to the project's tabs and a worker job runs them (`run`): each run is
-claimed once, so a job sent twice runs nothing twice, and `recover` sends again what a lost job left queued."""
+board's lock. Once it commits, the step is sent to the project's tabs and a worker job runs the ticket's queued runs
+(`run_ticket`): one worker at a time per ticket, oldest first, so a move's leaving and entering actions never overlap
+or swap. Each run is claimed once, so a job sent twice runs nothing twice; `recover` sends again what a lost job left
+queued, and fails what a worker that died left running."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from django.utils import timezone
 
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
+from apps.sprints.flow.lifecycle.actions.flow_ticket_actions_lock import FlowTicketActionsLock
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
@@ -24,6 +27,10 @@ logger = logging.getLogger(__name__)
 class FlowActionRunner:
     #: How long a run may wait queued before `recover` sends it again.
     STALE = timedelta(minutes=5)
+    #: How long a run may stay running before `recover` takes its worker for dead and fails it.
+    STUCK = timedelta(minutes=30)
+    #: How long a job waits before trying again while another worker runs the ticket's actions.
+    BUSY_RETRY_SECONDS = 5
 
     def __init__(self) -> None:
         self.record, self.live = FlowActionRecord(), FlowLifecycleLive()
@@ -49,36 +56,61 @@ class FlowActionRunner:
             TaskStatus(step.target).label,
             len(runs),
         )
-        self.dispatch([run.pk for run in runs])
+        self.dispatch(step.task.pk)
 
     @staticmethod
-    def dispatch(run_ids: list) -> None:
-        """Ask a worker to run them. Never raises: `recover` sends again what is left queued."""
+    def dispatch(task_id, *, countdown: int = 0) -> None:
+        """Ask a worker to run the ticket's queued runs. Never raises: `recover` sends again what is left queued."""
         from apps.sprints.tasks import flow_run_actions
 
         try:
-            flow_run_actions.delay([str(pk) for pk in run_ids])
+            if countdown:
+                flow_run_actions.apply_async((str(task_id),), countdown=countdown)
+            else:
+                flow_run_actions.delay(str(task_id))
         except Exception:
-            logger.warning('Flow: could not send %d action runs to a worker', len(run_ids), exc_info=True)
+            logger.warning('Flow: could not send the action runs of %s to a worker', task_id, exc_info=True)
 
-    def run(self, run_ids: list) -> None:
-        """In the worker: each run still queued, in the order it was written."""
-        runs = FlowActionRun.objects.filter(pk__in=run_ids, status=FlowActionRunStatus.QUEUED).select_related(
-            'task__sprint__project'
+    def run_ticket(self, task_id) -> None:
+        """In the worker: the ticket's queued runs, oldest first, until none is left, while no other worker runs them.
+        Busy, it tries again shortly: the other worker may have finished before this run was written."""
+        with FlowTicketActionsLock(task_id).held() as ours:
+            if not ours:
+                self.dispatch(task_id, countdown=self.BUSY_RETRY_SECONDS)
+                return
+            while (run := self._next_queued(task_id)) is not None:
+                self._run_one(run)
+
+    @staticmethod
+    def _next_queued(task_id) -> FlowActionRun | None:
+        return (
+            FlowActionRun.objects.filter(task_id=task_id, status=FlowActionRunStatus.QUEUED)
+            .select_related('task__sprint__project')
+            .order_by('created_at')
+            .first()
         )
-        for run in runs.order_by('created_at'):
-            self._run_one(run)
 
     def recover(self) -> int:
-        """Send again every run left queued past `STALE`: its job was lost. Returns how many."""
+        """Fail every run left running past `STUCK`, its worker gone, and send again every ticket with a run left
+        queued past `STALE`, its job lost. Returns how many runs it did either to."""
+        now = timezone.now()
+        stuck = list(
+            FlowActionRun.objects.filter(
+                status=FlowActionRunStatus.RUNNING, started_at__lt=now - self.STUCK
+            ).select_related('task__sprint__project')
+        )
+        for run in stuck:
+            logger.error('Flow %s: %s was left running; its worker is gone.', run.task.code, run.action)
+            self.record.finish(run, FlowActionRunStatus.FAILED)
+            self.live.ran(FlowStep(FlowMove(run.task), run.from_status, run.to_status), run)
         stale = list(
             FlowActionRun.objects.filter(
-                status=FlowActionRunStatus.QUEUED, created_at__lt=timezone.now() - self.STALE
-            ).values_list('pk', flat=True)
+                status=FlowActionRunStatus.QUEUED, created_at__lt=now - self.STALE
+            ).values_list('task_id', flat=True)
         )
-        if stale:
-            self.dispatch(stale)
-        return len(stale)
+        for task_id in set(stale):
+            self.dispatch(task_id)
+        return len(stuck) + len(stale)
 
     def _run_one(self, run: FlowActionRun) -> None:
         if not self.record.claim(run):

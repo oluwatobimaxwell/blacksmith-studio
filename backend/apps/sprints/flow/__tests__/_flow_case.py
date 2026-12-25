@@ -15,7 +15,8 @@ class FlowCase(FlowSetup, TestCase):
     def setUp(self) -> None:
         super().setUp()
         worker = mock.patch(
-            'apps.sprints.tasks.flow_run_actions.delay', side_effect=lambda run_ids: FlowActionRunner().run(run_ids)
+            'apps.sprints.tasks.flow_run_actions.delay',
+            side_effect=lambda task_id: FlowActionRunner().run_ticket(task_id),
         )
         self.run_actions = worker.start()
         self.addCleanup(worker.stop)

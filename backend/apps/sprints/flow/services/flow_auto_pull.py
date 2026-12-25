@@ -61,20 +61,24 @@ class FlowAutoPull:
         return asked
 
     def run(self, project: Project) -> int:
-        """Pull until Build is full, nothing is ready, or `MOST` tries. Returns how many were pulled."""
+        """Pull until Build is full, nothing is ready, or `MOST` tries. Returns how many were pulled. A ticket refused
+        for itself (its owner out of credit, say) is passed over for the rest of the run, so it never holds up the
+        tickets after it."""
+        from apps.sprints.flow.services.stage_full import StageFull
         from apps.sprints.services.exceptions import TaskMutationError
 
-        pulled = 0
+        pulled, passed_over = 0, set()
         for _ in range(self.MOST):
-            task = FlowNextBuild().next(project) if self.applies(project) else None
+            task = FlowNextBuild().next(project, passing_over=passed_over) if self.applies(project) else None
             if task is None:
                 break
             try:
-                taken = self._pull(project, task)
-            except TaskMutationError as exc:
-                logger.info('flow: auto pull of %s stopped: %s', task.code, exc)
+                pulled += self._pull(project, task)
+            except StageFull:
                 break
-            pulled += taken
+            except TaskMutationError as exc:
+                logger.info('flow: auto pull passed over %s: %s', task.code, exc)
+                passed_over.add(task.pk)
         return pulled
 
     @classmethod

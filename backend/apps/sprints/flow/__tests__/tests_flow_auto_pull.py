@@ -97,7 +97,7 @@ class FlowAutoPullTests(FlowCase):
     def test_should_start_nothing_when_switched_off_while_it_waited(self) -> None:
         ticket = self.ticket(assignee_agent_slug=AgentSlug.RAVI)
 
-        def switched_off_meanwhile(project):
+        def switched_off_meanwhile(project, **_):
             FlowSettings.objects.filter(project=project).update(auto_pull=False)
             return ticket
 
@@ -181,3 +181,35 @@ class FlowAutoPullTests(FlowCase):
             self.assertEqual(FlowAutoPull.wake_all(), 1)
 
         delay.assert_called_once_with(str(self.project.pk))
+
+    def test_should_pass_over_a_ticket_it_cannot_hand_over_and_pull_the_next(self) -> None:
+        from apps.sprints.services.exceptions import TaskMutationError
+
+        stuck = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        after = self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+        tried = []
+
+        def hand_over(project, task):
+            tried.append(task.pk)
+            if task.pk == stuck.pk:
+                raise TaskMutationError('Top up to keep chatting.')
+            Task.objects.filter(pk=task.pk).update(status=TaskStatus.BUILD)
+            return True
+
+        with mock.patch.object(FlowAutoPull, '_pull', side_effect=hand_over):
+            self.assertEqual(FlowAutoPull().run(self.project), 1)
+
+        self.assertEqual(tried, [stuck.pk, after.pk])
+
+    def test_should_stop_once_build_is_full(self) -> None:
+        from apps.sprints.flow.services.stage_full import StageFull
+
+        self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=1)
+        self.ticket(assignee_agent_slug=AgentSlug.RAVI, order=2)
+
+        with mock.patch.object(
+            FlowAutoPull, '_pull', side_effect=StageFull(stage=TaskStatus.BUILD, count=1, limit=1, tickets=[])
+        ) as pull:
+            self.assertEqual(FlowAutoPull().run(self.project), 0)
+
+        pull.assert_called_once()

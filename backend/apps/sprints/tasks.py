@@ -163,11 +163,11 @@ def flow_auto_pull(project_id: str) -> int:
 
 
 @shared_task(name='sprints.flow_run_actions')
-def flow_run_actions(run_ids: list[str]) -> None:
-    """Run the Flow stage actions a move queued (`FlowActionRunner`)."""
+def flow_run_actions(task_id: str) -> None:
+    """Run a ticket's queued Flow stage actions, in order (`FlowActionRunner`)."""
     from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
 
-    FlowActionRunner().run(run_ids)
+    FlowActionRunner().run_ticket(task_id)
 
 
 @shared_task(name='sprints.flow_recover_actions')

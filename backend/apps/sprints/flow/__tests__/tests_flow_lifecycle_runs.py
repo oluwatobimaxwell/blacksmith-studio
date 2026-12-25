@@ -97,15 +97,62 @@ class FlowLifecycleRunsTests(FlowCase):
         self.run_actions.side_effect = RuntimeError('broker down')
         self.move(task, TaskStatus.BUILD)
         FlowActionRun.objects.filter(task=task).update(created_at=timezone.now() - timedelta(minutes=10))
-        self.run_actions.side_effect = lambda run_ids: FlowActionRunner().run(run_ids)
+        self.run_actions.side_effect = None
 
         self.assertEqual(FlowActionRunner().recover(), 1)
         run = task.flow_action_runs.get()
-        FlowActionRunner().run([run.pk])
+        FlowActionRunner().run_ticket(task.pk)
 
         run.refresh_from_db()
         self.assertEqual(run.status, FlowActionRunStatus.NOT_BUILT)
         self.assertEqual(FlowActionRunner().recover(), 0)
+
+    def test_should_fail_a_run_its_worker_left_running(self) -> None:
+        task = self.ticket(TaskStatus.SPECS)
+        self.run_actions.side_effect = RuntimeError('broker down')
+        self.move(task, TaskStatus.BUILD)
+        run = task.flow_action_runs.get()
+        FlowActionRun.objects.filter(pk=run.pk).update(
+            status=FlowActionRunStatus.RUNNING, started_at=timezone.now() - timedelta(hours=1)
+        )
+
+        with mock.patch(PUBLISH) as publish:
+            self.assertEqual(FlowActionRunner().recover(), 1)
+
+        run.refresh_from_db()
+        self.assertEqual(run.status, FlowActionRunStatus.FAILED)
+        self.assertIsNotNone(run.finished_at)
+        self.assertEqual(self.sent(publish, 'flow_action')[-1]['run']['status'], FlowActionRunStatus.FAILED)
+
+    def test_should_run_a_tickets_actions_one_worker_at_a_time_in_order(self) -> None:
+        task = self.ticket(TaskStatus.SPECS)
+        self.run_actions.side_effect = None
+        self.move(task, TaskStatus.BUILD)
+        with self.captureOnCommitCallbacks(execute=True):
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.TEST, force=True)
+        ran = []
+
+        with mock.patch.object(
+            FlowActionRunner,
+            '_run_one',
+            autospec=True,
+            side_effect=lambda _, run: ran.append(run.action) or run.delete(),
+        ):
+            with (
+                mock.patch(
+                    'apps.sprints.flow.lifecycle.actions.flow_ticket_actions_lock.FlowTicketActionsLock.acquire',
+                    return_value=False,
+                ),
+                mock.patch('apps.sprints.tasks.flow_run_actions.apply_async') as later,
+            ):
+                FlowActionRunner().run_ticket(task.pk)
+            self.assertEqual(ran, [])
+            later.assert_called_once_with((str(task.pk),), countdown=FlowActionRunner.BUSY_RETRY_SECONDS)
+
+            FlowActionRunner().run_ticket(task.pk)
+
+        written = ['StartTeammate', 'StopTeammate', 'QueueReview', 'RunTestAgent']
+        self.assertEqual(ran, written)
 
     def test_should_write_the_runs_with_the_move_in_the_order_moves_were_made(self) -> None:
         task = self.ticket(TaskStatus.SPECS)

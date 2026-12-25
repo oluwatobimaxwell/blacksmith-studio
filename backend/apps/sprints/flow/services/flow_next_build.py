@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from apps.projects.models import Project
 from apps.sprints.flow.services.flow_entry import FlowEntry
 from apps.sprints.models import Task, TaskStatus
@@ -12,10 +14,12 @@ class FlowNextBuild:
     approved spec, an owner still on the project, no unfinished dependency, not blocked, and an owner with room for
     more unless it is urgent."""
 
-    def next(self, project: Project) -> Task | None:
+    def next(self, project: Project, *, passing_over: Collection = ()) -> Task | None:
+        """`passing_over`: tickets the caller already tried and could not take."""
         specs = (
             Task.objects.filter(sprint__project=project, sprint__is_backlog=True, status=TaskStatus.SPECS)
             .filter(blocked_at__isnull=True)
+            .exclude(pk__in=passing_over)
             .select_related('sprint__project', 'assignee_user')
             .order_by('-expedite', 'order', 'created_at')
         )
