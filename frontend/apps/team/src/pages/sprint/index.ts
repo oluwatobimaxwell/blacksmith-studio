@@ -1,5 +1,6 @@
 export {
   BoardControls,
+  BoardLayoutSwitch,
   BoardSkeleton,
   KanbanColumn,
   SprintBoard,

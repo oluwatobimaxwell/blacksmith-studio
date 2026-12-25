@@ -7,7 +7,7 @@ interface Props {
   onChange: (next: BoardView) => void
 }
 
-/** The Tasks tab's and the backlog's switch between the board and the list. */
+/** The Tasks tab's, the backlog's and the Flow board's switch between the board and the list. */
 export function BoardLayoutSwitch({ value, onChange }: Props) {
   return (
     <SegmentedControl<BoardView>

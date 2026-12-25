@@ -1,4 +1,5 @@
 export { BoardControls } from './board-controls'
+export { BoardLayoutSwitch } from './board-layout-switch'
 export { BoardSkeleton } from './board-skeleton'
 export { HeaderSkeleton } from './header-skeleton'
 export { SprintActionsMenu } from './sprint-actions-menu'

@@ -29,7 +29,14 @@ export function TaskList({ tasks, onTaskClick, empty = null, marked }: Props) {
   return (
     <Flex direction="column" gap="lg">
       {groups.map((group) => (
-        <TaskListGroup key={group.lane.id} group={group} onTaskClick={onTaskClick} marked={marked} />
+        <TaskListGroup
+          key={group.lane.id}
+          status={group.lane.id}
+          label={group.lane.label}
+          tasks={group.tasks}
+          onTaskClick={onTaskClick}
+          marked={marked}
+        />
       ))}
     </Flex>
   )
