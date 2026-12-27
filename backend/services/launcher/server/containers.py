@@ -36,6 +36,8 @@ class Containers:
         image = config.image_for(role)
         if not image:
             raise LauncherError(f'no such role: {role}')
+        if role == 'app-server' and not config.APP_SERVER_NETWORK:
+            raise LauncherError('no network of their own for app backends: set APP_SERVER_NETWORK')
 
         name = config.name_for(ref)
         self.remove_named(name)

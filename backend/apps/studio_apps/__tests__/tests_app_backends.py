@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from unittest import mock
 
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.studio_apps.__tests__._app_api_test_case import GRANTED, AppApiTestCase
@@ -16,6 +17,7 @@ from apps.studio_apps.proxying import AppServerAnswer
 from apps.studio_apps.services.app_backend_reconciler import AppBackendReconciler
 from apps.studio_apps.services.app_backend_runner import AppBackendRunner
 from apps.studio_apps.services.app_installation_service import AppInstallationService
+from apps.studio_apps.tasks import bring_up_backend, reconcile_backends
 
 
 class ServerManifestTests(AppApiTestCase):
@@ -182,3 +184,17 @@ class AppServerTests(AppBackendTestCase):
         client.force_authenticate(self.member)
 
         self.assertIn(client.get('/api/apps/2026-12/server/plan').status_code, (401, 403))
+
+
+class AppBackendSwitchTests(AppBackendTestCase):
+    def test_should_start_no_backend_where_app_backends_are_switched_off(self) -> None:
+        with (
+            mock.patch.dict('os.environ', {'AGENT_LAUNCHER_URL': 'http://launcher'}),
+            override_settings(APP_BACKENDS_ENABLED=False),
+        ):
+            started = bring_up_backend(installation_id=str(self.installation.pk))
+            reconciled = reconcile_backends()
+
+        self.assertEqual(started, {'ok': False, 'reason': 'no launcher'})
+        self.assertEqual(reconciled, {'ok': True, 'reason': 'no launcher'})
+        self.assertFalse(AppBackend.objects.filter(installation=self.installation).exists())

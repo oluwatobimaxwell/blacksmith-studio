@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -42,8 +43,8 @@ class AppBackendRunner:
 
     @staticmethod
     def is_available() -> bool:
-        """Whether this worker can reach the launcher, which hosted backends need."""
-        return bool(os.environ.get(URL_VAR))
+        """Whether hosted backends run here: switched on, and this worker can reach the launcher they need."""
+        return settings.APP_BACKENDS_ENABLED and bool(os.environ.get(URL_VAR))
 
     def bring_up(self, installation: AppInstallation) -> AppBackend | None:
         """Its backend running on its version, started when it is not; none, and any old one stopped, when it should

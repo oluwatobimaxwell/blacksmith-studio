@@ -125,6 +125,10 @@ CHAT_PICTURE_URL = text('CHAT_PICTURE_URL', SITE_URL).rstrip('/')
 # the agent runs beside us over the shared sidecar, exactly as before.
 AGENT_SANDBOXES_ENABLED = flag('AGENT_SANDBOXES_ENABLED', default=False)
 
+# Whether installed Studio apps get their hosted backend. Off where the stack has no app-server image, apps network
+# or egress proxy, so a backend never starts on the sandbox network.
+APP_BACKENDS_ENABLED = flag('APP_BACKENDS_ENABLED', default=True)
+
 # The mode a new project starts in: Flow, the way projects are moving to. Test baseline: sprints, which most of the
 # suite was written against; Flow tests put their project on Flow themselves.
 PROJECT_DELIVERY_MODE = 'sprint' if running_tests() else 'flow'

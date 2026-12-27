@@ -27,6 +27,8 @@ x-django: &django
   RENDERER_URL: http://renderer:8090
   RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
   BOX_BROWSER_URL: http://box-browser:8090
+  # Its own token, not the renderer's: the pages it opens are agent-written.
+  BOX_BROWSER_TOKEN: ${BOX_BROWSER_TOKEN:-local-box-browser}
   APP_EGRESS_KEY: ${APP_EGRESS_KEY:-local-app-egress}
 
 services:
@@ -428,7 +430,7 @@ services:
       context: ..
       dockerfile: backend/services/renderer/Dockerfile
     environment:
-      RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+      RENDERER_TOKEN: ${BOX_BROWSER_TOKEN:-local-box-browser}
     networks:
       - sandbox
     restart: unless-stopped
