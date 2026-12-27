@@ -59,7 +59,7 @@ class StageAgentAction(BaseAction):
         if (settled := self._settled(step)) is not None:
             return settled
         why = self.unfinished(step)
-        self._hand_back(step, why)
+        TicketWorkspace.hand_back(step.task, self.agent_slug(), f'{why} {self.LOOK}')
         raise ActionRefused(why)
 
     def ticket_changed(self, step: FlowStep) -> ActionResult | None:
@@ -77,17 +77,6 @@ class StageAgentAction(BaseAction):
         if task.status != self.stage:
             return self.moved_on(step)
         return self.done(step)
-
-    def _hand_back(self, step: FlowStep, why: str) -> None:
-        """To its owner, in the agent's name, saying where to look: the stage waits on a person now."""
-        from apps.sprints.flow.services.flow_block import FlowBlock
-        from apps.sprints.services.actor import ActorContext
-
-        task = step.task
-        if task.assignee_user is None:
-            return
-        actor = ActorContext(user=task.assignee_user, agent_slug=self.agent_slug())
-        FlowBlock().hand_back(actor=actor, task=task, reason=f'{why} {self.LOOK}')
 
     def _round(self, step: FlowStep) -> int:
         """Which time the agent is asked about this ticket in this stage, this one counted."""

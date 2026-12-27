@@ -77,6 +77,22 @@ class FlowDraftActionsTests(FlowCase):
         self.assertEqual(task.flow_action_runs.get(action='AskIntentApproval').status, FlowActionRunStatus.RUNNING)
         self.assertEqual(self.asked(NotificationEvent.FLOW_INTENT_READY), [])
 
+    def test_should_say_why_and_hand_the_ticket_back_when_the_planner_cannot_start(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+
+        with mock.patch.object(
+            TaskMessageService, 'require_credit', side_effect=TaskMutationError('There is not enough credit left.'),
+        ):
+            self.move(task, TaskStatus.PLAN)
+
+        draft = task.flow_action_runs.get(action='DraftIntent')
+        self.assertEqual(draft.status, FlowActionRunStatus.FAILED)
+        self.assertEqual(draft.message, 'The planner could not start. There is not enough credit left.')
+        task.refresh_from_db()
+        self.assertEqual(task.blocked_by_agent_slug, TeamDuties.planner_slug())
+        self.assertIn('move the ticket out of this stage and back', task.blocked_reason)
+        self.assertEqual(self.asked(NotificationEvent.FLOW_NEEDS_YOU), [self.owner.pk])
+
     def test_should_give_an_unowned_ticket_to_whoever_moves_it_into_plan(self) -> None:
         task = self.ticket(TaskStatus.BACKLOG, approved=False)
         Task.objects.filter(pk=task.pk).update(assignee_user=None)
