@@ -41,8 +41,6 @@ export function useTestingStep({ chat, block, isRunLive }: Args) {
     evidence: step?.tool === 'mark_test_case' ? markEvidence(testedCase, step, answer?.mark ?? '') : [],
     shot: shot ?? null,
     openTests: useOpenStudioTab(chat.target, 'tests'),
-    /** The case marked or tried, open in the Test cases tab beside the chat; none without one. */
-    openCase: useOpenStudioTab(testedCase ? chat.target : null, 'tests', { testCase: step?.caseId }),
   }
 }
 
