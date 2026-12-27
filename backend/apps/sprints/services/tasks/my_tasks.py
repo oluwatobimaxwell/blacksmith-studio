@@ -33,6 +33,7 @@ class MyTasks:
         TaskStatus.BLOCKED,
         TaskStatus.TODO,
         TaskStatus.BUILD,
+        TaskStatus.REVIEW,
         TaskStatus.TEST,
         TaskStatus.DEPLOY,
     )

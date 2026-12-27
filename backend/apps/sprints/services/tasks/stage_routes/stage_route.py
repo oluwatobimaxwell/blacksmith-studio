@@ -34,6 +34,11 @@ class StageRoute:
         """Where an accepted ticket goes back to."""
         raise NotImplementedError
 
+    def pushed(self, task: Task) -> str | None:
+        """Where a ticket goes when its pull request is pushed to after the review approved it, or None to have the
+        new commits reviewed where it is."""
+        return None
+
     def approved(self, task: Task, *, just_reviewed: bool) -> bool:
         """Whether the ticket's review passed: on the word of a review that has just approved it, or asked."""
         return just_reviewed or self.review_passed(task)

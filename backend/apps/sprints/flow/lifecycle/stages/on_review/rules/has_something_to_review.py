@@ -1,4 +1,4 @@
-"""`HasSomethingToReview` — a ticket moves to Test only with a pull request to review (`ReviewEntryGate`)."""
+"""`HasSomethingToReview` — a ticket moves to Review only with a pull request to review (`ReviewEntryGate`)."""
 
 from __future__ import annotations
 

@@ -10,7 +10,7 @@ from django.core.cache import cache
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.stages.on_deploy.actions import ReleaseTicket
 from apps.sprints.flow.lifecycle.stages.on_deploy.releaser_brief import ReleaserBrief
-from apps.sprints.flow.lifecycle.stages.on_deploy.rules import ChecksPassed
+from apps.sprints.flow.lifecycle.rules.checks_passed import ChecksPassed
 from apps.sprints.models import (
     FlowActionRun,
     FlowActionRunStatus,

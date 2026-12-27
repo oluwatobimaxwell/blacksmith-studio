@@ -14,7 +14,7 @@ class FlowLimitsTests(FlowCase):
     def limits(self) -> dict[str, int]:
         return {stage: limit.limit for stage, limit in FlowLimits(self.project).all().items()}
 
-    def test_should_give_three_people_on_six_sandboxes_3_3_6_6_6(self) -> None:
+    def test_should_give_three_people_on_six_sandboxes_3_3_6_6_6_6(self) -> None:
         self.people(3)
 
         self.assertEqual(
@@ -23,6 +23,7 @@ class FlowLimitsTests(FlowCase):
                 TaskStatus.PLAN: 3,
                 TaskStatus.SPECS: 3,
                 TaskStatus.BUILD: 6,
+                TaskStatus.REVIEW: 6,
                 TaskStatus.TEST: 6,
                 TaskStatus.DEPLOY: 6,
             },

@@ -39,8 +39,8 @@ describe('flowEdges', () => {
   })
 
   it('should leave out a route to a stage the board does not have', () => {
-    const ids = flowEdges(new Set<TaskStatusEnum>(['build', 'test']), NONE, []).map((edge) => edge.id)
+    const ids = flowEdges(new Set<TaskStatusEnum>(['build', 'review']), NONE, []).map((edge) => edge.id)
 
-    expect(ids).toEqual(['build->test', 'test->build'])
+    expect(ids).toEqual(['build->review', 'review->build'])
   })
 })

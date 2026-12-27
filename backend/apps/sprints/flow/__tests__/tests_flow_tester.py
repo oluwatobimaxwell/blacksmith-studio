@@ -9,9 +9,9 @@ from django.core.cache import cache
 
 from apps.ai.team_duties import TeamDuties
 from apps.sprints.flow.__tests__._flow_case import FlowCase
-from apps.sprints.flow.lifecycle.stages.on_test.actions import QueueReview, RunTestAgent
+from apps.sprints.flow.lifecycle.rules.checks_passed import ChecksPassed
+from apps.sprints.flow.lifecycle.stages.on_test.actions import RunTestAgent
 from apps.sprints.flow.lifecycle.stages.on_test.tester_brief import TesterBrief
-from apps.sprints.flow.lifecycle.status_change.review_entry_gate import ReviewEntryGate
 from apps.sprints.models import (
     FlowActionRun,
     FlowActionRunStatus,
@@ -23,7 +23,6 @@ from apps.sprints.models import (
     TaskRunState,
     TaskStatus,
 )
-from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.models.task_run import LIVE_RUN_STATES
 from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
 from apps.sprints.services.chats.task_message_service import TaskMessageService
@@ -37,8 +36,8 @@ class FlowTesterTests(FlowCase):
         for patch in (
             mock.patch.object(TaskRunService, 'dispatch'),
             mock.patch.object(TaskMessageService, 'require_credit'),
-            mock.patch.object(ReviewEntryGate, 'check'),
-            mock.patch.object(QueueReview, 'run', return_value=ActionResult()),
+            # The ticket comes into Test reviewed: Review's own checks are tested with its stage.
+            mock.patch.object(ChecksPassed, 'check'),
         ):
             patch.start()
             self.addCleanup(patch.stop)

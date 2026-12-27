@@ -19,7 +19,7 @@ from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.stages.common.actions import StopTeammate
 from apps.sprints.flow.lifecycle.stages.on_build.actions import HandBackFindings
-from apps.sprints.flow.lifecycle.stages.on_test.actions import QueueReview
+from apps.sprints.flow.lifecycle.stages.on_review.actions import QueueReview
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.models import (
     FlowActionRun,

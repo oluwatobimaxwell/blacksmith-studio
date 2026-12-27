@@ -8,6 +8,7 @@ export const FLOW_LIMIT_STAGES: readonly { stage: TaskStatusEnum; key: FlowLimit
   { stage: 'plan', key: 'plan_limit' },
   { stage: 'specs', key: 'specs_limit' },
   { stage: 'build', key: 'build_limit' },
+  { stage: 'review', key: 'review_limit' },
   { stage: 'test', key: 'test_limit' },
   { stage: 'deploy', key: 'deploy_limit' },
 ]

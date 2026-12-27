@@ -20,6 +20,7 @@ class FlowSettingsService:
         'plan_limit',
         'specs_limit',
         'build_limit',
+        'review_limit',
         'test_limit',
         'deploy_limit',
         'auto_pull',

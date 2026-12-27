@@ -19,16 +19,18 @@ const route = (from: TaskStatusEnum, to: TaskStatusEnum, out: StageHandle, into:
   targetHandle: into,
 })
 
-/** The routes always drawn: the path along its row, and the ways tickets usually go back under it, a spec to Plan
- *  and a review's findings to Build, and a shipped ticket raised to Maintain and fixed in Build. */
+/** The routes always drawn: the path along its row, and the ways tickets usually go back under it, a spec to Plan,
+ *  a review's findings and a failed test case to Build, and a shipped ticket raised to Maintain and fixed in Build. */
 export const FLOW_ROUTES: readonly FlowRoute[] = [
   route('backlog', 'plan', 'out-right', 'in-left'),
   route('plan', 'specs', 'out-right', 'in-left'),
   route('specs', 'build', 'out-right', 'in-left'),
-  route('build', 'test', 'out-right', 'in-left'),
+  route('build', 'review', 'out-right', 'in-left'),
+  route('review', 'test', 'out-right', 'in-left'),
   route('test', 'deploy', 'out-right', 'in-left'),
   route('deploy', 'done', 'out-right', 'in-left'),
   route('specs', 'plan', 'out-bottom', 'in-bottom'),
+  route('review', 'build', 'out-bottom', 'in-bottom'),
   route('test', 'build', 'out-bottom', 'in-bottom'),
   route('done', 'maintain', 'out-bottom', 'in-right'),
   route('maintain', 'build', 'out-left', 'in-bottom'),

@@ -1,5 +1,5 @@
-"""`QueueReview` — the AI code review of the ticket's pull request is queued as the ticket enters Test, however it got
-there. Tickets sharing a pull request get one review of its head (`ReviewOnce`)."""
+"""`QueueReview` — the AI code review of the ticket's pull request is queued as the ticket enters Review, however it
+got there. Tickets sharing a pull request get one review of its head (`ReviewOnce`)."""
 
 from __future__ import annotations
 

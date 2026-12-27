@@ -49,6 +49,7 @@ const running = () =>
       plan: 0,
       specs: 0,
       build: 0,
+      review: 0,
       test: 0,
       deploy: 0,
       maintain: 0,

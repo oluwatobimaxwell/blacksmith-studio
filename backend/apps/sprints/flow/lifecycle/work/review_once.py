@@ -1,4 +1,4 @@
-"""`ReviewOnce` — one review per pull request head as tickets enter Test: several tickets on one pull request enter
+"""`ReviewOnce` — one review per pull request head as tickets enter Review: several tickets on one pull request enter
 together (a chat's tickets sent for review at once), and the first takes the review for all of them."""
 
 from __future__ import annotations

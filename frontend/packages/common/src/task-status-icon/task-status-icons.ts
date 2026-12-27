@@ -15,6 +15,7 @@ import {
   MessagesSquare,
   Palette,
   PencilRuler,
+  ScanEye,
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,6 +29,7 @@ export const TASK_STATUS_ICONS: Record<TaskStatusEnum, LucideIcon> = {
   plan: Lightbulb,
   specs: PencilRuler,
   build: Code,
+  review: ScanEye,
   test: TestTube,
   deploy: Rocket,
   todo: Circle,

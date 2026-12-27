@@ -67,7 +67,8 @@ class TaskStatus(models.TextChoices):
     # use them, and a Flow ticket uses no other but draft, done and
     # cancelled (`FlowStages`). Backlog: not planned yet. Plan: the
     # intent is written. Specs: the spec is written. Build: the code is
-    # written. Test: the code review, CI and QA run on the pull request.
+    # written. Review: the code review and CI run on the pull request.
+    # Test: the test cases are run on the reviewed code.
     # Deploy: the design review, then the owner accepts and merges.
     # Maintain: raised by a watcher from a problem in production,
     # waiting to be triaged.
@@ -75,6 +76,7 @@ class TaskStatus(models.TextChoices):
     PLAN = 'plan', 'Plan'
     SPECS = 'specs', 'Specs'
     BUILD = 'build', 'Build'
+    REVIEW = 'review', 'Review'
     TEST = 'test', 'Test'
     DEPLOY = 'deploy', 'Deploy'
     MAINTAIN = 'maintain', 'Maintain'

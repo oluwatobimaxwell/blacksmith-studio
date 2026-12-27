@@ -15,13 +15,14 @@ class FlowSettings(BaseModel):
     #: The most a fixed limit may be: more than any team's stage holds.
     MAX_LIMIT = 99
     #: The stages that can run with no one there: each has an agent that does a person's part in it. Build is
-    #: always the teammate's.
+    #: always the teammate's, and Review always the reviewer's.
     AUTOMATIC_STAGES: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.TEST, TaskStatus.DEPLOY)
 
     project = models.OneToOneField('projects.Project', on_delete=models.CASCADE, related_name='flow_settings')
     plan_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     specs_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     build_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    review_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     test_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     deploy_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     # Off by default: each run spends AI credit, and the developer is meant to work alongside it.

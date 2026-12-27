@@ -6,6 +6,7 @@ export const FLOW_EMPTY_LINES: Partial<Record<TaskStatusEnum, string>> = {
   plan: 'Nothing being planned.',
   specs: 'No spec being written.',
   build: 'Nothing being built.',
+  review: 'Nothing being reviewed.',
   test: 'Nothing being tested.',
   deploy: 'Nothing waiting to ship.',
   done: 'Nothing shipped in the last two weeks.',

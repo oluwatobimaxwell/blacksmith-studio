@@ -1,4 +1,4 @@
-"""Writing a status change: the gate into Test, the gates in front of Done, and the write itself. Flow's machine
+"""Writing a status change: the gate into Review, the gates in front of Done, and the write itself. Flow's machine
 runs them, and so does the sprint path, which shares them."""
 
 from .done_gates import DoneGates

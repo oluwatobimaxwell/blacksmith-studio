@@ -8,6 +8,7 @@ describe('pickableStatuses', () => {
       'plan',
       'specs',
       'build',
+      'review',
       'test',
       'deploy',
       'done',

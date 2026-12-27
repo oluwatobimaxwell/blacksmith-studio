@@ -1,5 +1,5 @@
 """`RunTestAgent` — on an automatic Test, the tester runs the ticket's test cases on its preview in place of its owner
-(`TesterBrief`). Every case passing is its whole part: the ticket moves on by itself once its review and CI pass."""
+(`TesterBrief`). Every case passing is its whole part: the ticket entered Test with its review and CI passed, and moves on by itself."""
 
 from __future__ import annotations
 

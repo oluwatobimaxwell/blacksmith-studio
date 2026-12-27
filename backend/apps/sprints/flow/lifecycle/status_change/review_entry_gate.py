@@ -1,4 +1,4 @@
-"""`ReviewEntryGate` — a ticket enters review (In review on sprints, Test on Flow) only with something to review."""
+"""`ReviewEntryGate` — a ticket enters review (In review on sprints, Review on Flow) only with something to review."""
 
 from __future__ import annotations
 

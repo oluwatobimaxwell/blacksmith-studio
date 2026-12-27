@@ -134,7 +134,7 @@ class FlowLifecycleRunsTests(FlowCase):
         self.run_actions.side_effect = None
         self.move(task, TaskStatus.BUILD)
         with self.captureOnCommitCallbacks(execute=True):
-            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.TEST, force=True)
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.REVIEW, force=True)
         ran = []
 
         with mock.patch.object(

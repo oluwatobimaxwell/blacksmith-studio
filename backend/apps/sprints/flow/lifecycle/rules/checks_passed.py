@@ -1,4 +1,5 @@
-"""`ChecksPassed` — a ticket moves to Deploy once its code review, CI and test cases pass."""
+"""`ChecksPassed` — a ticket moves on only once the checks before the stage passed: to Test once its code review and CI
+pass on the latest commit, to Deploy once its test cases pass too (`FlowStageRoute.refusal_to_enter`)."""
 
 from __future__ import annotations
 

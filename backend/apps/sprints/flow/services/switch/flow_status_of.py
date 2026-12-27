@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from apps.sprints.models import SprintStatus, Task, TaskStatus, TaskStatusChange, TestLeft
+from apps.sprints.flow.services.flow_stages import FlowStages
+from apps.sprints.models import SprintStatus, Task, TaskStatus, TaskStatusChange
 
 
 class FlowStatusOf:
     """To do becomes Specs in a running sprint with a description (its spec taken as approved), Plan in one without,
-    and Backlog anywhere else. Work under way keeps its place: In progress is Build; review, QA, design review and
-    walkthrough are Test, or Deploy once Test has passed by Flow's rules. A blocked ticket takes the stage it was
+    and Backlog anywhere else. Work under way keeps its place: In progress is Build; in review is Review; QA is Test;
+    design review and walkthrough are Deploy. Each goes only as far as Flow's own checks have passed: Review until the
+    review and CI pass on the latest commit, Test until its test cases do. A blocked ticket takes the stage it was
     blocked from, with its block kept beside it."""
 
     #: Where a ticket stuck without a history of where it was blocked from waits.
@@ -17,7 +19,7 @@ class FlowStatusOf:
 
     UNDER_WAY: dict[str, str] = {
         TaskStatus.IN_PROGRESS: TaskStatus.BUILD,
-        TaskStatus.IN_REVIEW: TaskStatus.TEST,
+        TaskStatus.IN_REVIEW: TaskStatus.REVIEW,
         TaskStatus.QA: TaskStatus.TEST,
         TaskStatus.DESIGN_REVIEW: TaskStatus.DEPLOY,
         TaskStatus.WALKTHROUGH: TaskStatus.DEPLOY,
@@ -44,10 +46,10 @@ class FlowStatusOf:
         if status == TaskStatus.TODO:
             return self._planned(task)[0]
         stage = self.UNDER_WAY.get(status, status)
-        if stage not in (TaskStatus.TEST, TaskStatus.DEPLOY):
+        if stage not in FlowStages.CHECKS:
             return stage
-        # Into Deploy only once Test has passed by Flow's rules, test cases included, whatever the sprint asked for.
-        return TaskStatus.DEPLOY if FlowStageRoute().test_left(task) == TestLeft.PASSED else TaskStatus.TEST
+        # As far as Flow's own checks have passed, test cases included, whatever the sprint asked for.
+        return FlowStageRoute().check_stage(task)
 
     def _blocked_from(self, task: Task) -> str:
         """The status the ticket was in when it was last blocked, from its history."""

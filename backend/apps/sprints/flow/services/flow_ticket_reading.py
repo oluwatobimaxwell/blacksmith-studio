@@ -27,6 +27,10 @@ class FlowTicketReading:
         """`since`: when the ticket entered the stage it is in."""
         if task.blocked_by_agent_slug:
             return FlowTicketStanding(wait=self._wait(task, FlowWaitReason.NEEDS_YOU, task.blocked_at))
+        if task.status == TaskStatus.REVIEW:
+            return FlowTicketStanding(
+                waiting_for_room=self._route.past_review(task) is not None and self._held_for_room(task)
+            )
         if task.status == TaskStatus.TEST:
             left = self._route.test_left(task)
             if left == TestLeft.TEST_CASES:

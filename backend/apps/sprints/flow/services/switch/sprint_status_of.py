@@ -6,7 +6,8 @@ from apps.sprints.models import Task, TaskStatus
 
 
 class SprintStatusOf:
-    """Not started yet (Backlog, Plan, Specs, Maintain) is To do; Build is In progress; Test is In review; Deploy is
+    """Not started yet (Backlog, Plan, Specs, Maintain) is To do; Build is In progress; Review is In review; Test is
+    QA; Deploy is
     Design review where the ticket has one, else In review, waiting for its merge. A blocked ticket is Blocked, its
     reason kept."""
 
@@ -16,7 +17,8 @@ class SprintStatusOf:
         TaskStatus.SPECS: TaskStatus.TODO,
         TaskStatus.MAINTAIN: TaskStatus.TODO,
         TaskStatus.BUILD: TaskStatus.IN_PROGRESS,
-        TaskStatus.TEST: TaskStatus.IN_REVIEW,
+        TaskStatus.REVIEW: TaskStatus.IN_REVIEW,
+        TaskStatus.TEST: TaskStatus.QA,
     }
 
     def of(self, task: Task) -> str:

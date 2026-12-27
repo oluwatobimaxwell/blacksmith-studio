@@ -1,4 +1,4 @@
-"""`HandBackFindings` — a ticket sent back from Test or Deploy: its chat takes a turn, whose brief carries the
+"""`HandBackFindings` — a ticket sent back from Review, Test or Deploy: its chat takes a turn, whose brief carries the
 review's findings and the test cases that failed, so the teammate picks the work up where it was. A session still
 open on the ticket is ended and waited out first, as a new turn only starts once none is."""
 
@@ -8,7 +8,7 @@ from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
-from apps.sprints.models import TaskStatus
+from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 
@@ -19,7 +19,7 @@ class HandBackFindings(BaseAction):
     done_on_reply = True
 
     #: The stages a ticket comes back to Build from, with something for the teammate to fix.
-    SENT_BACK_FROM = (TaskStatus.TEST, TaskStatus.DEPLOY)
+    SENT_BACK_FROM = FlowStages.CHECKS
 
     def applies(self, step: FlowStep) -> bool:
         return step.source in self.SENT_BACK_FROM

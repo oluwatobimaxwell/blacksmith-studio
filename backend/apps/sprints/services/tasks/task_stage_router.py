@@ -33,10 +33,24 @@ class TaskStageRouter:
         return StageRoutes.of(task).reopened(task)
 
     def after_review(self, task: Task, *, approved: bool) -> None:
-        """An approved code review sends each ticket in review on its pull request on: the one reviewed, and the
-        others a chat's pull request carries with it."""
-        if approved:
-            self._leave_review(task, reviewed=True)
+        """A code review's verdict, for each ticket in review on its pull request: the one reviewed, and the others a
+        chat's pull request carries with it. Approved, on to their next check; changes asked for, where the route
+        sends them."""
+        route = StageRoutes.of(task)
+        self._each_in_review(task, partial(route.after_review, just_reviewed=True) if approved else route.sent_back)
+
+    def after_push(self, task: Task, pr) -> None:
+        """The ticket's pull request was pushed to after the review approved it: the new commits are reviewed before it
+        can close or merge, by the ticket going back to review where its route has a stage for that, else where it is."""
+        from apps.github.services.code_review import ReviewFreshness
+
+        if not ReviewFreshness.is_stale(task, pr=pr):
+            return
+        route = StageRoutes.of(task)
+        if route.pushed(task) is None:
+            ReviewFreshness.review_again(task)
+            return
+        self._advance(task, route.pushed)
 
     def after_ci(self, pr) -> None:
         """CI reported on a pull request: where tickets wait for it, its reviewed ones may move on."""
@@ -45,17 +59,18 @@ class TaskStageRouter:
             .select_related('sprint__project')
             .first()
         )
-        if ticket is not None and StageRoutes.of(ticket).WAITS_FOR_CI:
-            self._leave_review(ticket, reviewed=False)
+        if ticket is None:
+            return
+        route = StageRoutes.of(ticket)
+        if route.WAITS_FOR_CI:
+            self._each_in_review(ticket, partial(route.after_review, just_reviewed=False))
 
-    def _leave_review(self, task: Task, *, reviewed: bool) -> None:
-        """The tickets in review on `task`'s pull request on to their next check: `reviewed` when the approval is what
-        just happened, so it need not be asked about."""
+    def _each_in_review(self, task: Task, where: Callable[[Task], str | None]) -> None:
+        """Each ticket in review on `task`'s pull request moved where `where` says."""
         from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 
-        route = StageRoutes.of(task)
-        for ticket in PullRequestTickets.of(task, statuses=(route.REVIEWING,)):
-            self._advance(ticket, partial(route.after_review, just_reviewed=reviewed))
+        for ticket in PullRequestTickets.of(task, statuses=(StageRoutes.of(task).REVIEWING,)):
+            self._advance(ticket, where)
 
     def after_qa(self, task: Task) -> None:
         """Every test case passed: on, where the route says."""

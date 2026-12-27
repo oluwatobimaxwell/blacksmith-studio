@@ -10,13 +10,14 @@ from django.test import TestCase
 
 from apps.github.models import PullRequest, ReviewResult
 from apps.github.models.pull_request import PullRequestStatus
-from apps.github.services.code_review import DoneGate, DoneGateError, ReviewFreshness
+from apps.github.services.code_review import DoneGate, DoneGateError
 from apps.github.services.merge_readiness import MergeReadiness
 from apps.github.services.pull_request_merge import MergeRefused, PullRequestMerge
 from apps.github.tests._factories import make_user
 from apps.projects.models import ProjectMode
 from apps.sprints.models import TaskStatus
 from apps.sprints.services import ActorContext, TaskMutationError, TaskService
+from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
 from apps.github.services.code_review.__tests__.tests_done_gate import _seed_pr_and_round, _wired_task
 
@@ -78,8 +79,8 @@ class StaleApprovalTests(TestCase):
 
     def test_should_review_the_new_commits_when_an_approved_pull_request_is_pushed_to(self) -> None:
         with mock.patch('apps.github.services.code_review.review_freshness.ReviewDispatch.review') as review:
-            self.assertFalse(ReviewFreshness.review_again_if_stale(self.task, _pr(self.task)))
-            self.assertTrue(ReviewFreshness.review_again_if_stale(self.task, _pr(self.task, head_sha=NEWER)))
+            TaskStageRouter().after_push(self.task, _pr(self.task))
+            TaskStageRouter().after_push(self.task, _pr(self.task, head_sha=NEWER))
 
         review.assert_called_once_with(self.task, on_commit=True)
 
@@ -88,7 +89,7 @@ class StaleApprovalTests(TestCase):
         self.task.save(update_fields=['status'])
 
         with mock.patch('apps.github.services.code_review.review_freshness.ReviewDispatch.review') as review:
-            self.assertFalse(ReviewFreshness.review_again_if_stale(self.task, _pr(self.task, head_sha=NEWER)))
+            TaskStageRouter().after_push(self.task, _pr(self.task, head_sha=NEWER))
 
         review.assert_not_called()
 

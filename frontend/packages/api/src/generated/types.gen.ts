@@ -5314,6 +5314,7 @@ export type SprintTaskCounts = {
     plan: number;
     specs: number;
     build: number;
+    review: number;
     test: number;
     deploy: number;
     maintain: number;
@@ -6236,6 +6237,7 @@ export type TaskStatusCount = {
  * * `plan` - Plan
  * * `specs` - Specs
  * * `build` - Build
+ * * `review` - Review
  * * `test` - Test
  * * `deploy` - Deploy
  * * `maintain` - Maintain
@@ -6255,6 +6257,7 @@ export const TaskStatusEnum = {
     PLAN: 'plan',
     SPECS: 'specs',
     BUILD: 'build',
+    REVIEW: 'review',
     TEST: 'test',
     DEPLOY: 'deploy',
     MAINTAIN: 'maintain'
@@ -6275,6 +6278,7 @@ export const TaskStatusEnum = {
  * * `plan` - Plan
  * * `specs` - Specs
  * * `build` - Build
+ * * `review` - Review
  * * `test` - Test
  * * `deploy` - Deploy
  * * `maintain` - Maintain
@@ -20068,6 +20072,7 @@ export type FlowSettings = {
     plan_limit?: number | null;
     specs_limit?: number | null;
     build_limit?: number | null;
+    review_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;
@@ -20142,6 +20147,7 @@ export type PatchedFlowSettingsRequest = {
     plan_limit?: number | null;
     specs_limit?: number | null;
     build_limit?: number | null;
+    review_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;

@@ -31,8 +31,9 @@ the tools refuse what Flow would refuse, and say why.
 |---|---|---|---|
 | Plan | Reviewer | Approve the intent the planner wrote, or tell the planner what is missing | To Specs once approved |
 | Specs | Reviewer | The same for the spec, read against the code | To Build once approved |
-| Build | Teammate | Write the change on the ticket's branch (exists) | To Test when it asks for review (exists) |
-| Test | Tester | Run the ticket's test cases on its preview; pass or fail each with what it saw | To Deploy once the review, CI and every case pass; findings back to Build |
+| Build | Teammate | Write the change on the ticket's branch (exists) | To Review when it asks for review |
+| Review | Reviewer | Review the latest commit; CI runs on it | To Test once the review approves and CI passes (to Deploy with no test cases); changes asked for back to Build |
+| Test | Tester | Run the ticket's test cases on its preview; pass or fail each with what it saw | To Deploy once every case passes; failures back to Build; a new push back to Review |
 | Deploy | Releaser | Check the review, CI and tests on the latest push, then merge | To Done once merged |
 
 The reviewer reuses the code review's agent. The tester and the releaser are new: each is a goal and a few tools on

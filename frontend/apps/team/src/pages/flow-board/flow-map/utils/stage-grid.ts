@@ -1,4 +1,5 @@
 import type { TaskStatusEnum } from '@blacksmith/api'
+import { FLOW_STAGE_ORDER } from '@/shared/utils'
 
 interface GridCell {
   col: number
@@ -8,14 +9,8 @@ interface GridCell {
 /** Where each stage sits: the path in one row, left to right, and Maintain under Test, between Done that raises it and
  *  Build that fixes it. */
 export const STAGE_GRID: Partial<Record<TaskStatusEnum, GridCell>> = {
-  backlog: { col: 0, row: 0 },
-  plan: { col: 1, row: 0 },
-  specs: { col: 2, row: 0 },
-  build: { col: 3, row: 0 },
-  test: { col: 4, row: 0 },
-  deploy: { col: 5, row: 0 },
-  done: { col: 6, row: 0 },
-  maintain: { col: 4, row: 1 },
+  ...Object.fromEntries(FLOW_STAGE_ORDER.map((stage, col) => [stage, { col, row: 0 }])),
+  maintain: { col: FLOW_STAGE_ORDER.indexOf('test'), row: 1 },
 }
 
 const START: GridCell = { col: 0, row: 0 }

@@ -19,7 +19,7 @@ export const AUTOMATIC_STAGE_SWITCHES = [
     stage: AutomaticStagesEnum.TEST,
     label: 'Test automatically',
     helper:
-      "A tester agent runs the ticket's test cases on its preview, writing them from the spec when there are none. It sends failures back to Build, and the ticket moves to Deploy once every case, the code review and CI pass. Each step spends AI credit.",
+      "A tester agent runs the ticket's test cases on its preview, writing them from the spec when there are none. It sends failures back to Build, and the ticket moves to Deploy once every case passes. Each step spends AI credit.",
   },
   {
     stage: AutomaticStagesEnum.DEPLOY,
