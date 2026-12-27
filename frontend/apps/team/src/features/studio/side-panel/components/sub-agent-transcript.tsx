@@ -1,7 +1,7 @@
-import { Flex } from '@chakra-ui/react'
 import { Text } from '@blacksmith/ui-kit'
 import { AgentTurn } from '../../conversation/components/agent-turn'
 import { FlowAskedMessage } from '../../conversation/components/flow-asked-message'
+import { PageWidthColumn } from '../../screen/components/layout/page-width-column'
 import { subAgentName } from '../../conversation/utils/sub-agent-state'
 import type { SubAgentItem } from '../../conversation/utils/timeline-types'
 import { timeOfDay } from '../../utils/time-of-day'
@@ -12,11 +12,12 @@ interface Props {
   onOpen: (selection: PanelSelection) => void
 }
 
-/** A stage agent's part in full: what Flow asked it, then every turn it took, its steps opening as the chat's do. */
+/** A stage agent's part in full: what Flow asked it, then every turn it took, its steps opening as the chat's do. It
+ *  keeps to the chat's width in the middle of the tab, as the Test cases tab does. */
 export function SubAgentTranscript({ item, onOpen }: Props) {
   const person = { name: subAgentName(item), avatarUrl: null }
   return (
-    <Flex direction="column" gap="lg" minW={0}>
+    <PageWidthColumn gap="lg">
       <FlowAskedMessage flow={item.flow} body={item.brief} time={timeOfDay(item.at)} />
       {item.turns.map((turn) => (
         <AgentTurn
@@ -34,6 +35,6 @@ export function SubAgentTranscript({ item, onOpen }: Props) {
           It has not started yet.
         </Text>
       )}
-    </Flex>
+    </PageWidthColumn>
   )
 }
