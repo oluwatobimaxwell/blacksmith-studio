@@ -47,6 +47,12 @@ class FlowActionRecord:
         run.chat = chat or run.chat
         run.save(update_fields=['status', 'finished_at', 'chat', 'message', 'updated_at'])
 
+    def reporting(self, run: FlowActionRun, status: str, result: ActionResult) -> None:
+        """Its stage agent's part ended as `status`; the run waits while the chat's own agent says so."""
+        run.report_status = status
+        run.save(update_fields=['report_status', 'updated_at'])
+        self.wait(run, result)
+
     @staticmethod
     def wait(run: FlowActionRun, result: ActionResult) -> None:
         """Running, linked to the chat and the turn under way in it that it waits for: a running run with a chat is

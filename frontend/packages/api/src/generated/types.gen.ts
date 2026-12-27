@@ -5953,6 +5953,7 @@ export type FlowAsked = {
     agent: string;
     role: string;
     asked: string;
+    reports?: boolean;
 };
 
 export type TaskMessage = {

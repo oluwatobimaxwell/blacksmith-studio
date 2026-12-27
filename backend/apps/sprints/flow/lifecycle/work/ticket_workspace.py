@@ -47,15 +47,18 @@ class TicketWorkspace:
         chat.save(update_fields=['title', 'updated_at'])
         return chat
 
-    def ask(self, task: Task, agent_slug: str, brief: str, *, role: str, asked: str) -> ProjectSession:
+    def ask(
+        self, task: Task, agent_slug: str, brief: str, *, role: str, asked: str, reports: bool = False,
+    ) -> ProjectSession:
         """`agent_slug` takes a turn in the ticket's chat on `brief`, sent as the owner's message about the ticket: not
         a hand-over to build it, so it is read in any stage. The chat shows it as what Flow asked: the agent's `role`
-        in a word (the tester), the stage, and `asked`, what it was asked to do in a sentence."""
+        in a word (the tester), the stage, and `asked`, what it was asked to do in a sentence. `reports`: the chat's own
+        agent is told how a stage agent's part ended, rather than a stage agent asked to do its part."""
         from apps.sprints.services.chats.project_session_service import ProjectSessionService
 
         chat = self.chat(task)
         ProjectSessionService().send(
             chat, author=task.assignee_user, body=brief, ticket=task, hands_over=False, agent_slug=agent_slug,
-            flow={'stage': task.status, 'agent': agent_slug, 'role': role, 'asked': asked},
+            flow={'stage': task.status, 'agent': agent_slug, 'role': role, 'asked': asked, 'reports': reports},
         )
         return chat

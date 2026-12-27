@@ -5,6 +5,7 @@ import type { TimelineItem } from './timeline-types'
 function timeOf(item: TimelineItem): number {
   switch (item.type) {
     case 'turn':
+    case 'sub-agent':
       return Date.parse(item.at)
     case 'message':
       return Date.parse(item.message.sentAt)

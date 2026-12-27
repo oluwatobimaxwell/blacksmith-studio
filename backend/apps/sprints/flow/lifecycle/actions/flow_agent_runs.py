@@ -1,6 +1,7 @@
 """`FlowAgentRuns` — a stage action that waits on its agent, settled as the agent's turn ends: the action says, through
 `turn_ended`, whether the run is done, failed, or waits on another turn; an action done once its agent replied settles
-as the reply ends, its session staying open. A run waiting out a turn not its own runs its action again instead."""
+as the reply ends, its session staying open. A run waiting out a turn not its own runs its action again instead. A stage
+agent's part ended, the run waits once more while the chat's own agent tells the person how (`CoordinatorReport`)."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRec
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
+from apps.sprints.flow.lifecycle.work.coordinator_report import CoordinatorReport
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, Task, TaskRun, TaskStatus
 from apps.sprints.models.task_run import LIVE_RUN_STATES
 
@@ -74,7 +76,7 @@ class FlowAgentRuns:
             return
         try:
             for run in self.waiting_on(turn):
-                if run.waits_out:
+                if run.waits_out or run.report_status:
                     self._finish(run, turn)
                 else:
                     self._settle_if(run, lambda action, step: action.replied(step, turn))
@@ -85,7 +87,9 @@ class FlowAgentRuns:
         """Something was written on the ticket: each of its waiting runs that the change settles ends now, without
         waiting for its turn to end. Never raises: the write is the person's or the agent's, not Flow's."""
         try:
-            waiting = FlowActionRun.objects.filter(task=task, status=FlowActionRunStatus.RUNNING, chat__isnull=False)
+            waiting = FlowActionRun.objects.filter(
+                task=task, status=FlowActionRunStatus.RUNNING, chat__isnull=False, report_status=''
+            )
             for run in waiting.select_related('task__sprint__project'):
                 self._settle_if(run, lambda action, step: action.ticket_changed(step))
         except Exception:
@@ -108,6 +112,9 @@ class FlowAgentRuns:
         from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 
         step = self._step(run)
+        if run.report_status:
+            self._reported(run, step)
+            return
         action = StageRegistry.action_of(run)
         if action is None:
             self.record.finish(run, FlowActionRunStatus.DONE)
@@ -133,10 +140,34 @@ class FlowAgentRuns:
         return FlowStep(FlowMove(run.task), run.from_status, run.to_status)
 
     def _settle(self, run: FlowActionRun, step: FlowStep, result: ActionResult | None, failed: str) -> None:
-        if result is None:
-            self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
-        elif result.waiting and result.chat is not None:
+        if result is not None and result.waiting and result.chat is not None:
             self.record.wait(run, result)
         else:
-            self.record.finish(run, FlowActionRunStatus.DONE, chat=result.chat, message=result.message)
+            status = FlowActionRunStatus.FAILED if result is None else FlowActionRunStatus.DONE
+            message = failed if result is None else result.message
+            if result is not None and result.chat is not None:
+                run.chat = result.chat
+            if not (CoordinatorReport().applies(run) and self._tell(run, status, message)):
+                self.record.finish(run, status, message=message)
+        self.live.ran(step, run)
+
+    def _tell(self, run: FlowActionRun, status: str, message: str) -> bool:
+        """The chat's own agent asked to say how the part ended, the run waiting while it does. False when it could not
+        be asked, such as with no credit left for its reply: the run finishes without it."""
+        try:
+            asked = CoordinatorReport().ask(run, message)
+        except Exception:
+            logger.warning('flow: could not ask chat %s to report on run %s', run.chat_id, run.pk, exc_info=True)
+            return False
+        if run.report_status:
+            self.record.wait(run, asked)
+        else:
+            self.record.reporting(run, status, asked)
+        return True
+
+    def _reported(self, run: FlowActionRun, step: FlowStep) -> None:
+        """The chat's own agent has said how the part ended: the run finishes as the part did. Waiting out the stage
+        agent's session still, it is asked again now that the session has ended."""
+        if not (run.waits_out and self._tell(run, run.report_status, run.message)):
+            self.record.finish(run, run.report_status, message=run.message)
         self.live.ran(step, run)

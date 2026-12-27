@@ -63,7 +63,14 @@ export function selectionFor(ref: string | null, items: readonly TimelineItem[])
   const type = ref.slice(0, at)
   const id = ref.slice(at + 1)
 
-  const turns = items.filter((item): item is TurnItem => item.type === 'turn')
+  if (type === 'sub-agent') {
+    const item = items.find((each) => each.type === 'sub-agent' && each.id === id)
+    return item?.type === 'sub-agent' ? { type, id, item } : null
+  }
+  // A stage agent's turns are in its card, and their steps open from its transcript.
+  const turns = items.flatMap((item): TurnItem[] =>
+    item.type === 'turn' ? [item] : item.type === 'sub-agent' ? item.turns : [],
+  )
   for (const turn of turns) {
     for (const [index, each] of turn.blocks.entries()) {
       const block = workOf(each)

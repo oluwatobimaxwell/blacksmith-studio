@@ -58,7 +58,8 @@ vi.mock('@/pages/sprints', async (original) => ({
   ...(await original<typeof import('@/pages/sprints')>()),
   SprintsOverview: () => <p>Every sprint</p>,
 }))
-vi.mock('@/pages/sprint', () => ({
+vi.mock('@/pages/sprint', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/pages/sprint')>()),
   SprintDetail: ({ sprintId }: { sprintId: string }) => <p>Sprint page {sprintId}</p>,
 }))
 vi.mock('@/pages/backlog', () => ({ BacklogBoard: () => <p>The backlog board</p>, useBacklogPage: () => ({}) }))

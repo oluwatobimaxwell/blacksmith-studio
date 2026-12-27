@@ -107,7 +107,9 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             />
           )
         }
-        step={panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} />}
+        step={
+          panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} projectId={projectId} />
+        }
         kept={
           <KeptAppTabs
             key={subjectId(work.target)}

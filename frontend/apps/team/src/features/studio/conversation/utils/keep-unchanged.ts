@@ -50,6 +50,13 @@ function sameItem(a: TimelineItem, b: TimelineItem): boolean {
       return b.type === 'pending' && sameOutgoing(a.pending, b.pending)
     case 'flow-move':
       return b.type === 'flow-move' && JSON.stringify(a.move) === JSON.stringify(b.move)
+    case 'sub-agent':
+      return (
+        b.type === 'sub-agent' &&
+        a.runId === b.runId &&
+        a.turns.length === b.turns.length &&
+        a.turns.every((turn, index) => sameItem(turn, b.turns[index]!))
+      )
   }
 }
 

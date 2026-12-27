@@ -1,4 +1,4 @@
-import type { TaskRun, FlowTicketMove } from '@blacksmith/api'
+import type { FlowAsked, FlowTicketMove, TaskRun } from '@blacksmith/api'
 import type {
   AppStepTool,
   ArtifactStep,
@@ -124,8 +124,24 @@ export interface TurnItem {
   isLatest: boolean
 }
 
+/** A stage agent's part, worked in a session of its own beside the chat's agent: what Flow asked it, and its turns,
+ *  drawn as one card whose transcript opens in the panel. */
+export interface SubAgentItem {
+  type: 'sub-agent'
+  id: string
+  flow: FlowAsked
+  /** The brief Flow sent it. */
+  brief: string
+  /** When Flow asked it. */
+  at: string
+  /** The run that read the brief; null until one has. */
+  runId: string | null
+  turns: TurnItem[]
+}
+
 export type TimelineItem =
   | TurnItem
+  | SubAgentItem
   | {
       type: 'message'
       id: string

@@ -34,6 +34,9 @@ class FlowActionRun(BaseModel):
     turn = models.ForeignKey('sprints.TaskRun', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     #: Waiting out a turn that is not its own: when that turn ends, the action runs again instead of settling.
     waits_out = models.BooleanField(default=False)
+    #: Set while the chat's own agent is told how a stage agent's part ended: the status the run finishes with once it
+    #: has replied. '' before then, and for every run no stage agent worked.
+    report_status = models.CharField(max_length=10, choices=FlowActionRunStatus.choices, blank=True, default='')
 
     class Meta:
         ordering = ['created_at']

@@ -14,3 +14,5 @@ class FlowAskedSerializer(serializers.Serializer):
     role = serializers.CharField()
     #: What it asked the agent to do, in a sentence.
     asked = serializers.CharField()
+    #: Sent to the chat's own agent, to tell the person how a stage agent's part ended: not a stage agent's work.
+    reports = serializers.BooleanField(default=False)

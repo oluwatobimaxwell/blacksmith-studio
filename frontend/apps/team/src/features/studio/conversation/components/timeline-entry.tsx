@@ -8,6 +8,7 @@ import { FlowMoveCard } from './flow-move'
 import { OwnerMessage } from './owner-message'
 import { PendingMessage } from './pending-message'
 import { ReadingRow } from './reading-row'
+import { SubAgentCard } from './sub-agent'
 
 /** Sending a message that did not go again, or letting it go. */
 export interface Outbox {
@@ -42,6 +43,8 @@ export const TimelineEntry = memo(function TimelineEntry({
     return <PendingMessage pending={item.pending} onRetry={outbox.retry} onDiscard={outbox.discard} />
   }
   if (item.type === 'flow-move') return <FlowMoveCard move={item.move} />
+  if (item.type === 'sub-agent')
+    return <SubAgentCard item={item} isSelected={selectedId === item.id} onSelect={onSelect} />
   if (item.type === 'turn') {
     const person = item.speaker === 'qa' ? cast.qa : cast.teammate
     return (
