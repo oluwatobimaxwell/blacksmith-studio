@@ -15,3 +15,6 @@ class AppDevelopmentSerializer(serializers.Serializer):
     is_running = serializers.BooleanField()
     in_chat = serializers.BooleanField()
     chat = AppDevChatSerializer(allow_null=True)
+    #: The workspace's own app this is a dev install of, for its developer when they may change its code: added to a
+    #: chat, it runs there. Null for anyone else.
+    source_app = serializers.UUIDField(allow_null=True)

@@ -6,7 +6,14 @@ from __future__ import annotations
 
 from celery import shared_task
 
-__all__ = ['bring_up_backend', 'deliver_app_events', 'purge_app_data', 'reconcile_backends', 'stop_app_dev']
+__all__ = [
+    'bring_up_backend',
+    'deliver_app_events',
+    'purge_app_data',
+    'reconcile_backends',
+    'start_app_dev',
+    'stop_app_dev',
+]
 
 
 @shared_task(name='studio_apps.bring_up_backend', queue='codebase', soft_time_limit=300, time_limit=360)
@@ -95,6 +102,40 @@ def stop_app_dev(*, session_id: str, app_id: str, sandbox_id: str) -> dict:
         if machine is None or str(machine.pk) != sandbox_id:
             return {'ok': False, 'reason': 'not up'}
         AppDevRunner(session).stop(SandboxService.attach(machine), app)
+    return {'ok': True}
+
+
+@shared_task(name='studio_apps.start_app_dev', queue='codebase', soft_time_limit=120, time_limit=150)
+def start_app_dev(*, session_id: str, app_id: str, sandbox_id: str) -> dict:
+    """An app just added to a chat brought into the chat's sandbox and its `dev` started, so its tab runs without
+    waiting for the chat's next message: only while the chat still works on it and that sandbox is still the one up. A
+    run open on the chat meanwhile is no bar: the folder's lock keeps this apart from its saves, and `dev` starts once."""
+    from django.db import transaction
+
+    from apps.sandboxes.services.branch_sync import BranchSync
+    from apps.sandboxes.services.sandbox_service import SandboxService
+    from apps.sprints.models import ProjectSession
+    from apps.studio_apps.builds.app_builds import AppBuilds
+    from apps.studio_apps.builds.app_dev_runner import AppDevRunner
+    from apps.studio_apps.builds.app_folder import AppFolder
+
+    session = ProjectSession.objects.select_related('project__organization', 'user').filter(pk=session_id).first()
+    if session is None:
+        return {'ok': False, 'reason': 'gone'}
+    with transaction.atomic():
+        AppBuilds.lock(session)
+        app = session.apps.filter(pk=app_id).first()
+        machine = BranchSync.machine(session)
+        if app is None:
+            return {'ok': False, 'reason': 'no longer works on it'}
+        if machine is None or str(machine.pk) != sandbox_id:
+            return {'ok': False, 'reason': 'not up'}
+        box = SandboxService.attach(machine)
+        folder = AppFolder.of_owner(session, app)
+        folder.ready(box, say=lambda _said: None)
+        if folder.folder is None:
+            return {'ok': False, 'reason': 'not brought in'}
+        AppDevRunner(session).start(box, [folder.folder])
     return {'ok': True}
 
 

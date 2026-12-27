@@ -21,7 +21,11 @@ __all__ = ['AppBuilds']
 class AppBuilds:
     @staticmethod
     def add(session: ProjectSession, user: Any, app_id: Any) -> ProjectSession:
-        """The chat set to work on the app too: one of its project's workspace's own, that `user` may change."""
+        """The chat set to work on the app too: one of its project's workspace's own, that `user` may change. With the
+        chat's machine up, the app is brought in and its `dev` started now, not at the chat's next message."""
+        from apps.sandboxes.services.branch_sync import BranchSync
+        from apps.studio_apps.tasks import start_app_dev
+
         app = (
             App.objects.select_related('publisher')
             .filter(pk=app_id, publisher_id=session.project.organization_id, developer__isnull=True)
@@ -31,6 +35,12 @@ class AppBuilds:
         if refusal:
             raise AppRefused(refusal)
         session.apps.add(app)
+        machine = BranchSync.machine(session)
+        if machine is not None:
+            transaction.on_commit(
+                lambda: start_app_dev.delay(session_id=str(session.pk), app_id=str(app.pk), sandbox_id=str(machine.pk)),
+                robust=True,
+            )
         ChatAppNotices(session).changed()
         return session
 

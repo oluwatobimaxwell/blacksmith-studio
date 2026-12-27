@@ -19221,6 +19221,7 @@ export type AppDevelopment = {
     is_running: boolean;
     in_chat: boolean;
     chat: AppDevChat | null;
+    source_app: string | null;
 };
 
 export type OutsideApp = {

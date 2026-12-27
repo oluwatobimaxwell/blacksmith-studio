@@ -1,46 +1,46 @@
-import { Center } from '@chakra-ui/react'
-import { MessageSquare, TerminalSquare } from 'lucide-react'
+import { Center, HStack } from '@chakra-ui/react'
+import { MessageSquare, Play, TerminalSquare } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Button, EmptyState, Text } from '@blacksmith/ui-kit'
+import { Button, EmptyState } from '@blacksmith/ui-kit'
 import type { NotRunning } from '../utils/not-running-of'
+import { notRunningCopy } from '../utils/not-running-copy'
 
-interface Props extends Omit<NotRunning, 'chat'> {
-  /** The chat it ran in, for that chat's owner; '' for anyone else. */
+interface Props extends Omit<NotRunning, 'chat' | 'sourceApp'> {
+  /** Another chat it ran in, for that chat's owner; '' otherwise. */
   chatHref: string
+  /** Running it in this chat, for its developer; null otherwise. */
+  runHere: { run: () => void; isStarting: boolean } | null
 }
 
-/** A dev install's tab while `blacksmith-apps dev` is not running: on its developer's computer, or in a chat whose
- *  machine is asleep, which the chat's owner can open. */
-export function AppNotRunning({ name, developer, ranIn, chatHref }: Props) {
-  const inChat = ranIn === 'chat'
+/** A dev install's tab while `blacksmith-apps dev` is not running: its developer can run it in this chat, and the owner
+ *  of another chat it ran in can open that one. */
+export function AppNotRunning({ name, developer, ranIn, chatHref, runHere }: Props) {
   return (
     <Center h="full" bg="surface.canvas">
       <EmptyState
-        icon={inChat ? <MessageSquare /> : <TerminalSquare />}
+        icon={ranIn === 'chat' ? <MessageSquare /> : <TerminalSquare />}
         title={`${name} is not running`}
-        description={
-          inChat ? (
-            chatHref ? (
-              'This app runs in one of your chats, and its machine is asleep. It starts again when the chat next works.'
-            ) : (
-              `This app runs in one of ${developer}'s chats, and its machine is asleep. It starts again when that chat next works.`
-            )
-          ) : (
-            <>
-              This app runs from {developer}'s machine. Run{' '}
-              <Text as="span" variant="mono">
-                blacksmith-apps dev
-              </Text>{' '}
-              there to open it.
-            </>
-          )
-        }
+        description={notRunningCopy({ developer, ranIn, canRunHere: !!runHere, isOwnChat: !!chatHref })}
         action={
-          chatHref ? (
-            <Button as={RouterLink} to={chatHref} variant="secondary">
-              Open the chat
-            </Button>
-          ) : undefined
+          (runHere || chatHref) && (
+            <HStack spacing="sm">
+              {runHere && (
+                <Button
+                  variant="primary"
+                  leftIcon={<Play size={14} aria-hidden />}
+                  onClick={runHere.run}
+                  isLoading={runHere.isStarting}
+                >
+                  Start app (dev)
+                </Button>
+              )}
+              {chatHref && (
+                <Button as={RouterLink} to={chatHref} variant="secondary">
+                  Open the chat
+                </Button>
+              )}
+            </HStack>
+          )
         }
       />
     </Center>

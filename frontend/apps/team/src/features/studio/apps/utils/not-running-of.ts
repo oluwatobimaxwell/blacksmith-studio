@@ -7,6 +7,8 @@ export interface NotRunning {
   developer: string
   ranIn: 'computer' | 'chat'
   chat: { projectId: string; sessionId: string } | null
+  /** The workspace's own app it is a dev install of, for its developer: added to a chat, it runs there. */
+  sourceApp: string | null
 }
 
 export function notRunningOf(outside: OutsideApp | undefined): NotRunning | null {
@@ -18,5 +20,6 @@ export function notRunningOf(outside: OutsideApp | undefined): NotRunning | null
     developer: development.developer,
     ranIn: development.in_chat ? 'chat' : 'computer',
     chat: chat ? { projectId: chat.project, sessionId: chat.id } : null,
+    sourceApp: development.source_app,
   }
 }
