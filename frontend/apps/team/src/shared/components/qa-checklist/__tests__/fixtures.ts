@@ -23,6 +23,7 @@ export const qaCase = (id: string, over: Partial<QaCase> = {}) =>
     source: 'agent',
     added_by: null,
     marked_by: null,
+    marked_by_agent_slug: '',
     marked_at: null,
     ...over,
   }) as QaCase
@@ -36,6 +37,7 @@ export const qaMark = (id: string, over: Partial<QaCaseMark> = {}) =>
     result: 'passed',
     note: '',
     marked_by: TOBI,
+    marked_by_agent_slug: '',
     cleared_by_round: false,
     evidence: [],
     created_at: new Date().toISOString(),

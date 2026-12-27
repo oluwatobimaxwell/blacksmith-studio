@@ -4,6 +4,7 @@ import { Badge, Flex, Text } from '@blacksmith/ui-kit'
 import type { QaCase } from '@blacksmith/api'
 import type { QaCaseActions } from './hooks/use-qa-case-actions'
 import { QaMarkActions } from './qa-mark-actions'
+import { QaMarker } from './qa-marker'
 import { QaResultMark } from './qa-result-mark'
 import { QaWhen } from './qa-when'
 import { QA_CASE_COLUMNS } from './utils/qa-case-columns'
@@ -88,9 +89,10 @@ export function QaCaseRow({ qaCase, position, canMark, showsTicket, actions, isS
         )}
       </Flex>
       <Text as="span" display={{ base: 'none', md: 'block' }} fontSize="12px" color="ink.faint" noOfLines={1} minW={0}>
-        {qaCase.marked_by ? (
+        {qaCase.marked_by || qaCase.marked_by_agent_slug ? (
           <>
-            {qaCase.marked_by.name} · <QaWhen at={qaCase.marked_at} />
+            <QaMarker person={qaCase.marked_by} agentSlug={qaCase.marked_by_agent_slug} /> ·{' '}
+            <QaWhen at={qaCase.marked_at} />
           </>
         ) : (
           'Not tested'

@@ -25,11 +25,19 @@ class Renderer:
 
     def run(self, job: str, data: dict[str, Any], *, seconds: int = SECONDS) -> dict[str, Any] | None:
         """The job's answer. `data["files"]`, when given, names links the service reads for the job."""
+        return self._post(f'jobs/{job}', data, seconds=seconds)
+
+    def browse(self, url: str, steps: list[dict[str, str]], *, seconds: int = SECONDS) -> dict[str, Any] | None:
+        """A site after `steps` were taken on it in a fresh page: a screenshot, its address, title and text, the errors
+        it logged, and the step that failed, if one did."""
+        return self._post('browse', {'url': url, 'steps': steps}, seconds=seconds)
+
+    def _post(self, path: str, data: dict[str, Any], *, seconds: int) -> dict[str, Any] | None:
         if not self.is_set_up:
             return None
         try:
             response = requests.post(
-                f'{settings.RENDERER_URL}/jobs/{job}',
+                f'{settings.RENDERER_URL}/{path}',
                 json=data,
                 headers={'Authorization': f'Bearer {settings.RENDERER_TOKEN}'},
                 timeout=seconds,
@@ -37,7 +45,7 @@ class Renderer:
             response.raise_for_status()
             answer = response.json()
         except (requests.RequestException, ValueError):
-            logger.warning('renderer: %s failed', job, exc_info=True)
+            logger.warning('renderer: %s failed', path, exc_info=True)
             return None
         return answer if isinstance(answer, dict) else None
 

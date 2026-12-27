@@ -80,6 +80,8 @@ class QaCase(BaseModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
     )
     marked_at = models.DateTimeField(null=True, blank=True)
+    #: The agent that marked it, when no person did: the tester of an automatic Test.
+    marked_by_agent_slug = models.CharField(max_length=64, blank=True, default='')
 
     class Meta:
         ordering = ['position', 'created_at']

@@ -24,8 +24,11 @@ class DraftPartAction(BaseAction):
         return not self.draft.is_approved(step.task)
 
     def ticket_changed(self, step: FlowStep) -> ActionResult | None:
-        """The part was written: the action's work is ready to settle without waiting for the turn to end."""
+        """The part was written, or approved: the action's work is ready to settle without waiting for the turn to
+        end."""
         step.task.refresh_from_db()
+        if self.draft.is_approved(step.task):
+            return ActionResult(message=f'The {self.draft.label} is approved.')
         if not self.draft.text(step.task).strip():
             return None
         return ActionResult(message=self.written(step))

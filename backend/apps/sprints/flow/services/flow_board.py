@@ -21,7 +21,7 @@ class FlowBoard:
 
     #: The columns, in the order the board shows them. Maintain sits apart, last.
     COLUMNS: tuple[str, ...] = (*FlowStages.ORDER, TaskStatus.MAINTAIN)
-    #: Where a ticket can wait for room or on a person.
+    #: Where a ticket can wait for room or on a person. Any stage holds a ticket an agent handed back.
     READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.TEST, TaskStatus.DEPLOY)
 
     @staticmethod
@@ -81,7 +81,7 @@ class FlowBoard:
             .values('changed_at')[:1]
         )
         return (
-            Task.objects.filter(sprint=board, status__in=self.READ)
+            Task.objects.filter(Q(status__in=self.READ) | ~Q(blocked_by_agent_slug=''), sprint=board)
             .select_related('sprint__project')
             .annotate(entered_at=Coalesce(Subquery(entered), 'updated_at'))
         )

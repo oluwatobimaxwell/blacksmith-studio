@@ -38,8 +38,19 @@ class FlowActionRunner:
 
     def queue(self, actions: list[type[BaseAction]], step: FlowStep, *, moment: str) -> None:
         """Inside the move's transaction. `moment` (a `FlowMoment`): whether the ticket entered the stage whose actions
-        these are, or left it."""
-        chosen = [action for action in (cls() for cls in actions) if action.applies(step)]
+        these are, or left it. Leaving, the runs still waiting on an agent are told once the move commits, as an agent
+        that moved the ticket itself may be done."""
+        if moment == FlowMoment.LEFT:
+            transaction.on_commit(lambda: self._moved(step), robust=True)
+        from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
+
+        stage = FlowMoment(moment).stage_of(step.source, step.target)
+        automatic = FlowSettingsService.is_automatic(step.task.sprint.project, stage)
+        chosen = [
+            action
+            for action in (cls() for cls in actions)
+            if action.on_automatic in (None, automatic) and action.applies(step)
+        ]
         if not chosen:
             return
         runs = self.record.queue(chosen, step, moment=moment)
@@ -58,6 +69,12 @@ class FlowActionRunner:
             len(runs),
         )
         self.dispatch(step.task.pk)
+
+    @staticmethod
+    def _moved(step: FlowStep) -> None:
+        from apps.sprints.flow.lifecycle.actions.flow_agent_runs import FlowAgentRuns
+
+        FlowAgentRuns().ticket_changed(step.task)
 
     @staticmethod
     def dispatch(task_id, *, countdown: int = 0) -> None:

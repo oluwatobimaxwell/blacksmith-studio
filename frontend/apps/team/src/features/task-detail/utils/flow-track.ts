@@ -7,8 +7,9 @@ type Stage = Extract<PipelineStepKey, 'backlog' | 'plan' | 'specs' | 'build' | '
 const STAGES: readonly Stage[] = ['backlog', 'plan', 'specs', 'build', 'test', 'deploy', 'done']
 
 /** What a stage's written part says: approved, by whom; written, and waiting for approval once the ticket is in its
- *  stage; or not written yet. */
-function draftValue(draft: FlowDraft | undefined, name: string, isCurrent: boolean) {
+ *  stage; or not written yet. A spec lives in the description, so a stage still ahead is never written. */
+function draftValue(draft: FlowDraft | undefined, name: string, isCurrent: boolean, isAhead: boolean) {
+  if (isAhead) return { value: null, placeholder: `${name} not written yet` }
   if (draft?.approved_at)
     return { value: `${name} approved by ${draft.approved_by_name || 'the owner'}`, placeholder: '' }
   if (draft?.text) return { value: isCurrent ? `${name} waiting for approval` : `${name} written`, placeholder: '' }
@@ -17,6 +18,7 @@ function draftValue(draft: FlowDraft | undefined, name: string, isCurrent: boole
 
 /** What each stage holds for this ticket: what happened there once it is behind it, what it waits for until then. */
 function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPast: boolean, isCurrent: boolean) {
+  const isAhead = !isPast && !isCurrent
   const part = (name: FlowDraft['part']) => drafts.find((draft) => draft.part === name)
   switch (stage) {
     case 'backlog':
@@ -24,9 +26,9 @@ function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPa
         ? { value: 'Taken in', placeholder: '', href: null }
         : { value: null, placeholder: 'Waiting to be planned', href: null }
     case 'plan':
-      return { ...draftValue(part('intent'), 'Intent', isCurrent), href: null }
+      return { ...draftValue(part('intent'), 'Intent', isCurrent, isAhead), href: null }
     case 'specs':
-      return { ...draftValue(part('spec'), 'Spec', isCurrent), href: null }
+      return { ...draftValue(part('spec'), 'Spec', isCurrent, isAhead), href: null }
     case 'build':
       return {
         value: task.github_pr_url ? 'Pull request opened' : task.github_branch ? 'Code on its branch' : null,
@@ -42,9 +44,8 @@ function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPa
       }
     }
     case 'deploy':
-      return isPast
-        ? { value: 'Merged', placeholder: '', href: null }
-        : { value: null, placeholder: 'Waiting for the owner to merge', href: null }
+      if (isPast) return { value: 'Merged', placeholder: '', href: null }
+      return { value: null, placeholder: isCurrent ? 'Waiting to be merged' : 'Not merged yet', href: null }
     case 'done':
       return task.completed_at
         ? { value: `Shipped ${formatRelativeTime(task.completed_at)}`, placeholder: '', href: null }

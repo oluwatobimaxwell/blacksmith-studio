@@ -15,6 +15,8 @@ class AskMergeApproval(BaseAction):
     kind = FlowActionKind.EMAIL
     summary = 'Ask the owner to approve and merge.'
     built = True
+    #: On an automatic Deploy the releaser merges it (`ReleaseTicket`), and the owner is not asked.
+    on_automatic = False
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.notifications.enums import NotificationEvent

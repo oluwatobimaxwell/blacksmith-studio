@@ -2,5 +2,6 @@
 
 from .ask_intent_approval import AskIntentApproval
 from .draft_intent import DraftIntent
+from .review_intent import ReviewIntent
 
-__all__ = ['AskIntentApproval', 'DraftIntent']
+__all__ = ['AskIntentApproval', 'DraftIntent', 'ReviewIntent']

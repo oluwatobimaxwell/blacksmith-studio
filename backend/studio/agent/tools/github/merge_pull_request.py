@@ -23,7 +23,8 @@ class MergePullRequestTool(StudioTool):
     name: ClassVar[str] = 'merge_pull_request'
     description: ClassVar[str] = (
         "Merge the pull request of this ticket or chat into its base branch, squashed, as the developer; merging closes "
-        'the ticket. Only when they ask you to merge it. It merges only once the ticket may close (its review, test '
+        'the ticket. Only when they ask you to merge it, or when you were asked to ship a ticket on an automatic Deploy. '
+        'It merges only once the ticket may close (its review, test '
         'cases and design review passed), every CI check has passed and GitHub can merge it; otherwise it says what has '
         'to happen first, which you tell them. Never merge with `gh`. Takes no arguments.'
     )

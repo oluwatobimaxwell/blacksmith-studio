@@ -17,6 +17,10 @@ class SpecDraft(BaseDraft):
     ready_event = NotificationEvent.FLOW_SPEC_READY
     approved_at_field = 'spec_approved_at'
     approved_by_field = 'spec_approved_by'
+    review_points = (
+        'Read the parts of the code the spec says it changes. Check that it follows the approved intent, names the '
+        'code it changes correctly, and that each requirement is one a person can test.'
+    )
 
     def text(self, task: Task) -> str:
         return task.description
@@ -35,5 +39,5 @@ class SpecDraft(BaseDraft):
             'the requirements that are true when it is done, each one something a person can test. Do not change any '
             'code.\n\n'
             f'Save it with the `write_ticket_draft` tool, part "spec", on ticket {task.pk}. It replaces the ticket\'s '
-            'description, and the owner approves it before the teammate builds it.'
+            f'description, and {self.approver(task).lower()} approves it before the teammate builds it.'
         )

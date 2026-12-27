@@ -7,6 +7,7 @@ __all__ = ['UploadPurpose', 'UploadState']
 
 class UploadPurpose(models.TextChoices):
     QA_EVIDENCE = 'qa_evidence', 'Evidence of a failed test case'
+    PREVIEW_SHOT = 'preview_shot', "A screenshot an agent took of a ticket's preview"
     DESIGN_REVIEW = 'design_review', 'A screenshot kept with a design review'
     CHAT_ATTACHMENT = 'chat_attachment', 'A file sent in a conversation'
     TASK_MESSAGE = 'task_message', "A file sent to a ticket's teammate"

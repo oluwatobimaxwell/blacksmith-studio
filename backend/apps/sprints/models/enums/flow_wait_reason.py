@@ -8,3 +8,4 @@ __all__ = ['FlowWaitReason']
 class FlowWaitReason(models.TextChoices):
     QA = 'qa', 'Test cases to run'
     ACCEPT = 'accept', 'Ticket to accept'
+    NEEDS_YOU = 'needs_you', 'Handed back by an agent'

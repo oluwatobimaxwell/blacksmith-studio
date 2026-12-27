@@ -101,3 +101,43 @@ class UploadGrantTests(APITestCase):
         self.client.force_authenticate(None)
 
         self.assertIn(self._grant().status_code, (401, 403))
+
+
+class ServerUploadTests(APITestCase):
+    """A file made on the server, such as an agent's screenshot of a ticket's preview: kept as an upload, and taken by
+    a test case like a person's."""
+
+    def setUp(self) -> None:
+        self.user, self.project, self.task = seed_teammate_task()
+        self.case = QaChecklistService().add(self.task, title='Saves the draft')
+        self.bucket = FakeBucket()
+        for where in ('apps.uploads.services.upload_grants.Bucket', 'apps.uploads.services.upload_attach.Bucket'):
+            patcher = patch(where, return_value=self.bucket)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def keep(self) -> Upload:
+        from apps.uploads.services import UploadGrants
+
+        return UploadGrants().keep_bytes(
+            user=self.user, purpose='preview_shot', owner_id=str(self.task.pk), name='preview.png',
+            content_type='image/png', body=b'png',
+        )
+
+    def test_should_write_the_file_and_keep_it_as_an_upload_until_attached(self) -> None:
+        upload = self.keep()
+
+        self.assertEqual(upload.state, 'granted')
+        self.assertEqual(self.bucket.bodies[upload.key], b'png')
+        self.assertEqual(upload.size, 3)
+
+    def test_should_keep_an_agents_screenshot_as_evidence_of_its_mark(self) -> None:
+        upload = self.keep()
+
+        case = QaChecklistService().mark(
+            self.case, result='passed', agent_slug='farah', shot_ids=[upload.pk], shots_by=self.user,
+            shots_for=str(self.task.pk),
+        )
+
+        self.assertEqual([item.file.name for item in case.current_evidence()], [upload.key])
+        self.assertEqual(case.marked_by_agent_slug, 'farah')

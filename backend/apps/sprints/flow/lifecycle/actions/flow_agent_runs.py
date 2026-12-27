@@ -15,7 +15,7 @@ from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRec
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
-from apps.sprints.models import FlowActionRun, FlowActionRunStatus, Task, TaskRun
+from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, Task, TaskRun, TaskStatus
 from apps.sprints.models.task_run import LIVE_RUN_STATES
 
 logger = logging.getLogger(__name__)
@@ -68,13 +68,15 @@ class FlowAgentRuns:
 
     def replied(self, turn: TaskRun) -> None:
         """A chat's reply ended, its session open for the next message: each run waiting on that turn whose action is
-        done once its agent replied ends now. A run waiting out the session (`waits_out`) keeps waiting for it to end.
-        Never raises: the reply is the agent's record."""
+        done once its agent replied ends now. A run waiting out the session (`waits_out`) runs its action again, which
+        asks the session, only waiting now, to end. Never raises: the reply is the agent's record."""
         if turn.session_id is None:
             return
         try:
             for run in self.waiting_on(turn):
-                if not run.waits_out:
+                if run.waits_out:
+                    self._finish(run, turn)
+                else:
                     self._settle_if(run, lambda action, step: action.replied(step, turn))
         except Exception:
             logger.exception('flow: could not settle the actions waiting on chat %s', turn.session_id)
@@ -111,9 +113,20 @@ class FlowAgentRuns:
             self.record.finish(run, FlowActionRunStatus.DONE)
             self.live.ran(step, run)
             return
+        if run.waits_out and self._left_first(run):
+            message = f'The ticket left {TaskStatus(run.to_status).label} before this could start.'
+            self.record.finish(run, FlowActionRunStatus.DONE, message=message)
+            self.live.ran(step, run)
+            return
         settle = (lambda: action.run(step)) if run.waits_out else (lambda: action.turn_ended(step, turn))
         result, failed = ActionAttempt.call(run, settle)
         self._settle(run, step, result, failed)
+
+    @staticmethod
+    def _left_first(run: FlowActionRun) -> bool:
+        """Whether the ticket has already left the stage this run's action was waiting to start in."""
+        run.task.refresh_from_db(fields=['status'])
+        return run.moment == FlowMoment.ENTERED and run.task.status != run.to_status
 
     @staticmethod
     def _step(run: FlowActionRun) -> FlowStep:

@@ -1153,17 +1153,23 @@ export type DomainEnum = typeof DomainEnum[keyof typeof DomainEnum];
  * * `plan_sprints` - Plans the sprint
  * * `review_pull_requests` - Reviews pull requests
  * * `unblock` - Helps you get unblocked
+ * * `test_tickets` - Tests tickets
+ * * `release_tickets` - Merges finished tickets
  */
 export const DutiesEnum = {
     PLAN_SPRINTS: 'plan_sprints',
     REVIEW_PULL_REQUESTS: 'review_pull_requests',
-    UNBLOCK: 'unblock'
+    UNBLOCK: 'unblock',
+    TEST_TICKETS: 'test_tickets',
+    RELEASE_TICKETS: 'release_tickets'
 } as const;
 
 /**
  * * `plan_sprints` - Plans the sprint
  * * `review_pull_requests` - Reviews pull requests
  * * `unblock` - Helps you get unblocked
+ * * `test_tickets` - Tests tickets
+ * * `release_tickets` - Merges finished tickets
  */
 export type DutiesEnum = typeof DutiesEnum[keyof typeof DutiesEnum];
 
@@ -4232,6 +4238,7 @@ export type QaCase = {
     readonly marks: Array<QaCaseMark>;
     readonly added_by: UserBrief | null;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly marked_at: string | null;
     readonly created_at: string;
 };
@@ -4264,6 +4271,7 @@ export type QaCaseMark = {
     readonly result: QaCaseResultEnum;
     readonly note: string;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly cleared_by_round: boolean;
     readonly evidence: Array<QaEvidence>;
     readonly created_at: string;
@@ -4295,6 +4303,7 @@ export type QaCaseRecord = {
     readonly marks: Array<QaCaseMark>;
     readonly added_by: UserBrief | null;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly marked_at: string | null;
     readonly created_at: string;
     readonly previous: QaCaseLink | null;
@@ -20033,7 +20042,8 @@ export type FlowLimit = {
 };
 
 /**
- * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ * A fixed number for each stage's limit, or null to work it out from the team, automatic pulling, and the stages
+ * that run with no one there, in the board's order whatever order they were sent in.
  */
 export type FlowSettings = {
     plan_limit?: number | null;
@@ -20043,6 +20053,7 @@ export type FlowSettings = {
     deploy_limit?: number | null;
     auto_pull?: boolean;
     advance_on_approval?: boolean;
+    automatic_stages?: Array<AutomaticStagesEnum>;
 };
 
 export type FlowStageCount = {
@@ -20068,20 +20079,45 @@ export type FlowWait = {
 /**
  * * `qa` - Test cases to run
  * * `accept` - Ticket to accept
+ * * `needs_you` - Handed back by an agent
  */
 export const FlowWaitReasonEnum = {
     QA: 'qa',
-    ACCEPT: 'accept'
+    ACCEPT: 'accept',
+    NEEDS_YOU: 'needs_you'
 } as const;
 
 /**
  * * `qa` - Test cases to run
  * * `accept` - Ticket to accept
+ * * `needs_you` - Handed back by an agent
  */
 export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWaitReasonEnum];
 
 /**
- * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ * * `plan` - plan
+ * * `specs` - specs
+ * * `test` - test
+ * * `deploy` - deploy
+ */
+export const AutomaticStagesEnum = {
+    PLAN: 'plan',
+    SPECS: 'specs',
+    TEST: 'test',
+    DEPLOY: 'deploy'
+} as const;
+
+/**
+ * * `plan` - plan
+ * * `specs` - specs
+ * * `test` - test
+ * * `deploy` - deploy
+ */
+export type AutomaticStagesEnum = typeof AutomaticStagesEnum[keyof typeof AutomaticStagesEnum];
+
+/**
+ * A fixed number for each stage's limit, or null to work it out from the team, automatic pulling, and the stages
+ * that run with no one there, in the board's order whatever order they were sent in.
  */
 export type PatchedFlowSettingsRequest = {
     plan_limit?: number | null;
@@ -20091,6 +20127,7 @@ export type PatchedFlowSettingsRequest = {
     deploy_limit?: number | null;
     auto_pull?: boolean;
     advance_on_approval?: boolean;
+    automatic_stages?: Array<AutomaticStagesEnum>;
 };
 
 export type FlowBoardRetrieveData = {

@@ -33,9 +33,37 @@ class BaseDraft:
     def save_text(self, task: Task, text: str, *, actor) -> None:
         raise NotImplementedError
 
+    #: What the reviewer of an automatic stage checks the part against.
+    review_points: ClassVar[str]
+
     def brief(self, task: Task) -> str:
         """What the planning agent is asked, as the owner's message in the ticket's chat."""
         raise NotImplementedError
+
+    def approver(self, task: Task) -> str:
+        """Who approves the part, as the planning agent is told: a reviewer agent on an automatic stage, else the owner."""
+        from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
+
+        return 'A reviewer agent' if FlowSettingsService.is_automatic(task.sprint.project, self.stage) else 'The owner'
+
+    def review_brief(self, task: Task, *, rounds: int, most: int) -> str:
+        """What the reviewer of an automatic stage is asked: approve the part, ask for changes, or hand it back."""
+        return (
+            f'Review the {self.label} of the ticket {task.code}: {task.title}. Nobody is watching this stage, so you '
+            f'approve it in place of the owner.\n\n'
+            f'Read the ticket with `read_task` ({task.pk}). {self.review_points}\n\n'
+            f'Then do one of these and stop:\n'
+            f'- It is good enough to build from: approve it with `approve_ticket_draft`, part "{self.part}".\n'
+            f'- Something the planner can fix is missing or wrong: say exactly what with `ask_for_draft_changes`. '
+            f'The planner rewrites it and you are asked again. You have asked {rounds} of {most} times.\n'
+            '- Only a person can settle it (a choice about the product, missing access, a question to the people who '
+            'asked for it): hand the ticket to its owner with `hand_ticket_back`, saying what they need to decide.\n\n'
+            f'Do not change the {self.label} or any code yourself.'
+        )
+
+    def redraft_brief(self, task: Task, note: str) -> str:
+        """What the planning agent is asked once the reviewer wants changes."""
+        return f'{self.brief(task)}\n\nThe reviewer asked for these changes to the {self.label}:\n\n{note}'
 
     def is_approved(self, task: Task) -> bool:
         return getattr(task, self.approved_at_field) is not None

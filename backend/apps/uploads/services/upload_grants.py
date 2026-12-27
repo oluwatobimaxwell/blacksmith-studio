@@ -38,6 +38,26 @@ class UploadGrants:
     def grant(
         self, *, user: Any, purpose: str, owner_id: str, name: str, content_type: str, size: int,
     ) -> GrantedUpload:
+        upload = self._allowed(
+            user=user, purpose=purpose, owner_id=owner_id, name=name, content_type=content_type, size=size,
+        )
+        return GrantedUpload(
+            upload=upload,
+            put_url=self._bucket.put_url(upload.key, content_type=upload.content_type, size=size),
+            headers={'Content-Type': upload.content_type},
+            expires_at=timezone.now() + timedelta(seconds=PUT_SECONDS),
+        )
+
+    def keep_bytes(self, *, user: Any, purpose: str, owner_id: str, name: str, content_type: str, body: bytes) -> Upload:
+        """A file made on the server, such as an agent's screenshot, written to the bucket by the same rules as one a
+        person uploads: granted to `user`, and swept like theirs when nothing attaches it."""
+        upload = self._allowed(
+            user=user, purpose=purpose, owner_id=owner_id, name=name, content_type=content_type, size=len(body),
+        )
+        self._bucket.put_bytes(upload.key, body, content_type=upload.content_type)
+        return upload
+
+    def _allowed(self, *, user: Any, purpose: str, owner_id: str, name: str, content_type: str, size: int) -> Upload:
         content_type = media_type(content_type)
         if not self._bucket.configured():
             raise UploadRefused('Files cannot be uploaded here: no file storage is set up.')
@@ -45,17 +65,9 @@ class UploadGrants:
         if refusal:
             raise UploadRefused(refusal)
         project_id = owners.project_for(purpose, user, owner_id)
-
-        now = timezone.now()
         upload_id = uuid4()
-        upload = Upload.objects.create(
+        return Upload.objects.create(
             id=upload_id, user=user, purpose=purpose, owner_id=str(owner_id),
             key=f'{purpose}/{project_id}/{upload_id}/{get_valid_filename(name) or "file"}',
-            name=name, content_type=content_type, size=size, expires_at=now + ABANDONED_AFTER,
-        )
-        return GrantedUpload(
-            upload=upload,
-            put_url=self._bucket.put_url(upload.key, content_type=content_type, size=size),
-            headers={'Content-Type': content_type},
-            expires_at=now + timedelta(seconds=PUT_SECONDS),
+            name=name, content_type=content_type, size=size, expires_at=timezone.now() + ABANDONED_AFTER,
         )

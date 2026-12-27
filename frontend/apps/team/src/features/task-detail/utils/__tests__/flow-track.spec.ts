@@ -44,10 +44,16 @@ describe('flowTrack', () => {
     expect(specs?.value).toBe('Spec waiting for approval')
   })
 
-  it('should not say a part waits for approval before the ticket reaches its stage', () => {
+  it('should call a part not written yet before the ticket reaches its stage, though the description is there', () => {
     const specs = flowTrack(ticket({ status: 'backlog' }), [draft({ part: 'spec', stage: 'specs' })])[2]
 
-    expect(specs?.value).toBe('Spec written')
+    expect([specs?.value, specs?.placeholder]).toEqual([null, 'Spec not written yet'])
+  })
+
+  it('should say a ticket waits to be merged only once it is in Deploy', () => {
+    const deployOf = (status: Task['status']) => flowTrack(ticket({ status }), [])[5]?.placeholder
+
+    expect([deployOf('build'), deployOf('deploy')]).toEqual(['Not merged yet', 'Waiting to be merged'])
   })
 
   it('should say Build opened a pull request, leaving its link to the Code section', () => {

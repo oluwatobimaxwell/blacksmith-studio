@@ -26,6 +26,9 @@ class BaseAction:
     #: True when the agent's reply ending is the action's work done: a chat's session stays open after it, for the
     #: next message, so waiting for the session to end would keep the run going for up to an hour.
     done_on_reply: ClassVar[bool] = False
+    #: Whether the action runs only on a stage set to run by itself (True), only on one a person works (False), or on
+    #: either (None). Checked once per move, as the move queues its actions.
+    on_automatic: ClassVar[bool | None] = None
 
     def applies(self, step: FlowStep) -> bool:
         """Whether this step calls for the action. Most run on every one."""

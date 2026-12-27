@@ -16,6 +16,8 @@ from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 class AskDraftApproval(DraftPartAction):
     kind = FlowActionKind.EMAIL
+    #: On an automatic stage the reviewer approves it in place of the owner (`ReviewDraft`).
+    on_automatic = False
 
     def run(self, step: FlowStep) -> ActionResult:
         if (busy := TicketChats.wait_on_busy(step.task)) is not None:

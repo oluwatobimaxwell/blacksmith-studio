@@ -20,6 +20,8 @@ class TaskPayload:
             'sprint_id': str(task.sprint_id),
             'title': task.title,
             'description': task.description,
+            # A Flow ticket's intent, written in Plan; its spec is the description.
+            'intent': task.intent or None,
             'status': task.status,
             'priority': task.priority,
             'assignee_user_id': (

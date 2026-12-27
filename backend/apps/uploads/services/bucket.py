@@ -126,7 +126,10 @@ class Bucket:
     def put_text(self, key: str, text: str, *, content_type: str) -> int:
         """Writes `text` at `key` from the server, for a file whose bytes are made here rather than uploaded; the
         size written."""
-        body = text.encode('utf-8')
+        return self.put_bytes(key, text.encode('utf-8'), content_type=content_type)
+
+    def put_bytes(self, key: str, body: bytes, *, content_type: str) -> int:
+        """Writes `body` at `key` from the server, as `put_text` does for text; the size written."""
         self._client().put_object(Bucket=self._storage.bucket_name, Key=key, Body=body, ContentType=content_type)
         return len(body)
 

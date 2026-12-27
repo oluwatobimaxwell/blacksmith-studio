@@ -112,6 +112,7 @@ function qaCase(spec: CaseSpec, index: number): QaCase {
             result: spec.result,
             note: spec.note ?? '',
             marked_by: personBrief('ines'),
+            marked_by_agent_slug: '',
             cleared_by_round: false,
             evidence,
             created_at: markedAt,
@@ -120,6 +121,7 @@ function qaCase(spec: CaseSpec, index: number): QaCase {
       : [],
     added_by: null,
     marked_by: isMarked ? personBrief('ines') : null,
+    marked_by_agent_slug: '',
     marked_at: isMarked ? markedAt : null,
     created_at: '2026-12-02T08:56:00Z',
   }

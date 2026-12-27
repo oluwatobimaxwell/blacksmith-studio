@@ -17,6 +17,10 @@ class IntentDraft(BaseDraft):
     ready_event = NotificationEvent.FLOW_INTENT_READY
     approved_at_field = 'intent_approved_at'
     approved_by_field = 'intent_approved_by'
+    review_points = (
+        'Check that the intent says what is wanted, why and for whom, and the limits the work stays within, in plain '
+        'words, and that it matches what the ticket asks for.'
+    )
 
     def text(self, task: Task) -> str:
         return task.intent
@@ -31,7 +35,7 @@ class IntentDraft(BaseDraft):
             'Read the ticket and the parts of the code it touches. Then write, in a few plain sentences: what is wanted, '
             'why it is wanted and who it helps, and the limits the work has to stay within. Do not plan the work or '
             'change any code.\n\n'
-            f'Save it with the `write_ticket_draft` tool, part "intent", on ticket {task.pk}, then stop. The owner '
-            'approves it in the app, and the ticket moves to Specs, where you are asked for the spec. Until then no '
-            'spec can be saved and the ticket cannot be moved, so do not try.'
+            f'Save it with the `write_ticket_draft` tool, part "intent", on ticket {task.pk}, then stop. '
+            f'{self.approver(task)} approves it, and the ticket moves to Specs, where you are asked for the spec. Until '
+            'then no spec can be saved and the ticket cannot be moved, so do not try.'
         )

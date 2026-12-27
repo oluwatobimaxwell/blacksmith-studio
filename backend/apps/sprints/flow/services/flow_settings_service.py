@@ -11,8 +11,9 @@ from apps.sprints.models import FlowSettings
 
 
 class FlowSettingsService:
-    """A Flow project's own choices: a fixed number for a stage's limit, or none to work it out from the team, and
-    automatic pulling. Anyone on the project reads them; somebody who manages its sprints changes them."""
+    """A Flow project's own choices: a fixed number for a stage's limit, or none to work it out from the team,
+    automatic pulling, and the stages that run with no one there. Anyone on the project reads them; somebody who
+    manages its sprints changes them."""
 
     #: What may be changed.
     FIELDS: tuple[str, ...] = (
@@ -23,12 +24,18 @@ class FlowSettingsService:
         'deploy_limit',
         'auto_pull',
         'advance_on_approval',
+        'automatic_stages',
     )
 
     @staticmethod
     def of(project: Project) -> FlowSettings:
         """The project's settings, or the defaults while nobody has changed any."""
         return FlowSettings.objects.filter(project=project).first() or FlowSettings(project=project)
+
+    @classmethod
+    def is_automatic(cls, project: Project, stage: str) -> bool:
+        """Whether `stage` runs with no one there on this project: a Flow project that switched it on."""
+        return FlowMode.applies(project) and cls.of(project).is_automatic(stage)
 
     @transaction.atomic
     def update(self, *, user, project: Project, **changes) -> FlowSettings:

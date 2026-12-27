@@ -156,7 +156,7 @@ class FlowLifecycleRunsTests(FlowCase):
 
             FlowActionRunner().run_ticket(task.pk)
 
-        written = ['StartTeammate', 'QueueReview', 'RunTestAgent']
+        written = ['StartTeammate', 'QueueReview']
         self.assertEqual(ran, written)
 
     def test_should_write_the_runs_with_the_move_in_the_order_moves_were_made(self) -> None:

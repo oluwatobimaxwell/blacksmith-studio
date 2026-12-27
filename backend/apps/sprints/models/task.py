@@ -291,6 +291,9 @@ class Task(BaseModel, ActorOwnedModel, SearchableModel):
     # `blocked` the status would lose where it was.
     blocked_at = models.DateTimeField(null=True, blank=True)
     blocked_reason = models.TextField(blank=True, default='')
+    # The agent that handed the ticket back to its owner, on Flow, when it could not see its stage through; empty for
+    # a ticket a person blocked. Cleared as it is unblocked.
+    blocked_by_agent_slug = models.CharField(max_length=64, blank=True, default='')
     # Urgent: enters any stage over its limit and sorts first. One per board.
     expedite = models.BooleanField(default=False)
     goal = models.ForeignKey('sprints.Goal', on_delete=models.SET_NULL, null=True, blank=True, related_name='tasks')

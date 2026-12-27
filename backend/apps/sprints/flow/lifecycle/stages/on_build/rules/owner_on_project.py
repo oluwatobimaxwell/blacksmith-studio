@@ -12,9 +12,14 @@ from apps.sprints.services.exceptions import TaskMutationError
 class OwnerOnProject(BaseRule):
     readiness = True
 
+    @staticmethod
+    def reaches(task) -> bool:
+        """Whether the ticket's owner can still reach its project: False with no owner."""
+        owner = task.assignee_user
+        return owner is not None and ProjectAccess.projects_for(owner).filter(pk=task.sprint.project_id).exists()
+
     def check(self, step: FlowStep) -> None:
-        owner = step.task.assignee_user
-        if owner is not None and not ProjectAccess.projects_for(owner).filter(pk=step.task.sprint.project_id).exists():
+        if step.task.assignee_user is not None and not self.reaches(step.task):
             raise TaskMutationError(
                 'Its owner is no longer on this project. Give it a new owner before it moves to Build.'
             )

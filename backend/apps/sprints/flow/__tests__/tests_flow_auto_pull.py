@@ -6,7 +6,8 @@ from unittest import mock
 
 from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
-from apps.sprints.flow.services import FlowAutoPull, FlowNextBuild, FlowSettingsService
+from apps.sprints.flow.services import FlowAutoPull, FlowSettingsService
+from apps.sprints.flow.services.pulls import PullIntoBuild
 from apps.sprints.models import FlowSettings, SessionTicket, Task, TaskStatus
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.runs.task_run_service import TaskRunService
@@ -43,7 +44,7 @@ class FlowAutoPullTests(FlowCase):
         Task.objects.filter(pk=blocked.pk).update(blocked_at=blocked.created_at)
         ready = self.ticket(assignee_agent_slug=self.teammate, order=3)
 
-        self.assertEqual(FlowNextBuild().next(self.project), ready)
+        self.assertEqual(PullIntoBuild().next(self.project), ready)
         self.pull()
 
         unapproved.refresh_from_db()
@@ -74,7 +75,7 @@ class FlowAutoPullTests(FlowCase):
         taken = self.ticket(assignee_agent_slug=self.teammate, order=1)
         Task.objects.filter(pk=taken.pk).update(status=TaskStatus.BUILD)
 
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=[taken, None]):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=[taken, None]):
             pulled = self.pull()
 
         self.assertEqual(pulled, 0)
@@ -103,7 +104,7 @@ class FlowAutoPullTests(FlowCase):
             FlowSettings.objects.filter(project=project).update(auto_pull=False)
             return ticket
 
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=switched_off_meanwhile):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=switched_off_meanwhile):
             self.assertEqual(self.pull(), 0)
 
         self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
@@ -116,7 +117,7 @@ class FlowAutoPullTests(FlowCase):
             return ticket
 
         # Picked before it was blocked: the pull reads it again under the lock.
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=[blocked_meanwhile(self.project), None]):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=[blocked_meanwhile(self.project), None]):
             self.assertEqual(self.pull(), 0)
 
         self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
@@ -146,7 +147,7 @@ class FlowAutoPullTests(FlowCase):
         ordinary = self.ticket(assignee_agent_slug=self.teammate, order=1)
         urgent = self.ticket(assignee_agent_slug=self.teammate, order=9, expedite=True)
 
-        self.assertEqual(FlowNextBuild().next(self.project), urgent)
+        self.assertEqual(PullIntoBuild().next(self.project), urgent)
         self.assertEqual(self.pull(), 1)
 
         urgent.refresh_from_db()
@@ -191,7 +192,7 @@ class FlowAutoPullTests(FlowCase):
         after = self.ticket(assignee_agent_slug=self.teammate, order=2)
         tried = []
 
-        def hand_over(project, task):
+        def hand_over(project, pull, task):
             tried.append(task.pk)
             if task.pk == stuck.pk:
                 raise TaskMutationError('Top up to keep chatting.')

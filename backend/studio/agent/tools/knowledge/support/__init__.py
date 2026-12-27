@@ -7,6 +7,7 @@ from .comment_subject import CommentSubject
 from .design_note_tool import DesignNoteTool
 from .document_payload import DocumentPayload
 from .note_payload import NotePayload
+from .preview_step import PreviewStep
 from .test_case import TestCase
 
 __all__ = [
@@ -17,5 +18,6 @@ __all__ = [
     'DesignNoteTool',
     'DocumentPayload',
     'NotePayload',
+    'PreviewStep',
     'TestCase',
 ]

@@ -42,7 +42,9 @@ class QaCaseMarkSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = QaCaseMark
-        fields = ['id', 'result', 'note', 'marked_by', 'cleared_by_round', 'evidence', 'created_at']
+        fields = [
+            'id', 'result', 'note', 'marked_by', 'marked_by_agent_slug', 'cleared_by_round', 'evidence', 'created_at',
+        ]
         read_only_fields = fields
 
     def get_cleared_by_round(self, mark: QaCaseMark) -> bool:
@@ -67,7 +69,7 @@ class QaCaseSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'run', 'source', 'kind', 'position', 'title', 'where', 'steps', 'expected',
             'why', 'grounds', 'ticket_code', 'result', 'note', 'evidence', 'marks', 'added_by', 'marked_by',
-            'marked_at', 'created_at',
+            'marked_by_agent_slug', 'marked_at', 'created_at',
         ]
         read_only_fields = fields
 

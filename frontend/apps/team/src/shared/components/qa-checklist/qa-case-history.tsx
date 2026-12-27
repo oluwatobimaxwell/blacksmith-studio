@@ -2,8 +2,8 @@ import { RotateCcw } from 'lucide-react'
 import { Box, Flex } from '@chakra-ui/react'
 import { Badge, Text } from '@blacksmith/ui-kit'
 import type { QaCaseMark } from '@blacksmith/api'
-import { PersonLink } from '@/shared/components/person-link'
 import { QaEvidenceList } from './qa-evidence-list'
+import { QaMarker } from './qa-marker'
 import { QaResultMark } from './qa-result-mark'
 import { QaWhen } from './qa-when'
 
@@ -46,9 +46,10 @@ export function QaCaseHistory({ marks }: { marks: readonly QaCaseMark[] }) {
               <Text fontSize="12.5px" color="ink.muted">
                 {mark.cleared_by_round ? (
                   'A new QA round cleared the result'
-                ) : mark.marked_by ? (
+                ) : mark.marked_by || mark.marked_by_agent_slug ? (
                   <>
-                    <PersonLink person={mark.marked_by} /> {SAID[mark.result]}
+                    <QaMarker person={mark.marked_by} agentSlug={mark.marked_by_agent_slug} linked />{' '}
+                    {SAID[mark.result]}
                   </>
                 ) : (
                   `Marked ${mark.result}`
