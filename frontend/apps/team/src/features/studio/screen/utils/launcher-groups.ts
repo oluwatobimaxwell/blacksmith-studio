@@ -18,11 +18,3 @@ export function splitOutsideApps<T extends { group: AppSection }>(items: readonl
     apps: items.filter((item) => item.group === OUTSIDE_APPS_SECTION),
   }
 }
-
-/** Up to this many pages show as one row of tiles; more go in a column for each part of the work. */
-const MOST_IN_A_ROW = 6
-
-/** Whether the pages are few enough for one row of tiles, with no columns half empty. */
-export function pagesFitOneRow(items: readonly unknown[]): boolean {
-  return items.length <= MOST_IN_A_ROW
-}
