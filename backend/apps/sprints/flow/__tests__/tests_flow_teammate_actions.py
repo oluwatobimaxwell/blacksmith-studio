@@ -23,6 +23,7 @@ from apps.sprints.flow.lifecycle.stages.on_review.actions import QueueReview
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.models import (
     FlowActionRun,
+    Task,
     FlowActionRunStatus,
     ProjectSession,
     SessionTicket,
@@ -140,7 +141,36 @@ class FlowTeammateActionsTests(FlowCase):
         handed = self.run_of(task, 'HandBackFindings')
         self.assertEqual((handed.status, handed.chat), (FlowActionRunStatus.RUNNING, chat))
         self.assertEqual(TaskRun.objects.filter(session=chat).count(), 1)
-        self.assertEqual(self.run_of(task, 'StartTeammate').chat, chat)
+        # The findings are its teammate's brief: it is not started on the ticket again.
+        self.assertFalse(task.flow_action_runs.filter(action='StartTeammate').exists())
+
+    def test_should_start_the_teammate_on_a_ticket_sent_back_with_no_chat(self) -> None:
+        task = self.ticket(TaskStatus.TEST, assignee_agent_slug=self.teammate)
+
+        self.move(task, TaskStatus.BUILD, force=True)
+
+        self.assertEqual(self.run_of(task, 'StartTeammate').status, FlowActionRunStatus.RUNNING)
+
+    def test_should_stop_the_teammate_without_waiting_for_the_agent_it_stops(self) -> None:
+        task = self.ticket(TaskStatus.TEST, assignee_agent_slug=self.teammate)
+        chat = self.chat_on(task)
+        self.move(task, TaskStatus.BUILD, force=True)
+        self.assertEqual(self.run_of(task, 'HandBackFindings').status, FlowActionRunStatus.RUNNING)
+        # A turn-taking run held behind the waiting one, queued before the cancel.
+        self.queued_start(task, TaskStatus.REVIEW)
+
+        self.move(task, TaskStatus.CANCELLED, force=True)
+
+        self.assertEqual(self.run_of(task, 'StopTeammate').status, FlowActionRunStatus.DONE)
+        self.assertTrue(TaskRun.objects.filter(session=chat).exists())
+
+    def test_should_skip_a_held_start_once_the_ticket_left_and_came_back(self) -> None:
+        task = self.ticket(TaskStatus.SPECS, assignee_agent_slug=self.teammate)
+        first = self.queued_start(task, TaskStatus.SPECS)
+        self.queued_start(task, TaskStatus.REVIEW)
+        Task.objects.filter(pk=task.pk).update(status=TaskStatus.BUILD)
+
+        self.assertIn('came back', first.left_stage())
 
     def test_should_end_the_teammates_open_session_before_handing_findings_back(self) -> None:
         from apps.sprints.models.run_phase import RunPhase
@@ -188,6 +218,19 @@ class FlowTeammateActionsTests(FlowCase):
         self.assertEqual(turn.state, TaskRunState.CANCELLED)
         on_to_test = [*StageRegistry.of(TaskStatus.BUILD).leaving, *StageRegistry.of(TaskStatus.TEST).entering]
         self.assertNotIn(StopTeammate, on_to_test)
+
+    @staticmethod
+    def queued_start(task, from_status: str) -> FlowActionRun:
+        """Build's `StartTeammate` queued for `task`, moved in from `from_status`."""
+        return FlowActionRun.objects.create(
+            task=task,
+            moment='entered',
+            from_status=from_status,
+            to_status=TaskStatus.BUILD,
+            action='StartTeammate',
+            kind='agent',
+            summary='Start.',
+        )
 
     def with_pr(self, task, number: int = 7) -> PullRequest:
         task.github_pr_number = number

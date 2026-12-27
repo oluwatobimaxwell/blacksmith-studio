@@ -42,6 +42,8 @@ class ProjectSession(BaseModel):
     #: Never shown: a chat asked from inside an artifact, whose agent answers in the artifact. Kept once the artifact
     #: is gone, so the chat stays out of sight.
     hidden = models.BooleanField(default=False)
+    #: Started by Flow to move a ticket on: no person reads it as it works, so its agent asks nobody and decides itself.
+    unattended = models.BooleanField(default=False)
     #: The artifact a hidden chat was asked from inside; null for every chat people see.
     artifact = models.ForeignKey(
         'projects.ProjectDocument', on_delete=models.SET_NULL, null=True, blank=True, related_name='agent_chats',

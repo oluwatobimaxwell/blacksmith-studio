@@ -23,9 +23,15 @@ class FlowAutoPullTests(FlowCase):
         self.project.refresh_from_db()
         FlowSettings.objects.create(project=self.project, build_limit=1, auto_pull=True)
 
-    def pull(self) -> int:
-        with mock.patch.object(TaskRunService, 'dispatch'), mock.patch.object(TaskMessageService, 'require_credit'):
-            return FlowAutoPull().run(self.project)
+    def pull(self, refusal: Exception | None = None) -> int:
+        """A pull and what the moves it makes run: Build's `StartTeammate` starts each ticket's teammate. With
+        `refusal`, every owner is out of credit."""
+        with (
+            mock.patch.object(TaskRunService, 'dispatch'),
+            mock.patch.object(TaskMessageService, 'require_credit', side_effect=refusal),
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                return FlowAutoPull().run(self.project)
 
     def test_should_pull_the_top_ready_ticket_until_build_is_full(self) -> None:
         first = self.ticket(assignee_agent_slug=self.teammate, order=1)
@@ -36,7 +42,31 @@ class FlowAutoPullTests(FlowCase):
         first.refresh_from_db()
         second.refresh_from_db()
         self.assertEqual((first.status, second.status), (TaskStatus.BUILD, TaskStatus.SPECS))
-        self.assertTrue(SessionTicket.objects.filter(task=first).exists())
+        # A chat Flow started: nobody reads it as it works, so its agent asks nobody.
+        self.assertTrue(SessionTicket.objects.get(task=first).session.unattended)
+
+    def test_should_build_in_the_chat_the_ticket_was_planned_in(self) -> None:
+        from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
+        from apps.sprints.models import ProjectSession
+
+        task = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        planned = TicketWorkspace().chat(task)
+
+        self.assertEqual(self.pull(), 1)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.BUILD)
+        self.assertEqual(list(ProjectSession.objects.filter(tickets__task=task).distinct()), [planned])
+
+    def test_should_pass_over_a_ticket_whose_owner_cannot_pay_for_its_teammate(self) -> None:
+        from apps.sprints.services.exceptions import TaskMutationError
+
+        task = self.ticket(assignee_agent_slug=self.teammate, order=1)
+
+        self.assertEqual(self.pull(TaskMutationError('No credit.')), 0)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.SPECS)
 
     def test_should_pass_over_a_ticket_not_ready_for_build(self) -> None:
         unapproved = self.ticket(approved=False, order=1)

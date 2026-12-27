@@ -65,6 +65,7 @@ class FlowDraftActionsTests(FlowCase):
         draft = task.flow_action_runs.get(action='DraftIntent')
         self.assertEqual(draft.status, FlowActionRunStatus.RUNNING)
         self.assertEqual(draft.chat.user, self.owner)
+        self.assertTrue(draft.chat.unattended)
         turn = TaskRun.objects.get(session=draft.chat)
         self.assertEqual(turn.agent_slug, TeamDuties.planner_slug())
         brief = TaskMessage.objects.get(session=draft.chat)

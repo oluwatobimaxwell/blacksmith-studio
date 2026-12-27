@@ -1,8 +1,8 @@
 """`StartTeammate` — the ticket's teammate starts on it as the ticket enters Build: from the board, an automatic pull or
 the owner's own start. It works in the owner's chat on the ticket, where the intent and spec were drafted, or in a new
-one when there is none. Where a turn is already under way (the owner started it, or
-findings were just handed back), it waits on that one instead. A teammate that cannot start sends the ticket back to
-Specs, with the reason."""
+one when there is none. Where a turn is already under way (the owner started it), it waits on that one instead. A
+ticket sent back from a check is not started again: `HandBackFindings` briefs it. A teammate that cannot start sends
+the ticket back to Specs, with the reason."""
 
 from __future__ import annotations
 
@@ -21,6 +21,14 @@ class StartTeammate(BaseAction):
     summary = "Start the AI teammate on the ticket's branch."
     built = True
     done_on_reply = True
+    takes_turn = True
+
+    def applies(self, step: FlowStep) -> bool:
+        """Not for a ticket sent back from a check to the chat it was worked in: `HandBackFindings` hands its
+        teammate the findings there. One with no chat left is started in a new one."""
+        from apps.sprints.flow.lifecycle.stages.on_build.actions.hand_back_findings import HandBackFindings
+
+        return step.source not in HandBackFindings.SENT_BACK_FROM or not TicketChats.of(step.task).exists()
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.sprints.services.chats.task_to_chat import TaskToChat

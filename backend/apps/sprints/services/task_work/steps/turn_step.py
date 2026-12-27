@@ -243,6 +243,8 @@ class TurnStep:
             github=SessionGithub().for_project(project),
             # How the owner wants the teammate to work with them in this workspace, set as the session opens.
             working_style=StudioSettings.for_member(owner, project.organization).working_style,
+            # A chat Flow started: nobody reads it as it works, so its agent asks nobody and decides itself.
+            unattended=bool(run.session_id and run.session.unattended),
             # The Studio apps the chat works on: each a folder beside the repository.
             app_work=AppChatWork.of(run.session, author=name, email=email) if run.session_id else None,
             # Who pays for the agent's tokens. Without it the run is

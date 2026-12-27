@@ -44,7 +44,7 @@ class TicketWorkspace:
             task.assignee_user,
             task.assignee_agent_slug or '',
             ProjectSessionKind.AGENT,
-            end_others=False,
+            unattended=True,
         )
         SessionTickets.attach(session=chat, task=task, user=task.assignee_user)
         chat.title = chat_title(f'{task.code}: {task.title}')

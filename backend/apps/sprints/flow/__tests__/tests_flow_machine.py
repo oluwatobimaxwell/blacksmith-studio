@@ -10,6 +10,7 @@ from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.machine import FlowMachine, FlowMover
 from apps.sprints.flow.lifecycle.moves import FlowMove, FlowStep
 from apps.sprints.flow.lifecycle.stages import BuildStage, StageRegistry
+from apps.sprints.flow.lifecycle.stages.common.actions import StopTeammate
 from apps.sprints.flow.lifecycle.stages.on_build.actions import HandBackFindings, StartTeammate
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.models import TaskStatus
@@ -98,15 +99,15 @@ class FlowMachineTests(FlowCase):
         self.assertFalse(HandBackFindings().applies(FlowStep(step.move, TaskStatus.SPECS, TaskStatus.BUILD)))
 
     def test_should_keep_running_the_rest_when_an_action_fails(self) -> None:
-        task = self.ticket(TaskStatus.DEPLOY)
+        task = self.ticket(TaskStatus.BUILD, approved=False)
 
-        with mock.patch.object(HandBackFindings, 'run', side_effect=RuntimeError('boom')):
+        with mock.patch.object(StopTeammate, 'run', side_effect=RuntimeError('boom')):
             with self.assertLogs(LOGGER, 'INFO') as logs:
-                self.move(task, TaskStatus.BUILD)
+                self.move(task, TaskStatus.PLAN)
 
         said = '\n'.join(logs.output)
-        self.assertIn('HandBackFindings failed', said)
-        self.assertIn('StartTeammate is not built yet.', said)
+        self.assertIn('StopTeammate failed', said)
+        self.assertIn('DraftIntent is not built yet.', said)
 
     def test_should_run_nothing_when_the_move_rolls_back(self) -> None:
         task = self.ticket(TaskStatus.SPECS)

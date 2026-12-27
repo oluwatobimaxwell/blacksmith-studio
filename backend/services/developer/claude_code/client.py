@@ -185,6 +185,7 @@ class ClaudeCode:
         persistent: bool = False,
         github: 'GithubAccess | None' = None,
         working_style: str = '',
+        unattended: bool = False,
         turns: int | None = None,
         more_dirs: tuple[Path, ...] = (),
     ) -> Iterator[dict[str, Any]]:
@@ -217,6 +218,7 @@ class ClaudeCode:
         `github` signs the session's `gh` command in as the developer.
 
         `working_style` is how the developer wants the teammate to work with them, set in the session's system prompt.
+        `unattended`, a chat no person reads as it works: its agent asks nobody and decides itself.
 
         `more_dirs` are folders beside `cwd` the agent works in too, as the app a chat works on: throwaway trees, as
         `cwd` must be to be written.
@@ -246,8 +248,8 @@ class ClaudeCode:
                 for event in self._transport.stream(
                     cwd=cwd, prompt=prompt, schema=schema, write=write, inbox=inbox, agent_tools_url=agent_tools_url,
                     agent_session=session.handoff() if session is not None else None,
-                    model=model, persistent=persistent, github=github, working_style=working_style, turns=turns,
-                    more_dirs=more_dirs,
+                    model=model, persistent=persistent, github=github, working_style=working_style,
+                    unattended=unattended, turns=turns, more_dirs=more_dirs,
                 ):
                     kind = event.get('kind')
                     if kind == 'usage':

@@ -17,6 +17,7 @@ from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 class DraftWithPlanner(DraftPartAction):
     kind = FlowActionKind.AGENT
+    takes_turn = True
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.ai.team_duties import TeamDuties

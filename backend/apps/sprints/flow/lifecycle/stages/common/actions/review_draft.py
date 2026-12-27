@@ -18,6 +18,7 @@ from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 class ReviewDraft(DraftPartAction):
     kind = FlowActionKind.AGENT
+    takes_turn = True
     on_automatic = True
 
     def run(self, step: FlowStep) -> ActionResult:

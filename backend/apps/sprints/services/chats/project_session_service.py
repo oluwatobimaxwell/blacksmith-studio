@@ -91,7 +91,15 @@ class ProjectSessionService:
         return sessions.filter(kind=kind) if kind else sessions
 
     def start(
-        self, project, user, kind: str, origin_id=None, draft: SessionDraft | None = None, *, end_others: bool = True
+        self,
+        project,
+        user,
+        kind: str,
+        origin_id=None,
+        draft: SessionDraft | None = None,
+        *,
+        end_others: bool = True,
+        unattended: bool = False,
     ) -> ProjectSession:
         """A new, empty chat, remembering the plain chat it was started from when `origin_id` names one of the
         person's on the project; refused when it is not. Their other chats' open sessions end, so a sandbox is not kept
@@ -105,7 +113,7 @@ class ProjectSessionService:
 
         origin = OriginChat.of(project, user, origin_id) if origin_id else None
         with transaction.atomic():
-            session = self._create(project, user, kind, origin, draft)
+            session = self._create(project, user, kind, origin, draft, unattended=unattended)
             for app_id in draft.app_ids:
                 AppBuilds().add(session, user, app_id)
         if end_others:
@@ -119,11 +127,13 @@ class ProjectSessionService:
             raise TaskMutationError('This chat could not be started. Start a new one.')
         return made
 
-    def start_with(self, project, user, agent_slug: str, kind: str = '', *, end_others: bool = True) -> ProjectSession:
-        """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have."""
+    def start_with(self, project, user, agent_slug: str, kind: str = '', *, unattended: bool = False) -> ProjectSession:
+        """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have. `unattended`, a chat Flow starts (`ProjectSession.unattended`): the person's other chats keep running."""
         if agent_slug:
             self._require_teammate(agent_slug)
-        session = self.start(project, user, kind or ProjectSessionKind.AGENT, end_others=end_others)
+        session = self.start(
+            project, user, kind or ProjectSessionKind.AGENT, end_others=not unattended, unattended=unattended
+        )
         if agent_slug and session.agent_slug != agent_slug and SessionKinds.of(session.kind).can_change_teammate:
             self.change_teammate(session, agent_slug)
         return session
@@ -158,7 +168,9 @@ class ProjectSessionService:
             raise TaskMutationError(f'No such teammate: {agent_slug!r}.')
 
     @staticmethod
-    def _create(project, user, kind: str, origin=None, draft: SessionDraft | None = None) -> ProjectSession:
+    def _create(
+        project, user, kind: str, origin=None, draft: SessionDraft | None = None, *, unattended: bool = False
+    ) -> ProjectSession:
         draft = draft or SessionDraft()
         made = {'pk': draft.id} if draft.id else {}
         return ProjectSession.objects.create(
@@ -168,6 +180,7 @@ class ProjectSessionService:
             agent_slug=SessionKinds.of(kind).teammate,
             origin_conversation=origin,
             base_branch=draft.base_branch.strip(),
+            unattended=unattended,
             **made,
         )
 
@@ -211,7 +224,7 @@ class ProjectSessionService:
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
-        self._require_sendable(session.project, session.user)
+        self.require_sendable(session.project, session.user)
         uploads = TicketUploads.take(
             user=author,
             purpose=UploadPurpose.TASK_MESSAGE,
@@ -257,16 +270,16 @@ class ProjectSessionService:
         hands, with the brief as the person's first message, and the panel beside the page told to turn to
         it. Checked before the person's other chats of the kind end. `unattended`, for work started without the
         person (Flow's automatic pull): their other chats keep running and their panel stays where it is."""
-        self._require_sendable(project, user)
+        self.require_sendable(project, user)
         with transaction.atomic():
-            session = self.start_with(project, user, agent_slug, kind, end_others=not unattended)
+            session = self.start_with(project, user, agent_slug, kind, unattended=unattended)
             self.send(session, author=user, body=brief, upload_ids=upload_ids, ticket=ticket)
             if not unattended:
                 HandOverEvents.to_session(session)
         return session
 
     @staticmethod
-    def _require_sendable(project, user) -> None:
+    def require_sendable(project, user) -> None:
         """A message is refused with no repository for the work to go to, or no credit to pay its reply."""
         if not project.repo_full_name:
             raise TaskMutationError('This project has no repository yet, so there is nowhere for the work to go.')

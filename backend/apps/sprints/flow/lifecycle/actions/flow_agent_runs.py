@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
+from django.db import transaction
 from django.db.models import Q
 
 from apps.sprints.flow.lifecycle.actions.action_attempt import ActionAttempt
@@ -17,7 +18,7 @@ from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLi
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.work.coordinator_report import CoordinatorReport
-from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, Task, TaskRun, TaskStatus
+from apps.sprints.models import FlowActionRun, FlowActionRunStatus, Task, TaskRun
 from apps.sprints.models.task_run import LIVE_RUN_STATES
 
 logger = logging.getLogger(__name__)
@@ -52,9 +53,9 @@ class FlowAgentRuns:
         once no turn is under way there. Returns how many it settled."""
         from apps.sprints.services.runs.task_run_service import TaskRunService
 
-        waiting = FlowActionRun.objects.filter(
-            status=FlowActionRunStatus.RUNNING, chat__isnull=False, updated_at__lt=older_than
-        ).select_related('task__sprint__project', 'chat', 'turn')
+        waiting = FlowActionRun.waiting_on_agent().filter(updated_at__lt=older_than).select_related(
+            'task__sprint__project', 'chat', 'turn'
+        )
         settled = 0
         for run in waiting:
             if run.turn is not None:
@@ -87,9 +88,7 @@ class FlowAgentRuns:
         """Something was written on the ticket: each of its waiting runs that the change settles ends now, without
         waiting for its turn to end. Never raises: the write is the person's or the agent's, not Flow's."""
         try:
-            waiting = FlowActionRun.objects.filter(
-                task=task, status=FlowActionRunStatus.RUNNING, chat__isnull=False, report_status=''
-            )
+            waiting = FlowActionRun.waiting_on_agent().filter(task=task, report_status='')
             for run in waiting.select_related('task__sprint__project'):
                 self._settle_if(run, lambda action, step: action.ticket_changed(step))
         except Exception:
@@ -117,23 +116,24 @@ class FlowAgentRuns:
             return
         action = StageRegistry.action_of(run)
         if action is None:
-            self.record.finish(run, FlowActionRunStatus.DONE)
+            self._end(run, FlowActionRunStatus.DONE)
             self.live.ran(step, run)
             return
-        if run.waits_out and self._left_first(run):
-            message = f'The ticket left {TaskStatus(run.to_status).label} before this could start.'
-            self.record.finish(run, FlowActionRunStatus.DONE, message=message)
+        if run.waits_out and (late := run.left_stage()):
+            self._end(run, FlowActionRunStatus.DONE, message=late)
             self.live.ran(step, run)
             return
         settle = (lambda: action.run(step)) if run.waits_out else (lambda: action.turn_ended(step, turn))
         result, failed = ActionAttempt.call(run, settle)
         self._settle(run, step, result, failed)
 
-    @staticmethod
-    def _left_first(run: FlowActionRun) -> bool:
-        """Whether the ticket has already left the stage this run's action was waiting to start in."""
-        run.task.refresh_from_db(fields=['status'])
-        return run.moment == FlowMoment.ENTERED and run.task.status != run.to_status
+    def _end(self, run: FlowActionRun, status: str, *, message: str = '') -> None:
+        """The run finished after waiting on its agent: the ticket's next step that takes a turn, held while it
+        waited, may start now."""
+        from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
+
+        self.record.finish(run, status, message=message)
+        transaction.on_commit(lambda: FlowActionRunner.wake(run.task_id))
 
     @staticmethod
     def _step(run: FlowActionRun) -> FlowStep:
@@ -148,7 +148,7 @@ class FlowAgentRuns:
             if result is not None and result.chat is not None:
                 run.chat = result.chat
             if not (CoordinatorReport().applies(run) and self._tell(run, status, message)):
-                self.record.finish(run, status, message=message)
+                self._end(run, status, message=message)
         self.live.ran(step, run)
 
     def _tell(self, run: FlowActionRun, status: str, message: str) -> bool:
@@ -169,5 +169,5 @@ class FlowAgentRuns:
         """The chat's own agent has said how the part ended: the run finishes as the part did. Waiting out the stage
         agent's session still, it is asked again now that the session has ended."""
         if not (run.waits_out and self._tell(run, run.report_status, run.message)):
-            self.record.finish(run, run.report_status, message=run.message)
+            self._end(run, run.report_status, message=run.message)
         self.live.ran(step, run)

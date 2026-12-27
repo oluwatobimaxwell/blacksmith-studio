@@ -34,15 +34,20 @@ class SandboxRunnerSpendTests(TestCase):
         self.assertEqual(runner._spend.scope.user, task.assignee_user)
 
 
+def sandbox_runner(run: TaskRun):
+    """The runner a turn would get with sandboxes on."""
+    from django.test import override_settings
+
+    with override_settings(AGENT_SANDBOXES_ENABLED=True):
+        return TurnStep._runner(run, author='Tunde')
+
+
 class WorkingStyleTests(TestCase):
     """A session opens with how its owner wants the teammate to work with them, in the ticket's workspace."""
 
     def _style(self, task) -> str:
-        from django.test import override_settings
-
         run = TaskRun.objects.create(task=task, kind=TaskRunKind.TURN, agent_slug='tunde')
-        with override_settings(AGENT_SANDBOXES_ENABLED=True):
-            return TurnStep._runner(run, author='Tunde')._working_style
+        return sandbox_runner(run)._working_style
 
     def test_should_open_on_the_usual_way_of_working(self) -> None:
         _, _, task = seed_teammate_task()
@@ -56,6 +61,26 @@ class WorkingStyleTests(TestCase):
         StudioSettings.objects.create(user=task.assignee_user, organization=project.organization, working_style='teach')
 
         self.assertEqual(self._style(task), 'teach')
+
+
+class UnattendedChatTests(TestCase):
+    """A chat Flow started opens with nobody to ask; one a person started opens as it always has."""
+
+    def _unattended(self, *, flow: bool) -> bool:
+        from apps.sprints.models import ProjectSession
+
+        _, project, task = seed_teammate_task()
+        chat = ProjectSession.objects.create(
+            project=project, user=task.assignee_user, agent_slug='tunde', unattended=flow
+        )
+        run = TaskRun.objects.create(session=chat, kind=TaskRunKind.TURN, agent_slug='tunde')
+        return sandbox_runner(run)._unattended
+
+    def test_should_open_a_flow_chat_with_nobody_to_ask(self) -> None:
+        self.assertTrue(self._unattended(flow=True))
+
+    def test_should_open_a_persons_chat_as_before(self) -> None:
+        self.assertFalse(self._unattended(flow=False))
 
 
 class TicketSessionTests(TestCase):

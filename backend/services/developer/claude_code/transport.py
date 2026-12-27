@@ -154,6 +154,7 @@ class SidecarTransport:
         persistent: bool = False,
         github: 'GithubAccess | None' = None,
         working_style: str = '',
+        unattended: bool = False,
         turns: int | None = None,
         more_dirs: tuple[Path, ...] = (),
     ) -> Iterator[dict[str, Any]]:
@@ -187,6 +188,8 @@ class SidecarTransport:
             body['github'] = github.as_body()
         if working_style:
             body['working_style'] = working_style
+        if unattended:
+            body['unattended'] = True
         if agent_tools_url:
             body['agent_tools_url'] = agent_tools_url
         if agent_session is not None:

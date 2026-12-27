@@ -29,6 +29,9 @@ class BaseAction:
     #: Whether the action runs only on a stage set to run by itself (True), only on one a person works (False), or on
     #: either (None). Checked once per move, as the move queues its actions.
     on_automatic: ClassVar[bool | None] = None
+    #: Whether the action asks an agent to take a turn in the ticket's chat. The ticket's agents share that chat, so
+    #: such an action waits in the queue while another run waits on its agent, and starts once that one finishes.
+    takes_turn: ClassVar[bool] = False
 
     def applies(self, step: FlowStep) -> bool:
         """Whether this step calls for the action. Most run on every one."""

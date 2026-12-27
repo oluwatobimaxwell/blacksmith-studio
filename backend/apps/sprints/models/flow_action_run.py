@@ -46,5 +46,30 @@ class FlowActionRun(BaseModel):
     def stage(self) -> str:
         return FlowMoment(self.moment).stage_of(self.from_status, self.to_status)
 
+    @classmethod
+    def queued(cls, task_id) -> models.QuerySet:
+        """The ticket's runs not started yet."""
+        return cls.objects.filter(task_id=task_id, status=FlowActionRunStatus.QUEUED)
+
+    @classmethod
+    def waiting_on_agent(cls) -> models.QuerySet:
+        """The runs waiting on an agent: running, with the chat it works in."""
+        return cls.objects.filter(status=FlowActionRunStatus.RUNNING, chat__isnull=False)
+
+    def left_stage(self) -> str | None:
+        """What the run says when its ticket has already left the stage its action was to start in, read fresh, or
+        None while the ticket is still there."""
+        if self.moment != FlowMoment.ENTERED:
+            return None
+        self.task.refresh_from_db(fields=['status'])
+        stage = TaskStatus(self.to_status).label
+        if self.task.status != self.to_status:
+            return f'The ticket left {stage} before this could start.'
+        # Left and came back: the later entry's own run does it.
+        later = FlowActionRun.objects.filter(
+            task_id=self.task_id, action=self.action, moment=self.moment, created_at__gt=self.created_at
+        )
+        return f'The ticket left {stage} and came back before this could start.' if later.exists() else None
+
     def __str__(self) -> str:
         return f'{self.action} on {self.task_id}: {self.status}'

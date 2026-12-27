@@ -19,7 +19,7 @@ from apps.search.__tests__._seed import make_user, seed_project
 
 
 @mock.patch.object(TaskRunService, 'queue')
-@mock.patch.object(ProjectSessionService, '_require_sendable')
+@mock.patch.object(ProjectSessionService, 'require_sendable')
 class ChatSearchTests(TestCase):
     def setUp(self) -> None:
         self.user, self.project, _ = seed_project()

@@ -102,14 +102,24 @@ class FlowActionRunner:
             while (run := self._next_queued(task_id)) is not None:
                 self._run_one(run)
 
-    @staticmethod
-    def _next_queued(task_id) -> FlowActionRun | None:
-        return (
-            FlowActionRun.objects.filter(task_id=task_id, status=FlowActionRunStatus.QUEUED)
-            .select_related('task__sprint__project')
-            .order_by('created_at')
-            .first()
-        )
+    def _next_queued(self, task_id) -> FlowActionRun | None:
+        """The oldest queued run not held: one that takes a turn waits while another run waits on its agent, and the
+        waiting run's end sends the ticket's queue again. The rest pass it by, so stopping the teammate is never held
+        behind an agent it would stop."""
+        queued = FlowActionRun.queued(task_id).select_related('task__sprint__project').order_by('created_at')
+        if not FlowActionRun.waiting_on_agent().filter(task_id=task_id).exists():
+            return queued.first()
+        return next((run for run in queued.iterator() if not self._takes_turn(run)), None)
+
+    def _takes_turn(self, run: FlowActionRun) -> bool:
+        action = self._action_of(run)
+        return action is not None and action.takes_turn
+
+    @classmethod
+    def wake(cls, task_id) -> None:
+        """A run on the ticket stopped waiting on its agent: its queue is sent again, when anything is left in it."""
+        if FlowActionRun.queued(task_id).exists():
+            cls.dispatch(task_id)
 
     def recover(self) -> int:
         """Fail every run left running past `STUCK`, its worker gone, settle every run waiting on an agent whose turn
@@ -146,6 +156,9 @@ class FlowActionRunner:
         if action is None:
             logger.error('Flow %s: no action %s in %s.', run.task.code, run.action, run.stage)
             self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
+        elif action.takes_turn and (late := run.left_stage()):
+            # Held while another run waited on its agent, it comes too late for its stage.
+            self.record.finish(run, FlowActionRunStatus.DONE, message=late)
         else:
             logger.info('Flow %s: %s %s: %s', run.task.code, action.kind, run.action, action.summary)
             self._settle(run, action, step)

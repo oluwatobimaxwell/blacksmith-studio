@@ -97,6 +97,22 @@ class FlowDraftReviewTests(FlowCase):
         self.assertIsNotNone(turn.end_asked_at)
         self.assertEqual(self.review(task).status, FlowActionRunStatus.RUNNING)
 
+    def test_should_ask_the_planner_before_the_reviewer_once_another_agent_is_done(self) -> None:
+        from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
+
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            TicketWorkspace().ask(task, TeamDuties.tester_slug(), 'Busy.', role='tester', asked='Something else.')
+            TaskService().set_task_status(actor=self.actor, task=task, status=TaskStatus.PLAN)
+        self.assertTrue(task.flow_action_runs.get(action='DraftIntent').waits_out)
+        # The ticket's agents share its chat: the review waits its turn behind the draft.
+        self.assertEqual(self.review(task).status, FlowActionRunStatus.QUEUED)
+
+        self.end_turn(task)
+
+        self.assertIn('write_ticket_draft', self.last_brief(task))
+        self.assertEqual(self.review(task).status, FlowActionRunStatus.QUEUED)
+
     def test_should_move_the_ticket_on_once_the_reviewer_approves(self) -> None:
         task = self.drafted()
 

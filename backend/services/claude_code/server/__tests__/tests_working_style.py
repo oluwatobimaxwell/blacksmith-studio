@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.test import SimpleTestCase
 
+from services.claude_code.server.unattended import Unattended
 from services.claude_code.server.working_style import WorkingStyle
 
 
@@ -21,6 +22,17 @@ class WorkingStyleTests(SimpleTestCase):
         self.assertTrue(all(WorkingStyle.is_known(style) for style in ('build', 'explain', 'teach')))
         self.assertFalse(WorkingStyle.is_known('magic'))
         self.assertFalse(WorkingStyle.is_known(None))
+
+
+class UnattendedTests(SimpleTestCase):
+    def test_should_tell_the_agent_to_decide_in_place_of_the_working_style(self) -> None:
+        said = Unattended.prompt(True, 'teach')
+
+        self.assertIn('Never ask a question', said)
+        self.assertNotIn('learn by building this with you', said)
+
+    def test_should_keep_the_working_style_in_a_chat_a_person_reads(self) -> None:
+        self.assertEqual(Unattended.prompt(False, 'teach'), WorkingStyle.prompt('teach'))
 
 
 class AskEventTests(SimpleTestCase):

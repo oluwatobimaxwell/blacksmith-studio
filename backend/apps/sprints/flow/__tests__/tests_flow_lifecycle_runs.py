@@ -14,7 +14,8 @@ from rest_framework.test import APIClient
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
-from apps.sprints.flow.lifecycle.stages.on_build.actions import HandBackFindings, StartTeammate
+from apps.sprints.flow.lifecycle.stages.common.actions import StopTeammate
+from apps.sprints.flow.lifecycle.stages.on_build.actions import StartTeammate
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, ProjectSession, TaskStatus
 from apps.sprints.services.__tests__._factories import seed_user
 from apps.sprints.services.tasks.task_service import TaskService
@@ -48,14 +49,14 @@ class FlowLifecycleRunsTests(FlowCase):
         self.assertIsNotNone(run.finished_at)
 
     def test_should_record_a_failed_action_and_still_run_the_rest(self) -> None:
-        task = self.ticket(TaskStatus.DEPLOY)
+        task = self.ticket(TaskStatus.BUILD, approved=False)
 
-        with mock.patch.object(HandBackFindings, 'run', side_effect=RuntimeError('boom')):
-            self.move(task, TaskStatus.BUILD)
+        with mock.patch.object(StopTeammate, 'run', side_effect=RuntimeError('boom')):
+            self.move(task, TaskStatus.PLAN)
 
         statuses = dict(task.flow_action_runs.values_list('action', 'status'))
-        self.assertEqual(statuses['HandBackFindings'], FlowActionRunStatus.FAILED)
-        self.assertEqual(statuses['StartTeammate'], FlowActionRunStatus.NOT_BUILT)
+        self.assertEqual(statuses['StopTeammate'], FlowActionRunStatus.FAILED)
+        self.assertEqual(statuses['DraftIntent'], FlowActionRunStatus.NOT_BUILT)
 
     def test_should_send_the_step_then_each_run_as_it_starts_and_finishes(self) -> None:
         task = self.ticket(TaskStatus.SPECS)

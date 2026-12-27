@@ -146,6 +146,11 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
             self._send(400, {'ok': False, 'reason': 'bad_working_style'})
             return
 
+        unattended = payload.get('unattended', False)
+        if not isinstance(unattended, bool):
+            self._send(400, {'ok': False, 'reason': 'bad_unattended'})
+            return
+
         # A step budget sized to the job. The mode bounds it; a caller can only ask.
         turns = payload.get('turns')
         if turns is not None and (isinstance(turns, bool) or not isinstance(turns, int) or turns < 1):
@@ -164,7 +169,7 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
         if self.path == '/run/stream':
             self._streamed(
                 prompt, cwd, where, schema, write, interactive, agent_tools_url, agent_session, model,
-                persistent=persistent, github=github, working_style=working_style, turns=turns,
+                persistent=persistent, github=github, working_style=working_style, unattended=unattended, turns=turns,
                 more_dirs=more_dirs,
             )
         else:
@@ -400,7 +405,7 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
         write: bool = False, interactive: bool = False, agent_tools_url: str = '',
         agent_session: SessionGrant | None = None, model: ModelEndpoint | None = None,
         *, persistent: bool = False, github: GithubAccess | None = None, working_style: str = WorkingStyle.DEFAULT,
-        turns: int | None = None, more_dirs: list[Path] | None = None,
+        unattended: bool = False, turns: int | None = None, more_dirs: list[Path] | None = None,
     ) -> None:
         """Events as they happen. No Content-Length: the body ends when
         the connection does, which is what HTTP/1.0 means by done."""
@@ -415,7 +420,8 @@ class ClaudeCodeHandler(BaseHTTPRequestHandler):
                 prompt=prompt, cwd=cwd, sink=sink,
                 schema=schema, write=write, interactive=interactive, persistent=persistent,
                 agent_tools_url=agent_tools_url, agent_session=agent_session, model=model,
-                github=github, working_style=working_style, turns=turns, more_dirs=more_dirs or [],
+                github=github, working_style=working_style, unattended=unattended, turns=turns,
+                more_dirs=more_dirs or [],
             )
         except TimeoutError:
             logger.warning('run timed out for path=%s', where)

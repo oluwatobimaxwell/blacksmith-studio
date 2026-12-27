@@ -17,6 +17,7 @@ class HandBackFindings(BaseAction):
     summary = 'Hand the review findings and failed test cases back to the teammate.'
     built = True
     done_on_reply = True
+    takes_turn = True
 
     #: The stages a ticket comes back to Build from, with something for the teammate to fix.
     SENT_BACK_FROM = FlowStages.CHECKS

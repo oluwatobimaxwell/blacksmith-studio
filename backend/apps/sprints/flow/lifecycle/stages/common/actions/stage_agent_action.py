@@ -21,6 +21,7 @@ class StageAgentAction(BaseAction):
     kind = FlowActionKind.AGENT
     built = True
     done_on_reply = True
+    takes_turn = True
     on_automatic = True
 
     MOST_ROUNDS = 3

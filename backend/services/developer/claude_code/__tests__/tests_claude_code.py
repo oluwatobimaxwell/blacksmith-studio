@@ -424,3 +424,7 @@ class WorkingStyleBodyTests(SimpleTestCase):
 
     def test_should_send_none_when_there_is_none(self) -> None:
         self.assertNotIn('working_style', self._sent())
+
+    def test_should_say_when_nobody_reads_the_chat(self) -> None:
+        self.assertIs(self._sent(unattended=True)['unattended'], True)
+        self.assertNotIn('unattended', self._sent())
