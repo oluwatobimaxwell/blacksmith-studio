@@ -121,6 +121,11 @@ class SessionTickets:
         found = self.of(session).filter(task__code__iexact=code.strip()).select_related('task__sprint__project').first()
         return found.task if found else None
 
+    def ticket_by_id(self, session: ProjectSession, task_id) -> Task | None:
+        """The chat's ticket by its id; None when the chat works no such ticket."""
+        found = self.of(session).filter(task_id=task_id).select_related('task').first()
+        return found.task if found else None
+
     @staticmethod
     def has_own_pull_request(task: Task, session: ProjectSession) -> bool:
         """The ticket went out in a pull request of its own, not the chat's."""

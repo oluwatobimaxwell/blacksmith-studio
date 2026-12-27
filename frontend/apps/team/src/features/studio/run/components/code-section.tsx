@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { FileDiff, GitBranch } from 'lucide-react'
 import pluralize from 'pluralize'
 import { DetailRow } from '../../screen/components/details/detail-row'
@@ -16,11 +17,16 @@ interface Props {
   sync: BranchSyncState
   /** Changes, opened beside the chat, and how many files. */
   changes: { onOpen: () => void; count: number }
+  /** The branch's pull request, under the branch. */
+  pullRequest?: ReactNode
+  /** The other branches the chat works on, after its own. */
+  otherBranches?: ReactNode
 }
 
 /** Where the work lands: its branch and the one it goes into, opening on GitHub, a note when the machine and GitHub
- *  differ, synced from here where they can be, and what it has changed, a click from its diff beside the chat. */
-export function CodeSection({ branch, base, sync, changes }: Props) {
+ *  differ, synced from here where they can be, its pull request, what it has changed, a click from its diff beside the
+ *  chat, and any other branch it works on. */
+export function CodeSection({ branch, base, sync, changes, pullRequest, otherBranches }: Props) {
   const files = changes.count > 0 ? pluralize('file', changes.count, true) : null
   return (
     <DetailSection id="code" label="Code" summary={files ? `${files} changed` : 'No changes yet'}>
@@ -34,9 +40,11 @@ export function CodeSection({ branch, base, sync, changes }: Props) {
           {branch.name ? <BranchFlow branch={branch.name} base={base ?? null} /> : 'Made at its first push'}
         </DetailRow>
         <BranchSyncNote sync={sync} />
+        {pullRequest}
         <DetailRow icon={<FileDiff size={15} />} to={changes.onOpen} meta={files ?? 'None yet'}>
           View changes
         </DetailRow>
+        {otherBranches}
       </DetailRows>
     </DetailSection>
   )

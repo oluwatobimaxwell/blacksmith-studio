@@ -1,14 +1,14 @@
 import pluralize from 'pluralize'
 import { LayoutGrid, Plus, X } from 'lucide-react'
 import type { ProjectSession } from '@blacksmith/api'
-import { ActionMenu, Button, IconButton, Text, Tooltip } from '@blacksmith/ui-kit'
+import { ActionMenu, Button, IconButton, Tooltip } from '@blacksmith/ui-kit'
 import { DetailRow } from '../../screen/components/details/detail-row'
 import { DetailRows } from '../../screen/components/details/detail-rows'
 import { DetailSection } from '../../screen/components/details/detail-section'
 import { useChatApps } from '../hooks/use-chat-apps'
 
 /** The Studio apps the agent works on in this chat, beside the repository, a row each; owners and admins add one from
- *  the workspace's own and take one off. Shown only once the chat works on an app, or there is one to add. */
+ *  the workspace's own and take one off. Shown only once the chat works on an app. */
 export function AppsSection({ session }: { session: ProjectSession }) {
   const chat = useChatApps(session)
   const count = chat.apps.length
@@ -17,7 +17,7 @@ export function AppsSection({ session }: { session: ProjectSession }) {
     <DetailSection
       id="apps"
       label="Apps"
-      summary={count ? pluralize('app', count, true) : 'None'}
+      summary={pluralize('app', count, true)}
       action={
         chat.choices.length > 0 && (
           <ActionMenu
@@ -60,17 +60,7 @@ export function AppsSection({ session }: { session: ProjectSession }) {
             {app.name}
           </DetailRow>
         ))}
-        {count === 0 && (
-          <DetailRow icon={<LayoutGrid size={15} />} isMuted>
-            None yet
-          </DetailRow>
-        )}
       </DetailRows>
-      {count === 0 && (
-        <Text fontSize="11.5px" color="ink.faint">
-          Add one of the workspace's apps for the agent to work on its code beside the repository.
-        </Text>
-      )}
     </DetailSection>
   )
 }

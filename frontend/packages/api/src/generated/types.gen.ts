@@ -3075,6 +3075,13 @@ export const PrCheckResultEnum = {
  */
 export type PrCheckResultEnum = typeof PrCheckResultEnum[keyof typeof PrCheckResultEnum];
 
+/**
+ * What the Merge button sends: which pull request, when a chat has more than its own.
+ */
+export type PrMergeAskRequest = {
+    ticket?: string | null;
+};
+
 export type PrStatus = {
     pr_number: number;
     status: Status567Enum;
@@ -11662,7 +11669,7 @@ export type ProjectSessionsPrFixConflictsCreateResponses = {
 export type ProjectSessionsPrFixConflictsCreateResponse = ProjectSessionsPrFixConflictsCreateResponses[keyof ProjectSessionsPrFixConflictsCreateResponses];
 
 export type ProjectSessionsPrMergeCreateData = {
-    body?: never;
+    body?: PrMergeAskRequest;
     path: {
         id: string;
     };
@@ -11672,6 +11679,7 @@ export type ProjectSessionsPrMergeCreateData = {
 
 export type ProjectSessionsPrMergeCreateResponses = {
     200: TaskPrStatus;
+    201: TaskMessage;
 };
 
 export type ProjectSessionsPrMergeCreateResponse = ProjectSessionsPrMergeCreateResponses[keyof ProjectSessionsPrMergeCreateResponses];
@@ -14099,7 +14107,7 @@ export type TasksPrFixConflictsCreateResponses = {
 export type TasksPrFixConflictsCreateResponse = TasksPrFixConflictsCreateResponses[keyof TasksPrFixConflictsCreateResponses];
 
 export type TasksPrMergeCreateData = {
-    body?: never;
+    body?: PrMergeAskRequest;
     path: {
         /**
          * A UUID string identifying this task.
@@ -14112,6 +14120,7 @@ export type TasksPrMergeCreateData = {
 
 export type TasksPrMergeCreateResponses = {
     200: TaskPrStatus;
+    201: TaskMessage;
 };
 
 export type TasksPrMergeCreateResponse = TasksPrMergeCreateResponses[keyof TasksPrMergeCreateResponses];
@@ -18161,6 +18170,7 @@ export type SessionTicket = {
     readonly added_at: string;
     readonly pr_number: number | null;
     readonly pr_url: string | null;
+    readonly pr_branch: string | null;
 };
 
 /**

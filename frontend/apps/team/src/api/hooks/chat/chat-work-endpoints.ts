@@ -67,7 +67,8 @@ export interface ChatWorkEndpoints {
   prStatusKey: readonly unknown[]
   prStatus: (signal?: AbortSignal) => Promise<TaskPrStatus>
   refreshPrStatus: () => Promise<TaskPrStatus>
-  mergePr: () => Promise<TaskPrStatus>
+  /** A ticket's merges at once; a chat's asks its teammate to, for its own or one of its tickets' (`ticket`, its id). */
+  mergePr: (ticket?: string) => Promise<unknown>
   fixPrConflicts: () => Promise<TaskMessage>
   reviewsKey: readonly unknown[]
   reviews: (signal?: AbortSignal) => Promise<TaskReviewRound[]>
@@ -122,7 +123,8 @@ export function chatWorkEndpoints(target: ChatTarget): ChatWorkEndpoints {
     prStatusKey: projectSessionsPrStatusRetrieveQueryKey({ path }),
     prStatus: async (signal) => (await projectSessionsPrStatusRetrieve({ path, signal, ...sure })).data,
     refreshPrStatus: async () => (await projectSessionsPrStatusRefreshCreate({ path, ...sure })).data,
-    mergePr: async () => (await projectSessionsPrMergeCreate({ path, ...sure })).data,
+    mergePr: async (ticket) =>
+      (await projectSessionsPrMergeCreate({ path, body: ticket ? { ticket } : {}, ...sure })).data,
     fixPrConflicts: async () => (await projectSessionsPrFixConflictsCreate({ path, ...sure })).data,
     reviewsKey: projectSessionsReviewsListQueryKey({ path }),
     reviews: async (signal) => (await projectSessionsReviewsList({ path, signal, ...sure })).data,

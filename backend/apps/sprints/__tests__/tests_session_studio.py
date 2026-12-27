@@ -11,11 +11,14 @@ from apps.github.models import PullRequest
 from apps.github.services.pull_request_service import PullRequestService
 from apps.previews.__tests__._factories import seed_starter_project
 
-from apps.sprints.models import ProjectSession, QaCase, TaskPush, TaskRun
+from apps.sprints.models import ProjectSession, QaCase, SessionTicket, TaskMessage, TaskPush, TaskRun
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.tasks.task_push_service import TaskPushService
 from apps.sprints.utils.enums import ProjectSessionKind
 from apps.sprints.__tests__.factories import make_sprint, make_task
+
+SAY = 'apps.sprints.services.chats.chat_ask.ChatAsk.say'
+MERGE = 'apps.github.services.pull_request_merge.PullRequestMerge.merge'
 
 
 class SessionStudioTests(APITestCase):
@@ -75,13 +78,43 @@ class SessionStudioTests(APITestCase):
 
         self.assertEqual(self.client.get(self.url('pr/status/')).json()['pull_request']['pr_number'], 9)
 
-    def test_should_merge_the_chats_pull_request_without_a_ticket_to_close(self) -> None:
-        pr = PullRequestService.get_or_create(project=self.project, pr_number=7, head_branch='studio/abc')
-        type(pr).objects.filter(pk=pr.pk).update(head_sha='b' * 40)
+    def test_should_ask_the_teammate_to_merge_the_chats_pull_request(self) -> None:
+        PullRequestService.get_or_create(project=self.project, pr_number=7, head_branch='studio/abc')
 
-        with mock.patch('apps.github.services.task_pr_service.TaskPrService.merge_pr') as merge, \
-                mock.patch('apps.github.services.pull_request_checks.PullRequestChecks.refresh'):
-            merged = self.client.post(self.url('pr/merge/'))
+        with mock.patch(SAY, return_value=self.message()) as say, mock.patch(MERGE) as merge:
+            asked = self.client.post(self.url('pr/merge/'))
 
-        self.assertEqual(merged.status_code, 200)
-        self.assertEqual(merge.call_args.kwargs['task'], self.session)
+        self.assertEqual(asked.status_code, 201)
+        merge.assert_not_called()
+        subject, body = say.call_args.args[1:]
+        self.assertEqual(subject, self.session)
+        self.assertEqual(body, 'Merge the pull request #7 (studio/abc into its base).')
+
+    def test_should_ask_the_teammate_to_merge_a_tickets_own_pull_request_in_the_chat(self) -> None:
+        ticket = make_task(make_sprint(self.project))
+        type(ticket).objects.filter(pk=ticket.pk).update(github_pr_number=9, code='LDG-7')
+        ticket.refresh_from_db()
+        PullRequest.objects.create(
+            project=self.project, task=ticket, pr_number=9, repo_full_name='octo/repo', head_branch='S1-001-x'
+        )
+        SessionTicket.objects.create(session=self.session, task=ticket, added_by=self.project.user)
+
+        with mock.patch(SAY, return_value=self.message()) as say:
+            asked = self.client.post(self.url('pr/merge/'), {'ticket': str(ticket.pk)}, format='json')
+
+        self.assertEqual(asked.status_code, 201)
+        subject, body = say.call_args.args[1:]
+        self.assertEqual(subject, self.session)
+        self.assertEqual(body, "Merge LDG-7's pull request #9 (S1-001-x into its base).")
+
+    def test_should_refuse_to_merge_a_ticket_the_chat_works_not(self) -> None:
+        ticket = make_task(make_sprint(self.project))
+
+        with mock.patch(SAY) as say:
+            asked = self.client.post(self.url('pr/merge/'), {'ticket': str(ticket.pk)}, format='json')
+
+        self.assertEqual(asked.status_code, 400)
+        say.assert_not_called()
+
+    def message(self) -> TaskMessage:
+        return TaskMessage.objects.create(session=self.session, author=self.project.user, body='Merge it.')

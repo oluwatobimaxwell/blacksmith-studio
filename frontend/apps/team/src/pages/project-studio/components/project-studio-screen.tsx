@@ -69,7 +69,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             branch={studio.branch}
             changes={studio.tabs.changes}
             pr={studio.pr}
-            isOutPerTicket={studio.isOutPerTicket}
+            branches={studio.branches}
             projectId={projectId}
             sessionConnectors={chat.controls.sessionConnectors}
             chatWork={studio.chatWork}

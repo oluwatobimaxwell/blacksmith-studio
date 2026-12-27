@@ -138,5 +138,6 @@ export function sessionTickets(sessionId: string): SessionTicket[] {
     added_at: '2026-12-02T08:20:00Z',
     pr_number: ticket.github_pr_number ?? null,
     pr_url: ticket.github_pr_url || null,
+    pr_branch: null,
   }))
 }
