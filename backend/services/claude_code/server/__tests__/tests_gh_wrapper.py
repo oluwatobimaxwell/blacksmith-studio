@@ -62,6 +62,7 @@ class GhWrapperTests(SimpleTestCase):
 
         with mock.patch.object(self.gh.urllib.request, 'urlopen', side_effect=fetch), \
                 mock.patch.object(self.gh.subprocess, 'run', side_effect=run), \
+                mock.patch.object(self.gh, 'git', return_value=''), \
                 mock.patch.object(self.gh.sys, 'argv', ['gh', 'pr', 'create']), \
                 mock.patch.object(self.gh.sys, 'stderr', self.stderr), \
                 self.assertRaises(SystemExit) as ended:
@@ -104,3 +105,37 @@ class GhWrapperTests(SimpleTestCase):
         self.assertTrue(self.gh.reads_stdin(['pr', 'create', '--body-file', '-']))
         self.assertTrue(self.gh.reads_stdin(['api', 'x', '-F', 'body=@-']))
         self.assertFalse(self.gh.reads_stdin(['pr', 'view']))
+
+
+class GatedRemoteTests(SimpleTestCase):
+    """A checkout cloned through the git gate: gh is shown the GitHub repo behind it, and the branch it tracks."""
+
+    def setUp(self) -> None:
+        self.gh = load()
+
+    def view(self, args, remote='http://backend:8000/git-gate/g-1/acme/shop.git', branch='agent/15d1'):
+        answers = {('remote', 'get-url', 'origin'): remote, ('branch', '--show-current'): branch}
+        with mock.patch.object(self.gh, 'git', side_effect=lambda *asked: answers[asked]), \
+                mock.patch.dict(self.gh.os.environ, {}, clear=True):
+            return self.gh.gated_view(args)
+
+    def test_should_point_gh_at_the_github_repo_behind_the_gate(self) -> None:
+        env, _ = self.view(['repo', 'view'])
+
+        self.assertEqual(env['GIT_CONFIG_KEY_0'], 'remote.github.url')
+        self.assertEqual(env['GIT_CONFIG_VALUE_0'], 'https://github.com/acme/shop.git')
+        self.assertEqual(env['GIT_CONFIG_VALUE_2'], 'github')
+        self.assertEqual(env['GIT_CONFIG_COUNT'], '4')
+
+    def test_should_name_the_branch_a_new_pull_request_is_opened_from(self) -> None:
+        _, args = self.view(['pr', 'create', '--fill'])
+
+        self.assertEqual(args, ['pr', 'create', '--fill', '--head', 'agent/15d1'])
+
+    def test_should_keep_a_head_the_agent_named(self) -> None:
+        _, args = self.view(['pr', 'create', '--head', 'other'])
+
+        self.assertEqual(args, ['pr', 'create', '--head', 'other'])
+
+    def test_should_change_nothing_outside_the_gate(self) -> None:
+        self.assertEqual(self.view(['pr', 'create'], remote='https://github.com/acme/shop.git'), ({}, ['pr', 'create']))

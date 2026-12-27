@@ -24,6 +24,9 @@ import {
   parseServerCommandAsk,
   previewStepText,
   securityStepText,
+  TESTING_STEP_KIND,
+  parseTestingStep,
+  testingStepText,
   type WorkStepKind,
 } from '../utils'
 import { useDocWords } from '../docs-screen/words'
@@ -91,6 +94,10 @@ export function ActivityLine({ line, isLatest, isLive, hasNext, kind: lineKind =
   if (lineKind === FLOW_STEP_KIND) {
     const step = parseFlowStep(line)
     return <SaidLine text={step ? flowStepText(step) : ''} hasNext={hasNext} />
+  }
+  if (lineKind === TESTING_STEP_KIND) {
+    const step = parseTestingStep(line)
+    return <SaidLine text={step ? testingStepText(step) : ''} hasNext={hasNext} />
   }
   if (lineKind === GITHUB_STEP_KIND) return <SaidLine text={GITHUB_STEP_TEXT} hasNext={hasNext} />
   if (lineKind === 'connector') {

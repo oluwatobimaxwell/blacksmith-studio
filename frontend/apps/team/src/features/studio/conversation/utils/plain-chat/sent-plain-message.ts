@@ -13,5 +13,6 @@ export function sentPlainMessage(message: ConversationMessage): SentMessage {
     body: message.contentBlocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n\n'),
     attachments: message.attachments ?? [],
     sentAt: message.createdAt,
+    flow: null,
   }
 }

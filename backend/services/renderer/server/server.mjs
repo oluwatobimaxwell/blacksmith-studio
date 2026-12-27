@@ -11,7 +11,8 @@ import { servePage } from './static-page.mjs'
  * as building the agent's whiteboard edits or drawing a board for the agent to see. Callers send the shared token.
  *
  *   POST /jobs/<name>  { ...input, files?: { id: link } }  → the job's JSON answer
- *   POST /browse       { url, steps: [{ do, target?, text? }] } → a screenshot and the text of a site after the steps
+ *   POST /browse       { url, steps: [{ do, target?, text? }], box? } → a screenshot and the text of a site after the
+ *                      steps; with `box`, an app running in that sandbox, opened as localhost
  *   GET  /health                                           → ok
  *
  * A job's `files` are read here into data URLs before it runs.
@@ -30,7 +31,8 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', ORIGIN).pathname
   if (req.method === 'GET' && path === '/health') return res.writeHead(200).end('ok')
   if (req.method === 'GET') return servePage(path, res)
-  if (req.method === 'POST' && path === '/browse') return answer(req, res, TOKEN, 'browse', (input) => browse(browser, input))
+  if (req.method === 'POST' && path === '/browse')
+    return answer(req, res, TOKEN, 'browse', (input) => browse(browser, input))
   const name = req.method === 'POST' ? JOB_PATH.exec(path)?.[1] : undefined
   if (!name || !jobs.has(name)) return res.writeHead(404).end()
   return answer(req, res, TOKEN, name, async (input) => {

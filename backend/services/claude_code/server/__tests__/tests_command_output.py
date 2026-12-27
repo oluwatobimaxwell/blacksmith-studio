@@ -17,10 +17,10 @@ def _tool(tool_id: str, name: str):
     return AgentEvent(TOOL, id=tool_id, name=name, summary='')
 
 
-def _result(tool_id: str, output: str):
+def _result(tool_id: str, output: str, *, failed: bool = False):
     from services.claude_code.server.events import TOOL_RESULT, AgentEvent
 
-    return AgentEvent(TOOL_RESULT, id=tool_id, failed=False, size=len(output), output=output)
+    return AgentEvent(TOOL_RESULT, id=tool_id, failed=failed, size=len(output), output=output)
 
 
 class CommandOutputsTests(SimpleTestCase):
@@ -31,6 +31,25 @@ class CommandOutputsTests(SimpleTestCase):
         outputs.shape(_tool('toolu_1', 'Bash'))
 
         self.assertEqual(outputs.shape(_result('toolu_1', '3 passed')).detail['output'], '3 passed')
+
+    def test_should_keep_a_refused_card_call_as_the_refusal_its_card_reads(self) -> None:
+        import json
+
+        from services.claude_code.server.command_outputs import CommandOutputs
+
+        outputs = CommandOutputs()
+        outputs.shape(_tool('toolu_9', 'mcp__blacksmith__mark_test_case'))
+        kept = outputs.shape(_result('toolu_9', 'No test case with that id.', failed=True)).detail['output']
+
+        self.assertEqual(json.loads(kept), {'ok': False, 'message': 'No test case with that id.'})
+
+    def test_should_keep_a_failed_commands_output_as_it_is(self) -> None:
+        from services.claude_code.server.command_outputs import CommandOutputs
+
+        outputs = CommandOutputs()
+        outputs.shape(_tool('toolu_8', 'Bash'))
+
+        self.assertEqual(outputs.shape(_result('toolu_8', '1 failed', failed=True)).detail['output'], '1 failed')
 
     def test_should_pass_on_what_a_preview_step_answered(self) -> None:
         from services.claude_code.server.command_outputs import CommandOutputs

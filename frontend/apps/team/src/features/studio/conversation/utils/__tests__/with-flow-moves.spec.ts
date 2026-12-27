@@ -9,7 +9,7 @@ const message = (id: string, sentAt: string) =>
     type: 'message',
     id,
     isWaiting: false,
-    message: { id, authorId: 1, authorName: 'Tobi', body: 'hi', attachments: [], sentAt },
+    message: { id, authorId: 1, authorName: 'Tobi', body: 'hi', attachments: [], sentAt, flow: null },
   }) as TimelineItem
 
 const move = (id: string, at: string) =>

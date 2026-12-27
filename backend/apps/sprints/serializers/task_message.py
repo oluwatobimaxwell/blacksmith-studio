@@ -2,22 +2,30 @@
 
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.users.serializers import UserBriefSerializer
 
 from apps.sprints.models import TaskMessage
+from apps.sprints.serializers.flow_asked import FlowAskedSerializer
 from apps.sprints.serializers.task_message_attachment import TaskMessageAttachmentSerializer
 
 
 class TaskMessageSerializer(serializers.ModelSerializer):
     author = UserBriefSerializer(read_only=True, allow_null=True)
     attachments = TaskMessageAttachmentSerializer(many=True, read_only=True)
+    #: When Flow sent it to a stage's agent: what it asked, which the chat shows in place of the brief.
+    flow = serializers.SerializerMethodField()
 
     class Meta:
         model = TaskMessage
-        fields = ['id', 'body', 'attachments', 'author', 'run', 'delivered_at', 'created_at']
+        fields = ['id', 'body', 'attachments', 'author', 'run', 'delivered_at', 'created_at', 'flow']
         read_only_fields = fields
+
+    @extend_schema_field(FlowAskedSerializer(allow_null=True))
+    def get_flow(self, message: TaskMessage) -> dict | None:
+        return message.flow or None
 
 
 class PostTaskMessageInputSerializer(serializers.Serializer):

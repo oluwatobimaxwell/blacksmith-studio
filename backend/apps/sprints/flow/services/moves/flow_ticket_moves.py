@@ -11,6 +11,10 @@ from apps.sprints.flow.services.moves.flow_ticket_move import FlowTicketMove
 from apps.sprints.models import FlowActionRun, SprintEvent, SprintEventAction, Task
 
 
+#: What the studio calls whichever agent did something.
+AGENT_NAME = 'Agent'
+
+
 class FlowTicketMoves:
     #: A run is queued in the move's own transaction, a moment before or after its history line is written.
     SKEW = timedelta(seconds=5)
@@ -46,11 +50,11 @@ class FlowTicketMoves:
 
     @staticmethod
     def _by_name(event: SprintEvent) -> str:
-        from apps.ai.utils.agent_first_name import agent_first_name
+        """The person who moved it; any agent is "Agent", as the studio names every one of them."""
         from utils.display_name import display_name
 
         if event.actor_agent_slug:
-            return agent_first_name(event.actor_agent_slug)
+            return AGENT_NAME
         return display_name(event.actor_user) if event.actor_user else ''
 
     def _move_of(self, moves: list[FlowTicketMove], run: FlowActionRun) -> FlowTicketMove | None:

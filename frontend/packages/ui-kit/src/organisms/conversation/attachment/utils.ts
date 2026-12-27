@@ -116,3 +116,9 @@ export function formatBytes(bytes: number | undefined): string {
 export function attachmentSrc(attachment: ConversationAttachment): string | undefined {
   return attachment.previewUrl ?? attachment.url
 }
+
+/** How many of a row's `count` files fit in `max` thumbnails, and how many the last one covers: 5 in 4 shows 4,
+ *  the last one standing for 2. */
+export function rowOverflow(count: number, max: number): { shown: number; more: number } {
+  return count > max ? { shown: max, more: count - max + 1 } : { shown: count, more: 0 }
+}

@@ -5,6 +5,7 @@ sandbox. A new owner gets a chat of their own, and with it a new sandbox."""
 
 from __future__ import annotations
 
+from apps.ai.utils.chat_title import chat_title
 from apps.sprints.flow.lifecycle.actions.action_refused import ActionRefused
 from apps.sprints.models import ProjectSession, Task
 
@@ -42,15 +43,19 @@ class TicketWorkspace:
             end_others=False,
         )
         SessionTickets.attach(session=chat, task=task, user=task.assignee_user)
+        chat.title = chat_title(f'{task.code}: {task.title}')
+        chat.save(update_fields=['title', 'updated_at'])
         return chat
 
-    def ask(self, task: Task, agent_slug: str, brief: str) -> ProjectSession:
+    def ask(self, task: Task, agent_slug: str, brief: str, *, role: str, asked: str) -> ProjectSession:
         """`agent_slug` takes a turn in the ticket's chat on `brief`, sent as the owner's message about the ticket: not
-        a hand-over to build it, so it is read in any stage."""
+        a hand-over to build it, so it is read in any stage. The chat shows it as what Flow asked: the agent's `role`
+        in a word (the tester), the stage, and `asked`, what it was asked to do in a sentence."""
         from apps.sprints.services.chats.project_session_service import ProjectSessionService
 
         chat = self.chat(task)
         ProjectSessionService().send(
-            chat, author=task.assignee_user, body=brief, ticket=task, hands_over=False, agent_slug=agent_slug
+            chat, author=task.assignee_user, body=brief, ticket=task, hands_over=False, agent_slug=agent_slug,
+            flow={'stage': task.status, 'agent': agent_slug, 'role': role, 'asked': asked},
         )
         return chat

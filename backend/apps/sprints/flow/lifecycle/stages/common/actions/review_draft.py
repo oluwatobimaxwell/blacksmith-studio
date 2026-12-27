@@ -76,7 +76,9 @@ class ReviewDraft(DraftPartAction):
         if rewrites:
             FlowDraftReviews.move(review, FlowDraftReviewState.REDRAFTING)
             brief = self.draft.redraft_brief(step.task, review.note)
+            role, asked = 'planner', f"Rewrite the {self.draft.label} with the reviewer's notes."
         else:
             FlowDraftReviews.move(review, FlowDraftReviewState.REVIEWING)
             brief = self.draft.review_brief(step.task, rounds=review.rounds, most=FlowDraftReviews.MOST_ROUNDS)
-        return ActionResult(chat=TicketWorkspace().ask(step.task, agent, brief), waiting=True)
+            role, asked = 'reviewer', self.summary
+        return ActionResult(chat=TicketWorkspace().ask(step.task, agent, brief, role=role, asked=asked), waiting=True)

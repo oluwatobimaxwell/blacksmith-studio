@@ -29,21 +29,26 @@ class UsePreviewTool(StudioTool):
         'did. Each call starts again from the home page with nothing remembered, so send the whole path to what you '
         'check. Steps: `go` to a path such as /settings; `click` a button, link or text by what it reads; `type` '
         '`text` into a field by its label or placeholder; `press` a key such as Enter; `wait` for some text to show. '
-        'Start a `target` with css= to name an element by a CSS selector instead. The answer has a screenshot id to '
-        'pass to `mark_test_case` as evidence.'
+        'Start a `target` with css= to name an element by a CSS selector instead. Without `port` it opens the work\'s '
+        'deployed preview. With `port`, it opens the app you started in your own sandbox on that port, as '
+        'http://localhost:<port>: start it in the background first, listening on 0.0.0.0. The answer has a screenshot '
+        'id to pass to `mark_test_case` as evidence. When you are trying a test case, pass its id as `case_id` so '
+        'the people watching see which case it is.'
     )
     surfaces = frozenset({Surface.CODE})
     needs = (Needs.PROJECT, Needs.SUBJECT)
 
     class Arguments(ToolArguments):
         steps: list[PreviewStep] = Field(default_factory=list, max_length=25)
+        port: int | None = Field(default=None, ge=1024, le=65535)
+        case_id: str = ''
 
     @checked
     def act(self, ctx: StudioContext, args: Arguments, found: ToolResult) -> ToolResult:
         from apps.sprints.services.checks.preview_visit import PreviewVisit
 
-        visit = PreviewVisit(ctx.project, ctx.subject, user=ctx.user)
-        seen = visit.take([step.model_dump() for step in args.steps])
+        visit = PreviewVisit(ctx.project, ctx.subject, user=ctx.user, session=ctx.session)
+        seen = visit.take([step.model_dump() for step in args.steps], port=args.port)
         if seen.png is None:
             return ToolResult.said(seen.words(), 409)
-        return ToolResult.shown(seen.words(), ToolImage.png(seen.png))
+        return ToolResult.shown(seen.words(), ToolImage.png(seen.png), **seen.card())

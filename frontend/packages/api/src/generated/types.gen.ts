@@ -5936,6 +5936,24 @@ export type TaskNeighbours = {
     readonly next: TaskLink | null;
 };
 
+/**
+ * What Flow asked a stage's agent in a ticket's chat, as the chat shows it in place of the brief it sent.
+ */
+export type PreviewShot = {
+    readonly id: string;
+    readonly original_name: string;
+    readonly content_type: string;
+    readonly size: number;
+    readonly url: string;
+};
+
+export type FlowAsked = {
+    stage: string;
+    agent: string;
+    role: string;
+    asked: string;
+};
+
 export type TaskMessage = {
     readonly id: string;
     readonly body: string;
@@ -5944,6 +5962,7 @@ export type TaskMessage = {
     readonly run: string | null;
     readonly delivered_at: string | null;
     readonly created_at: string;
+    readonly flow: FlowAsked | null;
 };
 
 export type TaskMessageAttachment = {
@@ -20588,3 +20607,19 @@ export type FlowTicketMovesResponses = {
 };
 
 export type FlowTicketMovesResponse = FlowTicketMovesResponses[keyof FlowTicketMovesResponses];
+
+export type ProjectSessionsPreviewShotsRetrieveData = {
+    body?: never;
+    path: {
+        id: string;
+        shot_id: string;
+    };
+    query?: never;
+    url: '/api/project-sessions/{id}/preview-shots/{shot_id}/';
+};
+
+export type ProjectSessionsPreviewShotsRetrieveResponses = {
+    200: PreviewShot;
+};
+
+export type ProjectSessionsPreviewShotsRetrieveResponse = ProjectSessionsPreviewShotsRetrieveResponses[keyof ProjectSessionsPreviewShotsRetrieveResponses];

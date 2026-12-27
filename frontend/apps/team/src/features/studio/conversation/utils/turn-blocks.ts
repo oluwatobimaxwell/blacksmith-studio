@@ -5,6 +5,8 @@ import {
   FLOW_STEP_KIND,
   GITHUB_STEP_KIND,
   parseFlowStep,
+  TESTING_STEP_KIND,
+  parseTestingStep,
   connectorCallText,
   parseArtifactStep,
   parseSecurityStep,
@@ -126,6 +128,11 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
     const flow = parseFlowStep(step.line)
     const id = `${runId}:${step.seq}`
     return flow ? [...blocks, { type: 'flow', id, runId, ref: step.ref ?? '', step: flow }] : [...blocks]
+  }
+  if (step.kind === TESTING_STEP_KIND) {
+    const testing = parseTestingStep(step.line)
+    const id = `${runId}:${step.seq}`
+    return testing ? [...blocks, { type: 'testing', id, runId, ref: step.ref ?? '', step: testing }] : [...blocks]
   }
   if (step.kind === GITHUB_STEP_KIND) return [...blocks, { type: 'github', id: `${runId}:${step.seq}` }]
   if (step.kind === APP_STEP_KIND) {

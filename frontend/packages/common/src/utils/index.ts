@@ -59,6 +59,16 @@ export {
   type FlowStepTool,
 } from './flow-step'
 export { GITHUB_STEP_KIND, GITHUB_STEP_TEXT } from './github-step'
+export {
+  TESTING_STEP_KIND,
+  TESTING_STEP_TOOLS,
+  parseTestingStep,
+  testingStepAnswer,
+  testingStepText,
+  type TestingAnswer,
+  type TestingStep,
+  type TestingStepTool,
+} from './testing-step'
 export { APP_STEP_KIND, APP_STEP_TOOLS, appStepText, parseAppStep, type AppStep, type AppStepTool } from './app-step'
 export { formatList } from './format-list'
 export { bucketPrefix, formatBucketLabel, type Granularity } from './format-bucket'

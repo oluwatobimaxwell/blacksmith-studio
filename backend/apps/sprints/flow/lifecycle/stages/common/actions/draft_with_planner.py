@@ -24,7 +24,7 @@ class DraftWithPlanner(DraftPartAction):
         planner = TeamDuties.planner_slug()
         if (waiting := TicketChats.make_room(step.task, planner)) is not None:
             return waiting
-        chat = TicketWorkspace().ask(step.task, planner, self.draft.brief(step.task))
+        chat = TicketWorkspace().ask(step.task, planner, self.draft.brief(step.task), role='planner', asked=self.summary)
         return ActionResult(chat=chat, waiting=True)
 
     def agent_done(self, step: FlowStep) -> str:

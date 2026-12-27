@@ -62,6 +62,15 @@ describe('flowTrack', () => {
     expect([build?.value, build?.href]).toEqual(['Pull request opened', null])
   })
 
+  it('should say how far the test cases have got once there are any, and the review before', () => {
+    const testOf = (passed: number, failed: number, total: number) =>
+      flowTrack(ticket({ status: 'test', latest_review_result: 'approved' }), [], { total, passed, failed, left: 0 })[4]
+        ?.value
+
+    expect([testOf(3, 1, 9), testOf(4, 0, 9), testOf(9, 0, 9)]).toEqual(['1 failed', '4 of 9 passed', 'All 9 passed'])
+    expect(testOf(0, 0, 0)).toMatch(/^Review: /)
+  })
+
   it('should mark a blocked stage in trouble, and add Maintain only for a ticket in it', () => {
     expect(states(ticket({ status: 'build', blocked_reason: 'Waiting on the key' }))).toContain('build:attention')
     expect(states(ticket({ status: 'maintain' })).slice(-2)).toEqual(['done:done', 'maintain:active'])

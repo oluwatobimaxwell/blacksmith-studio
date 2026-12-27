@@ -1,5 +1,6 @@
 export {
   AttachmentTile,
+  AttachmentRow,
   AttachmentViewerBody,
   AttachmentViewerModal,
   attachmentSrc,

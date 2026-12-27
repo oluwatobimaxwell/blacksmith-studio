@@ -97,6 +97,7 @@ class WorkspaceTestRunner(DiscoverRunner):
         super().setup_test_environment(**kwargs)
         settings.REASONING_DECIDER = 'off'
         settings.RENDERER_URL = ''
+        settings.BOX_BROWSER_URL = ''
         _connect()
         _isolate_instance_values()
         self._hash_passwords_fast()

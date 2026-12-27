@@ -78,8 +78,9 @@ class AppTools:
         def handler(spec: AppToolSpec) -> Any:
             @tool(spec.name, spec.description, spec.schema)
             async def call(args: dict[str, Any]) -> dict[str, Any]:
-                text, content_type = await asyncio.to_thread(self.answer, spec.name, args)
-                return {'content': ToolContent.blocks(text, content_type)}
+                text, content_type, is_refused = await asyncio.to_thread(self.answer, spec.name, args)
+                # A refusal is marked as one, so the run keeps it as a refusal and its card can say so.
+                return {'content': ToolContent.blocks(text, content_type), 'is_error': is_refused}
 
             return call
 
@@ -89,8 +90,9 @@ class AppTools:
         """The app's answer, or a sentence saying it could not be had."""
         return self.answer(name, args)[0]
 
-    def answer(self, name: str, args: dict[str, Any] | None = None) -> tuple[str, str]:
-        """The app's answer and its type, or a sentence saying it could not be had."""
+    def answer(self, name: str, args: dict[str, Any] | None = None) -> tuple[str, str, bool]:
+        """The app's answer, its type and whether the app refused the call, or a sentence saying it could not be
+        had."""
         url = f'{self._base}/{_TOOLS_PATH}/{urllib.parse.quote(name)}'
         request = urllib.request.Request(
             url, data=json.dumps(args or {}).encode(), method='POST', headers={'Content-Type': 'application/json'},
@@ -99,10 +101,10 @@ class AppTools:
             status, text, location, content_type = self._fetch(request, name, timeout=90)
         except (urllib.error.URLError, OSError):
             logger.warning('%s: the app could not be reached', name, exc_info=True)
-            return f"{name} couldn't reach the app just now. Carry on, and say so in your reply.", ''
+            return f"{name} couldn't reach the app just now. Carry on, and say so in your reply.", '', True
         if status == 202 and location:
-            return self._polled(name, urllib.parse.urljoin(url, location)), ''
-        return text, content_type
+            return self._polled(name, urllib.parse.urljoin(url, location)), '', False
+        return text, content_type, status >= 400
 
     def _polled(self, name: str, url: str) -> str:
         """Asked again, while the app says 202, for an answer that waits on the developer."""

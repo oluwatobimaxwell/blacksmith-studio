@@ -5,6 +5,7 @@ import type {
   AskedQuestion,
   ConnectorCall,
   FlowStep,
+  TestingStep,
   PresentedPlan,
   PreviewStep,
   QuestionAnswer,
@@ -90,6 +91,8 @@ export type TurnBlock =
   /** A Flow ticket's intent or spec written, or the ticket moved: its tool call, kept under `ref` with what it
    *  answered. */
   | { type: 'flow'; id: string; runId: string; ref: string; step: FlowStep }
+  /** Test cases written, the preview tried or a case marked: its tool call, kept under `ref` with what it answered. */
+  | { type: 'testing'; id: string; runId: string; ref: string; step: TestingStep }
   /** GitHub refused the developer's access: the card to reconnect it, where the teammate asked. */
   | { type: 'github'; id: string }
   /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its
@@ -134,3 +137,6 @@ export type TimelineItem =
   | { type: 'pending'; id: string; pending: OutgoingMessage }
   /** On Flow: a ticket of the chat moved to a stage, with the stage actions it set off, where it happened. */
   | { type: 'flow-move'; id: string; move: FlowTicketMove }
+
+/** A testing tool call in a turn. */
+export type TestingBlock = Extract<TurnBlock, { type: 'testing' }>

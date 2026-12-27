@@ -200,12 +200,14 @@ class ProjectSessionService:
         ticket: Task | None = None,
         hands_over: bool = True,
         agent_slug: str = '',
+        flow: dict | None = None,
     ) -> TaskMessage:
         """Their message, with the files already uploaded for it (for the chat, or for `ticket`, the ticket it hands
         on, which it keeps) and the pictures of the design notes it passes on, read by the turn running now, or
         starting one. `hands_over`: the message hands `ticket` on to be worked (a brief, held back on Flow while no
         code may be written on it); off, it is only about the ticket. `agent_slug`: the agent the turn it starts is
-        taken by, when not the chat's own: Flow's planning agent drafting in the ticket's chat."""
+        taken by, when not the chat's own: Flow's planning agent drafting in the ticket's chat. `flow`: what Flow asked
+        that agent, when Flow sent it (`TaskMessage.flow`)."""
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
@@ -223,6 +225,7 @@ class ProjectSessionService:
             view=view or {},
             ticket=ticket,
             brief=ticket is not None and hands_over,
+            flow=flow or {},
         )
         if not session.title:
             session.title = chat_title(text)

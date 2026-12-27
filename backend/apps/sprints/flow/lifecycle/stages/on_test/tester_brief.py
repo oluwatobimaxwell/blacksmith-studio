@@ -10,6 +10,17 @@ __all__ = ['TesterBrief']
 
 
 class TesterBrief(StageAgentBrief):
+    RUNNING_IT = (
+        'Where to run them: call `use_preview` without a port first, which opens the deployed preview if there is one. '
+        'If there is none, run the app in your own sandbox, which has the ticket\'s branch. Follow the project\'s own '
+        'setup (its README, scripts, `.env.example`): install, give it a local database of its own, migrate and seed '
+        'it, then start each server it needs in the background, listening on 0.0.0.0 (a web app and its API, say). '
+        'Wait until it answers, then pass its `port` to `use_preview`. Use only local stand-ins the project provides '
+        'for keys and services; never invent or ask for real ones. If it still will not run after a few honest tries, '
+        'hand the ticket to its owner with `hand_ticket_back`: say what you ran, what stopped it (the command and its '
+        'error, or the key or service it needs), and what they would need to give for it to run.'
+    )
+
     def text(self) -> str:
         task = self._task
         return '\n\n'.join(
@@ -18,11 +29,13 @@ class TesterBrief(StageAgentBrief):
                 'in place of its owner. Read the ticket and its spec with `read_task` '
                 f'({task.pk}).',
                 self._cases(),
-                'Run each case yourself on the preview with `use_preview`, taking its steps as a person would, and '
-                'mark it with `mark_test_case`: passed or failed, with what you saw in `note` and the screenshot ids '
-                'as evidence. Mark only what you ran.',
+                'Run each case yourself with `use_preview`, passing its id as `case_id` and taking its steps as a '
+                'person would, and mark it with `mark_test_case` as soon as you have run it, before the next: passed or failed, with what you saw in '
+                '`note` and the screenshot ids as evidence. Mark only what you ran. Your turns are limited, so keep the '
+                'setup short and check each case the simplest way that shows it.',
+                self.RUNNING_IT,
                 self._ending(),
-                'Do not change any code yourself.',
+                'Do not change any code yourself, and commit nothing.',
             ]
         )
 
@@ -47,6 +60,6 @@ class TesterBrief(StageAgentBrief):
             back=f'A case fails because of the change: move the ticket back to {TaskStatus.BUILD.label} with '
             '`set_task_status`. The teammate is given the failed cases and your notes.',
             last='A case fails because of the change',
-            after='The preview is down, a case cannot be checked, or only a person can judge it: hand the ticket to '
-            'its owner with `hand_ticket_back`, saying why.',
+            after='The app cannot be run, a case cannot be checked, or only a person can judge it: hand the ticket '
+            'to its owner with `hand_ticket_back`, saying why.',
         )

@@ -12,11 +12,13 @@ __all__ = [
     'PREVIEW_TOOLS',
     'RUN_ON_SERVER_TOOL',
     'SECURITY_TOOLS',
+    'TESTING_TOOLS',
     'app_tool_of',
     'artifact_tool_of',
     'flow_tool_of',
     'preview_tool_of',
     'security_tool_of',
+    'testing_tool_of',
 ]
 
 #: Asking the developer, with Claude Code's own tool: shown to them as a card they answer, inside the agent's turn.
@@ -43,6 +45,9 @@ FLOW_TOOLS = (
     'hand_ticket_back',
     'set_task_status',
 )
+#: Testing a ticket's work: writing its test cases, trying its preview in a browser, and marking a case passed or
+#: failed. Each drawn as a card, with what it answered.
+TESTING_TOOLS = ('save_test_cases', 'use_preview', 'mark_test_case')
 #: GitHub refused the developer's access: a card with the way to reconnect it.
 GITHUB_RECONNECT_TOOL = 'reconnect_github'
 
@@ -70,3 +75,7 @@ def security_tool_of(name: str) -> str | None:
 
 def flow_tool_of(name: str) -> str | None:
     return _tool_of(FLOW_TOOLS, name)
+
+
+def testing_tool_of(name: str) -> str | None:
+    return _tool_of(TESTING_TOOLS, name)

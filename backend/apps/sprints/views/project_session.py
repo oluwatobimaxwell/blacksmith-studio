@@ -72,6 +72,7 @@ from apps.sprints.services.chats.task_to_chat import TaskToChat
 from apps.sprints.services.task_usage import TaskUsage
 from apps.sprints.views.session_artifact_ask import SessionArtifactAskMixin
 from apps.sprints.views.session_base_branch import SessionBaseBranchMixin
+from apps.sprints.views.session_preview_shot import SessionPreviewShotMixin
 from apps.sprints.views.session_review import SessionReviewMixin
 from apps.sprints.views.session_tickets import SessionTicketsMixin
 from apps.sprints.views.session_app_files import SessionAppFilesMixin
@@ -123,6 +124,7 @@ class ProjectSessionViewSet(
     TaskServerCommandsMixin,
     TaskQuestionsMixin,
     SessionTicketsMixin,
+    SessionPreviewShotMixin,
     SessionBaseBranchMixin,
     SessionReviewMixin,
     SessionArtifactAskMixin,

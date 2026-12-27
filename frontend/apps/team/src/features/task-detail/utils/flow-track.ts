@@ -1,6 +1,10 @@
 import type { FlowDraft, Task } from '@blacksmith/api'
 import type { PipelineStep, PipelineStepKey } from '@blacksmith/common'
+import type { TaskQaChecklist } from '@/shared/components/qa-checklist'
+import { qaStageValue } from '@/shared/components/qa-checklist/utils'
 import { formatRelativeTime, REVIEW_RESULT_META, TASK_STATUS_META } from '@/shared/utils'
+
+type TestProgress = TaskQaChecklist['progress']
 
 type Stage = Extract<PipelineStepKey, 'backlog' | 'plan' | 'specs' | 'build' | 'test' | 'deploy' | 'done' | 'maintain'>
 
@@ -17,7 +21,14 @@ function draftValue(draft: FlowDraft | undefined, name: string, isCurrent: boole
 }
 
 /** What each stage holds for this ticket: what happened there once it is behind it, what it waits for until then. */
-function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPast: boolean, isCurrent: boolean) {
+function stageFacts(
+  stage: Stage,
+  task: Task,
+  drafts: readonly FlowDraft[],
+  tests: TestProgress | undefined,
+  isPast: boolean,
+  isCurrent: boolean,
+) {
   const isAhead = !isPast && !isCurrent
   const part = (name: FlowDraft['part']) => drafts.find((draft) => draft.part === name)
   switch (stage) {
@@ -37,8 +48,9 @@ function stageFacts(stage: Stage, task: Task, drafts: readonly FlowDraft[], isPa
       }
     case 'test': {
       const review = task.latest_review_result ? REVIEW_RESULT_META[task.latest_review_result] : null
+      const run = tests?.total ? qaStageValue(tests) : null
       return {
-        value: review ? `Review: ${review.label.toLowerCase()}` : null,
+        value: run ?? (review ? `Review: ${review.label.toLowerCase()}` : null),
         placeholder: 'Not reviewed yet',
         href: null,
       }
@@ -65,13 +77,14 @@ function stageState(task: Task, index: number, at: number, isDone: boolean): Pip
 }
 
 /** A Flow ticket's way through its stages, in order: those behind it done, the one it is in current (in trouble when
- *  it is blocked), those ahead still to come. Maintain shows only for a ticket in it. */
-export function flowTrack(task: Task, drafts: readonly FlowDraft[]): PipelineStep[] {
+ *  it is blocked), those ahead still to come. Maintain shows only for a ticket in it. Test says how far its cases have
+ *  got, once there are any. */
+export function flowTrack(task: Task, drafts: readonly FlowDraft[], tests?: TestProgress): PipelineStep[] {
   const stages: Stage[] = task.status === 'maintain' ? [...STAGES, 'maintain'] : [...STAGES]
   const at = stages.indexOf(task.status as Stage)
   return stages.map((stage, index) => {
     const state = stageState(task, index, at, stage === 'done')
-    const facts = stageFacts(stage, task, drafts, state === 'done', index === at)
+    const facts = stageFacts(stage, task, drafts, tests, state === 'done', index === at)
     return {
       key: stage,
       label: TASK_STATUS_META[stage].label,

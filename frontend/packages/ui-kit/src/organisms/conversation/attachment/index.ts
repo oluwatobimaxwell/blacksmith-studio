@@ -1,4 +1,5 @@
 export { AttachmentTile } from './tile'
+export { AttachmentRow } from './attachment-row'
 export { AttachmentViewerModal } from './viewer-modal'
 export { ViewerBody as AttachmentViewerBody } from './viewer-renderers'
 export { attachmentSrc, formatBytes, getAttachmentKind, type AttachmentKind } from './utils'

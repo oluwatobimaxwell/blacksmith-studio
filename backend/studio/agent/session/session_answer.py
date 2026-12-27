@@ -12,12 +12,12 @@ __all__ = ['SessionAnswer']
 
 
 class SessionAnswer:
-    #: The type of an answer with a picture: its words and the picture, as JSON.
+    #: The type of an answer with a picture: its data, its words among it, and the picture, as JSON.
     SHOWN = 'application/vnd.blacksmith.shown+json'
 
     @classmethod
     def of(cls, result: ToolResult, *, location: str = '') -> HttpResponse:
-        """Done: its words, its data as JSON, or its words with a picture. Refused: why. Waiting: what on, as a 202 naming where to ask again."""
+        """Done: its words, its data as JSON, or its data with a picture. Refused: why. Waiting: what on, as a 202 naming where to ask again."""
         if result.is_waiting:
             response = cls.said(result.message, 202)
             response['Location'] = location
@@ -25,7 +25,7 @@ class SessionAnswer:
         if not result.is_ok:
             return cls.said(result.message, RefusalStatus.status_of(result.reason))
         if result.image is not None:
-            body = json.dumps({'text': result.data.get('text', ''), 'image': result.image.to_wire()})
+            body = json.dumps({**result.data, 'image': result.image.to_wire()}, default=str)
             return HttpResponse(body, status=200, content_type=cls.SHOWN)
         if set(result.data) == {'text'}:
             return cls.said(result.data['text'], 200)

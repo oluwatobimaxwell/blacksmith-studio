@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Sprint, Task, TaskLink, TaskStatusEnum } from '@blacksmith/api'
+import type { TaskQaChecklist } from '@/shared/components/qa-checklist'
 import { useFlowDraftApproval } from '../hooks/use-flow-draft-approval'
 import { useTaskProgress } from '../hooks/use-task-progress'
 import { developmentSteps, flowCodeSteps, flowTrack } from '../utils'
@@ -26,6 +27,8 @@ interface Props {
   chat?: TaskChat
   /** Whether its facts' rail is shown beside the work, as the bar above says. */
   isRailOpen: boolean
+  /** How far its test cases have got, for Flow's Test stage. */
+  tests: TaskQaChecklist['progress']
 }
 
 /** A loaded ticket: the work beside its facts' rail, with what is happening on it read once for the band and the
@@ -41,6 +44,7 @@ export function TaskBody({
   tabs,
   chat,
   isRailOpen,
+  tests,
 }: Props) {
   const drafts = useFlowDraftApproval(task, isReadOnly)
   const progress = useTaskProgress({ task, projectId, isReadOnly, onChangeStatus, chat, drafts })
@@ -56,7 +60,7 @@ export function TaskBody({
       development={
         drafts.isFlow ? (
           <>
-            <TaskDevelopment title="Flow" steps={flowTrack(task, drafts.drafts)} />
+            <TaskDevelopment title="Flow" steps={flowTrack(task, drafts.drafts, tests)} />
             <TaskDevelopment title="Code" steps={flowCodeSteps(progress.steps, task.status)} menus={progress.menus} />
           </>
         ) : (

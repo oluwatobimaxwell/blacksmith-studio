@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from apps.sprints.models import TaskRun, TaskRunTrail
+from utils.storable_text import StorableText
 
 __all__ = ['RunTrailArchive']
 
@@ -24,7 +25,8 @@ class RunTrailArchive:
     def keep(self, run: TaskRun) -> bool:
         """Move the run's steps from Redis into the database, and drop them
         from Redis once that commits. Answers whether there were any: an
-        unreachable Redis leaves what was kept before as it was."""
+        unreachable Redis leaves what was kept before as it was. Kept as
+        Postgres can store it: a printed binary file's NULs are dropped."""
         from django.db import transaction
 
         from services.developer.progress import RunTrail
@@ -42,11 +44,11 @@ class RunTrailArchive:
             steps = self._merged(kept.steps, steps)
             outputs, files = {**kept.outputs, **outputs}, {**kept.files, **files}
         refs = {step.get('ref') for step in steps if step.get('ref')}
-        TaskRunTrail.objects.update_or_create(run=run, defaults={
+        TaskRunTrail.objects.update_or_create(run=run, defaults=StorableText.within({
             'steps': steps,
             'outputs': {ref: text for ref, text in outputs.items() if ref in refs},
             'files': {ref: change for ref, change in files.items() if ref in refs},
-        })
+        }))
         transaction.on_commit(lambda: self._forget(run.pk))
         return True
 

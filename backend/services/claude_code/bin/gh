@@ -8,6 +8,7 @@ which only they can do. No token is kept in the sandbox.
 """
 
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -54,6 +55,40 @@ def fresh_token(address, renew):
         raise NoToken(f'gh: the GitHub token could not be fetched ({unreachable}).\n', final=False) from None
 
 
+#: A remote through Studio's git gate: `<backend>/git-gate/<grant>/<owner>/<repo>.git`.
+GATED_REMOTE = re.compile(r'/git-gate/[^/]+/(?P<repo>[^/]+/[^/]+?)(?:\.git)?/?$')
+
+
+def git(*args):
+    try:
+        return subprocess.run(['git', *args], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+def gated_view(args):
+    """`gh` cannot tell a GitHub repository from the git gate's address, and asks to be logged in instead. When origin
+    goes through the gate: git config, for `gh` alone, naming the repository behind it as a remote `github` that the
+    current branch tracks, and the arguments with `--head` added to a `pr create` that names none, since `gh` would
+    look for the branch on that remote. Nothing is written to the checkout."""
+    found = GATED_REMOTE.search(git('remote', 'get-url', 'origin'))
+    if not found:
+        return {}, args
+    pairs = [('remote.github.url', f"https://github.com/{found['repo']}.git"),
+             ('remote.github.fetch', '+refs/heads/*:refs/remotes/github/*')]
+    branch = git('branch', '--show-current')
+    if branch:
+        pairs += [(f'branch.{branch}.remote', 'github'), (f'branch.{branch}.merge', f'refs/heads/{branch}')]
+    start = int(os.environ.get('GIT_CONFIG_COUNT') or 0)
+    env = {'GIT_CONFIG_COUNT': str(start + len(pairs))}
+    for index, (key, value) in enumerate(pairs, start):
+        env[f'GIT_CONFIG_KEY_{index}'], env[f'GIT_CONFIG_VALUE_{index}'] = key, value
+    names_head = any(arg in ('-H', '--head') or arg.startswith('--head=') for arg in args)
+    if branch and args[:2] == ['pr', 'create'] and not names_head:
+        args = [*args, '--head', branch]
+    return env, args
+
+
 def reads_stdin(args):
     """Whether the command takes input from stdin (`--body-file -`, `--input -`, `-F field=@-`): only then is it
     held, so it can be given again on a retry."""
@@ -66,6 +101,7 @@ def main():
         os.execv(REAL_GH, [REAL_GH, *args])
     address = ADDRESS.read_text().strip()
     stdin = sys.stdin.buffer.read() if reads_stdin(args) else None
+    gated, args = gated_view(args)
     reason = ''
     for attempt in range(1, ATTEMPTS + 1):
         try:
@@ -77,7 +113,7 @@ def main():
             continue
         reason = ''
         # Output streams through; only stderr is held, to tell GitHub's refusal from any other failure.
-        run = subprocess.run([REAL_GH, *args], input=stdin, stderr=subprocess.PIPE, env={**os.environ, 'GH_TOKEN': token})
+        run = subprocess.run([REAL_GH, *args], input=stdin, stderr=subprocess.PIPE, env={**os.environ, **gated, 'GH_TOKEN': token})
         said = run.stderr.decode(errors='replace')
         if run.returncode == 0 or not any(sign in said for sign in REFUSED):
             sys.stderr.write(said)

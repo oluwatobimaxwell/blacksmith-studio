@@ -38,6 +38,7 @@ export function TaskDetailContent({ view, chat, isRailOpen }: Props) {
           isReadOnly={view.isReadOnly}
           onChangeStatus={view.actions.changeStatus}
           linkHref={view.linkHref}
+          tests={view.tests.progress}
           chat={chat}
           isRailOpen={isRailOpen}
           tabs={

@@ -56,7 +56,9 @@ class MarkTestCaseTool(StudioTool):
         except TaskMutationError as exc:
             return ToolResult.refused('invalid_operation', str(exc))
         progress = checklist.progress(case.task or case.ticket or ctx.subject)
-        return ToolResult.said(
-            f'Marked "{case.title}" {case.result}. {progress.passed} of {progress.total} passed, '
-            f'{progress.failed} failed.'
+        return ToolResult.ok(
+            text=f'Marked "{case.title}" {case.result}. {progress.passed} of {progress.total} passed, '
+            f'{progress.failed} failed.',
+            # The entry in the case's history, for the card to find the screenshots kept with this mark.
+            mark=str(case.marks.values_list('pk', flat=True).first()),
         )

@@ -118,6 +118,10 @@ class FlowTesterTests(FlowCase):
         run = self.run_of(task)
         self.assertEqual(run.status, FlowActionRunStatus.FAILED)
         self.assertIn('before every test case was run', run.message)
+        task.refresh_from_db()
+        self.assertEqual(task.blocked_by_agent_slug, self.tester)
+        self.assertIn('before every test case was run', task.blocked_reason)
+        self.assertIn('Its chat shows how far it got', task.blocked_reason)
 
     def test_should_ask_for_a_hand_back_rather_than_build_on_the_last_round(self) -> None:
         task = self.ticket(TaskStatus.TEST)

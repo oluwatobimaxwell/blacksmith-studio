@@ -284,3 +284,7 @@ ROLE = text('ROLE', 'web')
 # and drawing a board for the agent to see. Without it, the agent cannot draw on whiteboards.
 RENDERER_URL = text('RENDERER_URL', '').rstrip('/')
 RENDERER_TOKEN = text('RENDERER_TOKEN', '')
+# The same service on the sandbox network only, where it opens the app an agent started in its sandbox. Without it,
+# the tester can only use a deployed preview.
+BOX_BROWSER_URL = text('BOX_BROWSER_URL', '').rstrip('/')
+BOX_BROWSER_TOKEN = text('BOX_BROWSER_TOKEN', RENDERER_TOKEN)

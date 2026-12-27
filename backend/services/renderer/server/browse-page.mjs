@@ -1,3 +1,5 @@
+import { boxProxy, UNREACHABLE } from './box-route.mjs'
+
 const TIMEOUT_MS = 15_000
 const TEXT_LIMIT = 6_000
 const PROBLEM_LIMIT = 10
@@ -24,8 +26,8 @@ const STEPS = {
   },
   click: (page, step) => find(page, step.target).click(),
   type: (page, step) => find(page, step.target).fill(step.text ?? ''),
-  press: (page, step) => page.keyboard.press(step.target),
-  wait: (page, step) => page.getByText(step.target).first().waitFor(),
+  press: (page, step) => page.keyboard.press(step.target || step.text),
+  wait: (page, step) => page.getByText(step.target || step.text).first().waitFor(),
 }
 
 /** Why a step failed, in words: a wait that ran out says what was not found. */
@@ -33,17 +35,26 @@ function reasonOf(error, step) {
   if (error?.name === 'TimeoutError') {
     const seconds = TIMEOUT_MS / 1000
     return step.do === 'wait'
-      ? `"${step.target}" did not show within ${seconds} seconds.`
+      ? `"${step.target || step.text}" did not show within ${seconds} seconds.`
       : `Nothing on the page matched "${step.target}" within ${seconds} seconds.`
   }
-  return String(error?.message ?? error).split('\n')[0].slice(0, 300)
+  return firstLine(error)
+}
+
+/** An error's first line, cut short enough to read in a card. */
+function firstLine(error) {
+  return String(error?.message ?? error)
+    .split('\n')[0]
+    .slice(0, 300)
 }
 
 /** Each step in order, in a fresh page on the preview, stopping at the first that fails. Navigation away from the
- *  preview's origin is refused, so the page cannot be steered elsewhere. */
-export async function browse(browser, { url, steps = [] }) {
+ *  preview's origin is refused, so the page cannot be steered elsewhere. With `box`, the preview is an app running in
+ *  that sandbox, opened as `localhost`. When the first page does not open, the answer says why and has no picture. */
+export async function browse(browser, { url, steps = [], box = '' }) {
   const origin = new URL(url).origin
-  const context = await browser.newContext({ viewport: VIEWPORT })
+  const proxied = box ? await boxProxy(box) : null
+  const context = await browser.newContext({ viewport: VIEWPORT, ...(proxied && { proxy: proxied.proxy }) })
   const problems = []
   let failed = null
   let away = ''
@@ -59,11 +70,17 @@ export async function browse(browser, { url, steps = [] }) {
       const request = route.request()
       if (request.resourceType() !== 'document') return route.fallback()
       const leaves = request.isNavigationRequest() && request.frame() === page.mainFrame()
-      if (!leaves || new URL(request.url()).origin === origin) return route.continue()
+      if (!leaves || new URL(request.url()).origin === origin) return route.fallback()
       away = request.url()
       return route.abort('blockedbyclient')
     })
-    await page.goto(url, { waitUntil: 'load' })
+    try {
+      const response = await page.goto(url, { waitUntil: 'load' })
+      const unreachable = proxied && response?.headers()[UNREACHABLE]
+      if (unreachable) return { unopened: `nothing is listening on ${origin} (${unreachable})` }
+    } catch (error) {
+      return { unopened: firstLine(error) }
+    }
     for (const [index, step] of steps.entries()) {
       const run = STEPS[step.do]
       try {
@@ -92,5 +109,6 @@ export async function browse(browser, { url, steps = [] }) {
     }
   } finally {
     await context.close()
+    await proxied?.close()
   }
 }
