@@ -1,5 +1,6 @@
 import type { AgentProposal, BranchSync } from '@blacksmith/api'
 import { http, HttpResponse } from 'msw'
+import { LEDGER_CODEBASES } from '../ledger/codebases'
 import { LEDGER } from '../ledger/ids'
 import { CODEBASE_CHATS, CODEBASE_SESSIONS } from '../ledger/sessions/codebase'
 import { DEVOPS_CHATS, DEVOPS_COMMANDS, DEVOPS_SESSIONS } from '../ledger/sessions/devops'
@@ -65,6 +66,7 @@ export const ledgerProjectSessionHandlers = [
   http.get(api('/api/project-sessions/:id/tickets/'), ({ params }) =>
     HttpResponse.json(sessionTickets(String(params.id))),
   ),
+  http.get(api('/api/project-sessions/:id/codebases/'), () => HttpResponse.json(LEDGER_CODEBASES)),
   http.get(api('/api/project-sessions/:id/usage/'), () => HttpResponse.json(SESSION_USAGE)),
   http.get(api('/api/project-sessions/:id/branch/sync/'), ({ params }) => {
     const branch = sessions().find((each) => each.id === params.id)?.branch ?? ''
