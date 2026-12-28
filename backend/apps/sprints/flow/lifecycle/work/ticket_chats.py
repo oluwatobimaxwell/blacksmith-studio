@@ -39,11 +39,14 @@ class TicketChats:
         return turn.session if turn is not None else None
 
     @classmethod
-    def make_room(cls, task: Task, agent_slug: str | None) -> ActionResult | None:
-        """Before `agent_slug` takes a turn on the ticket: None when it can (no session open, or its own between
-        replies, which reads the next message), else a run waiting out the session there. A chat session stays open
-        between replies, for an hour, so another agent's that is only waiting is asked to end, which takes seconds.
-        With no `agent_slug`, any open session is ended, for an action that queues a new turn itself."""
+    def make_room(cls, task: Task, agent_slug: str | None, role: str = '') -> ActionResult | None:
+        """Before `agent_slug` takes a turn on the ticket as `role` (a stage agent's, or '' for the chat's own
+        agent): None when it can (no session open, or one of the same agent playing the same part between replies,
+        which reads the next message), else a run waiting out the session there. A chat session stays open between
+        replies, for an hour, so another's that is only waiting is asked to end, which takes seconds. With no
+        `agent_slug`, any open session is ended, for an action that queues a new turn itself."""
+        from apps.sprints.services.runs.stage_turn import StageTurn
+
         from apps.sprints.models.run_phase import RunPhase
         from apps.sprints.services.task_work.session_ending import SessionEnding
 
@@ -51,7 +54,7 @@ class TicketChats:
         if turn is None:
             return None
         if turn.phase == RunPhase.READY:
-            if turn.agent_slug == agent_slug:
+            if turn.agent_slug == agent_slug and StageTurn.part_of(turn) == StageTurn.part(role):
                 return None
             SessionEnding().ask(turn)
         return ActionResult(

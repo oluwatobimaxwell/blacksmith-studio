@@ -11,15 +11,19 @@ from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
 from apps.sprints.models import FlowActionRun, TaskStatus
+from apps.sprints.models.enums.flow_role import FlowRole
+from apps.sprints.services.runs.stage_turn import StageTurn
 
 
 class CoordinatorReport:
     def applies(self, run: FlowActionRun) -> bool:
-        """A run a stage agent worked in a chat whose own agent is another, on a ticket with someone to tell."""
+        """A run a stage agent worked in the ticket's chat, which has an agent of its own, on a ticket with someone to
+        tell."""
         chat, turn = run.chat, run.turn
         if chat is None or turn is None or not chat.agent_slug or run.task.assignee_user_id is None:
             return False
-        return turn.agent_slug != chat.agent_slug
+        stage = StageTurn.of(turn)
+        return stage is not None and stage.is_stage_part
 
     def ask(self, run: FlowActionRun, ended: str) -> ActionResult:
         """The chat's own agent asked to tell the person how the part ended (`ended`, in a sentence), once the stage
@@ -28,7 +32,11 @@ class CoordinatorReport:
         if (waiting := TicketChats.make_room(run.task, agent)) is not None:
             return ActionResult(chat=waiting.chat, waiting=True, waits_out=True, message=ended)
         chat = TicketWorkspace().ask(
-            run.task, agent, self.brief(run, ended), role='teammate', asked=f'Tell you how "{run.summary}" went.',
+            run.task,
+            agent,
+            self.brief(run, ended),
+            role=FlowRole.TEAMMATE,
+            asked=f'Tell you how "{run.summary}" went.',
             reports=True,
         )
         return ActionResult(chat=chat, waiting=True, message=ended)

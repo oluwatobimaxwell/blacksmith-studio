@@ -27,7 +27,11 @@ const STEPS = {
   click: (page, step) => find(page, step.target).click(),
   type: (page, step) => find(page, step.target).fill(step.text ?? ''),
   press: (page, step) => page.keyboard.press(step.target || step.text),
-  wait: (page, step) => page.getByText(step.target || step.text).first().waitFor(),
+  wait: (page, step) =>
+    page
+      .getByText(step.target || step.text)
+      .first()
+      .waitFor(),
 }
 
 /** Why a step failed, in words: a wait that ran out says what was not found. */
@@ -48,12 +52,21 @@ function firstLine(error) {
     .slice(0, 300)
 }
 
+/** Where the page's requests go. With `box`, to that sandbox only. Otherwise through the egress proxy
+ *  (`EGRESS_PROXY`), which lets them reach public hosts over HTTPS and no private address, frames and subresources
+ *  included: a deployed preview opened here reaches nothing on the networks the browser sits on. */
+async function routeOf(box) {
+  if (box) return boxProxy(box)
+  const egress = process.env.EGRESS_PROXY
+  return egress ? { proxy: { server: egress }, close: async () => {} } : null
+}
+
 /** Each step in order, in a fresh page on the preview, stopping at the first that fails. Navigation away from the
  *  preview's origin is refused, so the page cannot be steered elsewhere. With `box`, the preview is an app running in
  *  that sandbox, opened as `localhost`. When the first page does not open, the answer says why and has no picture. */
 export async function browse(browser, { url, steps = [], box = '' }) {
   const origin = new URL(url).origin
-  const proxied = box ? await boxProxy(box) : null
+  const proxied = await routeOf(box)
   const context = await browser.newContext({ viewport: VIEWPORT, ...(proxied && { proxy: proxied.proxy }) })
   const problems = []
   let failed = null
@@ -76,7 +89,7 @@ export async function browse(browser, { url, steps = [], box = '' }) {
     })
     try {
       const response = await page.goto(url, { waitUntil: 'load' })
-      const unreachable = proxied && response?.headers()[UNREACHABLE]
+      const unreachable = box && response?.headers()[UNREACHABLE]
       if (unreachable) return { unopened: `nothing is listening on ${origin} (${unreachable})` }
     } catch (error) {
       return { unopened: firstLine(error) }

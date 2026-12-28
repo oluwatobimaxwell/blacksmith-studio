@@ -431,6 +431,8 @@ services:
       dockerfile: backend/services/renderer/Dockerfile
     environment:
       RENDERER_TOKEN: ${BOX_BROWSER_TOKEN:-local-box-browser}
+      # Deployed previews are opened through the egress proxy: public HTTPS sites only, no private address.
+      EGRESS_PROXY: http://egress:8888
     networks:
       - sandbox
     restart: unless-stopped

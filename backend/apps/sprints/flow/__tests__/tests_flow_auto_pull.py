@@ -8,7 +8,7 @@ from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowAutoPull, FlowSettingsService
 from apps.sprints.flow.services.pulls import PullIntoBuild
-from apps.sprints.models import FlowSettings, SessionTicket, Task, TaskStatus
+from apps.sprints.models import FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.runs.task_run_service import TaskRunService
 
@@ -42,8 +42,9 @@ class FlowAutoPullTests(FlowCase):
         first.refresh_from_db()
         second.refresh_from_db()
         self.assertEqual((first.status, second.status), (TaskStatus.BUILD, TaskStatus.SPECS))
-        # A chat Flow started: nobody reads it as it works, so its agent asks nobody.
-        self.assertTrue(SessionTicket.objects.get(task=first).session.unattended)
+        # A turn Flow started: nobody reads it as it works, so its agent asks nobody.
+        turn = TaskRun.objects.get(session=SessionTicket.objects.get(task=first).session)
+        self.assertEqual((turn.flow['role'], turn.flow['task']), (FlowRole.TEAMMATE, str(first.pk)))
 
     def test_should_build_in_the_chat_the_ticket_was_planned_in(self) -> None:
         from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace

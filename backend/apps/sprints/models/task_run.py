@@ -68,19 +68,32 @@ LIVE_RUN_STATES: tuple[str, ...] = (
 class TaskRun(BaseModel):
     #: What the session is about: a ticket, or a project session, which is not tied to one. Exactly one is set.
     task = models.ForeignKey(
-        Task, on_delete=models.CASCADE, related_name='runs', null=True, blank=True,
+        Task,
+        on_delete=models.CASCADE,
+        related_name='runs',
+        null=True,
+        blank=True,
     )
     session = models.ForeignKey(
-        'sprints.ProjectSession', on_delete=models.CASCADE, related_name='runs', null=True, blank=True,
+        'sprints.ProjectSession',
+        on_delete=models.CASCADE,
+        related_name='runs',
+        null=True,
+        blank=True,
     )
     #: The ticket's chat the run is a turn of, whose owner alone sees what it said and did. Null for a project
     #: session's.
     chat = models.ForeignKey('sprints.TaskChat', on_delete=models.SET_NULL, null=True, blank=True, related_name='runs')
     agent_slug = models.CharField(
-        max_length=64, choices=AgentSlug.choices, blank=True, default='',
+        max_length=64,
+        choices=AgentSlug.choices,
+        blank=True,
+        default='',
     )
     kind = models.CharField(
-        max_length=16, choices=TaskRunKind.choices, default=TaskRunKind.TURN,
+        max_length=16,
+        choices=TaskRunKind.choices,
+        default=TaskRunKind.TURN,
     )
     state = models.CharField(
         max_length=16,
@@ -104,7 +117,10 @@ class TaskRun(BaseModel):
     #: run that ended — a finished run's position is its `state`, and
     #: a phase left behind would draw it as still going.
     phase = models.CharField(
-        max_length=16, choices=RunPhase.CHOICES, blank=True, default='',
+        max_length=16,
+        choices=RunPhase.CHOICES,
+        blank=True,
+        default='',
     )
     branch = models.CharField(max_length=200, blank=True, default='')
     commit_sha = models.CharField(max_length=40, blank=True, default='')
@@ -139,8 +155,16 @@ class TaskRun(BaseModel):
     #: The run this one carries on from, after that one's worker died. A
     #: continuation is not continued again.
     continues = models.ForeignKey(
-        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='continuations',
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='continuations',
     )
+    #: What Flow asked of the turn, from the message that started it (`TaskMessage.flow`, with its ticket's id): the
+    #: stage, the agent's role in it and whether it only reports. Empty for a turn a person started. A turn Flow
+    #: started works unattended, and its role is what a stage's tools check (`StageTurn`).
+    flow = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -163,7 +187,8 @@ class TaskRun(BaseModel):
                 name='one_live_run_per_session',
             ),
             models.CheckConstraint(
-                condition=models.Q(task__isnull=False, session__isnull=True) | models.Q(task__isnull=True, session__isnull=False),
+                condition=models.Q(task__isnull=False, session__isnull=True)
+                | models.Q(task__isnull=True, session__isnull=False),
                 name='run_is_for_a_task_or_a_session',
             ),
         ]

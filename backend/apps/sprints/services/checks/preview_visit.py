@@ -1,7 +1,8 @@
 """`PreviewVisit` — an agent's steps taken on the preview of a ticket's or chat's work, in the renderer's browser, with
 a screenshot of where they ended kept as an upload, for a test case to take as evidence. The preview is the work's
 deployed one, or the app the agent started in its own sandbox. Its address is read here: the agent names only a port
-in its own sandbox and paths, so the browser is never sent anywhere else."""
+in its own sandbox and paths, so the browser is never sent anywhere else. Testing a ticket (`ticket`), it opens that
+ticket's own preview: its pull request's branch on a feature environment, and nothing in its place."""
 
 from __future__ import annotations
 
@@ -19,32 +20,38 @@ class PreviewVisit:
         'This work has no deployed preview. Start the app in your sandbox instead and pass its `port`. If it cannot '
         'run there, hand the ticket back saying what stopped it.'
     )
-    NO_BROWSER = 'The browser could not open the preview just now. Try once more; if it fails again, hand the ticket back.'
+    NO_BROWSER = (
+        'The browser could not open the preview just now. Try once more; if it fails again, hand the ticket back.'
+    )
     NO_BOX = 'Your sandbox is not running, so there is no app in it to open.'
     NO_BOX_BROWSER = (
-        'This Studio has no browser that can reach sandboxes, so an app running in yours cannot be opened. Hand the '
-        'ticket back, saying its cases need a deployed preview.'
+        'This Studio has no browser for agents to test with, so no preview can be opened. Hand the ticket back, '
+        'saying so.'
     )
-    SIDECAR = 'That port is your own tools\' connection, not an app. Pass the port your app listens on.'
+    SIDECAR = "That port is your own tools' connection, not an app. Pass the port your app listens on."
 
-    def __init__(self, project, subject, *, user, session=None) -> None:
+    def __init__(self, project, subject, *, user, session=None, ticket: Task | None = None) -> None:
         self._project = project
         self._subject = subject
+        #: The ticket under test, when a chat's agent tests one of its tickets: its own preview, not the chat's.
+        self._ticket = ticket if ticket is not None else (subject if isinstance(subject, Task) else None)
         #: Who the chat acts for: the screenshot is theirs, as a file they had uploaded would be.
         self._user = user
         #: The chat the agent works from, whose sandbox an app started by the agent runs in.
         self._session = session
 
     def take(self, steps: list[dict[str, Any]], *, port: int | None = None) -> PreviewSeen:
-        """On the work's deployed preview; with `port`, on the app the agent started in its sandbox."""
+        """On the work's deployed preview; with `port`, on the app the agent started in its sandbox. Either way in the
+        sandbox network's browser, which reaches the sandboxes and, through the egress proxy, public sites only: the
+        pages are the agent's to steer, so they never run where Studio's own services are."""
+        renderer = Renderer.for_boxes()
+        if not renderer.is_set_up:
+            return PreviewSeen(refusal=self.NO_BOX_BROWSER)
         if port is None:
             address = self._deployed()
             if not address:
                 return PreviewSeen(refusal=self.NO_PREVIEW)
-            return self._seen(Renderer().browse(address, steps, seconds=120), address, unopened=self._unopened)
-        renderer = Renderer.for_boxes()
-        if not renderer.is_set_up:
-            return PreviewSeen(refusal=self.NO_BOX_BROWSER)
+            return self._seen(renderer.browse(address, steps, seconds=120), address, unopened=self._unopened)
         from apps.sandboxes.services import RunningBox
 
         box = RunningBox.of(self._session, self._subject)
@@ -60,8 +67,11 @@ class PreviewVisit:
         from apps.deployments.services.agent import PreviewCheck
         from apps.sprints.utils.subject_ids import branch_of
 
-        is_ticket = isinstance(self._subject, Task)
-        return PreviewCheck(self._project, branch_of(self._subject) or '', is_ticket=is_ticket).address()
+        if self._ticket is None:
+            return PreviewCheck(self._project, branch_of(self._subject) or '', is_ticket=False).address()
+        pr = self._ticket.linked_pull_request()
+        branch = (pr.head_branch if pr is not None else '') or branch_of(self._ticket) or ''
+        return PreviewCheck(self._project, branch, is_ticket=True).address()
 
     def _seen(self, answer: dict[str, Any] | None, address: str, *, unopened) -> PreviewSeen:
         answer = answer or {}
@@ -100,8 +110,12 @@ class PreviewVisit:
 
         try:
             upload = UploadGrants().keep_bytes(
-                user=self._user, purpose=UploadPurpose.PREVIEW_SHOT, owner_id=str(self._subject.pk),
-                name='preview.png', content_type='image/png', body=png,
+                user=self._user,
+                purpose=UploadPurpose.PREVIEW_SHOT,
+                owner_id=str(self._subject.pk),
+                name='preview.png',
+                content_type='image/png',
+                body=png,
             )
         except UploadRefused:
             return ''

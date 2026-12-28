@@ -72,6 +72,11 @@ class TaskStageRouter:
         for ticket in PullRequestTickets.of(task, statuses=(StageRoutes.of(task).REVIEWING,)):
             self._advance(ticket, where)
 
+    def settle(self, task: Task) -> None:
+        """A ticket in review with no review on its way (none on its plan, or its head reviewed already): on, where its
+        review and CI stand now. One still waiting on CI moves when CI reports (`after_ci`)."""
+        self._advance(task, StageRoutes.of(task).past_review)
+
     def after_qa(self, task: Task) -> None:
         """Every test case passed: on, where the route says."""
         self._advance(task, StageRoutes.of(task).past_qa)

@@ -24,6 +24,7 @@ from apps.sprints.services.chats.session_draft import SessionDraft
 from apps.sprints.services.chats.session_kinds import SessionKinds
 from apps.sprints.services.chats.studio_notices import StudioNotices
 from apps.sprints.services.chats.task_message_service import TaskMessageService
+from apps.sprints.services.runs.stage_turn import StageTurn
 from apps.sprints.services.runs.task_run_service import TaskRunService
 from apps.sprints.services.chats.ticket_uploads import TicketUploads
 
@@ -99,7 +100,6 @@ class ProjectSessionService:
         draft: SessionDraft | None = None,
         *,
         end_others: bool = True,
-        unattended: bool = False,
     ) -> ProjectSession:
         """A new, empty chat, remembering the plain chat it was started from when `origin_id` names one of the
         person's on the project; refused when it is not. Their other chats' open sessions end, so a sandbox is not kept
@@ -113,7 +113,7 @@ class ProjectSessionService:
 
         origin = OriginChat.of(project, user, origin_id) if origin_id else None
         with transaction.atomic():
-            session = self._create(project, user, kind, origin, draft, unattended=unattended)
+            session = self._create(project, user, kind, origin, draft)
             for app_id in draft.app_ids:
                 AppBuilds().add(session, user, app_id)
         if end_others:
@@ -128,12 +128,10 @@ class ProjectSessionService:
         return made
 
     def start_with(self, project, user, agent_slug: str, kind: str = '', *, unattended: bool = False) -> ProjectSession:
-        """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have. `unattended`, a chat Flow starts (`ProjectSession.unattended`): the person's other chats keep running."""
+        """A new, empty chat with a teammate: of `kind`, or else the agent's, theirs where its kind lets it change hands. Nothing is started, nor any other chat's session ended, for a teammate the project does not have. `unattended`, a chat Flow starts: the person's other chats keep running."""
         if agent_slug:
             self._require_teammate(agent_slug)
-        session = self.start(
-            project, user, kind or ProjectSessionKind.AGENT, end_others=not unattended, unattended=unattended
-        )
+        session = self.start(project, user, kind or ProjectSessionKind.AGENT, end_others=not unattended)
         if agent_slug and session.agent_slug != agent_slug and SessionKinds.of(session.kind).can_change_teammate:
             self.change_teammate(session, agent_slug)
         return session
@@ -168,9 +166,7 @@ class ProjectSessionService:
             raise TaskMutationError(f'No such teammate: {agent_slug!r}.')
 
     @staticmethod
-    def _create(
-        project, user, kind: str, origin=None, draft: SessionDraft | None = None, *, unattended: bool = False
-    ) -> ProjectSession:
+    def _create(project, user, kind: str, origin=None, draft: SessionDraft | None = None) -> ProjectSession:
         draft = draft or SessionDraft()
         made = {'pk': draft.id} if draft.id else {}
         return ProjectSession.objects.create(
@@ -180,7 +176,6 @@ class ProjectSessionService:
             agent_slug=SessionKinds.of(kind).teammate,
             origin_conversation=origin,
             base_branch=draft.base_branch.strip(),
-            unattended=unattended,
             **made,
         )
 
@@ -214,13 +209,15 @@ class ProjectSessionService:
         hands_over: bool = True,
         agent_slug: str = '',
         flow: dict | None = None,
+        turn: dict | None = None,
     ) -> TaskMessage:
         """Their message, with the files already uploaded for it (for the chat, or for `ticket`, the ticket it hands
         on, which it keeps) and the pictures of the design notes it passes on, read by the turn running now, or
         starting one. `hands_over`: the message hands `ticket` on to be worked (a brief, held back on Flow while no
         code may be written on it); off, it is only about the ticket. `agent_slug`: the agent the turn it starts is
         taken by, when not the chat's own: Flow's planning agent drafting in the ticket's chat. `flow`: what Flow asked
-        that agent, when Flow sent it (`TaskMessage.flow`)."""
+        that agent, when Flow sent it (`TaskMessage.flow`). `turn`: what Flow asked of the turn the message starts when it is
+        no Flow message of its own (a ticket's brief Flow handed over); else taken from `flow` (`TaskRun.flow`)."""
         text = (body or '').strip()
         if not text and not upload_ids:
             raise TaskMutationError('Write something or attach a file before sending it.')
@@ -251,8 +248,13 @@ class ProjectSessionService:
         )
         transaction.on_commit(lambda: TaskMessageService.announce(message))
         StudioNotices.seen(session)
-        if self._runs.live_run_for(session) is None:
-            self._runs.queue(session, TaskRunKind.TURN, agent_slug=agent_slug or session.agent_slug)
+        asked = turn if turn is not None else StageTurn.record(flow, ticket)
+        live = self._runs.live_run_for(session)
+        if live is None:
+            self._runs.queue(session, TaskRunKind.TURN, agent_slug=agent_slug or session.agent_slug, flow=asked)
+        elif asked:
+            # The open session reads it: what Flow asks of the turn is this now (`TicketChats.make_room`).
+            TaskRun.objects.filter(pk=live.pk).update(flow=asked)
         return message
 
     def hand_over(
@@ -273,7 +275,8 @@ class ProjectSessionService:
         self.require_sendable(project, user)
         with transaction.atomic():
             session = self.start_with(project, user, agent_slug, kind, unattended=unattended)
-            self.send(session, author=user, body=brief, upload_ids=upload_ids, ticket=ticket)
+            turn = StageTurn.teammate(ticket, agent_slug) if unattended and ticket is not None else None
+            self.send(session, author=user, body=brief, upload_ids=upload_ids, ticket=ticket, turn=turn)
             if not unattended:
                 HandOverEvents.to_session(session)
         return session

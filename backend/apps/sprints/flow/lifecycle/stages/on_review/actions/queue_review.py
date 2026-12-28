@@ -1,5 +1,7 @@
 """`QueueReview` — the AI code review of the ticket's pull request is queued as the ticket enters Review, however it
-got there. Tickets sharing a pull request get one review of its head (`ReviewOnce`)."""
+got there. Tickets sharing a pull request get one review of its head (`ReviewOnce`). When none is sent (the plan has
+no code review, or the head was reviewed already), the ticket moves on at once where its review and CI stand, as a
+review's verdict would have moved it."""
 
 from __future__ import annotations
 
@@ -18,14 +20,17 @@ class QueueReview(BaseAction):
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.github.services.code_review import ReviewDispatch, ReviewPlan
+        from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
         task = step.task
         if not ReviewPlan.allows(task):
+            TaskStageRouter().settle(task)
             return ActionResult(message="The project's plan has no code review.")
         pr = task.linked_pull_request()
         if pr is None:
             raise ActionRefused('No pull request is linked to this ticket, so there is nothing to review.')
         if not ReviewOnce.claim(pr):
-            return ActionResult(message='Another ticket on this pull request already asked for its review.')
+            TaskStageRouter().settle(task)
+            return ActionResult(message='Its pull request was already sent for review at this commit.')
         ReviewDispatch.review(task)
         return ActionResult()

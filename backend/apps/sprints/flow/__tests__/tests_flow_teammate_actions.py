@@ -34,6 +34,7 @@ from apps.sprints.models import (
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.runs.task_run_service import TaskRunService
+from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
 from apps.sprints.services.tasks.task_service import TaskService
 from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 
@@ -149,7 +150,20 @@ class FlowTeammateActionsTests(FlowCase):
 
         self.move(task, TaskStatus.BUILD, force=True)
 
-        self.assertEqual(self.run_of(task, 'StartTeammate').status, FlowActionRunStatus.RUNNING)
+        handed = self.run_of(task, 'HandBackFindings')
+        self.assertEqual(handed.status, FlowActionRunStatus.RUNNING)
+        self.assertEqual(handed.chat.user, task.assignee_user)
+
+    def test_should_hand_findings_to_the_owners_chat_not_a_former_owners(self) -> None:
+        task = self.ticket(TaskStatus.TEST, assignee_agent_slug=self.teammate)
+        former = self.chat_on(task)
+        type(former).objects.filter(pk=former.pk).update(user=self.people(2)[1])
+
+        self.move(task, TaskStatus.BUILD, force=True)
+
+        handed = self.run_of(task, 'HandBackFindings')
+        self.assertNotEqual(handed.chat, former)
+        self.assertFalse(TaskRun.objects.filter(session=former).exists())
 
     def test_should_stop_the_teammate_without_waiting_for_the_agent_it_stops(self) -> None:
         task = self.ticket(TaskStatus.TEST, assignee_agent_slug=self.teammate)
@@ -260,7 +274,23 @@ class FlowTeammateActionsTests(FlowCase):
             ]
 
         review.assert_called_once_with(first)
-        self.assertEqual(said[1].message, 'Another ticket on this pull request already asked for its review.')
+        self.assertEqual(said[1].message, 'Its pull request was already sent for review at this commit.')
+
+    def test_should_move_a_ticket_on_when_its_head_was_reviewed_already(self) -> None:
+        task = self.ticket(TaskStatus.REVIEW)
+        self.with_pr(task)
+
+        with (
+            mock.patch('apps.github.services.code_review.ReviewPlan.allows', return_value=True),
+            mock.patch('apps.sprints.flow.lifecycle.work.review_once.ReviewOnce.claim', return_value=False),
+            mock.patch.object(FlowStageRoute, 'check_stage', return_value=TaskStatus.TEST),
+            mock.patch('apps.github.services.code_review.ReviewDispatch.review') as review,
+        ):
+            QueueReview().run(FlowStep(FlowMove(task, self.actor), TaskStatus.BUILD, TaskStatus.REVIEW))
+
+        review.assert_not_called()
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.TEST)
 
     def test_should_refuse_a_review_with_no_pull_request(self) -> None:
         task = self.ticket(TaskStatus.BUILD)

@@ -16,6 +16,7 @@ from django.utils import timezone
 from apps.sprints.flow.lifecycle.actions.action_attempt import ActionAttempt
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
+from apps.sprints.flow.lifecycle.actions.run_still_due import RunStillDue
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
@@ -156,8 +157,8 @@ class FlowActionRunner:
         if action is None:
             logger.error('Flow %s: no action %s in %s.', run.task.code, run.action, run.stage)
             self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
-        elif action.takes_turn and (late := run.left_stage()):
-            # Held while another run waited on its agent, it comes too late for its stage.
+        elif late := RunStillDue.why_not(run, action):
+            # Held while another run waited on its agent, the stage it was for is not as it was.
             self.record.finish(run, FlowActionRunStatus.DONE, message=late)
         else:
             logger.info('Flow %s: %s %s: %s', run.task.code, action.kind, run.action, action.summary)

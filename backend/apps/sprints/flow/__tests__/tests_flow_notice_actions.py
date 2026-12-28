@@ -15,9 +15,17 @@ from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.stages.on_deploy.actions import AskMergeApproval
 from apps.sprints.flow.lifecycle.stages.on_done.actions import AnnounceShipped
 from apps.sprints.models import TaskStatus
+from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
 
 
 class FlowNoticeActionsTests(FlowCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.stage = TaskStatus.DEPLOY
+        patch = mock.patch.object(FlowStageRoute, 'check_stage', side_effect=lambda task: self.stage)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def step(self, task, source: str, target: str) -> FlowStep:
         return FlowStep(FlowMove(task, self.actor), source, target)
 
@@ -34,7 +42,7 @@ class FlowNoticeActionsTests(FlowCase):
         )
 
     def test_should_tell_the_owner_once_per_head_that_the_ticket_is_ready_to_merge(self) -> None:
-        task = self.ticket(TaskStatus.TEST)
+        task = self.ticket(TaskStatus.DEPLOY)
         self.with_pr(task, 'a' * 40)
 
         with self.captureOnCommitCallbacks(execute=True):
@@ -51,8 +59,25 @@ class FlowNoticeActionsTests(FlowCase):
             AskMergeApproval().run(self.step(task, TaskStatus.BUILD, TaskStatus.DEPLOY))
         self.assertEqual(self.receipts(NotificationEvent.FLOW_READY_TO_MERGE).count(), 2)
 
+    def test_should_not_ask_about_a_ticket_that_left_deploy(self) -> None:
+        task = self.ticket(TaskStatus.BUILD)
+
+        said = AskMergeApproval().run(self.step(task, TaskStatus.TEST, TaskStatus.DEPLOY))
+
+        self.assertIn('left Deploy', said.message)
+        self.assertFalse(self.receipts(NotificationEvent.FLOW_READY_TO_MERGE).exists())
+
+    def test_should_not_ask_once_its_checks_no_longer_pass(self) -> None:
+        task = self.ticket(TaskStatus.DEPLOY)
+        self.stage = TaskStatus.REVIEW
+
+        said = AskMergeApproval().run(self.step(task, TaskStatus.TEST, TaskStatus.DEPLOY))
+
+        self.assertIn('no longer pass', said.message)
+        self.assertFalse(self.receipts(NotificationEvent.FLOW_READY_TO_MERGE).exists())
+
     def test_should_refuse_the_merge_ask_for_a_ticket_with_no_owner(self) -> None:
-        task = self.ticket(TaskStatus.TEST)
+        task = self.ticket(TaskStatus.DEPLOY)
         type(task).objects.filter(pk=task.pk).update(assignee_user=None)
         task.refresh_from_db()
 

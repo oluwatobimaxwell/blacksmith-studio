@@ -19,6 +19,7 @@ from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
 from apps.sprints.models import (
     FlowActionRunStatus,
     FlowDraftPart,
+    FlowRole,
     ProjectSession,
     Task,
     TaskMessage,
@@ -65,9 +66,12 @@ class FlowDraftActionsTests(FlowCase):
         draft = task.flow_action_runs.get(action='DraftIntent')
         self.assertEqual(draft.status, FlowActionRunStatus.RUNNING)
         self.assertEqual(draft.chat.user, self.owner)
-        self.assertTrue(draft.chat.unattended)
         turn = TaskRun.objects.get(session=draft.chat)
         self.assertEqual(turn.agent_slug, TeamDuties.planner_slug())
+        self.assertEqual(
+            (turn.flow['role'], turn.flow['stage'], turn.flow['task']),
+            (FlowRole.PLANNER, TaskStatus.PLAN, str(task.pk)),
+        )
         brief = TaskMessage.objects.get(session=draft.chat)
         self.assertEqual(brief.ticket, task)
         self.assertIn('write_ticket_draft', brief.body)
@@ -82,7 +86,9 @@ class FlowDraftActionsTests(FlowCase):
         task = self.ticket(TaskStatus.BACKLOG, approved=False)
 
         with mock.patch.object(
-            TaskMessageService, 'require_credit', side_effect=TaskMutationError('There is not enough credit left.'),
+            TaskMessageService,
+            'require_credit',
+            side_effect=TaskMutationError('There is not enough credit left.'),
         ):
             self.move(task, TaskStatus.PLAN)
 
@@ -304,7 +310,21 @@ class FlowDraftActionsTests(FlowCase):
 
         self.assertIsNotNone(planning.end_asked_at)
         self.assertTrue(waiting.waits_out)
-        self.assertIsNone(TicketChats.make_room(task, planning.agent_slug))
+        self.assertIsNone(TicketChats.make_room(task, planning.agent_slug, FlowRole.PLANNER))
+
+    def test_should_not_hand_the_planners_open_session_to_another_part_played_by_the_same_agent(self) -> None:
+        from apps.sprints.models.run_phase import RunPhase
+
+        task = self.ticket(TaskStatus.BACKLOG, approved=False)
+        self.move(task, TaskStatus.PLAN)
+        planning = TaskRun.objects.get(session=task.flow_action_runs.get(action='DraftIntent').chat)
+        TaskRun.objects.filter(pk=planning.pk).update(state=TaskRunState.RUNNING, phase=RunPhase.READY)
+
+        waiting = TicketChats.make_room(task, planning.agent_slug, FlowRole.REVIEWER)
+        planning.refresh_from_db()
+
+        self.assertIsNotNone(planning.end_asked_at)
+        self.assertTrue(waiting.waits_out)
 
     def test_should_list_each_move_with_the_actions_it_set_off_and_who_made_it(self) -> None:
         from apps.sprints.flow.services.moves import FlowTicketMoves

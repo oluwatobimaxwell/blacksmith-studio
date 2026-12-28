@@ -13,6 +13,7 @@ from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
 from apps.sprints.models import TaskStatus
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
+from apps.sprints.models.enums.flow_role import FlowRole
 
 
 class DraftWithPlanner(DraftPartAction):
@@ -23,9 +24,11 @@ class DraftWithPlanner(DraftPartAction):
         from apps.ai.team_duties import TeamDuties
 
         planner = TeamDuties.planner_slug()
-        if (waiting := TicketChats.make_room(step.task, planner)) is not None:
+        if (waiting := TicketChats.make_room(step.task, planner, FlowRole.PLANNER)) is not None:
             return waiting
-        chat = TicketWorkspace().ask(step.task, planner, self.draft.brief(step.task), role='planner', asked=self.summary)
+        chat = TicketWorkspace().ask(
+            step.task, planner, self.draft.brief(step.task), role=FlowRole.PLANNER, asked=self.summary
+        )
         return ActionResult(chat=chat, waiting=True)
 
     def agent_done(self, step: FlowStep) -> str:

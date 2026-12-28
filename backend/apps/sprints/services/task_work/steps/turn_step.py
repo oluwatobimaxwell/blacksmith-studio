@@ -61,13 +61,21 @@ class TurnStep:
                 return TurnPrompt.follow_up(messages) if not review else SessionPrompt.news(messages, review)
             session = run.session
             return SessionPrompt.build(
-                kind=session.kind, project=session.project, messages=messages, history=history, review=review,
+                kind=session.kind,
+                project=session.project,
+                messages=messages,
+                history=history,
+                review=review,
                 origin=OriginChat.transcript(session),
             )
         task = run.task
         return TurnPrompt.build(
-            title=task.title, description=task.description or '', code=task.code or '',
-            messages=messages, first=not carries_on, history=history,
+            title=task.title,
+            description=task.description or '',
+            code=task.code or '',
+            messages=messages,
+            first=not carries_on,
+            history=history,
         )
 
     @staticmethod
@@ -81,7 +89,9 @@ class TurnStep:
             return session is not None and TranscriptStore().exists(session.id)
         except Exception:
             # Unreadable is as good as missing: the ticket and the chat are said again.
-            logger.warning('turn: could not tell whether session %s was kept', session.id if session else '', exc_info=True)
+            logger.warning(
+                'turn: could not tell whether session %s was kept', session.id if session else '', exc_info=True
+            )
             return False
 
     def execute(self, run: TaskRun) -> None:
@@ -94,7 +104,10 @@ class TurnStep:
         teammate = StepContext.teammate_name(run)
         conversation = StepContext.conversation_of(run)
         self._runs.mark(
-            run, TaskRunState.RUNNING, conversation=conversation, phase=RunPhase.PREPARING,
+            run,
+            TaskRunState.RUNNING,
+            conversation=conversation,
+            phase=RunPhase.PREPARING,
         )
 
         developer = ProjectSandboxDev(StepContext.project(run), user=StepContext.owner(run), run=run)
@@ -105,25 +118,33 @@ class TurnStep:
         inbox = RunInbox(run)
         messages = inbox.take()
         with thread.opened():
-            done = thread.follow(progress.watching(CancelWatch(run).watching(self._tracked(
-                run,
-                developer.watch_implementation(
-                    StepContext.work(run),
-                    author=teammate,
-                    prompt=self._prompt(run, messages),
-                    inbox=inbox,
-                    run_id=str(run.pk),
-                    pushed_before=StepContext.pushed_before(run),
-                    runner=self._runner(
-                        run, author=teammate, inbox=inbox,
-                        merge_in=ConflictFix.merge_in(messages, subject_of(run)),
-                        on_progress=lambda line: (
-                            thread.say(line, force=True),
-                            progress.note(line),
-                        ),
-                    ),
-                ),
-            ))))
+            done = thread.follow(
+                progress.watching(
+                    CancelWatch(run).watching(
+                        self._tracked(
+                            run,
+                            developer.watch_implementation(
+                                StepContext.work(run),
+                                author=teammate,
+                                prompt=self._prompt(run, messages),
+                                inbox=inbox,
+                                run_id=str(run.pk),
+                                pushed_before=StepContext.pushed_before(run),
+                                runner=self._runner(
+                                    run,
+                                    author=teammate,
+                                    inbox=inbox,
+                                    merge_in=ConflictFix.merge_in(messages, subject_of(run)),
+                                    on_progress=lambda line: (
+                                        thread.say(line, force=True),
+                                        progress.note(line),
+                                    ),
+                                ),
+                            ),
+                        )
+                    )
+                )
+            )
             thread.close(self._settle(run, done))
         asked = RunSignals(run.pk).take_rebuild()
         if asked or self._unresponsive(done):
@@ -206,7 +227,13 @@ class TurnStep:
 
     @classmethod
     def _runner(
-        cls, run: TaskRun, *, author: str, on_progress: Any = None, inbox: Any = None, merge_in: str = '',
+        cls,
+        run: TaskRun,
+        *,
+        author: str,
+        on_progress: Any = None,
+        inbox: Any = None,
+        merge_in: str = '',
     ) -> Any:
         """A container of its own when sandboxes are on, and the shared
         sidecar otherwise. Chosen here because `services/developer` must
@@ -243,8 +270,8 @@ class TurnStep:
             github=SessionGithub().for_project(project),
             # How the owner wants the teammate to work with them in this workspace, set as the session opens.
             working_style=StudioSettings.for_member(owner, project.organization).working_style,
-            # A chat Flow started: nobody reads it as it works, so its agent asks nobody and decides itself.
-            unattended=bool(run.session_id and run.session.unattended),
+            # A turn Flow started: nobody reads it as it works, so its agent asks nobody and decides itself.
+            unattended=bool(run.flow),
             # The Studio apps the chat works on: each a folder beside the repository.
             app_work=AppChatWork.of(run.session, author=name, email=email) if run.session_id else None,
             # Who pays for the agent's tokens. Without it the run is
@@ -319,6 +346,8 @@ class TurnStep:
         """The ticket gains its branch, and the run the record of the push."""
         self._keep_branch(run, outcome.branch)
         self._runs.mark(
-            run, TaskRunState.SUCCEEDED,
-            branch=outcome.branch, commit_sha=outcome.commit_sha,
+            run,
+            TaskRunState.SUCCEEDED,
+            branch=outcome.branch,
+            commit_sha=outcome.commit_sha,
         )

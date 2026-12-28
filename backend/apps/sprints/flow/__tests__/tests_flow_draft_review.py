@@ -23,6 +23,7 @@ from apps.sprints.models import (
     TaskRunState,
     TaskStatus,
 )
+from apps.sprints.models.task_run import LIVE_RUN_STATES
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.exceptions import TaskMutationError
@@ -43,8 +44,12 @@ class FlowDraftReviewTests(FlowCase):
             self.addCleanup(patch.stop)
         cache.clear()
         FlowSettings.objects.create(project=self.project, automatic_stages=[TaskStatus.PLAN, TaskStatus.SPECS])
-        self.reviewer = ActorContext(user=self.owner, agent_slug=TeamDuties.reviewer_slug())
         self.planner = ActorContext(user=self.owner, agent_slug=TeamDuties.planner_slug())
+
+    def reviewer(self, task) -> ActorContext:
+        """The reviewer, in its own turn on the ticket, as its tools act."""
+        turn = TaskRun.objects.filter(session__tickets__task=task, state__in=LIVE_RUN_STATES).latest('created_at')
+        return ActorContext(user=self.owner, agent_slug=turn.agent_slug, turn=turn)
 
     def end_turn(self, task) -> None:
         turn = TaskRun.objects.filter(session__tickets__task=task).latest('created_at')
@@ -117,7 +122,7 @@ class FlowDraftReviewTests(FlowCase):
         task = self.drafted()
 
         with self.captureOnCommitCallbacks(execute=True):
-            FlowDraftApproval().approve(actor=self.reviewer, task=task, part=INTENT)
+            FlowDraftApproval().approve(actor=self.reviewer(task), task=task, part=INTENT)
 
         task.refresh_from_db()
         self.assertEqual(task.status, TaskStatus.SPECS)
@@ -126,10 +131,37 @@ class FlowDraftReviewTests(FlowCase):
             (FlowActionRunStatus.DONE, 'The reviewer approved the intent.'),
         )
 
+    def test_should_refuse_an_approval_from_another_turn_while_the_reviewer_reads(self) -> None:
+        task = self.drafted()
+        reading = self.reviewer(task)
+        planner = ActorContext(
+            user=self.owner,
+            agent_slug=reading.agent_slug,
+            turn=TaskRun.objects.create(
+                session=reading.turn.session,
+                agent_slug=reading.agent_slug,
+                state=TaskRunState.SUCCEEDED,
+                flow={**reading.turn.flow, 'role': 'planner'},
+            ),
+        )
+
+        with self.assertRaisesMessage(TaskMutationError, 'Only a person approves this'):
+            FlowDraftApproval().approve(actor=planner, task=task, part=INTENT)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.PLAN)
+
+    def test_should_refuse_the_reviewers_approval_once_the_stage_is_not_automatic(self) -> None:
+        task = self.drafted()
+        FlowSettings.objects.filter(project=self.project).update(automatic_stages=[])
+
+        with self.assertRaisesMessage(TaskMutationError, 'Only a person approves this'):
+            FlowDraftApproval().approve(actor=self.reviewer(task), task=task, part=INTENT)
+
     def test_should_have_the_planner_rewrite_what_the_reviewer_asked_then_review_again(self) -> None:
         task = self.drafted()
 
-        FlowDraftReviews.ask_changes(actor=self.reviewer, task=task, part=INTENT, note='Say who it is for.')
+        FlowDraftReviews.ask_changes(actor=self.reviewer(task), task=task, part=INTENT, note='Say who it is for.')
         self.end_turn(task)
         self.assertIn('Say who it is for.', self.last_brief(task))
         self.write(task, 'Members sign in by email, so staff stop resetting passwords.')
@@ -144,13 +176,13 @@ class FlowDraftReviewTests(FlowCase):
         type(review).objects.filter(pk=review.pk).update(rounds=FlowDraftReviews.MOST_ROUNDS)
 
         with self.assertRaisesMessage(TaskMutationError, 'hand_ticket_back'):
-            FlowDraftReviews.ask_changes(actor=self.reviewer, task=task, part=INTENT, note='Still unclear.')
+            FlowDraftReviews.ask_changes(actor=self.reviewer(task), task=task, part=INTENT, note='Still unclear.')
 
     def test_should_finish_when_the_reviewer_hands_the_ticket_back(self) -> None:
         task = self.drafted()
 
         with self.captureOnCommitCallbacks(execute=True):
-            FlowBlock().hand_back(actor=self.reviewer, task=task, reason='Decide which users this is for.')
+            FlowBlock().hand_back(actor=self.reviewer(task), task=task, reason='Decide which users this is for.')
 
         self.assertEqual(
             (self.review(task).status, self.review(task).message),

@@ -7,12 +7,13 @@ from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.stages.common.actions.stage_agent_action import StageAgentAction
 from apps.sprints.flow.lifecycle.stages.on_test.tester_brief import TesterBrief
 from apps.sprints.models import TaskStatus
+from apps.sprints.models.enums.flow_role import FlowRole
 
 
 class RunTestAgent(StageAgentAction):
     summary = "Run the ticket's test cases on its preview."
     stage = TaskStatus.TEST
-    who = 'tester'
+    who = FlowRole.TESTER
 
     def agent_slug(self) -> str:
         from apps.ai.team_duties import TeamDuties

@@ -23,7 +23,7 @@ describe('liveLifecycle', () => {
       typeof liveLifecycle
     >[1]
 
-    expect(liveLifecycle([done], late)[0].status).toBe('done')
+    expect(liveLifecycle([done], late)[0]?.status).toBe('done')
   })
 
   it('should keep the chat link the fetch gave and order the runs oldest first', () => {

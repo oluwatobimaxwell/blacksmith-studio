@@ -14,6 +14,7 @@ from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
 from apps.sprints.models import FlowDraftReviewState, TaskRun
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
+from apps.sprints.models.enums.flow_role import FlowRole
 
 
 class ReviewDraft(DraftPartAction):
@@ -72,14 +73,15 @@ class ReviewDraft(DraftPartAction):
 
         rewrites = review.state == FlowDraftReviewState.CHANGES_ASKED
         agent = TeamDuties.planner_slug() if rewrites else TeamDuties.reviewer_slug()
-        if (waiting := TicketChats.make_room(step.task, agent)) is not None:
+        role = FlowRole.PLANNER if rewrites else FlowRole.REVIEWER
+        if (waiting := TicketChats.make_room(step.task, agent, role)) is not None:
             return waiting
         if rewrites:
             FlowDraftReviews.move(review, FlowDraftReviewState.REDRAFTING)
             brief = self.draft.redraft_brief(step.task, review.note)
-            role, asked = 'planner', f"Rewrite the {self.draft.label} with the reviewer's notes."
+            asked = f"Rewrite the {self.draft.label} with the reviewer's notes."
         else:
             FlowDraftReviews.move(review, FlowDraftReviewState.REVIEWING)
             brief = self.draft.review_brief(step.task, rounds=review.rounds, most=FlowDraftReviews.MOST_ROUNDS)
-            role, asked = 'reviewer', self.summary
+            asked = self.summary
         return ActionResult(chat=TicketWorkspace().ask(step.task, agent, brief, role=role, asked=asked), waiting=True)

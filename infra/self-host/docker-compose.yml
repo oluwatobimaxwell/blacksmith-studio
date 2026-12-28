@@ -236,6 +236,8 @@ services:
     image: ${BLACKSMITH_IMAGES}/blacksmith-renderer:${BLACKSMITH_VERSION}
     environment:
       RENDERER_TOKEN: ${BOX_BROWSER_TOKEN:?run install.sh again to add BOX_BROWSER_TOKEN}
+      # Deployed previews are opened through the egress proxy: public HTTPS sites only, no private address.
+      EGRESS_PROXY: http://egress:8888
     networks: [sandbox]
     restart: unless-stopped
 

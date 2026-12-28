@@ -63,24 +63,22 @@ class WorkingStyleTests(TestCase):
         self.assertEqual(self._style(task), 'teach')
 
 
-class UnattendedChatTests(TestCase):
-    """A chat Flow started opens with nobody to ask; one a person started opens as it always has."""
+class UnattendedTurnTests(TestCase):
+    """A turn Flow started opens with nobody to ask; one a person started opens as it always has, in the same chat."""
 
-    def _unattended(self, *, flow: bool) -> bool:
+    def _unattended(self, *, flow: dict) -> bool:
         from apps.sprints.models import ProjectSession
 
         _, project, task = seed_teammate_task()
-        chat = ProjectSession.objects.create(
-            project=project, user=task.assignee_user, agent_slug='tunde', unattended=flow
-        )
-        run = TaskRun.objects.create(session=chat, kind=TaskRunKind.TURN, agent_slug='tunde')
+        chat = ProjectSession.objects.create(project=project, user=task.assignee_user, agent_slug='tunde')
+        run = TaskRun.objects.create(session=chat, kind=TaskRunKind.TURN, agent_slug='tunde', flow=flow)
         return sandbox_runner(run)._unattended
 
-    def test_should_open_a_flow_chat_with_nobody_to_ask(self) -> None:
-        self.assertTrue(self._unattended(flow=True))
+    def test_should_open_a_turn_flow_started_with_nobody_to_ask(self) -> None:
+        self.assertTrue(self._unattended(flow={'role': 'tester', 'stage': 'test', 'task': 't-1'}))
 
-    def test_should_open_a_persons_chat_as_before(self) -> None:
-        self.assertFalse(self._unattended(flow=False))
+    def test_should_open_a_persons_turn_as_before(self) -> None:
+        self.assertFalse(self._unattended(flow={}))
 
 
 class TicketSessionTests(TestCase):
@@ -119,7 +117,10 @@ class TurnPromptTests(TestCase):
         from apps.sprints.services.chats.task_message_service import TaskMessageService
         from apps.sprints.services.task_work.run_inbox import RunInbox
 
-        with patch_.object(TaskMessageService, 'announce'), patch_.object(TurnStep, '_carries_on', return_value=carries_on):
+        with (
+            patch_.object(TaskMessageService, 'announce'),
+            patch_.object(TurnStep, '_carries_on', return_value=carries_on),
+        ):
             return TurnStep._prompt(run, RunInbox(run).take())
 
     def test_should_brief_the_first_turn_with_the_ticket_and_the_words(self) -> None:
@@ -148,13 +149,18 @@ class TurnPromptTests(TestCase):
         from django.utils import timezone
 
         earlier = _run(self.task, TaskRunKind.TURN, state=TaskRunState.SUCCEEDED, started_at=timezone.now())
-        TaskMessage.objects.create(task=self.task, author=self.user, body='Use a class based view.', delivered_at=timezone.now())
+        TaskMessage.objects.create(
+            task=self.task, author=self.user, body='Use a class based view.', delivered_at=timezone.now()
+        )
         TaskMessage.objects.create(task=self.task, author=self.user, body='Why no view?')
         run = _run(self.task, TaskRunKind.TURN)
 
-        with patch('apps.sprints.services.task_work.run_trail_archive.RunTrailArchive.steps', side_effect=lambda each: (
-            [{'kind': 'said', 'line': 'I added the health view.', 'at': None}] if each.pk == earlier.pk else []
-        )):
+        with patch(
+            'apps.sprints.services.task_work.run_trail_archive.RunTrailArchive.steps',
+            side_effect=lambda each: (
+                [{'kind': 'said', 'line': 'I added the health view.', 'at': None}] if each.pk == earlier.pk else []
+            ),
+        ):
             prompt = self._prompt(run, carries_on=False)
 
         self.assertIn('ATL-7: Add the reviews endpoint', prompt)

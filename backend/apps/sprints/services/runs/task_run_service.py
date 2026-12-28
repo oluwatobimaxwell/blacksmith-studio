@@ -107,11 +107,13 @@ class TaskRunService:
         agent_slug: str,
         continues: TaskRun | None = None,
         chat: TaskChat | None = None,
+        flow: dict | None = None,
     ) -> TaskRun:
         """Queue one run for a ticket or a project session. One at a time
         per subject, whatever the kind. `continues` is the run this carries
-        on from, after its worker died. A ticket's run is a turn of `chat`,
-        or else of its current chat."""
+        on from, after its worker died, and what Flow asked of it with it. A
+        ticket's run is a turn of `chat`, or else of its current chat. `flow`:
+        what Flow asked of the turn (`TaskRun.flow`)."""
         if self.live_run_for(subject) is not None:
             raise TaskMutationError(BUSY)
         try:
@@ -123,6 +125,7 @@ class TaskRunService:
                     kind=kind,
                     agent_slug=agent_slug,
                     continues=continues,
+                    flow=flow if flow is not None else (continues.flow if continues is not None else {}),
                 )
         except IntegrityError as exc:
             raise TaskMutationError(BUSY) from exc

@@ -11,6 +11,7 @@ from the UI) leave them blank.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 from uuid import UUID
 
 from apps.users.models import CustomUser
@@ -22,6 +23,9 @@ class ActorContext:
     agent_slug: str = ''
     source_conversation_id: UUID | None = None
     source_call_id: UUID | None = None
+    #: The code session's turn the change came from (a `TaskRun`), whose `flow` says which stage agent took it; None
+    #: for a person, a plain chat or a call.
+    turn: Any = None
 
 
 class HumanActorRejected(Exception):

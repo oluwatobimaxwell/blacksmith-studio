@@ -51,10 +51,12 @@ class StageAgentAction(BaseAction):
 
     def run(self, step: FlowStep) -> ActionResult:
         agent = self.agent_slug()
-        if (waiting := TicketChats.make_room(step.task, agent)) is not None:
+        if (waiting := TicketChats.make_room(step.task, agent, self.who)) is not None:
             return waiting
         brief = self.brief(step, round_=self._round(step))
-        return ActionResult(chat=TicketWorkspace().ask(step.task, agent, brief, role=self.who, asked=self.summary), waiting=True)
+        return ActionResult(
+            chat=TicketWorkspace().ask(step.task, agent, brief, role=self.who, asked=self.summary), waiting=True
+        )
 
     def agent_done(self, step: FlowStep) -> str:
         if (settled := self._settled(step)) is not None:

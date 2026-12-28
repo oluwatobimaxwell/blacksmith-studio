@@ -37,9 +37,20 @@ class AgentToolContext:
             return self.grant.actor
         return self.task.assignee_user if self.task is not None else self.session.user
 
+    @cached_property
+    def turn(self):
+        """The turn under way in the session the call comes from: what Flow asked of it (`TaskRun.flow`) is what a
+        stage's tools check. None between turns."""
+        from apps.sprints.services.runs.task_run_service import TaskRunService
+
+        return TaskRunService.live_run_for(self.subject)
+
     @property
     def agent_slug(self) -> str:
-        """The teammate the chat is with."""
+        """The agent taking the turn under way, which on a Flow ticket may be a stage agent, not the chat's own; with
+        no turn under way, the teammate the chat is with."""
+        if self.turn is not None and self.turn.agent_slug:
+            return self.turn.agent_slug
         return (self.task.assignee_agent_slug if self.task is not None else self.session.agent_slug) or ''
 
     @property
@@ -53,4 +64,10 @@ class AgentToolContext:
         from apps.sprints.models import TaskMessage
         from apps.sprints.utils.subject_ids import runs_of
 
-        return TaskMessage.objects.filter(**runs_of(self.subject)).order_by('-created_at').values_list('view', flat=True).first() or {}
+        return (
+            TaskMessage.objects.filter(**runs_of(self.subject))
+            .order_by('-created_at')
+            .values_list('view', flat=True)
+            .first()
+            or {}
+        )

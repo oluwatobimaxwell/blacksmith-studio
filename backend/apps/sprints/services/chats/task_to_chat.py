@@ -8,6 +8,7 @@ from typing import Sequence
 from django.db import transaction
 
 from apps.sprints.flow.services import FlowEntry
+from apps.sprints.services.runs.stage_turn import StageTurn
 from apps.sprints.models import ProjectSession, Task
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.chats.session_tickets import SessionTickets
@@ -51,9 +52,9 @@ class TaskToChat:
             self._tickets.record(session=session, task=task, user=user)
         return session
 
-    def continue_in(self, *, chat: ProjectSession, user, task: Task) -> ProjectSession:
+    def continue_in(self, *, chat: ProjectSession, user, task: Task, unattended: bool = False) -> ProjectSession:
         """The ticket worked by its teammate in a chat it already has, such as the one its intent and spec were drafted
-        in, so its work goes on in the same sandbox."""
+        in, so its work goes on in the same sandbox. `unattended`: Flow started it, so the turn works unattended."""
         with transaction.atomic():
             FlowEntry.lock(task)
             task = self._claim.of(user, task)
@@ -64,6 +65,7 @@ class TaskToChat:
                 body=TicketBrief.of(task, ''),
                 ticket=task,
                 agent_slug=task.assignee_agent_slug or chat.agent_slug,
+                turn=StageTurn.teammate(task, task.assignee_agent_slug or chat.agent_slug) if unattended else None,
             )
             self._tickets.record(session=chat, task=task, user=user)
         return chat

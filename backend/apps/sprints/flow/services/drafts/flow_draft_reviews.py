@@ -6,7 +6,14 @@ from __future__ import annotations
 
 from django.db import transaction
 
-from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowDraftReview, FlowDraftReviewState, Task
+from apps.sprints.models import (
+    FlowActionRun,
+    FlowActionRunStatus,
+    FlowDraftReview,
+    FlowDraftReviewState,
+    FlowRole,
+    Task,
+)
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.exceptions import TaskMutationError
 
@@ -41,14 +48,21 @@ class FlowDraftReviews:
 
     @classmethod
     def require_reviewing(cls, actor: ActorContext, task: Task, part: str) -> FlowDraftReview | None:
-        """An agent approves a draft only as its stage's reviewer, while it reads it: the review it reads. A person
-        always may, and gets None."""
+        """An agent approves a draft, or asks for changes to it, only as its stage's reviewer, in the reviewer's own
+        turn that Flow's review waits on, while the stage is automatic: the review it reads. Read under the ticket's
+        lock. A person always may, and gets None."""
+        from apps.sprints.flow.services.flow_entry import FlowEntry
+        from apps.sprints.flow.services.stage_grant import StageGrant
+
         if not actor.agent_slug:
             return None
+        FlowEntry.lock(task)
         review = cls.of(task, part)
-        if review is None or review.state != FlowDraftReviewState.REVIEWING:
+        refused = StageGrant.refusal(actor.turn, FlowRole.REVIEWER, task)
+        if review is None or review.state != FlowDraftReviewState.REVIEWING or refused is not None:
             raise TaskMutationError(
-                'Only a person approves this. An agent approves a draft only as the reviewer of an automatic stage.'
+                'Only a person approves this. An agent approves a draft only as the reviewer of an automatic stage, '
+                'in its own turn.'
             )
         return review
 

@@ -25,6 +25,7 @@ class MarkTestCaseTool(StudioTool):
     name: ClassVar[str] = 'mark_test_case'
     description: ClassVar[str] = (
         "Mark one test case on this ticket's or chat's QA checklist passed or failed, once you have run it yourself. "
+        'On a Flow ticket only its tester, in its own turn, marks its cases. '
         '`note` says what you saw: for a failure, what went wrong, as the teammate who fixes it reads it. '
         '`screenshots` are ids `use_preview` answered with, kept as evidence. Read the case ids with '
         '`read_test_cases`. Once every case passes, the ticket moves on by itself when its review and CI pass.'
@@ -41,6 +42,12 @@ class MarkTestCaseTool(StudioTool):
 
     @checked
     def act(self, ctx: StudioContext, args: Arguments, found: ToolResult) -> ToolResult:
+        from django.db import transaction
+
+        from apps.sprints.flow.services.flow_entry import FlowEntry
+        from apps.sprints.flow.services.flow_mode import FlowMode
+        from apps.sprints.flow.services.stage_grant import StageGrant
+        from apps.sprints.models import FlowRole
         from apps.sprints.services import TaskMutationError
         from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
 
@@ -48,14 +55,26 @@ class MarkTestCaseTool(StudioTool):
         case = checklist.reachable(ctx.subject).filter(pk=args.case_id).first()
         if case is None:
             return ToolResult.refused('not_found', 'No test case with that id is on this checklist.')
+        ticket = case.task or case.ticket
         try:
-            case = checklist.mark(
-                case, result=args.result, note=args.note, agent_slug=ctx.agent_slug,
-                shot_ids=args.screenshots, shots_by=ctx.user, shots_for=str(ctx.subject.pk),
-            )
+            with transaction.atomic():
+                # A Flow ticket's case decides whether it moves on, so only its tester's own turn marks it.
+                if ticket is not None and FlowMode.applies(ticket.sprint.project):
+                    FlowEntry.lock(ticket)
+                    if (refused := StageGrant.refusal(ctx.turn, FlowRole.TESTER, ticket)) is not None:
+                        return ToolResult.refused('forbidden', refused)
+                case = checklist.mark(
+                    case,
+                    result=args.result,
+                    note=args.note,
+                    agent_slug=ctx.agent_slug,
+                    shot_ids=args.screenshots,
+                    shots_by=ctx.user,
+                    shots_for=str(ctx.subject.pk),
+                )
         except TaskMutationError as exc:
             return ToolResult.refused('invalid_operation', str(exc))
-        progress = checklist.progress(case.task or case.ticket or ctx.subject)
+        progress = checklist.progress(ticket or ctx.subject)
         return ToolResult.ok(
             text=f'Marked "{case.title}" {case.result}. {progress.passed} of {progress.total} passed, '
             f'{progress.failed} failed.',

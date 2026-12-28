@@ -18,6 +18,7 @@ BOX = 'apps.sandboxes.services.RunningBox.of'
 SHOWN = {'png': 'data:image/png;base64,' + base64.b64encode(PNG).decode(), 'url': 'http://localhost:5173/'}
 
 
+@override_settings(BOX_BROWSER_URL='http://box-browser:8090', BOX_BROWSER_TOKEN='t')
 class PreviewVisitTests(SimpleTestCase):
     def visit(self, steps=(), *, port=None):
         subject = mock.Mock(pk='t1')
@@ -45,16 +46,21 @@ class PreviewVisitTests(SimpleTestCase):
         with mock.patch(BROWSE, return_value=answer) as browse:
             seen = self.visit([{'do': 'go', 'target': '/settings'}])
 
-        browse.assert_called_once_with('https://preview.example.com', [{'do': 'go', 'target': '/settings'}], seconds=120)
+        browse.assert_called_once_with(
+            'https://preview.example.com', [{'do': 'go', 'target': '/settings'}], seconds=120
+        )
         keep.assert_called_once_with(PNG)
         words = seen.words()
         for said in ('Step 2 failed: No element reads "Save".', 'Screenshot id: abc123', 'TypeError', 'Save changes'):
             self.assertIn(said, words)
-        self.assertEqual(seen.card(), {
-            'address': 'https://preview.example.com/settings',
-            'failed': 'Step 2 failed: No element reads "Save".',
-            'shot': 'abc123',
-        })
+        self.assertEqual(
+            seen.card(),
+            {
+                'address': 'https://preview.example.com/settings',
+                'failed': 'Step 2 failed: No element reads "Save".',
+                'shot': 'abc123',
+            },
+        )
 
     @mock.patch(BROWSE, return_value=None)
     @mock.patch(CHECK, return_value='https://preview.example.com')
@@ -78,7 +84,9 @@ class SandboxPreviewVisitTests(SimpleTestCase):
             seen = self.visit([{'do': 'go', 'target': '/'}], port=5173)
 
         box.assert_called_once_with('chat', mock.ANY)
-        browse.assert_called_once_with('http://localhost:5173/', [{'do': 'go', 'target': '/'}], box='bsx-1', seconds=120)
+        browse.assert_called_once_with(
+            'http://localhost:5173/', [{'do': 'go', 'target': '/'}], box='bsx-1', seconds=120
+        )
         self.assertEqual(seen.png, PNG)
 
     @mock.patch(BOX, return_value=RunningBox(host='bsx-1', sidecar_port=8766))
@@ -103,4 +111,45 @@ class SandboxPreviewVisitTests(SimpleTestCase):
 
     @override_settings(BOX_BROWSER_URL='')
     def test_should_say_when_no_browser_can_reach_sandboxes(self) -> None:
-        self.assertIn('no browser that can reach sandboxes', self.visit(port=5173).words())
+        self.assertIn('no browser for agents to test with', self.visit(port=5173).words())
+
+    @override_settings(BOX_BROWSER_URL='')
+    @mock.patch(CHECK, return_value='https://preview.example.com')
+    def test_should_never_open_a_deployed_preview_in_the_apps_own_browser(self, _address) -> None:
+        with mock.patch(BROWSE) as browse:
+            seen = self.visit()
+
+        browse.assert_not_called()
+        self.assertIn('no browser for agents to test with', seen.words())
+
+
+@override_settings(BOX_BROWSER_URL='http://box-browser:8090', BOX_BROWSER_TOKEN='t')
+class TicketPreviewTests(SimpleTestCase):
+    """A chat's agent testing one of its tickets opens that ticket's own preview, never the chat's or the project's."""
+
+    def address(self, ticket) -> list:
+        chat = mock.Mock(branch='agent/chat')
+        visit = PreviewVisit(mock.Mock(), chat, user=mock.Mock(), session=chat, ticket=ticket)
+        with (
+            mock.patch('apps.deployments.services.agent.PreviewCheck') as check,
+            mock.patch('apps.sprints.utils.subject_ids.branch_of', side_effect=lambda subject: subject.github_branch),
+        ):
+            check.return_value.address.return_value = ''
+            visit.take([])
+        return check.call_args
+
+    def test_should_open_the_tickets_pull_request_branch(self) -> None:
+        ticket = mock.Mock(github_branch='agent/old')
+        ticket.linked_pull_request.return_value = mock.Mock(head_branch='agent/t1')
+
+        args = self.address(ticket)
+
+        self.assertEqual((args.args[1], args.kwargs), ('agent/t1', {'is_ticket': True}))
+
+    def test_should_never_open_the_chats_preview_for_a_ticket_with_none(self) -> None:
+        ticket = mock.Mock(github_branch='')
+        ticket.linked_pull_request.return_value = None
+
+        args = self.address(ticket)
+
+        self.assertEqual((args.args[1], args.kwargs), ('', {'is_ticket': True}))
