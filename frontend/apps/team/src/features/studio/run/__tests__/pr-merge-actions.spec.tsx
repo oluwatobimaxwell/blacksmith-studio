@@ -15,7 +15,7 @@ const status = {
 } as unknown as PrStatus
 const disclosure = { isOpen: false, onOpen: vi.fn(), onClose: vi.fn() }
 const pr = {
-  merge: { confirm: disclosure, isMerging: false, send: vi.fn() },
+  merge: { asking: null, send: vi.fn() },
   conflicts: { confirm: disclosure, isSending: false, send: vi.fn() },
   fix: { teammate: null, teammateName: 'Tunde' },
 } as unknown as PrStatusState

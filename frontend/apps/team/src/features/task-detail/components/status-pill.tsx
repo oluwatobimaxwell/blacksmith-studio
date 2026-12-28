@@ -2,11 +2,13 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { ActionMenu, type ActionMenuItem, LabelChip } from '@blacksmith/ui-kit'
 import type { TaskStatusEnum } from '@blacksmith/api'
-import { TASK_STATUS_META, TASK_STATUS_ORDER } from '@/shared/utils'
+import { TASK_STATUS_META } from '@/shared/utils'
 import { StatusDot } from './status-dot'
 
 interface StatusPillProps {
   status: TaskStatusEnum
+  /** The statuses offered, in order: the project's, by how it runs. */
+  options: readonly TaskStatusEnum[]
   onChange: (next: TaskStatusEnum) => void
   isDisabled?: boolean
   /** Statuses shown but not offered, each with why: In review on a plan
@@ -14,7 +16,7 @@ interface StatusPillProps {
   unavailable?: Partial<Record<TaskStatusEnum, string>>
 }
 
-export function StatusPill({ status, onChange, isDisabled, unavailable = {} }: StatusPillProps) {
+export function StatusPill({ status, options, onChange, isDisabled, unavailable = {} }: StatusPillProps) {
   const current = TASK_STATUS_META[status]
   const leading = <StatusDot color={current.dotColor} />
 
@@ -26,7 +28,7 @@ export function StatusPill({ status, onChange, isDisabled, unavailable = {} }: S
     )
   }
 
-  const items: ActionMenuItem[] = TASK_STATUS_ORDER.map((option) => {
+  const items: ActionMenuItem[] = options.map((option) => {
     const meta = TASK_STATUS_META[option]
     const isActive = option === status
     const whyNot = unavailable[option]

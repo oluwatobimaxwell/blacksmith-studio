@@ -1,5 +1,21 @@
 export type PipelineStepKey =
-  'branch' | 'implementing' | 'pr' | 'review' | 'walkthrough' | 'qa' | 'design' | 'acceptance' | 'done'
+  | 'branch'
+  | 'implementing'
+  | 'pr'
+  | 'review'
+  | 'walkthrough'
+  | 'qa'
+  | 'design'
+  | 'acceptance'
+  | 'done'
+  // A Flow ticket's stages.
+  | 'backlog'
+  | 'plan'
+  | 'specs'
+  | 'build'
+  | 'test'
+  | 'deploy'
+  | 'maintain'
 
 /** Who a step is waiting on, drawn under its label. */
 export interface PipelineStepHolder {

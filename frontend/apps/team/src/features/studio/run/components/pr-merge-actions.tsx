@@ -52,7 +52,8 @@ export function PrMergeActions({ status, pr, prUrl, canFixChecks = false }: Prop
             size="xs"
             variant="primary"
             leftIcon={<GitMerge size={13} aria-hidden />}
-            onClick={pr.merge.confirm.onOpen}
+            onClick={() => pr.merge.send()}
+            isLoading={pr.merge.asking === ''}
           >
             Merge
           </Button>

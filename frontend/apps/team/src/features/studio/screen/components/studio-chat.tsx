@@ -9,8 +9,7 @@ import { useStudioSuggestion } from '../../conversation/hooks/use-studio-suggest
 import { useStudioServerCommands } from '../../conversation/hooks/use-studio-server-commands'
 import { useStudioAgentProposals } from '../../conversation/hooks/use-studio-agent-proposals'
 import { AgentProposalsContext } from '../../conversation/components/agent-proposal/agent-proposals-context'
-import { useStudioPreviewSteps } from '../../conversation/hooks/use-studio-preview-steps'
-import { PreviewStepsContext } from '../../conversation/components/preview-step/preview-steps-context'
+import { PreviewStepsProvider } from '../../conversation/components/preview-step/preview-steps-provider'
 import { type ChatIntro } from '../../conversation/utils/chat-intro'
 import { type ChatSkills } from '../../composer/utils/skill-commands'
 import { type QuickAction } from '../../composer/utils/quick-action'
@@ -80,7 +79,6 @@ export function StudioChat({
   const questions = useStudioQuestions({ target, items, canAnswer: !composer.isDisabled })
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
   const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
-  const previewSteps = useStudioPreviewSteps({ projectId, target, work })
   const suggestion = useStudioSuggestion(items)
   const input = (
     <StudioComposer
@@ -111,7 +109,7 @@ export function StudioChat({
     <QuestionsContext.Provider value={questions}>
       <ServerCommandsContext.Provider value={serverCommands}>
         <AgentProposalsContext.Provider value={agentProposals}>
-          <PreviewStepsContext.Provider value={previewSteps}>
+          <PreviewStepsProvider projectId={projectId} target={target} work={work}>
             <ChatSurface
               items={items}
               isLoading={isLoading}
@@ -136,7 +134,7 @@ export function StudioChat({
                 </>
               }
             />
-          </PreviewStepsContext.Provider>
+          </PreviewStepsProvider>
         </AgentProposalsContext.Provider>
       </ServerCommandsContext.Provider>
     </QuestionsContext.Provider>

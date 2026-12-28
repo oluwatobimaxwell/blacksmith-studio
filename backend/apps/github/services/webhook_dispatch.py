@@ -198,10 +198,9 @@ class WebhookDispatcher:
         if action == 'closed':
             self._announce_closed(pr)
         if action == 'synchronize' and pr.task_id:
-            from apps.github.services.code_review import ReviewFreshness
+            from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
-            # Pushed to after the review approved it: the new commits are reviewed before it can close or merge.
-            ReviewFreshness.review_again_if_stale(pr.task, pr)
+            TaskStageRouter().after_push(pr.task, pr)
         self._refresh_checks(pr)
 
     def _handle_checks(self, payload: dict[str, Any]) -> None:

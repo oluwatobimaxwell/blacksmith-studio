@@ -11,6 +11,9 @@ import {
   reviewBlockedReason,
   deriveNextStep,
   deriveTeammateStep,
+  flowDraftStep,
+  FLOW_BEFORE_CODE,
+  flowStageStep,
   promptsTeammate,
   type NextStep,
   type NextStepAction,
@@ -20,6 +23,7 @@ import {
   type SpeakerMark,
 } from '../utils'
 import { useBranchConnection } from './use-branch-connection'
+import type { FlowDraftApproval } from './use-flow-draft-approval'
 import { usePrConnection } from './use-pr-connection'
 import { useOpenTaskStudio } from './use-open-task-studio'
 import { stepInChat, type TaskChat } from '../utils/task-chat'
@@ -32,6 +36,8 @@ interface UseTaskProgressArgs {
   onChangeStatus: (status: TaskStatusEnum) => void
   /** Shown beside another chat: the way the ticket goes into that one, in place of opening its own studio. */
   chat?: TaskChat
+  /** On Flow: the part waiting for approval, which is the next step while there is one. */
+  drafts?: FlowDraftApproval
 }
 
 interface TaskProgress {
@@ -40,8 +46,8 @@ interface TaskProgress {
   /** The one thing to do next, or null on a closed ticket. */
   nextStep: NextStep | null
   /** Whose words the next step is in: the copy is in the first person, so it needs a mark and a name over it. The
-   *  reviewer while the step is about its review, the agent otherwise. */
-  speaker: SpeakerMark
+   *  reviewer while the step is about its review, the agent otherwise; none for a Flow stage that only waits. */
+  speaker: SpeakerMark | null
   /** Overflow menu per step, for the steps that own something editable. */
   menus: Partial<Record<PipelineStepKey, ActionMenuItem[]>>
   /** Runs the next step's button. */
@@ -64,6 +70,7 @@ export function useTaskProgress({
   isReadOnly,
   onChangeStatus,
   chat,
+  drafts,
 }: UseTaskProgressArgs): TaskProgress {
   const { project } = useCurrentProject()
 
@@ -86,10 +93,14 @@ export function useTaskProgress({
         return pr.open()
       case 'move-to-done':
         return onChangeStatus(TaskStatusEnum.DONE)
+      case 'move-to-plan':
+        return onChangeStatus(TaskStatusEnum.PLAN)
       case 'request-review':
         return reviewRequest.open()
       case 'open-run-studio':
         return toStudio()
+      case 'approve-draft':
+        return drafts?.approve()
     }
   }
 
@@ -110,8 +121,14 @@ export function useTaskProgress({
       })
     : null
 
+  // On Flow, a part waiting for approval in Plan or Specs is the next step before anything the teammate has.
+  const draftStep = drafts?.awaited ? flowDraftStep(drafts.awaited, drafts.canApprove) : null
+  // Before Build a Flow ticket has no code: its stage says what it waits for, never a branch or a teammate.
+  const beforeCode = !!drafts?.isFlow && FLOW_BEFORE_CODE.includes(task.status)
+  const stageStep = draftStep ?? (beforeCode ? flowStageStep(task, isReadOnly) : null)
+
   return {
-    promptsTeammate: promptsTeammate(task, !!project?.allows_ai_teammates, isReadOnly),
+    promptsTeammate: !beforeCode && promptsTeammate(task, !!project?.allows_ai_teammates, isReadOnly),
     openStudio: toStudio,
     steps: derivePipeline({
       task,
@@ -126,8 +143,9 @@ export function useTaskProgress({
     // will do the work, and almost none of it survives a reader who
     // is not going to.
     nextStep: stepInChat(
-      teammateStep ??
-        (task.assignee_agent_slug
+      stageStep ??
+        (beforeCode ? null : teammateStep) ??
+        (beforeCode || task.assignee_agent_slug
           ? null
           : deriveNextStep({
               task,
@@ -138,7 +156,8 @@ export function useTaskProgress({
             })),
       chat,
     ),
-    speaker: teammateStep ? STEP_SPEAKERS[teammateStep.speaker] : THE_AGENT,
+    speaker:
+      beforeCode && !draftStep ? null : teammateStep && !stageStep ? STEP_SPEAKERS[teammateStep.speaker] : THE_AGENT,
     menus: { branch: branch.items, pr: pr.items },
     run,
     dialogs: (

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Flex } from '@blacksmith/ui-kit'
 import { Box } from '@chakra-ui/react'
 import type { Sprint, Task, TaskLink, TaskStatusEnum } from '@blacksmith/api'
-import { TaskLinks, useLinkedTaskRows } from '@blacksmith/common/task-links'
+import { TaskLinks } from '@blacksmith/common/task-links'
 import { useTaskDetailItems } from '../../hooks/use-task-detail-items'
 import { TaskFactRow } from './task-fact-row'
 import { TaskPanelSection } from './task-panel-section'
@@ -33,7 +33,6 @@ export function TaskDetails({
   development,
 }: Props) {
   const items = useTaskDetailItems({ task, sprint, projectId, currentUserId, isReadOnly, onChangeStatus })
-  const linkedRows = useLinkedTaskRows(task)
   return (
     <Flex direction="column" gap="xl">
       <TaskPanelSection title="Details">
@@ -46,7 +45,7 @@ export function TaskDetails({
         </Box>
       </TaskPanelSection>
       {development}
-      <TaskLinks task={task} hrefOf={linkHref} rows={linkedRows} columns={1} />
+      <TaskLinks task={task} hrefOf={linkHref} columns={1} />
     </Flex>
   )
 }

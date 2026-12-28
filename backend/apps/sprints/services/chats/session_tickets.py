@@ -65,11 +65,18 @@ class SessionTickets:
         progress when it was waiting to be started. On Flow it is pulled into Build first: a ticket that may not enter
         is refused before the chat takes it."""
         self.admit(task, user)
+        ticket = self.attach(session=session, task=task, user=user)
+        self._give_work(ticket.task, session, ActorContext(user=user))
+        self._start(ticket.task, user)
+        return ticket
+
+    @staticmethod
+    def attach(*, session: ProjectSession, task: Task, user) -> SessionTicket:
+        """The ticket on the chat, once, and nothing else: it stays where it is on the board. For work on a ticket
+        before it is built, such as Flow's planning agent drafting its intent and spec."""
         ticket, added = SessionTicket.objects.get_or_create(session=session, task=task, defaults={'added_by': user})
         if added:
             SessionTicketEvents.changed(session)
-        self._give_work(ticket.task, session, ActorContext(user=user))
-        self._start(ticket.task, user)
         return ticket
 
     def carry_branch(self, *, session: ProjectSession, actor: ActorContext) -> None:
@@ -112,6 +119,11 @@ class SessionTickets:
     def ticket(self, session: ProjectSession, code: str) -> Task | None:
         """The chat's ticket by its code, any case; None when the chat works no ticket by that code."""
         found = self.of(session).filter(task__code__iexact=code.strip()).select_related('task__sprint__project').first()
+        return found.task if found else None
+
+    def ticket_by_id(self, session: ProjectSession, task_id) -> Task | None:
+        """The chat's ticket by its id; None when the chat works no such ticket."""
+        found = self.of(session).filter(task_id=task_id).select_related('task').first()
         return found.task if found else None
 
     @staticmethod

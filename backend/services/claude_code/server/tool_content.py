@@ -1,4 +1,4 @@
-"""`ToolContent` — an app tool's answer as the agent reads it: its words, and the picture it came with, if any."""
+"""`ToolContent` — an app tool's answer as the agent reads it: its fields, and the picture it came with, if any."""
 
 from __future__ import annotations
 
@@ -22,4 +22,7 @@ class ToolContent:
             picture = {'type': 'image', 'data': image['data'], 'mimeType': image['media_type']}
         except (ValueError, KeyError, TypeError):
             return [{'type': 'text', 'text': text}]
-        return [{'type': 'text', 'text': answer.get('text') or 'The picture.'}, picture]
+        rest = {key: value for key, value in answer.items() if key != 'image'}
+        # Every field but the picture, as the app sends any other answer: what the agent reads, and what a card reads
+        # of it once the run keeps it.
+        return [{'type': 'text', 'text': json.dumps(rest, default=str)}, picture]

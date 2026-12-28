@@ -1,4 +1,5 @@
 import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DevScreens } from '../dev-screens.js'
 import { ScreenSockets } from '../screen-sockets.js'
@@ -52,6 +53,14 @@ describe('DevScreens', () => {
   it('should serve nothing outside ui/ and the packages', async () => {
     expect((await screens.answer('ui/../server/secret.ts', {})).status).toBe(404)
     expect((await screens.answer(`ui/@fs${join(dir, 'server/secret.ts')}`, {})).status).toBe(403)
+  })
+
+  it("should keep Vite's bundled dependencies in the machine's own folder, one per app, never the app's", async () => {
+    const cache = await DevScreens.cacheDirOf(dir)
+
+    expect(cache.startsWith(join(tmpdir(), 'blacksmith-apps-vite'))).toBe(true)
+    expect(cache.startsWith(dir)).toBe(false)
+    expect(await DevScreens.cacheDirOf(dir)).toBe(cache)
   })
 
   it('should serve nothing before it is started', async () => {

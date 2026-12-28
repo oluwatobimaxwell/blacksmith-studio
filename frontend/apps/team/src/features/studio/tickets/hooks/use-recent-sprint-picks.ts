@@ -35,7 +35,7 @@ export function useRecentSprintPicks(subject: StudioSubject, most: number): Spri
           code: sprintCodeOf(sprint),
           status: sprint.status,
           onOpen: () =>
-            go(subject, (view) => openTabHolding(view, 'tickets', 'work', work, { work, ticket: '', tickets: 'open' })),
+            go(subject, (view) => openTabHolding(view, 'tickets', 'work', work, { work, tickets: 'open' })),
         }
       }),
     [sprints.data, most, p, go, subject],

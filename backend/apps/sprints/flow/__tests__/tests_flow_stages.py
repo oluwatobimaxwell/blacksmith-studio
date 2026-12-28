@@ -1,5 +1,6 @@
-"""On Flow: a ticket leaves Test for Deploy once the review and CI have passed, a full Deploy keeps it in Test, and work
-sent back goes to Build."""
+"""On Flow: a ticket leaves Review once the review and CI have passed on the latest commit, for Test, or for Deploy with
+nothing to test; a full stage keeps it waiting; changes asked for and work sent back go to Build; a push after the
+review passed takes it back to Review."""
 
 from __future__ import annotations
 
@@ -14,7 +15,6 @@ from apps.sprints.models import DesignReviewResult, QaCaseResult, Task, TaskStat
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services.checks.design_review_service import DesignReviewService
 from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
-from apps.sprints.services.tasks.stage_routes.stage_route import StageRoute
 from apps.sprints.services.tasks.pull_request_tickets import PullRequestTickets
 from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 
@@ -26,9 +26,9 @@ class FlowStageRouterTests(FlowCase):
         self.router = TaskStageRouter()
 
     def reviewed(self, *, ci: str):
-        """A ticket in review, its pull request's CI `ci`: running, failed or passed."""
+        """A ticket in Review, its pull request's CI `ci`: running, failed or passed."""
         number = PullRequest.objects.count() + 1
-        ticket = self.ticket(TaskStatus.TEST, github_pr_number=number)
+        ticket = self.ticket(TaskStatus.REVIEW, github_pr_number=number)
         pr = PullRequest.objects.create(
             project=self.project,
             task=ticket,
@@ -52,18 +52,18 @@ class FlowStageRouterTests(FlowCase):
         ticket.refresh_from_db()
         return ticket.status
 
-    def test_should_keep_an_approved_ticket_in_test_while_ci_runs_and_move_it_once_ci_passes(self) -> None:
+    def test_should_keep_an_approved_ticket_in_review_while_ci_runs_and_move_it_once_ci_passes(self) -> None:
         ticket, pr = self.reviewed(ci='running')
         self.approve(pr)
 
         self.router.after_review(ticket, approved=True)
-        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+        self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
 
         PullRequest.objects.filter(pk=pr.pk).update(checks=[{'name': 'tests', 'result': 'passed'}])
         self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
-    def test_should_send_a_reviewed_and_tested_ticket_to_deploy(self) -> None:
+    def test_should_send_a_reviewed_ticket_with_nothing_to_test_on_to_deploy(self) -> None:
         ticket, pr = self.reviewed(ci='passed')
         self.approve(pr)
 
@@ -71,7 +71,7 @@ class FlowStageRouterTests(FlowCase):
 
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
-    def test_should_keep_an_agent_ticket_in_test_until_its_test_cases_pass_even_with_qa_switched_off(self) -> None:
+    def test_should_send_an_agent_ticket_to_test_until_its_test_cases_pass_even_with_qa_switched_off(self) -> None:
         # On Flow every ticket is tested by a person in Test; the sprint QA switch does not apply.
         self.project.qa_enabled = False
         self.project.save(update_fields=['qa_enabled'])
@@ -88,7 +88,7 @@ class FlowStageRouterTests(FlowCase):
         service.mark(case, result=QaCaseResult.PASSED, user=self.owner)
         self.assertEqual(self.status(ticket), TaskStatus.DEPLOY)
 
-    def test_should_keep_it_in_test_while_deploy_is_full(self) -> None:
+    def test_should_keep_it_in_review_while_deploy_is_full(self) -> None:
         # Two people: Deploy holds four, all the other person's.
         self.fill(TaskStatus.DEPLOY, 4, owner=self.people(2)[1])
         ticket, pr = self.reviewed(ci='passed')
@@ -96,7 +96,7 @@ class FlowStageRouterTests(FlowCase):
 
         self.router.after_review(ticket, approved=True)
 
-        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+        self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
 
     def test_should_send_work_waiting_in_deploy_back_to_build(self) -> None:
         ticket = self.ticket(TaskStatus.DEPLOY)
@@ -105,7 +105,7 @@ class FlowStageRouterTests(FlowCase):
 
         self.assertEqual(self.status(ticket), TaskStatus.BUILD)
 
-    def test_should_keep_a_ticket_in_test_when_ci_passes_on_commits_pushed_after_the_approval(self) -> None:
+    def test_should_keep_a_ticket_in_review_when_ci_passes_on_commits_pushed_after_the_approval(self) -> None:
         ticket, pr = self.reviewed(ci='passed')
         self.approve(pr)
         PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)
@@ -114,7 +114,7 @@ class FlowStageRouterTests(FlowCase):
             self.router.after_review(ticket, approved=True)
             self.router.after_ci(PullRequest.objects.get(pk=pr.pk))
 
-        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+        self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
 
     def racing(self, change):
         """The router's pick of the tickets in review, with `change` happening the moment after it."""
@@ -146,17 +146,17 @@ class FlowStageRouterTests(FlowCase):
         ):
             self.router.after_review(ticket, approved=True)
 
-        self.assertEqual(self.status(ticket), TaskStatus.TEST)
+        self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
 
     def test_should_read_the_pull_request_the_ticket_is_linked_to_when_it_moves(self) -> None:
         first, second = self.linked_by_hand(1), self.linked_by_hand(2)
-        ticket = self.ticket(TaskStatus.TEST, github_pr_number=first.pr_number)
+        ticket = self.ticket(TaskStatus.REVIEW, github_pr_number=first.pr_number)
         self.approve(first)
 
         with mock.patch.object(ReviewPlan, 'allows', return_value=True):
             with self.racing(lambda: Task.objects.filter(pk=ticket.pk).update(github_pr_number=second.pr_number)):
                 self.router.after_ci(PullRequest.objects.get(pk=first.pk))
-            self.assertEqual(self.status(ticket), TaskStatus.TEST)
+            self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
 
             self.approve(second)
             self.router.after_ci(PullRequest.objects.get(pk=second.pk))
@@ -186,9 +186,39 @@ class FlowStageRouterTests(FlowCase):
         sent_back.refresh_from_db()
         self.assertEqual((sent_back.status, sent_back.design_reviews.count()), (TaskStatus.BUILD, 1))
 
-    def test_should_keep_changes_the_review_asked_for_in_test(self) -> None:
+    def test_should_send_a_ticket_back_to_build_when_the_review_asks_for_changes(self) -> None:
+        ticket, _ = self.reviewed(ci='passed')
+
+        self.router.after_review(ticket, approved=False)
+
+        self.assertEqual(self.status(ticket), TaskStatus.BUILD)
+
+    def test_should_send_more_work_on_a_ticket_in_review_back_to_build(self) -> None:
         ticket, _ = self.reviewed(ci='passed')
 
         self.router.back_to_work(ticket)
+
+        self.assertEqual(self.status(ticket), TaskStatus.BUILD)
+
+    def test_should_take_a_ticket_in_test_back_to_review_when_it_is_pushed_to_after_the_review_passed(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.TEST)
+        ticket.refresh_from_db()
+        PullRequest.objects.filter(pk=pr.pk).update(head_sha='b' * 40)
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            self.router.after_push(ticket, PullRequest.objects.get(pk=pr.pk))
+
+        self.assertEqual(self.status(ticket), TaskStatus.REVIEW)
+
+    def test_should_leave_a_ticket_in_test_on_a_push_the_review_already_read(self) -> None:
+        ticket, pr = self.reviewed(ci='passed')
+        self.approve(pr)
+        Task.objects.filter(pk=ticket.pk).update(status=TaskStatus.TEST)
+        ticket.refresh_from_db()
+
+        with mock.patch.object(ReviewPlan, 'allows', return_value=True):
+            self.router.after_push(ticket, PullRequest.objects.get(pk=pr.pk))
 
         self.assertEqual(self.status(ticket), TaskStatus.TEST)

@@ -6,8 +6,9 @@ from unittest import mock
 
 from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
-from apps.sprints.flow.services import FlowAutoPull, FlowNextBuild, FlowSettingsService
-from apps.sprints.models import FlowSettings, SessionTicket, Task, TaskStatus
+from apps.sprints.flow.services import FlowAutoPull, FlowSettingsService
+from apps.sprints.flow.services.pulls import PullIntoBuild
+from apps.sprints.models import FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.runs.task_run_service import TaskRunService
 
@@ -22,9 +23,15 @@ class FlowAutoPullTests(FlowCase):
         self.project.refresh_from_db()
         FlowSettings.objects.create(project=self.project, build_limit=1, auto_pull=True)
 
-    def pull(self) -> int:
-        with mock.patch.object(TaskRunService, 'dispatch'), mock.patch.object(TaskMessageService, 'require_credit'):
-            return FlowAutoPull().run(self.project)
+    def pull(self, refusal: Exception | None = None) -> int:
+        """A pull and what the moves it makes run: Build's `StartTeammate` starts each ticket's teammate. With
+        `refusal`, every owner is out of credit."""
+        with (
+            mock.patch.object(TaskRunService, 'dispatch'),
+            mock.patch.object(TaskMessageService, 'require_credit', side_effect=refusal),
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                return FlowAutoPull().run(self.project)
 
     def test_should_pull_the_top_ready_ticket_until_build_is_full(self) -> None:
         first = self.ticket(assignee_agent_slug=self.teammate, order=1)
@@ -35,7 +42,32 @@ class FlowAutoPullTests(FlowCase):
         first.refresh_from_db()
         second.refresh_from_db()
         self.assertEqual((first.status, second.status), (TaskStatus.BUILD, TaskStatus.SPECS))
-        self.assertTrue(SessionTicket.objects.filter(task=first).exists())
+        # A turn Flow started: nobody reads it as it works, so its agent asks nobody.
+        turn = TaskRun.objects.get(session=SessionTicket.objects.get(task=first).session)
+        self.assertEqual((turn.flow['role'], turn.flow['task']), (FlowRole.TEAMMATE, str(first.pk)))
+
+    def test_should_build_in_the_chat_the_ticket_was_planned_in(self) -> None:
+        from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
+        from apps.sprints.models import ProjectSession
+
+        task = self.ticket(assignee_agent_slug=self.teammate, order=1)
+        planned = TicketWorkspace().chat(task)
+
+        self.assertEqual(self.pull(), 1)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.BUILD)
+        self.assertEqual(list(ProjectSession.objects.filter(tickets__task=task).distinct()), [planned])
+
+    def test_should_pass_over_a_ticket_whose_owner_cannot_pay_for_its_teammate(self) -> None:
+        from apps.sprints.services.exceptions import TaskMutationError
+
+        task = self.ticket(assignee_agent_slug=self.teammate, order=1)
+
+        self.assertEqual(self.pull(TaskMutationError('No credit.')), 0)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.SPECS)
 
     def test_should_pass_over_a_ticket_not_ready_for_build(self) -> None:
         unapproved = self.ticket(approved=False, order=1)
@@ -43,7 +75,7 @@ class FlowAutoPullTests(FlowCase):
         Task.objects.filter(pk=blocked.pk).update(blocked_at=blocked.created_at)
         ready = self.ticket(assignee_agent_slug=self.teammate, order=3)
 
-        self.assertEqual(FlowNextBuild().next(self.project), ready)
+        self.assertEqual(PullIntoBuild().next(self.project), ready)
         self.pull()
 
         unapproved.refresh_from_db()
@@ -74,7 +106,7 @@ class FlowAutoPullTests(FlowCase):
         taken = self.ticket(assignee_agent_slug=self.teammate, order=1)
         Task.objects.filter(pk=taken.pk).update(status=TaskStatus.BUILD)
 
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=[taken, None]):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=[taken, None]):
             pulled = self.pull()
 
         self.assertEqual(pulled, 0)
@@ -103,7 +135,7 @@ class FlowAutoPullTests(FlowCase):
             FlowSettings.objects.filter(project=project).update(auto_pull=False)
             return ticket
 
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=switched_off_meanwhile):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=switched_off_meanwhile):
             self.assertEqual(self.pull(), 0)
 
         self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
@@ -116,7 +148,7 @@ class FlowAutoPullTests(FlowCase):
             return ticket
 
         # Picked before it was blocked: the pull reads it again under the lock.
-        with mock.patch.object(FlowNextBuild, 'next', side_effect=[blocked_meanwhile(self.project), None]):
+        with mock.patch.object(PullIntoBuild, 'next', side_effect=[blocked_meanwhile(self.project), None]):
             self.assertEqual(self.pull(), 0)
 
         self.assertFalse(SessionTicket.objects.filter(task=ticket).exists())
@@ -146,7 +178,7 @@ class FlowAutoPullTests(FlowCase):
         ordinary = self.ticket(assignee_agent_slug=self.teammate, order=1)
         urgent = self.ticket(assignee_agent_slug=self.teammate, order=9, expedite=True)
 
-        self.assertEqual(FlowNextBuild().next(self.project), urgent)
+        self.assertEqual(PullIntoBuild().next(self.project), urgent)
         self.assertEqual(self.pull(), 1)
 
         urgent.refresh_from_db()
@@ -191,7 +223,7 @@ class FlowAutoPullTests(FlowCase):
         after = self.ticket(assignee_agent_slug=self.teammate, order=2)
         tried = []
 
-        def hand_over(project, task):
+        def hand_over(project, pull, task):
             tried.append(task.pk)
             if task.pk == stuck.pk:
                 raise TaskMutationError('Top up to keep chatting.')

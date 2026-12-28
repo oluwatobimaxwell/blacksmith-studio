@@ -5,12 +5,16 @@ from __future__ import annotations
 
 from django.utils import timezone
 
+from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, ProjectSession
 
 
 class FlowActionRecord:
+    #: What a run that failed on an error on our side says; the error itself goes to the log.
+    BROKE = 'This step stopped on an error on our side.'
+
     def queue(self, actions: list[BaseAction], step: FlowStep, *, moment: str) -> list[FlowActionRun]:
         return FlowActionRun.objects.bulk_create(
             FlowActionRun(
@@ -36,7 +40,25 @@ class FlowActionRecord:
             run.status, run.started_at = FlowActionRunStatus.RUNNING, now
         return bool(claimed)
 
-    def finish(self, run: FlowActionRun, status: str, *, chat: ProjectSession | None = None) -> None:
-        """`chat`, for an agent's run: the chat it started or works in."""
-        run.status, run.finished_at, run.chat = status, timezone.now(), chat
-        run.save(update_fields=['status', 'finished_at', 'chat', 'updated_at'])
+    def finish(self, run: FlowActionRun, status: str, *, chat: ProjectSession | None = None, message: str = '') -> None:
+        """`chat`, for an agent's run: the chat it started or works in. Kept when not given, so an agent's run
+        finishing as its turn ends keeps its link."""
+        run.status, run.finished_at, run.message = status, timezone.now(), message
+        run.chat = chat or run.chat
+        run.save(update_fields=['status', 'finished_at', 'chat', 'message', 'updated_at'])
+
+    def reporting(self, run: FlowActionRun, status: str, result: ActionResult) -> None:
+        """Its stage agent's part ended as `status`; the run waits while the chat's own agent says so."""
+        run.report_status = status
+        run.save(update_fields=['report_status', 'updated_at'])
+        self.wait(run, result)
+
+    @staticmethod
+    def wait(run: FlowActionRun, result: ActionResult) -> None:
+        """Running, linked to the chat and the turn under way in it that it waits for: a running run with a chat is
+        waiting on its agent."""
+        from apps.sprints.services.runs.task_run_service import TaskRunService
+
+        run.chat, run.message, run.waits_out = result.chat, result.message, result.waits_out
+        run.turn = TaskRunService.live_run_for(result.chat)
+        run.save(update_fields=['chat', 'turn', 'message', 'waits_out', 'updated_at'])

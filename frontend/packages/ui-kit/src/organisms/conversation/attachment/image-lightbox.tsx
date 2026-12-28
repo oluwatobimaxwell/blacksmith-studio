@@ -1,18 +1,27 @@
 import { Box, Flex } from '@chakra-ui/react'
-import { X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Modal, ModalContent, ModalOverlay } from '../../../atoms/modal'
 import { Text } from '../../../atoms/text'
 import { attachmentSrc } from './utils'
 import type { ConversationAttachment } from '../types'
+import type { GalleryStep } from './gallery-step'
+import { LightboxButton } from './lightbox-button'
+import { AFTER, BEFORE, CORNER } from './lightbox-places'
 
 interface ImageLightboxProps {
   attachment: ConversationAttachment
   onClose: () => void
+  /** Its place among the pictures it was opened with; left out, it stands alone. */
+  step?: GalleryStep
 }
 
 /** A picture over the page it was opened from, dimmed behind it: no header, a close button on its corner and its name
- *  under it. A click outside or Esc closes it. */
-export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
+ *  under it. A click outside or Esc closes it. Opened with others, arrows and the arrow keys step through them. */
+export function ImageLightbox({ attachment, onClose, step }: ImageLightboxProps) {
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') step?.onPrevious()
+    if (event.key === 'ArrowRight') step?.onNext()
+  }
   return (
     <Modal isOpen onClose={onClose} isCentered motionPreset="scale">
       <ModalOverlay bg="rgba(0, 0, 0, 0.6)" backdropFilter="none" />
@@ -29,8 +38,13 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
         alignItems="center"
         gap="sm"
         pointerEvents="none"
+        onKeyDown={step ? onKeyDown : undefined}
       >
         <Flex position="relative" pointerEvents="auto">
+          {step && (
+            <LightboxButton label="Previous" icon={ChevronLeft} size={36} onClick={step.onPrevious} place={BEFORE} />
+          )}
+          {step && <LightboxButton label="Next" icon={ChevronRight} size={36} onClick={step.onNext} place={AFTER} />}
           <Box
             as="img"
             src={attachmentSrc(attachment)}
@@ -42,33 +56,10 @@ export function ImageLightbox({ attachment, onClose }: ImageLightboxProps) {
             borderRadius="md"
             boxShadow="0 24px 48px rgba(0,0,0,0.45)"
           />
-          <Box
-            as="button"
-            type="button"
-            onClick={onClose}
-            aria-label="Close attachment viewer"
-            position="absolute"
-            top="8px"
-            right="8px"
-            w="28px"
-            h="28px"
-            display="inline-flex"
-            alignItems="center"
-            justifyContent="center"
-            borderRadius="full"
-            color="white"
-            bg="rgba(0,0,0,0.55)"
-            backdropFilter="blur(4px)"
-            cursor="pointer"
-            transition="background 0.12s ease"
-            _hover={{ bg: 'rgba(0,0,0,0.75)' }}
-            _focusVisible={{ outline: '2px solid rgba(255,255,255,0.6)', outlineOffset: '2px' }}
-          >
-            <X size={14} aria-hidden />
-          </Box>
+          <LightboxButton label="Close attachment viewer" icon={X} size={28} onClick={onClose} place={CORNER} />
         </Flex>
         <Text as="span" fontSize="13px" color="white" noOfLines={1} maxW="full" title={attachment.name}>
-          {attachment.name}
+          {step ? `${step.label} · ${attachment.name}` : attachment.name}
         </Text>
       </ModalContent>
     </Modal>

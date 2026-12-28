@@ -54,5 +54,7 @@ def _task_chat_project(user: Any, owner_id: str) -> str:
 def register() -> None:
     owners.register(UploadPurpose.QA_EVIDENCE, _qa_case_project)
     owners.register(UploadPurpose.TASK_MESSAGE, _task_chat_project)
+    # An agent's screenshot of the preview, for the ticket or the chat it works, before it is kept with a test case.
+    owners.register(UploadPurpose.PREVIEW_SHOT, _task_chat_project)
     # A design review is decided by the same people, on an open ticket.
     owners.register(UploadPurpose.DESIGN_REVIEW, _task_chat_project)

@@ -1153,17 +1153,23 @@ export type DomainEnum = typeof DomainEnum[keyof typeof DomainEnum];
  * * `plan_sprints` - Plans the sprint
  * * `review_pull_requests` - Reviews pull requests
  * * `unblock` - Helps you get unblocked
+ * * `test_tickets` - Tests tickets
+ * * `release_tickets` - Merges finished tickets
  */
 export const DutiesEnum = {
     PLAN_SPRINTS: 'plan_sprints',
     REVIEW_PULL_REQUESTS: 'review_pull_requests',
-    UNBLOCK: 'unblock'
+    UNBLOCK: 'unblock',
+    TEST_TICKETS: 'test_tickets',
+    RELEASE_TICKETS: 'release_tickets'
 } as const;
 
 /**
  * * `plan_sprints` - Plans the sprint
  * * `review_pull_requests` - Reviews pull requests
  * * `unblock` - Helps you get unblocked
+ * * `test_tickets` - Tests tickets
+ * * `release_tickets` - Merges finished tickets
  */
 export type DutiesEnum = typeof DutiesEnum[keyof typeof DutiesEnum];
 
@@ -3069,6 +3075,13 @@ export const PrCheckResultEnum = {
  */
 export type PrCheckResultEnum = typeof PrCheckResultEnum[keyof typeof PrCheckResultEnum];
 
+/**
+ * What the Merge button sends: which pull request, when a chat has more than its own.
+ */
+export type PrMergeAskRequest = {
+    ticket?: string | null;
+};
+
 export type PrStatus = {
     pr_number: number;
     status: Status567Enum;
@@ -4232,6 +4245,7 @@ export type QaCase = {
     readonly marks: Array<QaCaseMark>;
     readonly added_by: UserBrief | null;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly marked_at: string | null;
     readonly created_at: string;
 };
@@ -4264,6 +4278,7 @@ export type QaCaseMark = {
     readonly result: QaCaseResultEnum;
     readonly note: string;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly cleared_by_round: boolean;
     readonly evidence: Array<QaEvidence>;
     readonly created_at: string;
@@ -4295,6 +4310,7 @@ export type QaCaseRecord = {
     readonly marks: Array<QaCaseMark>;
     readonly added_by: UserBrief | null;
     readonly marked_by: UserBrief | null;
+    readonly marked_by_agent_slug: string;
     readonly marked_at: string | null;
     readonly created_at: string;
     readonly previous: QaCaseLink | null;
@@ -5305,6 +5321,7 @@ export type SprintTaskCounts = {
     plan: number;
     specs: number;
     build: number;
+    review: number;
     test: number;
     deploy: number;
     maintain: number;
@@ -5683,6 +5700,59 @@ export type Task = {
 };
 
 /**
+ * One ticket at its own address: the ticket, and the tickets either side of it on its board, so it can step to
+ * them without loading the board.
+ */
+export type TaskDetail = {
+    readonly id: string;
+    readonly sprint: string;
+    readonly code: string;
+    readonly title: string;
+    readonly description: string;
+    readonly status: TaskStatusEnum;
+    readonly priority: TaskPriorityEnum;
+    readonly domain: DomainEnum;
+    readonly assignee_user: number | null;
+    readonly assignee_user_brief: UserBrief | null;
+    readonly assignee_agent_slug: AgentSlugEnum;
+    readonly assignee: Actor | null;
+    readonly teammate: Actor | null;
+    readonly order: number;
+    readonly due_date: string | null;
+    readonly completed_at: string | null;
+    readonly is_assigned: boolean;
+    readonly enrichment_error: string;
+    readonly github_branch: string;
+    readonly github_branch_url: string | null;
+    readonly github_pr_number: number | null;
+    readonly github_pr_url: string;
+    readonly completion_note: string;
+    readonly latest_review_result: LatestReviewResultEnum | NullEnum;
+    readonly pull_request_status: PullRequestStatusEnum | NullEnum;
+    readonly walkthrough: TaskWalkthrough | null;
+    readonly walkthrough_required: boolean;
+    readonly needs_design_review: boolean | null;
+    readonly design_review_result: string;
+    readonly design_review_required: boolean;
+    readonly created_by_user: number | null;
+    readonly created_by_user_brief: UserBrief | null;
+    readonly created_by: Actor | null;
+    readonly capabilities: TaskCapabilities;
+    readonly responder_agent_slug: string;
+    readonly is_locked: boolean;
+    readonly is_preview: boolean;
+    readonly waits_on: Array<TaskLink>;
+    readonly needed_by: Array<TaskLink>;
+    readonly chat_session_id: string | null;
+    readonly blocked_reason: string;
+    readonly blocked_at: string | null;
+    readonly expedite: boolean;
+    readonly created_at: string;
+    readonly updated_at: string;
+    readonly neighbours: TaskNeighbours;
+};
+
+/**
  * Compact event shape for the task activity feed. Hydrates the
  * actor so the FE renders avatars/names without a second lookup.
  */
@@ -5866,6 +5936,33 @@ export type TaskLink = {
     readonly status: TaskStatusEnum;
 };
 
+/**
+ * The tickets either side of one on its board, as links: null at an end of it.
+ */
+export type TaskNeighbours = {
+    readonly previous: TaskLink | null;
+    readonly next: TaskLink | null;
+};
+
+/**
+ * What Flow asked a stage's agent in a ticket's chat, as the chat shows it in place of the brief it sent.
+ */
+export type PreviewShot = {
+    readonly id: string;
+    readonly original_name: string;
+    readonly content_type: string;
+    readonly size: number;
+    readonly url: string;
+};
+
+export type FlowAsked = {
+    stage: string;
+    agent: string;
+    role: string;
+    asked: string;
+    reports?: boolean;
+};
+
 export type TaskMessage = {
     readonly id: string;
     readonly body: string;
@@ -5874,6 +5971,7 @@ export type TaskMessage = {
     readonly run: string | null;
     readonly delivered_at: string | null;
     readonly created_at: string;
+    readonly flow: FlowAsked | null;
 };
 
 export type TaskMessageAttachment = {
@@ -6147,6 +6245,7 @@ export type TaskStatusCount = {
  * * `plan` - Plan
  * * `specs` - Specs
  * * `build` - Build
+ * * `review` - Review
  * * `test` - Test
  * * `deploy` - Deploy
  * * `maintain` - Maintain
@@ -6166,6 +6265,7 @@ export const TaskStatusEnum = {
     PLAN: 'plan',
     SPECS: 'specs',
     BUILD: 'build',
+    REVIEW: 'review',
     TEST: 'test',
     DEPLOY: 'deploy',
     MAINTAIN: 'maintain'
@@ -6186,6 +6286,7 @@ export const TaskStatusEnum = {
  * * `plan` - Plan
  * * `specs` - Specs
  * * `build` - Build
+ * * `review` - Review
  * * `test` - Test
  * * `deploy` - Deploy
  * * `maintain` - Maintain
@@ -11568,7 +11669,7 @@ export type ProjectSessionsPrFixConflictsCreateResponses = {
 export type ProjectSessionsPrFixConflictsCreateResponse = ProjectSessionsPrFixConflictsCreateResponses[keyof ProjectSessionsPrFixConflictsCreateResponses];
 
 export type ProjectSessionsPrMergeCreateData = {
-    body?: never;
+    body?: PrMergeAskRequest;
     path: {
         id: string;
     };
@@ -11578,6 +11679,7 @@ export type ProjectSessionsPrMergeCreateData = {
 
 export type ProjectSessionsPrMergeCreateResponses = {
     200: TaskPrStatus;
+    201: TaskMessage;
 };
 
 export type ProjectSessionsPrMergeCreateResponse = ProjectSessionsPrMergeCreateResponses[keyof ProjectSessionsPrMergeCreateResponses];
@@ -13490,7 +13592,7 @@ export type TasksRetrieveData = {
 };
 
 export type TasksRetrieveResponses = {
-    200: Task;
+    200: TaskDetail;
 };
 
 export type TasksRetrieveResponse = TasksRetrieveResponses[keyof TasksRetrieveResponses];
@@ -14005,7 +14107,7 @@ export type TasksPrFixConflictsCreateResponses = {
 export type TasksPrFixConflictsCreateResponse = TasksPrFixConflictsCreateResponses[keyof TasksPrFixConflictsCreateResponses];
 
 export type TasksPrMergeCreateData = {
-    body?: never;
+    body?: PrMergeAskRequest;
     path: {
         /**
          * A UUID string identifying this task.
@@ -14018,6 +14120,7 @@ export type TasksPrMergeCreateData = {
 
 export type TasksPrMergeCreateResponses = {
     200: TaskPrStatus;
+    201: TaskMessage;
 };
 
 export type TasksPrMergeCreateResponse = TasksPrMergeCreateResponses[keyof TasksPrMergeCreateResponses];
@@ -18067,6 +18170,7 @@ export type SessionTicket = {
     readonly added_at: string;
     readonly pr_number: number | null;
     readonly pr_url: string | null;
+    readonly pr_branch: string | null;
 };
 
 /**
@@ -19117,6 +19221,7 @@ export type AppDevelopment = {
     is_running: boolean;
     in_chat: boolean;
     chat: AppDevChat | null;
+    source_app: string | null;
 };
 
 export type OutsideApp = {
@@ -19972,15 +20077,19 @@ export type FlowLimit = {
 };
 
 /**
- * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ * A fixed number for each stage's limit, or null to work it out from the team, automatic pulling, and the stages
+ * that run with no one there, in the board's order whatever order they were sent in.
  */
 export type FlowSettings = {
     plan_limit?: number | null;
     specs_limit?: number | null;
     build_limit?: number | null;
+    review_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;
+    advance_on_approval?: boolean;
+    automatic_stages?: Array<AutomaticStagesEnum>;
 };
 
 export type FlowStageCount = {
@@ -20006,28 +20115,56 @@ export type FlowWait = {
 /**
  * * `qa` - Test cases to run
  * * `accept` - Ticket to accept
+ * * `needs_you` - Handed back by an agent
  */
 export const FlowWaitReasonEnum = {
     QA: 'qa',
-    ACCEPT: 'accept'
+    ACCEPT: 'accept',
+    NEEDS_YOU: 'needs_you'
 } as const;
 
 /**
  * * `qa` - Test cases to run
  * * `accept` - Ticket to accept
+ * * `needs_you` - Handed back by an agent
  */
 export type FlowWaitReasonEnum = typeof FlowWaitReasonEnum[keyof typeof FlowWaitReasonEnum];
 
 /**
- * A fixed number for each stage's limit, or null to work it out from the team, and automatic pulling.
+ * * `plan` - plan
+ * * `specs` - specs
+ * * `test` - test
+ * * `deploy` - deploy
+ */
+export const AutomaticStagesEnum = {
+    PLAN: 'plan',
+    SPECS: 'specs',
+    TEST: 'test',
+    DEPLOY: 'deploy'
+} as const;
+
+/**
+ * * `plan` - plan
+ * * `specs` - specs
+ * * `test` - test
+ * * `deploy` - deploy
+ */
+export type AutomaticStagesEnum = typeof AutomaticStagesEnum[keyof typeof AutomaticStagesEnum];
+
+/**
+ * A fixed number for each stage's limit, or null to work it out from the team, automatic pulling, and the stages
+ * that run with no one there, in the board's order whatever order they were sent in.
  */
 export type PatchedFlowSettingsRequest = {
     plan_limit?: number | null;
     specs_limit?: number | null;
     build_limit?: number | null;
+    review_limit?: number | null;
     test_limit?: number | null;
     deploy_limit?: number | null;
     auto_pull?: boolean;
+    advance_on_approval?: boolean;
+    automatic_stages?: Array<AutomaticStagesEnum>;
 };
 
 export type FlowBoardRetrieveData = {
@@ -20308,6 +20445,10 @@ export type FlowActionRun = {
     readonly created_at: string;
     readonly started_at: string | null;
     readonly finished_at: string | null;
+    /**
+     * What went wrong, or what the action found to say, in a sentence for the person: never an internal error.
+     */
+    readonly message: string;
 };
 
 /**
@@ -20360,3 +20501,143 @@ export type FlowTicketLifecycleResponses = {
 };
 
 export type FlowTicketLifecycleResponse = FlowTicketLifecycleResponses[keyof FlowTicketLifecycleResponses];
+
+export type FlowDraft = {
+    part: FlowDraftPartEnum;
+    stage: TaskStatusEnum;
+    text: string;
+    approved_at: string | null;
+    approved_by_name: string;
+};
+
+export type FlowDraftInputRequest = {
+    text: string;
+};
+
+/**
+ * * `intent` - Intent
+ * * `spec` - Spec
+ */
+export const FlowDraftPartEnum = { INTENT: 'intent', SPEC: 'spec' } as const;
+
+/**
+ * * `intent` - Intent
+ * * `spec` - Spec
+ */
+export type FlowDraftPartEnum = typeof FlowDraftPartEnum[keyof typeof FlowDraftPartEnum];
+
+export type FlowTicketDraftsData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/';
+};
+
+export type FlowTicketDraftsResponses = {
+    200: Array<FlowDraft>;
+};
+
+export type FlowTicketDraftsResponse = FlowTicketDraftsResponses[keyof FlowTicketDraftsResponses];
+
+export type FlowTicketDraftWriteData = {
+    body: FlowDraftInputRequest;
+    path: {
+        part: string;
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/{part}/';
+};
+
+export type FlowTicketDraftWriteResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketDraftWriteResponse = FlowTicketDraftWriteResponses[keyof FlowTicketDraftWriteResponses];
+
+export type FlowTicketDraftApproveData = {
+    body?: never;
+    path: {
+        part: string;
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/drafts/{part}/approve/';
+};
+
+export type FlowTicketDraftApproveResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketDraftApproveResponse = FlowTicketDraftApproveResponses[keyof FlowTicketDraftApproveResponses];
+
+/**
+ * A Flow ticket's move from one stage to the next, with the stage actions it set off.
+ */
+export type FlowTicketMove = {
+    readonly id: string;
+    readonly task_id: string;
+    readonly task_code: string;
+    readonly from_status: TaskStatusEnum | BlankEnum;
+    readonly to_status: TaskStatusEnum;
+    readonly at: string;
+    /**
+     * Who moved it; empty when Flow did.
+     */
+    readonly by_name: string;
+    readonly runs: Array<FlowActionRun>;
+};
+
+export type FlowChatMovesData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/flow/chats/{session_id}/moves/';
+};
+
+export type FlowChatMovesResponses = {
+    200: Array<FlowTicketMove>;
+};
+
+export type FlowChatMovesResponse = FlowChatMovesResponses[keyof FlowChatMovesResponses];
+
+export type FlowTicketMovesData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/moves/';
+};
+
+export type FlowTicketMovesResponses = {
+    200: Array<FlowTicketMove>;
+};
+
+export type FlowTicketMovesResponse = FlowTicketMovesResponses[keyof FlowTicketMovesResponses];
+
+export type ProjectSessionsPreviewShotsRetrieveData = {
+    body?: never;
+    path: {
+        id: string;
+        shot_id: string;
+    };
+    query?: never;
+    url: '/api/project-sessions/{id}/preview-shots/{shot_id}/';
+};
+
+export type ProjectSessionsPreviewShotsRetrieveResponses = {
+    200: PreviewShot;
+};
+
+export type ProjectSessionsPreviewShotsRetrieveResponse = ProjectSessionsPreviewShotsRetrieveResponses[keyof ProjectSessionsPreviewShotsRetrieveResponses];

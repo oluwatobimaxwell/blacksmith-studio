@@ -228,9 +228,11 @@ class AgentEvent:
         """The tool call whole, for a tool the developer sees as a card: `ask` for a question, `plan` for a plan to
         approve, `permit` for a command
         to allow on the server, `preview` for a step of getting the work showing in Previews, with the tool named, and
-        `artifact` for an artifact written or changed, `security` for findings muted or given a fix ticket, and `app` for
-        a Studio app made or its tab opened."""
-        from services.claude_code.server.card_tools import ASK_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, app_tool_of, artifact_tool_of, preview_tool_of, security_tool_of
+        `artifact` for an artifact written or changed, `security` for findings muted or given a fix ticket, `app` for
+        a Studio app made or its tab opened, `flow` for a ticket's intent or spec written or the ticket moved, `testing`
+        for test cases written, the preview tried or a case marked, and `github` for the card to reconnect GitHub."""
+        from services.claude_code.server.card_tools import ASK_TOOL, GITHUB_RECONNECT_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, app_tool_of, artifact_tool_of, flow_tool_of, preview_tool_of, security_tool_of, testing_tool_of
+        from services.claude_code.server.testing_card import TestingCard
 
         name = getattr(block, 'name', None) or ''
         if not isinstance(payload, dict):
@@ -241,6 +243,8 @@ class AgentEvent:
             return {'plan': payload}
         if name.endswith(f'__{RUN_ON_SERVER_TOOL}'):
             return {'permit': payload}
+        if name.endswith(f'__{GITHUB_RECONNECT_TOOL}'):
+            return {'github': {'tool': GITHUB_RECONNECT_TOOL}}
         written = artifact_tool_of(name)
         if written:
             # Which artifact, never its body: the card reads the artifact itself.
@@ -252,6 +256,14 @@ class AgentEvent:
         if acted:
             # Which findings, never the note on why they were muted.
             return {'security': {'tool': acted, 'finding_ids': [str(each) for each in payload.get('finding_ids') or []]}}
+        flow = flow_tool_of(name)
+        if flow:
+            # Which ticket and what of it, never the text written: the card reads the ticket's drafts itself.
+            fields = ('task_id', 'part', 'status')
+            return {'flow': {'tool': flow, **{field: str(payload.get(field) or '') for field in fields}}}
+        testing = testing_tool_of(name)
+        if testing:
+            return {'testing': TestingCard.of(testing, payload)}
         tool = preview_tool_of(name)
         return {'preview': {**payload, 'tool': tool}} if tool else {}
 

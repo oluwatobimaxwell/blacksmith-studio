@@ -11,6 +11,9 @@ import { ProposalInTurn } from './agent-proposal/proposal-in-turn'
 import { PreviewStepCard } from './preview-step/preview-step-card'
 import { ArtifactStepCard } from './artifact-step/artifact-step-card'
 import { AppStepCard } from './app-step/app-step-card'
+import { FlowStepCard } from './flow-step'
+import { TestCaseSegment, TestingStepCard } from './testing-step'
+import { GithubReconnectCard } from './github-step'
 import { CardList } from './card-list'
 import { ProseBlock } from './prose-block'
 import { ToolLines } from './tool-lines'
@@ -80,6 +83,30 @@ export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId
                 answer={segment.block.answer}
               />
             )
+          case 'flow':
+            return (
+              <FlowStepCard
+                key={segment.block.id}
+                runId={segment.block.runId}
+                callRef={segment.block.ref}
+                step={segment.block.step}
+                isRunLive={turn.isLive}
+              />
+            )
+          case 'testing':
+            return <TestingStepCard key={segment.block.id} block={segment.block} isRunLive={turn.isLive} />
+          case 'test-case':
+            return (
+              <TestCaseSegment
+                key={segment.id}
+                latest={segment.tries.at(-1) ?? null}
+                tries={segment.tries.length}
+                mark={segment.mark}
+                isRunLive={turn.isLive}
+              />
+            )
+          case 'github':
+            return <GithubReconnectCard key={segment.block.id} teammateName={teammateName} />
           case 'app':
             return (
               <AppStepCard

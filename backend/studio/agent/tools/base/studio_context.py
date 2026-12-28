@@ -38,6 +38,8 @@ class StudioContext:
     call_id: str = ''
     #: The agent speaking, for the audit trail.
     agent_slug: str = ''
+    #: The code session's turn under way, whose `flow` says what Flow asked of it (`StageTurn`); None elsewhere.
+    turn: Any = None
     #: The page the person's latest message was sent from; empty when it was sent from none.
     latest_view: dict[str, Any] = field(default_factory=dict)
 

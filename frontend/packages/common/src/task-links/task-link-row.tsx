@@ -2,22 +2,18 @@ import { Box } from '@chakra-ui/react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { TaskLink } from '@blacksmith/api'
 import { Flex, Text } from '@blacksmith/ui-kit'
-import { TaskHoverPreview, type TaskRunRow } from '../task-runs'
 import { TASK_STATUS_META } from '../utils/task-meta'
 
 interface TaskLinkRowProps {
   link: TaskLink
   /** Where the linked task's page is, in the app showing it. */
   href: string
-  /** The task in full, for the preview it opens on hover; without it the row is a plain link. */
-  row?: TaskRunRow
 }
 
-/** Another task, as a row to go to it: where it stands, its code and its title, and on hover the same preview the
- *  sidebar opens. */
-export function TaskLinkRow({ link, href, row }: TaskLinkRowProps) {
+/** Another task, as a row to go to it: where it stands, its code and its title. */
+export function TaskLinkRow({ link, href }: TaskLinkRowProps) {
   const status = TASK_STATUS_META[link.status]
-  const item = (
+  return (
     <Flex
       as={RouterLink}
       to={href}
@@ -41,12 +37,5 @@ export function TaskLinkRow({ link, href, row }: TaskLinkRowProps) {
         {status.label}
       </Text>
     </Flex>
-  )
-  return row ? (
-    <TaskHoverPreview row={row} placement="left-start">
-      {item}
-    </TaskHoverPreview>
-  ) : (
-    item
   )
 }

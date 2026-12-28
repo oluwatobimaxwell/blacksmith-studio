@@ -53,6 +53,9 @@ class TaskMessage(BaseModel):
     #: The page it was sent from, `{'kind': …, …}` as `PageViews` checks it: the teammate is told it, and its tools may
     #: act on what it shows. Empty when sent from a page no kind covers.
     view = models.JSONField(default=dict, db_default=Value({}, output_field=models.JSONField()), blank=True)
+    #: When Flow sent it to a stage's agent in the owner's name: `{'stage', 'agent', 'role', 'asked'}`, what the chat shows in
+    #: place of the brief. Empty for a person's own message.
+    flow = models.JSONField(default=dict, db_default=Value({}, output_field=models.JSONField()), blank=True)
 
     class Meta:
         ordering = ['created_at']

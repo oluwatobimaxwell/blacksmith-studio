@@ -76,6 +76,7 @@ export const LEDGER_FLOW_SETTINGS: FlowSettings = {
   test_limit: null,
   deploy_limit: 3,
   auto_pull: false,
+  advance_on_approval: true,
 }
 
 /** What moving Ledger to Flow would change: two sprints become goals, one running and one planned. */

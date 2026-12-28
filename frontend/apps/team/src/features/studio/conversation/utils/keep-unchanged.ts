@@ -48,6 +48,15 @@ function sameItem(a: TimelineItem, b: TimelineItem): boolean {
       )
     case 'pending':
       return b.type === 'pending' && sameOutgoing(a.pending, b.pending)
+    case 'flow-move':
+      return b.type === 'flow-move' && JSON.stringify(a.move) === JSON.stringify(b.move)
+    case 'sub-agent':
+      return (
+        b.type === 'sub-agent' &&
+        a.runId === b.runId &&
+        a.turns.length === b.turns.length &&
+        a.turns.every((turn, index) => sameItem(turn, b.turns[index]!))
+      )
   }
 }
 
@@ -69,6 +78,12 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
     return a.name === b.name && a.calls.length === b.calls.length && sameBlock(a.work, b.work)
   if (a.type === 'artifact' && b.type === 'artifact')
     return a.ref === b.ref && a.answer === b.answer && a.step.title === b.step.title
+  // A Flow card reads its answer and the ticket itself: the block is the same while its call is.
+  if (a.type === 'flow' && b.type === 'flow') return a.ref === b.ref
+  // A testing card reads its answer and the checklist itself, likewise.
+  if (a.type === 'testing' && b.type === 'testing') return a.ref === b.ref
+  // The GitHub card reads the connection itself: the block is the same while it is there.
+  if (a.type === 'github') return true
   // A proposal's card reads the proposal itself: the block is the same while its id is.
   if (a.type === 'proposal') return true
   if ('run' in a && 'run' in b) return sameRun(a.run, b.run)

@@ -74,7 +74,7 @@ describe('TicketActions', () => {
     await user.click(screen.getByText('Copy link to this ticket'))
 
     await waitFor(() =>
-      expect(copy).toHaveBeenCalledWith(expect.stringMatching(/\/projects\/[^/]+\/sprints\/s1\/tasks\/t1$/), 'Link'),
+      expect(copy).toHaveBeenCalledWith(expect.stringMatching(/\/projects\/[^/]+\/sprints\/s1\?ticket=t1$/), 'Link'),
     )
   })
 

@@ -1,4 +1,4 @@
-import type { TimelineItem } from './timeline-types'
+import type { TimelineItem, TurnItem } from './timeline-types'
 
 /**
  * What changes at the bottom of the conversation, cheaply: the newest entry,
@@ -9,8 +9,18 @@ import type { TimelineItem } from './timeline-types'
 export function latestSignature(items: readonly TimelineItem[]): string {
   const last = items[items.length - 1]
   if (!last) return '0'
+  if (last.type === 'flow-move') return `${last.id}:${last.move.runs.map((run) => run.status).join()}`
+  if (last.type === 'sub-agent') {
+    const turn = last.turns[last.turns.length - 1]
+    return `${last.id}:${last.turns.length}:${turn ? turnSignature(turn) : ''}`
+  }
   if (last.type !== 'turn') return last.id
-  const block = last.blocks[last.blocks.length - 1]
+  return turnSignature(last)
+}
+
+/** A turn, and how far its newest block has grown. */
+function turnSignature(turn: TurnItem): string {
+  const block = turn.blocks[turn.blocks.length - 1]
   const size = !block ? 0 : block.type === 'prose' ? block.text.length : block.type === 'work' ? block.steps.length : 1
-  return `${last.id}:${last.blocks.length}:${size}`
+  return `${turn.id}:${turn.blocks.length}:${size}`
 }

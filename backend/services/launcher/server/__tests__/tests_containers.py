@@ -138,6 +138,17 @@ class SandboxShapeTests(SimpleTestCase):
         self.assertNotIn('volumes', options)
         self.assertNotIn('restart_policy', Containers._options('bsx-1', '1', 'agent'))
 
+    def test_should_start_no_apps_backend_without_a_network_of_its_own(self) -> None:
+        from services.launcher.server.config import config
+        from services.launcher.server.errors import LauncherError
+
+        containers, _ = _containers({})
+        with mock.patch.object(config, 'APP_SERVER_NETWORK', ''), mock.patch.object(config, 'NETWORK', 'sandbox'):
+            with self.assertRaisesRegex(LauncherError, 'APP_SERVER_NETWORK'):
+                containers.create(ref='app-1', role='app-server')
+
+        containers.client.containers.run.assert_not_called()
+
     def test_should_mark_an_apps_backend_apart_from_sandboxes(self) -> None:
         """So what sweeps and counts sandboxes, which asks for the sandboxes' owner value, never takes it."""
         from services.launcher.server.config import config

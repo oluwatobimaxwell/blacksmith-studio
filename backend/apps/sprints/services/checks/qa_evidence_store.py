@@ -1,4 +1,4 @@
-"""`QaEvidenceStore` — the files attached to a failed test case, kept, and taken back."""
+"""`QaEvidenceStore` — the files attached to a marked test case, kept, and taken back."""
 
 from __future__ import annotations
 

@@ -15,6 +15,7 @@ class FlowStages:
         TaskStatus.PLAN,
         TaskStatus.SPECS,
         TaskStatus.BUILD,
+        TaskStatus.REVIEW,
         TaskStatus.TEST,
         TaskStatus.DEPLOY,
         TaskStatus.DONE,
@@ -25,6 +26,7 @@ class FlowStages:
         TaskStatus.PLAN,
         TaskStatus.SPECS,
         TaskStatus.BUILD,
+        TaskStatus.REVIEW,
         TaskStatus.TEST,
         TaskStatus.DEPLOY,
         TaskStatus.MAINTAIN,
@@ -36,14 +38,18 @@ class FlowStages:
         TaskStatus.PLAN: 1,
         TaskStatus.SPECS: 1,
         TaskStatus.BUILD: 2,
+        TaskStatus.REVIEW: 2,
         TaskStatus.TEST: 2,
         TaskStatus.DEPLOY: 2,
     }
     #: Where nothing is built yet: the intent and spec are written here, and a watcher's ticket is triaged.
     BEFORE_BUILD: tuple[str, ...] = (TaskStatus.BACKLOG, TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.MAINTAIN)
-    #: Where code may be written: Build and the stages after it, and Done for a follow-up (a merged pull request is
+    #: The checks after Build, where the code waits on its review, its test cases, then its merge. More work found in
+    #: any of them sends the ticket back to Build.
+    CHECKS: tuple[str, ...] = (TaskStatus.REVIEW, TaskStatus.TEST, TaskStatus.DEPLOY)
+    #: Where code may be written: Build and the checks after it, and Done for a follow-up (a merged pull request is
     #: refused on its own).
-    CODE_WORK: tuple[str, ...] = (TaskStatus.BUILD, TaskStatus.TEST, TaskStatus.DEPLOY, TaskStatus.DONE)
+    CODE_WORK: tuple[str, ...] = (TaskStatus.BUILD, *CHECKS, TaskStatus.DONE)
 
     #: How far back Done goes on the board.
     DONE_DAYS = 14

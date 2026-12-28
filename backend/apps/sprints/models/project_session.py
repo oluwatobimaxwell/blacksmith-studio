@@ -21,11 +21,19 @@ class ProjectSession(BaseModel):
     agent_slug = models.CharField(max_length=64)
     #: Where its replies are written, opened by its first turn.
     conversation = models.ForeignKey(
-        'ai.Conversation', on_delete=models.SET_NULL, null=True, blank=True, related_name='project_sessions',
+        'ai.Conversation',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='project_sessions',
     )
     #: The plain chat it was started from, which its first turn reads; null for one started in the studio.
     origin_conversation = models.ForeignKey(
-        'ai.Conversation', on_delete=models.SET_NULL, null=True, blank=True, related_name='studio_sessions',
+        'ai.Conversation',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='studio_sessions',
     )
     #: The branch its changes to the code go on, kept from its first push; a pull request is opened from it.
     branch = models.CharField(max_length=200, blank=True, default='')
@@ -44,7 +52,11 @@ class ProjectSession(BaseModel):
     hidden = models.BooleanField(default=False)
     #: The artifact a hidden chat was asked from inside; null for every chat people see.
     artifact = models.ForeignKey(
-        'projects.ProjectDocument', on_delete=models.SET_NULL, null=True, blank=True, related_name='agent_chats',
+        'projects.ProjectDocument',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='agent_chats',
     )
     #: The Studio apps the chat works on, each a folder beside the repository in the chat's sandbox.
     apps = models.ManyToManyField('studio_apps.App', blank=True, related_name='chats')
@@ -57,7 +69,9 @@ class ProjectSession(BaseModel):
         constraints = [
             # One live chat for each person and artifact, however fast the first asks come.
             models.UniqueConstraint(
-                fields=['artifact', 'user'], condition=models.Q(deleted_at__isnull=True), name='one_live_artifact_chat',
+                fields=['artifact', 'user'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='one_live_artifact_chat',
             ),
         ]
 

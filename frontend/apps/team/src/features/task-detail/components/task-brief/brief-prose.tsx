@@ -1,27 +1,19 @@
 import { memo } from 'react'
 import { Box } from '@chakra-ui/react'
-import { Markdown, Text } from '@blacksmith/ui-kit'
+import { Markdown } from '@blacksmith/ui-kit'
 
 interface BriefProseProps {
-  /** Small-caps label above the prose. Omitted for an unstructured
-   *  description, which has no section to name. */
-  label?: string
   body: string
   /** The one section that gets read at lede size — see `TaskBrief`. */
   isLede?: boolean
 }
 
-/** A prose section of the brief: a quiet label, then the writing.
+/** The writing of a section of the brief, under the heading its fold gives it.
  *  Memoised because every instance builds a markdown processor, and the
  *  parsed sections it renders keep a stable identity across renders. */
-export const BriefProse = memo(function BriefProse({ label, body, isLede }: BriefProseProps) {
+export const BriefProse = memo(function BriefProse({ body, isLede }: BriefProseProps) {
   return (
     <Box as="section">
-      {label && (
-        <Text as="h2" variant="eyebrow" mb="sm">
-          {label}
-        </Text>
-      )}
       <Box
         // Capped independently of the page rail: the cards around it
         // want the full width, a paragraph does not. Past roughly

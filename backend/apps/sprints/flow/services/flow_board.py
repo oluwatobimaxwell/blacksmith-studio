@@ -2,17 +2,17 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Case, Count, IntegerField, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.projects.models import Project
-from apps.sprints.models import Task, TaskStatus, TaskStatusChange
 from apps.sprints.flow.services.flow_board_view import FlowBoardView
 from apps.sprints.flow.services.flow_limits import FlowLimits
 from apps.sprints.flow.services.flow_stage_count import FlowStageCount
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.flow.services.flow_ticket_reading import FlowTicketReading
+from apps.sprints.models import Task, TaskStatus, TaskStatusChange
 
 
 class FlowBoard:
@@ -21,8 +21,8 @@ class FlowBoard:
 
     #: The columns, in the order the board shows them. Maintain sits apart, last.
     COLUMNS: tuple[str, ...] = (*FlowStages.ORDER, TaskStatus.MAINTAIN)
-    #: Where a ticket can wait for room or on a person.
-    READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.TEST, TaskStatus.DEPLOY)
+    #: Where a ticket can wait for room or on a person. Any stage holds a ticket an agent handed back.
+    READ: tuple[str, ...] = (TaskStatus.PLAN, TaskStatus.SPECS, TaskStatus.REVIEW, TaskStatus.TEST, TaskStatus.DEPLOY)
 
     @staticmethod
     def done_since():
@@ -34,6 +34,17 @@ class FlowBoard:
         """The tickets the board shows: every one on a stage, and Done only since `done_since`."""
         since = done_since or cls.done_since()
         return Q(status__in=FlowStages.FLOW_ONLY) | Q(status=TaskStatus.DONE, completed_at__gte=since)
+
+    @classmethod
+    def ordered(cls, tasks: QuerySet[Task]) -> QuerySet[Task]:
+        """In the order the board shows them: column by column, the urgent ticket first in its column, then by the
+        board's own order."""
+        column = Case(
+            *(When(status=status, then=Value(at)) for at, status in enumerate(cls.COLUMNS)),
+            default=Value(len(cls.COLUMNS)),
+            output_field=IntegerField(),
+        )
+        return tasks.annotate(_column=column).order_by('_column', '-expedite', 'order', 'created_at')
 
     def read(self, project: Project) -> FlowBoardView:
         # Lazy: the sprints services load Flow's.
@@ -70,7 +81,7 @@ class FlowBoard:
             .values('changed_at')[:1]
         )
         return (
-            Task.objects.filter(sprint=board, status__in=self.READ)
+            Task.objects.filter(Q(status__in=self.READ) | ~Q(blocked_by_agent_slug=''), sprint=board)
             .select_related('sprint__project')
             .annotate(entered_at=Coalesce(Subquery(entered), 'updated_at'))
         )

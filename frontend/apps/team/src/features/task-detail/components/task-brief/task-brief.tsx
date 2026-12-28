@@ -1,11 +1,11 @@
-import { Fragment, useMemo, type ReactNode } from 'react'
-import { Flex, Text } from '@blacksmith/ui-kit'
+import { useMemo, type ReactNode } from 'react'
+import { VStack } from '@chakra-ui/react'
+import { Divider, Flex, Text } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
-import { parseTaskBrief, type BriefSection } from '../../utils'
-import { BriefAside } from './brief-aside'
+import { parseTaskBrief, type BriefSection as Section } from '../../utils'
 import { BriefProse } from './brief-prose'
 import { BriefProvenance } from './brief-provenance'
-import { CriteriaList } from './criteria-list'
+import { BriefSection } from './brief-section'
 
 interface TaskBriefProps {
   task: Task
@@ -16,9 +16,12 @@ interface TaskBriefProps {
    *  has to do, and the criteria are what the reader checks it
    *  against. */
   beforeCriteria?: ReactNode
+  /** Before the brief, in its list: on Flow, the ticket's intent. The first thing the ticket says is open, so with a
+   *  lead the brief's own sections all start folded. */
+  lead?: ReactNode
 }
 
-const ASIDE_KINDS: BriefSection['kind'][] = ['out-of-scope', 'open-questions']
+const ASIDE_KINDS: Section['kind'][] = ['out-of-scope', 'open-questions']
 
 /**
  * The ticket, read as the brief it was written as.
@@ -31,13 +34,14 @@ const ASIDE_KINDS: BriefSection['kind'][] = ['out-of-scope', 'open-questions']
  *
  * So: context and outcome as prose, outcome at lede size because it is
  * the sentence that defines done; the criteria as their own object,
- * since they are the only part of a ticket that is a contract; and the
- * tails folded away until someone goes looking.
+ * since they are the only part of a ticket that is a contract. Each
+ * section folds under its heading, only the first open, so the ticket
+ * opens on a screen and not a scroll.
  *
  * A description with no headings is rendered whole. A hand-written
  * one-liner has no shape, and inventing one for it would be a lie.
  */
-export function TaskBrief({ task, beforeCriteria }: TaskBriefProps) {
+export function TaskBrief({ task, beforeCriteria, lead }: TaskBriefProps) {
   // Parsed and split in one pass: the section arrays are what the
   // memoised leaves below compare on, so they have to keep identity
   // across a re-render of the page around them.
@@ -53,6 +57,7 @@ export function TaskBrief({ task, beforeCriteria }: TaskBriefProps) {
   if (brief.isUnstructured) {
     return (
       <Flex direction="column" gap="xl" align="stretch">
+        {lead}
         {brief.preamble ? (
           <BriefProse body={brief.preamble} />
         ) : (
@@ -66,36 +71,31 @@ export function TaskBrief({ task, beforeCriteria }: TaskBriefProps) {
     )
   }
 
-  // Above the criteria when there are any, otherwise after everything
+  // Inside the criteria when there are any, otherwise after everything
   // the brief itself says. A ticket written without criteria still has
   // a view worth showing, so the slot cannot be tied to a section that
   // may not exist.
-  const criteriaIndex = main.findIndex((s) => s.kind === 'criteria')
-  const slotIndex = criteriaIndex === -1 ? main.length : criteriaIndex
+  const hasCriteria = main.some((s) => s.kind === 'criteria')
 
   return (
     <Flex direction="column" gap="xl" align="stretch">
-      {brief.preamble && <BriefProse body={brief.preamble} />}
-
-      {main.map((section, index) => (
-        <Fragment key={section.title}>
-          {index === slotIndex && beforeCriteria}
-          {section.kind === 'criteria' ? (
-            <CriteriaList items={section.items} fallback={section.body} />
-          ) : (
-            <BriefProse label={section.title} body={section.body} isLede={section.kind === 'outcome'} />
-          )}
-        </Fragment>
-      ))}
-      {slotIndex === main.length && beforeCriteria}
-
-      {asides.length > 0 && (
-        <Flex direction="column" align="stretch">
-          {asides.map((section) => (
-            <BriefAside key={section.title} title={section.title} count={section.items.length} body={section.body} />
-          ))}
-        </Flex>
-      )}
+      <VStack align="stretch" spacing="md" divider={<Divider borderColor="border.subtle" />}>
+        {lead}
+        {brief.preamble && <BriefProse body={brief.preamble} />}
+        {main.map((section, index) => (
+          <BriefSection
+            // A lead that loads after the brief folds the first section again: a fold reads its start once.
+            key={`${section.title}${lead ? ' after the lead' : ''}`}
+            section={section}
+            isOpen={!lead && index === 0}
+            before={section.kind === 'criteria' ? beforeCriteria : undefined}
+          />
+        ))}
+        {asides.map((section) => (
+          <BriefSection key={section.title} section={section} />
+        ))}
+      </VStack>
+      {!hasCriteria && beforeCriteria}
 
       <BriefProvenance task={task} />
     </Flex>

@@ -2,5 +2,6 @@
 
 from .ask_spec_approval import AskSpecApproval
 from .draft_spec import DraftSpec
+from .review_spec import ReviewSpec
 
-__all__ = ['AskSpecApproval', 'DraftSpec']
+__all__ = ['AskSpecApproval', 'DraftSpec', 'ReviewSpec']

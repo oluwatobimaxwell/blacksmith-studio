@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useRef, type ComponentProps, type ReactNode } from 'react'
 import type { DrawerBody as DrawerBodyType } from '@chakra-ui/react'
 import {
   Drawer,
@@ -15,6 +15,9 @@ import {
 
 export type DrawerPanelSize = 'sm' | 'md' | 'lg' | 'xl' | 'full'
 export type DrawerPanelPlacement = 'left' | 'right'
+/** `editorial`: eyebrow, title and subtitle stacked, for reading. `toolbar`: one slim row, the title and its tools
+ *  beside the close button, for a record you step through and act on. */
+export type DrawerPanelHeader = 'editorial' | 'toolbar'
 
 const SIZE_TO_MAX_W: Record<DrawerPanelSize, string> = {
   sm: '400px',
@@ -49,6 +52,8 @@ export interface DrawerPanelProps {
   size?: DrawerPanelSize
   /** An exact width at `md`+, between the tiers; overrides `size`. */
   maxW?: string
+  /** How the header is laid out. Defaults to `editorial`. */
+  header?: DrawerPanelHeader
   /** Hide the auto-rendered close button. Rare. */
   hideCloseButton?: boolean
   bodyProps?: ComponentProps<typeof DrawerBodyType>
@@ -101,11 +106,13 @@ export function DrawerPanel({
   placement = 'right',
   size = 'md',
   maxW,
+  header = 'editorial',
   hideCloseButton = false,
   bodyProps,
   children,
 }: DrawerPanelProps) {
   const hasHeader = !!(title || eyebrow || subtitle || titleEnd)
+  const toolbarTitle = useRef<HTMLDivElement>(null)
   const width = maxW ?? SIZE_TO_MAX_W[size]
 
   return (
@@ -114,13 +121,47 @@ export function DrawerPanel({
       onClose={onClose}
       placement={placement}
       autoFocus
+      // A toolbar's first button is a tool, not where reading starts: its title takes focus, ringing nothing.
+      initialFocusRef={header === 'toolbar' ? toolbarTitle : undefined}
       returnFocusOnClose
       onCloseComplete={onCloseComplete}
     >
       <DrawerOverlay bg="blackAlpha.400" />
       <DrawerContent maxW={{ base: 'full', md: width }}>
-        {!hideCloseButton && <DrawerCloseButton top="md" right="md" color="ink.muted" />}
-        {hasHeader && (
+        {header === 'toolbar' ? (
+          <DrawerHeader
+            display="flex"
+            alignItems="center"
+            gap="sm"
+            minH="52px"
+            px={{ base: 'lg', md: 'xl' }}
+            py="sm"
+            borderBottom="1px solid"
+            borderColor="border.subtle"
+          >
+            <Flex
+              ref={toolbarTitle}
+              tabIndex={-1}
+              outline="none"
+              flex="1"
+              minW={0}
+              align="center"
+              gap="sm"
+              fontSize="13px"
+              fontWeight={500}
+              color="ink"
+            >
+              {title}
+            </Flex>
+            {titleEnd}
+            {!hideCloseButton && (
+              <DrawerCloseButton position="static" size="sm" color="ink.muted" _hover={{ color: 'ink' }} />
+            )}
+          </DrawerHeader>
+        ) : (
+          !hideCloseButton && <DrawerCloseButton top="md" right="md" color="ink.muted" />
+        )}
+        {header === 'editorial' && hasHeader && (
           <DrawerHeader
             px={{ base: 'lg', md: 'xl' }}
             pt="lg"

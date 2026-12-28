@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { chatOwnerId, chatScope, useChatMessages, useChatRuns } from '@/api/hooks/chat'
+import { useFlowChatMoves } from '@/api/hooks/flow'
+import { useCurrentProject } from '@/shared/hooks'
 import { useLiveAgentProposals, useLiveMachines, useLiveRunMessages, useLiveRuns, useLiveRunTyping } from '@/api/ws-v2'
 import { useRunControls } from '@/features/studio/run/hooks/use-run-controls'
 import { useSidePanel } from '@/features/studio/side-panel/hooks/use-side-panel'
@@ -69,7 +71,9 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     () => (access ? runs.filter((each) => access.chatId !== null && each.chat === access.chatId) : runs),
     [access, runs],
   )
-  const items = useTimeline({ runs: chatRuns, messages, proposals, typing, pending: composer.pending })
+  const { project } = useCurrentProject()
+  const moves = useFlowChatMoves(projectId, target, project?.is_flow === true)
+  const items = useTimeline({ runs: chatRuns, messages, proposals, typing, pending: composer.pending, moves })
   const working = useRunDrawer()
   const panel = useSidePanel(chatOwnerId(target), items)
   const quickActions = useMemo(

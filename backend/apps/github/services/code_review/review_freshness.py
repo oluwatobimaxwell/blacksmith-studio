@@ -32,13 +32,13 @@ class ReviewFreshness:
             return False
         return ReviewPlan.allows(task)
 
-    @classmethod
-    def review_again_if_stale(cls, task: Any, pr: Any) -> bool:
-        """`pr` was pushed to: review the new commits when they follow an approval, so the ticket does not wait on
-        someone asking. Not on a closed ticket. Answers whether a review was queued."""
+    @staticmethod
+    def review_again(task: Any) -> bool:
+        """Pushed to after an approval: review the new commits, so the ticket does not wait on someone asking. Not on
+        a closed ticket. Answers whether a review was queued."""
         from apps.sprints.models import TaskStatus
 
-        if task is None or task.status == TaskStatus.DONE or not cls.is_stale(task, pr=pr):
+        if task.status == TaskStatus.DONE:
             return False
         ReviewDispatch.review(task, on_commit=True)
         logger.info('review freshness: %s was pushed to after approval, reviewing again', task.pk)

@@ -34,6 +34,16 @@ export const TASK_STATUS_ORDER: TaskStatusEnum[] = [
   'cancelled',
 ]
 
+/** Flow's stages in the order work moves through them, Backlog to Done. Maintain sits apart from them. */
+export const FLOW_STAGE_ORDER = ['backlog', 'plan', 'specs', 'build', 'review', 'test', 'deploy', 'done'] as const
+
+/** The statuses a person may pick by hand on a Flow project: its stages in order, then Maintain and Cancelled.
+ *  Blocked is a flag on Flow, not a stage. */
+const FLOW_STATUS_ORDER: TaskStatusEnum[] = [...FLOW_STAGE_ORDER, 'maintain', 'cancelled']
+
+/** The statuses offered for a ticket, by how its project runs. */
+export const pickableStatuses = (isFlow: boolean): TaskStatusEnum[] => (isFlow ? FLOW_STATUS_ORDER : TASK_STATUS_ORDER)
+
 export const TASK_STATUS_META: Record<TaskStatusEnum, TaskStatusMeta> = {
   draft: {
     meaning: 'Not ready to be picked up yet.',
@@ -70,8 +80,15 @@ export const TASK_STATUS_META: Record<TaskStatusEnum, TaskStatusMeta> = {
     badgeIntent: 'primary',
     tone: 'primary',
   },
+  review: {
+    meaning: 'The pull request is open. The code review and CI run on it, and it moves on once both pass.',
+    label: 'Review',
+    dotColor: 'warning',
+    badgeIntent: 'warning',
+    tone: 'warning',
+  },
   test: {
-    meaning: 'The pull request is open. The code review, CI and any test cases run, and it moves on once all pass.',
+    meaning: 'The code review and CI passed. Its test cases run, and it moves on once every case passes.',
     label: 'Test',
     dotColor: 'warning',
     badgeIntent: 'warning',

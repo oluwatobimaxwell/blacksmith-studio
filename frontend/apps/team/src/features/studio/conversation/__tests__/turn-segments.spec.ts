@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TurnBlock } from '../utils/timeline-types'
+import { withStep } from '../utils/turn-blocks'
 import { turnSegments } from '../utils/turn-segments'
 import { run } from '../../__tests__/fixtures'
 
@@ -34,5 +35,14 @@ describe('turnSegments', () => {
     const segments = turnSegments([work('w1'), { type: 'qa-checklist', id: 'q', run: run('r') }])
 
     expect(segments.map((segment) => segment.type)).toEqual(['tools', 'checklist'])
+  })
+
+  it('should draw the call to reconnect GitHub as its own card, where it was made', () => {
+    const blocks = withStep([prose('p1')], 'r1', { seq: 4, line: '{"tool": "reconnect_github"}', kind: 'github' })
+
+    expect(turnSegments(blocks)).toEqual([
+      { type: 'prose', block: expect.objectContaining({ id: 'p1' }) },
+      { type: 'github', block: { type: 'github', id: 'r1:4' } },
+    ])
   })
 })

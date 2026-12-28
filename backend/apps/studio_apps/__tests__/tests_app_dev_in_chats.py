@@ -20,7 +20,7 @@ from apps.studio_apps.models import AppBackend, BackendState, DeveloperKey
 from apps.studio_apps.serializers.outside_app import OutsideAppSerializer
 from apps.studio_apps.services.app_dev_installs import AppDevInstalls
 from apps.studio_apps.services.developer_keys import DeveloperKeys
-from apps.studio_apps.tasks import stop_app_dev
+from apps.studio_apps.tasks import start_app_dev, stop_app_dev
 from services.developer.container import AgentSandbox
 
 FILES = ['ui/index.html']
@@ -84,6 +84,7 @@ class AppDevInChatsTests(_AppChatTestCase):
         development = self._development()
 
         self.assertEqual(development['chat'], {'id': str(session.pk), 'project': str(self.project.pk)})
+        self.assertEqual(development['source_app'], str(self.app.pk))
 
     def test_should_tell_a_teammate_only_that_it_ran_in_a_chat(self) -> None:
         session = self._chat(self.admin, app=self.app)
@@ -94,7 +95,27 @@ class AppDevInChatsTests(_AppChatTestCase):
 
         development = self._development()
 
-        self.assertEqual((development['in_chat'], development['chat']), (True, None))
+        self.assertEqual((development['in_chat'], development['chat'], development['source_app']), (True, None, None))
+
+    def test_should_bring_an_app_added_to_an_awake_chat_in_and_start_its_dev_at_once(self) -> None:
+        session = self._chat(self.admin)
+        machine = self._up(session)
+
+        with patch('apps.studio_apps.tasks.start_app_dev.delay') as start, self.captureOnCommitCallbacks(execute=True):
+            AppBuilds.add(session, self.admin, self.app.pk)
+        with patch('apps.sandboxes.services.sandbox_service.SandboxService.attach', return_value=self.box):
+            start_app_dev(session_id=str(session.pk), app_id=str(self.app.pk), sandbox_id=str(machine.pk))
+
+        start.assert_called_once_with(session_id=str(session.pk), app_id=str(self.app.pk), sandbox_id=str(machine.pk))
+        self.assertEqual([each[0] for each in self.box.devs], [AgentSandbox.app_folder(self.app.key)])
+
+    def test_should_wait_for_the_next_message_to_start_dev_in_a_chat_that_is_asleep(self) -> None:
+        session = self._chat(self.admin)
+
+        with patch('apps.studio_apps.tasks.start_app_dev.delay') as start, self.captureOnCommitCallbacks(execute=True):
+            AppBuilds.add(session, self.admin, self.app.pk)
+
+        start.assert_not_called()
 
     def test_should_note_no_chat_once_a_computer_connects(self) -> None:
         session = self._chat(self.admin, app=self.app)

@@ -5,7 +5,6 @@ from .flow_board_live import FlowBoardLive
 from .flow_entry import FlowEntry
 from .flow_limits import FlowLimits
 from .flow_mode import FlowMode
-from .flow_next_build import FlowNextBuild
 from .flow_settings_service import FlowSettingsService
 from .flow_urgent import FlowUrgent
 from .sandbox_capacity import SandboxCapacity
@@ -20,7 +19,6 @@ __all__ = [
     'FlowEntry',
     'FlowLimits',
     'FlowMode',
-    'FlowNextBuild',
     'FlowSettingsService',
     'FlowUrgent',
     'SandboxCapacity',

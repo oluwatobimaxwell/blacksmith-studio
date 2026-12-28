@@ -10,7 +10,6 @@ export interface TaskBrief {
   title: string
   /** '' in a brief written before tickets carried their ids. */
   taskId: string
-  sprintId: string
   description: string
 }
 
@@ -29,7 +28,6 @@ export function taskBriefInMessage(text: string): { brief: TaskBrief | null; tex
       code: opening[1] ?? '',
       title: opening[2] ?? '',
       taskId: ids?.[1] ?? '',
-      sprintId: ids?.[2] ?? '',
       description: body.slice(0, closingAt).trim(),
     },
     text: body.slice(closingAt + CLOSING.length).trim(),

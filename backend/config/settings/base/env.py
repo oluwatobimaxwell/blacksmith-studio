@@ -125,6 +125,10 @@ CHAT_PICTURE_URL = text('CHAT_PICTURE_URL', SITE_URL).rstrip('/')
 # the agent runs beside us over the shared sidecar, exactly as before.
 AGENT_SANDBOXES_ENABLED = flag('AGENT_SANDBOXES_ENABLED', default=False)
 
+# Whether installed Studio apps get their hosted backend. Off where the stack has no app-server image, apps network
+# or egress proxy, so a backend never starts on the sandbox network.
+APP_BACKENDS_ENABLED = flag('APP_BACKENDS_ENABLED', default=True)
+
 # The mode a new project starts in: Flow, the way projects are moving to. Test baseline: sprints, which most of the
 # suite was written against; Flow tests put their project on Flow themselves.
 PROJECT_DELIVERY_MODE = 'sprint' if running_tests() else 'flow'
@@ -284,3 +288,7 @@ ROLE = text('ROLE', 'web')
 # and drawing a board for the agent to see. Without it, the agent cannot draw on whiteboards.
 RENDERER_URL = text('RENDERER_URL', '').rstrip('/')
 RENDERER_TOKEN = text('RENDERER_TOKEN', '')
+# The same service on the sandbox network only, where it opens the app an agent started in its sandbox. Without it,
+# the tester can only use a deployed preview.
+BOX_BROWSER_URL = text('BOX_BROWSER_URL', '').rstrip('/')
+BOX_BROWSER_TOKEN = text('BOX_BROWSER_TOKEN', RENDERER_TOKEN)

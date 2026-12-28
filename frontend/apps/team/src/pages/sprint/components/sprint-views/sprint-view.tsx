@@ -19,7 +19,7 @@ export interface SprintViewProps {
 /** High-level view registry. Adding a new layout (calendar, timeline,
  *  …) means: build the component → add one entry here → widen
  *  `BoardView` in `use-board-view.ts` → add the value to
- *  `BOARD_VIEWS` in `use-sprint-view.ts` and an option in `BOARD_LAYOUTS`. No changes to the
+ *  an option in `BOARD_LAYOUTS`. No changes to the
  *  board orchestrator. */
 const VIEWS: Record<BoardView, ComponentType<SprintViewProps>> = {
   kanban: KanbanView,

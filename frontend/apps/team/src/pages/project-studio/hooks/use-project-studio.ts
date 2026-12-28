@@ -4,7 +4,7 @@ import { sessionSubject, useAgentWorker } from '@/features/agent-worker'
 import { STUDIO_CHAT } from '@/features/studio-panel'
 import { useBranchSync } from '@/features/studio/run/hooks/use-branch-sync'
 import { usePrStatus } from '@/features/studio/run/hooks/use-pr-status'
-import { isOutPerTicket } from '@/features/studio/tickets/utils/out-per-ticket'
+import { ticketBranches } from '@/features/studio/run/utils/ticket-branches'
 import { usePrQuickActions } from '@/features/studio/composer/hooks/use-pr-quick-actions'
 import { useStudioQa } from '@/features/studio/qa/hooks/use-studio-qa'
 import { useOpenSecurityTab } from '@/features/studio/security/hooks/use-open-security-tab'
@@ -64,8 +64,8 @@ export function useProjectStudio({ projectId, projectName, repoName, session }: 
     work,
     qa,
     pr,
-    /** Each ticket went out in a pull request of its own, so the chat has none to open. */
-    isOutPerTicket: !pr.status && isOutPerTicket(tickets),
+    /** The tickets' own pull requests, on the chat's branch and on the others, each opening on GitHub. */
+    branches: ticketBranches(work.branch, repoName, tickets),
     /** The chat's skills and the pull request's own actions, offered from the composer. */
     quickActions,
     branch,

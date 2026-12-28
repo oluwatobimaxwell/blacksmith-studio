@@ -1,5 +1,6 @@
 """Public serializer surface."""
 
+from .pr_merge_ask import PrMergeAskSerializer
 from .pr_status import PrCheckSerializer, PrStatusSerializer, TaskPrStatusSerializer
 from .code_note import CodeNoteSerializer
 from .code_note_input import CodeNoteInputSerializer
@@ -69,6 +70,8 @@ from .task import (
     TransitionTaskInputSerializer,
     UpdateTaskInputSerializer,
 )
+from .task_detail import TaskDetailSerializer
+from .task_neighbours import TaskNeighboursSerializer
 from .team_pulse import TeamMemberPulseSerializer
 
 __all__ = [
@@ -95,6 +98,7 @@ __all__ = [
     'PrCheckSerializer',
     'PrStatusSerializer',
     'TaskPrStatusSerializer',
+    'PrMergeAskSerializer',
     'PostTaskMessageInputSerializer',
     'TaskMessageSerializer',
     'PostSessionMessageInputSerializer',
@@ -127,7 +131,9 @@ __all__ = [
     'TaskRunSerializer',
     'TaskPullRequestSerializer',
     'TaskReviewRoundSerializer',
+    'TaskDetailSerializer',
     'TaskLiveSerializer',
+    'TaskNeighboursSerializer',
     'TaskSerializer',
     'TeamMemberPulseSerializer',
     'TransitionTaskInputSerializer',

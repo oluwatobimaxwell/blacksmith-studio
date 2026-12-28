@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { realpath } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import type { ViteDevServer } from 'vite'
 import { ScreenConfig } from '../../project/screen-config.js'
@@ -52,6 +55,13 @@ export class DevScreens {
     }
   }
 
+  /** Where Vite keeps the dependencies it bundles for the screens: a folder of the machine's own, one per app folder,
+   *  as the app's `node_modules` may be a link into a shared install no one may write to. */
+  static async cacheDirOf(dir: string): Promise<string> {
+    const digest = createHash('sha256').update(await realpath(dir)).digest('hex').slice(0, 16)
+    return join(tmpdir(), 'blacksmith-apps-vite', digest)
+  }
+
   private async serve(screens: URL): Promise<ViteDevServer> {
     const { createServer } = await import('vite')
     const config = await ScreenConfig.of(this.dir)
@@ -60,6 +70,7 @@ export class DevScreens {
     const server = await createServer({
       ...config,
       base: screens.pathname,
+      cacheDir: await DevScreens.cacheDirOf(this.dir),
       server: {
         host: '127.0.0.1',
         fs: { strict: true, allow: [ui, join(ui, '..', 'node_modules')] },

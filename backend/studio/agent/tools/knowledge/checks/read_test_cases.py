@@ -31,5 +31,5 @@ class ReadTestCasesTool(StudioTool):
         from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
 
         checklist = QaChecklistService()
-        known = [f'{checklist.as_known(case)}\n  Id: {case.pk}' for case in checklist.cases(ctx.subject)]
+        known = [checklist.as_listed(case) for case in checklist.reachable_cases(ctx.subject)]
         return ToolResult.said('\n\n'.join(known) if known else 'The checklist has no test cases yet.')

@@ -24,3 +24,9 @@ class SessionAnswerTests(SimpleTestCase):
             json.loads(response.content),
             {'text': 'The board.', 'image': {'type': 'image', 'media_type': 'image/png', 'data': 'cG5n'}},
         )
+
+    def test_should_send_the_fields_a_card_reads_with_a_picture(self) -> None:
+        response = SessionAnswer.of(ToolResult.shown('At /jobs.', ToolImage.png(b'png'), address='/jobs', shot='s1'))
+
+        answer = json.loads(response.content)
+        self.assertEqual([answer['text'], answer['address'], answer['shot']], ['At /jobs.', '/jobs', 's1'])

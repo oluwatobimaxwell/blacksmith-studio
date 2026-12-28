@@ -16,10 +16,12 @@ class SessionTicketSerializer(serializers.ModelSerializer):
     #: The ticket's own pull request, when it went out apart from the chat's; null otherwise.
     pr_number = serializers.SerializerMethodField()
     pr_url = serializers.SerializerMethodField()
+    #: The branch the ticket's own pull request is opened from.
+    pr_branch = serializers.SerializerMethodField()
 
     class Meta:
         model = SessionTicket
-        fields = ['id', 'task_id', 'code', 'title', 'status', 'added_at', 'pr_number', 'pr_url']
+        fields = ['id', 'task_id', 'code', 'title', 'status', 'added_at', 'pr_number', 'pr_url', 'pr_branch']
         read_only_fields = fields
 
     def get_pr_number(self, ticket: SessionTicket) -> int | None:
@@ -27,6 +29,14 @@ class SessionTicketSerializer(serializers.ModelSerializer):
 
     def get_pr_url(self, ticket: SessionTicket) -> str | None:
         return (ticket.task.github_pr_url or None) if self._has_own(ticket) else None
+
+    def get_pr_branch(self, ticket: SessionTicket) -> str | None:
+        from apps.github.models import PullRequest
+
+        if not self._has_own(ticket):
+            return None
+        pr = PullRequest.latest_for(ticket.task)
+        return (pr.head_branch or None) if pr is not None else None
 
     @staticmethod
     def _has_own(ticket: SessionTicket) -> bool:

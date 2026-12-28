@@ -1,9 +1,8 @@
 import { ArrowRightLeft, Copy, FileText, Link2, Pencil, Trash2 } from 'lucide-react'
 import type { ActionMenuItem } from '@blacksmith/ui-kit'
-import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
 import { useFlowTicketMenu } from '@/features/flow'
 import { useCopyWithToast, useTaskDeletePrompt } from '@/shared/hooks'
+import { useTicketLink } from '@/shared/ticket-link'
 import { taskAsMarkdown } from '../utils'
 import type { TaskView } from './use-task-view'
 import { useTaskEdit } from './use-task-edit'
@@ -14,7 +13,7 @@ import { useTaskMove } from './use-task-move'
  *  picker and the delete and block prompts it opens. */
 export function useTicketMenu(view: TaskView, onDeleted: () => void) {
   const { task, sprintId, isReadOnly } = view
-  const p = useBuildPath()
+  const ticketLink = useTicketLink()
   const copy = useCopyWithToast()
   const edit = useTaskEdit({ sprintId, taskId: task?.id, isReadOnly })
   const move = useTaskMove({ task, sprintId, isReadOnly })
@@ -22,7 +21,7 @@ export function useTicketMenu(view: TaskView, onDeleted: () => void) {
   const flow = useFlowTicketMenu(task)
   if (!task) return null
 
-  const link = `${window.location.origin}${p.build(Path.TaskDetail, { sprintId: sprintId ?? '', taskId: task.id })}`
+  const link = `${window.location.origin}${ticketLink({ id: task.id, sprint: sprintId })}`
   const items: ActionMenuItem[] = [
     ...(edit ? [{ icon: <Pencil size={14} aria-hidden />, label: 'Edit ticket', onClick: edit }] : []),
     ...(move.open

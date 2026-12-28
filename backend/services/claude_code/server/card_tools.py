@@ -3,8 +3,22 @@
 from __future__ import annotations
 
 __all__ = [
-    'APP_TOOLS', 'ARTIFACT_TOOLS', 'ASK_TOOL', 'PLAN_TOOL', 'PREVIEW_TOOLS', 'RUN_ON_SERVER_TOOL', 'SECURITY_TOOLS',
-    'app_tool_of', 'artifact_tool_of', 'preview_tool_of', 'security_tool_of',
+    'APP_TOOLS',
+    'ARTIFACT_TOOLS',
+    'ASK_TOOL',
+    'FLOW_TOOLS',
+    'GITHUB_RECONNECT_TOOL',
+    'PLAN_TOOL',
+    'PREVIEW_TOOLS',
+    'RUN_ON_SERVER_TOOL',
+    'SECURITY_TOOLS',
+    'TESTING_TOOLS',
+    'app_tool_of',
+    'artifact_tool_of',
+    'flow_tool_of',
+    'preview_tool_of',
+    'security_tool_of',
+    'testing_tool_of',
 ]
 
 #: Asking the developer, with Claude Code's own tool: shown to them as a card they answer, inside the agent's turn.
@@ -22,6 +36,20 @@ ARTIFACT_TOOLS = ('write_document', 'update_document', 'write_page', 'write_whit
 APP_TOOLS = ('start_app', 'open_app', 'offer_publish')
 #: Acting on the project's security findings: each kept with the findings it acted on, for the chat's details.
 SECURITY_TOOLS = ('mute_security_findings', 'write_fix_ticket')
+#: Working a Flow ticket: writing its intent or spec, reviewing it, moving it to a stage, or handing it back to its
+#: owner. Each drawn as a card of the ticket, with what it answered (a refusal says why).
+FLOW_TOOLS = (
+    'write_ticket_draft',
+    'approve_ticket_draft',
+    'ask_for_draft_changes',
+    'hand_ticket_back',
+    'set_task_status',
+)
+#: Testing a ticket's work: writing its test cases, trying its preview in a browser, and marking a case passed or
+#: failed. Each drawn as a card, with what it answered.
+TESTING_TOOLS = ('save_test_cases', 'use_preview', 'mark_test_case')
+#: GitHub refused the developer's access: a card with the way to reconnect it.
+GITHUB_RECONNECT_TOOL = 'reconnect_github'
 
 
 def _tool_of(tools: tuple[str, ...], name: str) -> str | None:
@@ -43,3 +71,11 @@ def app_tool_of(name: str) -> str | None:
 
 def security_tool_of(name: str) -> str | None:
     return _tool_of(SECURITY_TOOLS, name)
+
+
+def flow_tool_of(name: str) -> str | None:
+    return _tool_of(FLOW_TOOLS, name)
+
+
+def testing_tool_of(name: str) -> str | None:
+    return _tool_of(TESTING_TOOLS, name)

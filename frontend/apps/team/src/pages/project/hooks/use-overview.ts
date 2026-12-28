@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Task } from '@blacksmith/api'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
+import { useTicketDrawer } from '@/shared/ticket-link'
 import { sprintBurnup, statusBreakdown } from '@/shared/utils'
 import {
   isEmptyProject,
@@ -26,6 +27,7 @@ const DOCS_SHOWN = 5
 export function useOverview() {
   const data = useOverviewData()
   const p = useBuildPath()
+  const drawer = useTicketDrawer()
   const {
     sprint,
     tasks,
@@ -42,7 +44,7 @@ export function useOverview() {
   const canManage = Boolean(project?.can_manage)
 
   return useMemo(() => {
-    const taskHref = (task: Task) => p.build(Path.TaskDetail, { sprintId: task.sprint, taskId: task.id })
+    const taskHref = (task: Task) => drawer.hrefOf(task.id)
     const burnup = sprint ? sprintBurnup(tasks, sprint.start_date, sprint.end_date) : null
     const recentDocs = [...docs].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, DOCS_SHOWN)
     const verdict = sprint && burnup ? sprintVerdict(sprint, tasks, burnup) : null

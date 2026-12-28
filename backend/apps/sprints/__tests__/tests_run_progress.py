@@ -146,6 +146,19 @@ class RunStepsInTheRowTests(TestCase):
         self.assertEqual(kept.outputs, {'toolu_1': '3 passed'})
         trail_cls.return_value.clear.assert_called_once_with(self.run.pk)
 
+    def test_should_keep_a_printed_binary_file_without_its_nul_characters(self) -> None:
+        from services.developer.progress import TrailStep
+
+        with mock.patch('services.developer.progress.RunTrail') as trail_cls, \
+                mock.patch.object(TaskRunService, 'announce'), \
+                self.captureOnCommitCallbacks(execute=True):
+            trail_cls.return_value.for_key.return_value = [TrailStep(seq=1, line='cat icon.png', kind='step', ref='toolu_1')]
+            trail_cls.return_value.outputs.return_value = {'toolu_1': '\x89PNG\r\n\x1a\n\x00\x00IHDR'}
+            trail_cls.return_value.files.return_value = {}
+            TaskRunService().mark(self.run, 'succeeded')
+
+        self.assertEqual(TaskRunTrail.objects.get(run=self.run).outputs, {'toolu_1': '\x89PNG\r\n\x1a\nIHDR'})
+
     def test_should_add_to_what_was_kept_when_marked_again(self) -> None:
         """A stopped run the worker then settles must not lose its history."""
         from services.developer.progress import TrailStep

@@ -83,7 +83,14 @@ class OutsideAppSerializer(serializers.ModelSerializer):
             'is_running': obj.backends.filter(DevLease().live()).exists(),
             'in_chat': chat is not None,
             'chat': self._for_its_owner(chat),
+            'source_app': self._source_for_developer(obj),
         }
+
+    def _source_for_developer(self, obj: AppVersion) -> str | None:
+        from apps.studio_apps.services.app_dev_installs import AppDevInstalls
+
+        source = AppDevInstalls.source_for(obj, getattr(self.context.get('request'), 'user', None))
+        return str(source.pk) if source is not None else None
 
     def _for_its_owner(self, chat) -> dict | None:
         """The chat the dev install ran in last, for its owner; nothing of it for anyone else."""

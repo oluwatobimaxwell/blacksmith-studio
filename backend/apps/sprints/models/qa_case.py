@@ -50,17 +50,29 @@ class QaCase(BaseModel):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='qa_cases', null=True, blank=True)
     #: Or the project session's, for a chat about no ticket: one of the two is set.
     session = models.ForeignKey(
-        'sprints.ProjectSession', on_delete=models.CASCADE, related_name='qa_cases', null=True, blank=True,
+        'sprints.ProjectSession',
+        on_delete=models.CASCADE,
+        related_name='qa_cases',
+        null=True,
+        blank=True,
     )
     #: On a chat's checklist, the chat's ticket the case checks; null for a case on the chat as a whole.
     ticket = models.ForeignKey(Task, on_delete=models.SET_NULL, related_name='chat_qa_cases', null=True, blank=True)
     run = models.ForeignKey(
-        TaskRun, null=True, blank=True, on_delete=models.SET_NULL, related_name='qa_cases',
+        TaskRun,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='qa_cases',
     )
     source = models.CharField(max_length=8, choices=QaCaseSource.choices, default=QaCaseSource.AGENT)
     kind = models.CharField(max_length=12, choices=QaCaseKind.choices, default=QaCaseKind.TICKET)
     added_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='+',
     )
     position = models.PositiveIntegerField(default=0)
     title = models.CharField(max_length=200)
@@ -77,13 +89,26 @@ class QaCase(BaseModel):
     #: Why it failed, in the marker's words. Blank unless it failed.
     note = models.TextField(blank=True, default='')
     marked_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='+',
     )
     marked_at = models.DateTimeField(null=True, blank=True)
+    #: The agent that marked it, when no person did: the tester of an automatic Test.
+    marked_by_agent_slug = models.CharField(max_length=64, blank=True, default='')
+    #: The head of the ticket's pull request when it was marked, '' with none. On Flow a pass counts on that commit
+    #: only: a push after it asks for the case to be run again.
+    marked_on_sha = models.CharField(max_length=64, blank=True, default='')
 
     class Meta:
         ordering = ['position', 'created_at']
         indexes = [models.Index(fields=['task', 'position'])]
+
+    def passed_on(self, head: str | None) -> bool:
+        """Passed, and on `head` when one is given: None takes a pass on any commit."""
+        return self.result == QaCaseResult.PASSED and (head is None or self.marked_on_sha == head)
 
     def __str__(self) -> str:
         return self.title

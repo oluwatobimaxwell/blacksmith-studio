@@ -97,18 +97,18 @@ describe('QaCaseDetail', () => {
     )
   })
 
-  it('should keep every mark, newest first, with who and the latest one called out', () => {
+  it('should keep every mark, newest first, with who, folded under History', async () => {
     const marks = [
       qaMark('m2', { result: 'passed' }),
       qaMark('m1', { result: 'failed', note: 'Nothing saved.', evidence: [broken] }),
     ]
     render(<QaCaseDetail target={taskTarget('task-1')} qaCase={qaRecord('h', { result: 'passed', marks })} />)
+    await userEvent.click(screen.getByRole('button', { name: /History/ }))
 
     expect(screen.getByText(/passed it/)).toBeInTheDocument()
     expect(screen.getByText(/failed it/)).toBeInTheDocument()
-    expect(screen.getByText('Latest')).toBeInTheDocument()
     expect(screen.getByText('Nothing saved.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'View broken.png' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'View broken.png' })).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     expect(text.indexOf('passed it')).toBeLessThan(text.indexOf('failed it'))
   })

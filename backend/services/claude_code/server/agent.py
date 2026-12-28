@@ -36,6 +36,7 @@ from services.claude_code.server.session_store import BucketSessionStore
 from services.claude_code.server.sessions import Session, Sessions
 from services.claude_code.server.skill_commands import SkillCommands
 from services.claude_code.server.stoppable_reply import StoppableReply
+from services.claude_code.server.unattended import Unattended
 from services.claude_code.server.working_style import WorkingStyle
 from services.claude_code.server.wrap_up import WrapUp
 
@@ -64,6 +65,7 @@ class ClaudeCodeAgent:
         model: ModelEndpoint | None = None,
         github: GithubAccess | None = None,
         working_style: str = WorkingStyle.DEFAULT,
+        unattended: bool = False,
         turns: int | None = None,
         more_dirs: list[Path] | None = None,
     ) -> Outcome:
@@ -93,7 +95,8 @@ class ClaudeCodeAgent:
         fetches through `agent_tools_url`.
 
         `working_style` is how the developer wants the teammate to work with them (`WorkingStyle`), on the end of the
-        system prompt.
+        system prompt. `unattended`, a chat no person reads as it works (`Unattended`): its agent asks nobody, and is
+        told so in place of the working style.
 
         `agent_tools_url` gives the agent its app tools (`AppTools`), each
         an address under it. Without it the tools do not exist on the run.
@@ -127,7 +130,7 @@ class ClaudeCodeAgent:
                 prompt=prompt, cwd=cwd, sinks=sinks,
                 schema=schema, mode=mode, interactive=interactive or persistent, persistent=persistent,
                 agent_tools_url=agent_tools_url, agent_session=agent_session, model=model,
-                github=github, working_style=working_style, more_dirs=more_dirs or [],
+                github=github, working_style=working_style, unattended=unattended, more_dirs=more_dirs or [],
             ),
         )
 
@@ -146,6 +149,7 @@ class ClaudeCodeAgent:
         model: ModelEndpoint | None = None,
         github: GithubAccess | None = None,
         working_style: str = WorkingStyle.DEFAULT,
+        unattended: bool = False,
         more_dirs: list[Path] | None = None,
     ) -> Outcome:
         from claude_agent_sdk import ClaudeAgentOptions, query
@@ -182,8 +186,10 @@ class ClaudeCodeAgent:
         for each in servers:
             sinks = [TaggedSink(sink, each.tag) for sink in sinks]
         emit = self._emitter(sinks)
-        # Only a persistent session has a developer there to answer a question, or approve a plan, inside its reply.
-        questions, plan = (session.questions, session.plan) if persistent and session is not None else (None, None)
+        # Only a persistent session has a developer there to answer a question, or approve a plan, inside its reply,
+        # and only one a person reads.
+        attended = persistent and session is not None and not unattended
+        questions, plan = (session.questions, session.plan) if attended else (None, None)
         planning = PlanningRules(
             plan, [*(tools.read_only() if tools else ()), *(name for each in servers for name in each.read_only())]
         )
@@ -194,7 +200,7 @@ class ClaudeCodeAgent:
             # The developer's working style last: it differs between people on the same project.
             system_prompt=(
                 mode.system_prompt + layout + ''.join(each.prompt() for each in servers)
-                + WorkingStyle.prompt(working_style)
+                + Unattended.prompt(unattended, working_style)
             ),
             allowed_tools=[
                 *mode.tools,

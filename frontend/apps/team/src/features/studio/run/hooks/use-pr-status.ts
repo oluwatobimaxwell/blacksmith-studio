@@ -14,14 +14,13 @@ interface Args {
 /**
  * The ticket's or the chat's pull request and CI checks, kept current by webhooks, read
  * again when the reader asks.
- * Merged by the owner when it can merge; brought up to date by the developer
- * when it conflicts with its base or falls behind it.
+ * Merged by the teammate when asked, the chat's own or one of its tickets', without a question first; brought up to
+ * date by it when it conflicts with its base or falls behind it.
  */
 export function usePrStatus({ projectId, target, teammate, teammateName }: Args) {
   const toast = useToast()
   const status = useLivePrStatus(projectId, target)
   const { refresh, merge: mergePr, fixConflicts } = useChatPrActions(target)
-  const confirmMerge = useDisclosure()
   const confirmConflicts = useDisclosure()
 
   return {
@@ -34,15 +33,11 @@ export function usePrStatus({ projectId, target, teammate, teammateName }: Args)
         onError: (error) => toast({ intent: 'danger', title: 'Could not check GitHub', description: error.message }),
       }),
     merge: {
-      confirm: confirmMerge,
-      isMerging: mergePr.isPending,
-      send: () =>
-        mergePr.mutate(undefined, {
-          onSuccess: () => confirmMerge.onClose(),
-          onError: (error) => {
-            confirmMerge.onClose()
-            toast({ intent: 'danger', title: 'Could not merge', description: error.message })
-          },
+      /** Whose merge is being asked for: '' for the chat's own, a ticket's id for its own; null when none is. */
+      asking: mergePr.isPending ? (mergePr.variables ?? '') : null,
+      send: (ticket?: string) =>
+        mergePr.mutate(ticket, {
+          onError: (error) => toast({ intent: 'danger', title: 'Could not ask to merge', description: error.message }),
         }),
     },
     conflicts: {

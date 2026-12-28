@@ -4,7 +4,9 @@ import { appTabOf } from '../app-tab-of'
 
 function listed(app: string, chat: string | null = null): ProjectApp {
   const development =
-    chat === null ? null : { developer: 'Ada', is_running: true, in_chat: true, chat: { id: chat, project: 'p1' } }
+    chat === null
+      ? null
+      : { developer: 'Ada', is_running: true, in_chat: true, chat: { id: chat, project: 'p1' }, source_app: null }
   return { id: app, app, outside: { development } } as unknown as ProjectApp
 }
 

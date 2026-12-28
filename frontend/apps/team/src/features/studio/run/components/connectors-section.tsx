@@ -1,5 +1,4 @@
 import pluralize from 'pluralize'
-import { Plug } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { RunConnector } from '@blacksmith/api'
 import { Link, Text } from '@blacksmith/ui-kit'
@@ -17,15 +16,17 @@ interface Props {
 }
 
 /** The outside services the agent can use in this chat, a row each with signing in to those its members sign in to;
- *  where they are turned on, at the header's end; and, in a session using some, that a change waits for the next. */
+ *  where they are turned on, at the header's end; and, in a session using some, that a change waits for the next. Shown
+ *  only once there is one. */
 export function ConnectorsSection({ projectId, session }: Props) {
   const chat = useChatConnectors(projectId, session)
   const count = chat.connectors.length
+  if (count === 0) return null
   return (
     <DetailSection
       id="connectors"
       label="Connectors"
-      summary={connectorsSummary(chat.connectors) || (count ? pluralize('connector', count, true) : 'None')}
+      summary={connectorsSummary(chat.connectors) || pluralize('connector', count, true)}
       action={
         chat.settingsHref && (
           <Link as={RouterLink} to={chat.settingsHref} fontSize="12px" color="ink.muted" _hover={{ color: 'ink' }}>
@@ -54,13 +55,8 @@ export function ConnectorsSection({ projectId, session }: Props) {
             {connector.name}
           </DetailRow>
         ))}
-        {count === 0 && (
-          <DetailRow icon={<Plug size={15} />} isMuted>
-            {session ? 'None in this session' : 'None on for this project'}
-          </DetailRow>
-        )}
       </DetailRows>
-      {session && count > 0 && (
+      {session && (
         <Text fontSize="11.5px" color="ink.faint">
           A change applies from your next session.
         </Text>

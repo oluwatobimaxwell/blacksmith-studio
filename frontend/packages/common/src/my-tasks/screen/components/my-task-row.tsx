@@ -1,6 +1,6 @@
 import { HStack } from '@chakra-ui/react'
 import { Avatar, Badge, RecordRow } from '@blacksmith/ui-kit'
-import { TaskHoverPreview, TaskMark } from '../../../task-runs'
+import { TaskMark } from '../../../task-runs'
 import { TASK_STATUS_META } from '../../../utils'
 import type { MyTaskListRow } from '../hooks'
 import { activityLine, sprintLine } from '../utils'
@@ -22,19 +22,17 @@ export function MyTaskRow({ row, to }: Props) {
   const subtitle = [task.code, sprintLine(row.sprint), activityLine(row)].filter(Boolean).join(' · ')
 
   return (
-    <TaskHoverPreview row={row}>
-      <RecordRow
-        to={to}
-        start={<TaskMark task={task} run={run} />}
-        title={task.title}
-        subtitle={subtitle}
-        end={
-          <HStack spacing="sm">
-            {run && <Avatar src={teammate?.avatar_url} name={teammate?.name ?? run.agentSlug} size="xs" />}
-            <Badge intent={status.badgeIntent}>{status.label}</Badge>
-          </HStack>
-        }
-      />
-    </TaskHoverPreview>
+    <RecordRow
+      to={to}
+      start={<TaskMark task={task} run={run} />}
+      title={task.title}
+      subtitle={subtitle}
+      end={
+        <HStack spacing="sm">
+          {run && <Avatar src={teammate?.avatar_url} name={teammate?.name ?? run.agentSlug} size="xs" />}
+          <Badge intent={status.badgeIntent}>{status.label}</Badge>
+        </HStack>
+      }
+    />
   )
 }

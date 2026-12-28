@@ -9,7 +9,15 @@ from django.db import transaction
 from django.db.models import Max, Q, QuerySet
 
 from apps.sprints.models import (
-    CLOSED_STATUSES, QaCase, QaCaseKind, QaCaseMark, QaCaseResult, QaCaseSource, QaEvidence, SprintStatus, Task,
+    CLOSED_STATUSES,
+    QaCase,
+    QaCaseKind,
+    QaCaseMark,
+    QaCaseResult,
+    QaCaseSource,
+    QaEvidence,
+    SprintStatus,
+    Task,
     TaskRun,
 )
 from apps.sprints.utils.subject_ids import is_open, live_of, runs_of, subject_of
@@ -52,9 +60,26 @@ class QaChecklistService:
             return QaCase.objects.filter(Q(task=subject) | Q(ticket=subject))
         return subject.qa_cases.all()
 
+    @classmethod
+    def reachable(cls, subject) -> 'QuerySet[QaCase]':
+        """The cases an agent working `subject` may read and mark: its checklist, and in a chat, its tickets' own too."""
+        if isinstance(subject, Task):
+            return cls.checklist_of(subject)
+        from apps.sprints.services.chats.session_tickets import SessionTickets
+
+        tickets = SessionTickets.of(subject).values('task_id')
+        return QaCase.objects.filter(Q(session=subject) | Q(task__in=tickets) | Q(ticket__in=tickets))
+
     def cases(self, task: Task) -> Iterable[QaCase]:
+        return self._ordered(self.checklist_of(task))
+
+    def reachable_cases(self, subject) -> Iterable[QaCase]:
+        return self._ordered(self.reachable(subject))
+
+    @staticmethod
+    def _ordered(cases: 'QuerySet[QaCase]') -> Iterable[QaCase]:
         return (
-            self.checklist_of(task).select_related('marked_by', 'added_by', 'ticket', 'task__sprint__project', 'session')
+            cases.select_related('marked_by', 'added_by', 'ticket', 'task__sprint__project', 'session')
             .prefetch_related('marks__marked_by', 'marks__evidence')
             .order_by('position', 'created_at')
         )
@@ -63,9 +88,7 @@ class QaChecklistService:
         """The cases before and after this one, in the checklist of `subject` it was opened from, as the checklist is
         run: the ticket's own cases, then the regression checks, each in its order. Ids and titles only, read in one
         query."""
-        rows = list(
-            self.checklist_of(subject).order_by('position', 'created_at').values('id', 'title', 'kind')
-        )
+        rows = list(self.checklist_of(subject).order_by('position', 'created_at').values('id', 'title', 'kind'))
         rows.sort(key=lambda row: row['kind'] != QaCaseKind.TICKET)
         index = next(i for i, row in enumerate(rows) if row['id'] == case.pk)
         return QaCaseAround(
@@ -80,15 +103,29 @@ class QaChecklistService:
         return {'id': row['id'], 'title': row['title']}
 
     def progress(self, task: Task) -> QaProgress:
-        results = list(self.checklist_of(task).values_list('result', flat=True))
+        """How the checklist stands. On Flow a pass made on an earlier commit of the ticket's pull request is not
+        counted: the case is run again on the code as it is now."""
+        cases = list(self.checklist_of(task).only('result', 'marked_on_sha'))
+        head = self.counted_head(task)
         return QaProgress(
-            total=len(results),
-            passed=results.count(QaCaseResult.PASSED),
-            failed=results.count(QaCaseResult.FAILED),
+            total=len(cases),
+            passed=sum(case.passed_on(head) for case in cases),
+            failed=sum(case.result == QaCaseResult.FAILED for case in cases),
         )
 
     @staticmethod
-    def as_known(case: QaCase) -> str:
+    def counted_head(subject) -> str | None:
+        """The commit a pass has to be on to count: on a Flow ticket, its pull request's head ('' with none). None
+        anywhere else: any pass counts."""
+        from apps.sprints.flow.services.flow_mode import FlowMode
+
+        if not isinstance(subject, Task) or not FlowMode.applies(subject.sprint.project):
+            return None
+        pr = subject.linked_pull_request()
+        return pr.head_sha if pr is not None else ''
+
+    @classmethod
+    def as_known(cls, case: QaCase) -> str:
         """One case as the QA engineer is told it on a later round: whole,
         so it is not worked out again from the code, and how it went."""
         lines = [f'- [{case.kind}] {case.title}']
@@ -97,13 +134,21 @@ class QaChecklistService:
         if case.where:
             lines.append(f'  Where: {case.where}')
         if case.steps:
-            lines.append(f"  Steps: {' '.join(case.steps.split())}")
+            lines.append(f'  Steps: {" ".join(case.steps.split())}')
         if case.expected:
             lines.append(f'  Expected: {case.expected}')
         last = {QaCaseResult.PASSED: 'passed', QaCaseResult.FAILED: 'failed', QaCaseResult.UNTESTED: 'not run yet'}
         said = f': "{case.note}"' if case.result == QaCaseResult.FAILED and case.note else ''
-        lines.append(f'  Last run: {last.get(case.result, case.result)}{said}')
+        ran = last.get(case.result, case.result)
+        if case.result == QaCaseResult.PASSED and not case.passed_on(cls.counted_head(subject_of(case))):
+            ran = 'passed on an earlier commit, so run it again'
+        lines.append(f'  Last run: {ran}{said}')
         return '\n'.join(lines)
+
+    @classmethod
+    def as_listed(cls, case: QaCase) -> str:
+        """One case as an agent is told it, with the id it is marked by."""
+        return f'{cls.as_known(case)}\n  Id: {case.pk}'
 
     @transaction.atomic
     def write_round(self, run: TaskRun, drafts: Iterable['TestCaseDraft']) -> int:
@@ -122,10 +167,19 @@ class QaChecklistService:
         start = self._next_position(task)
         added = [
             QaCase(
-                **runs_of(task), ticket=self._ticket_of(task, draft), run=run, source=QaCaseSource.AGENT,
+                **runs_of(task),
+                ticket=self._ticket_of(task, draft),
+                run=run,
+                source=QaCaseSource.AGENT,
                 position=start + index,
-                kind=draft.kind, title=draft.title, where=draft.where, steps=draft.steps,
-                expected=draft.expected, why=draft.why, grounds=list(draft.grounds), commit_sha=commit,
+                kind=draft.kind,
+                title=draft.title,
+                where=draft.where,
+                steps=draft.steps,
+                expected=draft.expected,
+                why=draft.why,
+                grounds=list(draft.grounds),
+                commit_sha=commit,
             )
             for index, draft in enumerate(drafts)
         ]
@@ -151,7 +205,14 @@ class QaChecklistService:
             QaCaseMark(case_id=pk, result=QaCaseResult.UNTESTED, cleared_by=run)
             for pk in tested.values_list('pk', flat=True)
         )
-        tested.update(result=QaCaseResult.UNTESTED, note='', marked_by=None, marked_at=None)
+        tested.update(
+            result=QaCaseResult.UNTESTED,
+            note='',
+            marked_by=None,
+            marked_by_agent_slug='',
+            marked_at=None,
+            marked_on_sha='',
+        )
 
     @staticmethod
     def _pushed_commit(task: Task) -> str:
@@ -171,19 +232,37 @@ class QaChecklistService:
         if not title:
             raise TaskMutationError('Say what the test case checks.')
         case = QaCase.objects.create(
-            **runs_of(task), source=QaCaseSource.PERSON, added_by=user, position=self._next_position(task),
-            title=title[:200], steps=steps.strip(), expected=expected.strip(),
+            **runs_of(task),
+            source=QaCaseSource.PERSON,
+            added_by=user,
+            position=self._next_position(task),
+            title=title[:200],
+            steps=steps.strip(),
+            expected=expected.strip(),
         )
         self._announce(task)
         return case
 
     def mark(
-        self, case: QaCase, *, result: str, note: str = '', upload_ids: Iterable = (), user=None,
+        self,
+        case: QaCase,
+        *,
+        result: str,
+        note: str = '',
+        upload_ids: Iterable = (),
+        user=None,
+        agent_slug: str = '',
+        shot_ids: Iterable = (),
+        shots_by=None,
+        shots_for: str = '',
     ) -> QaCase:
-        """Whether a case passed, kept in its history with who said so. A
-        failure needs a note: it becomes what the teammate is told when the
-        work goes back. `upload_ids` are screenshots or recordings already in
-        the bucket, optional either way, kept with this mark for good."""
+        """Whether a case passed, kept in its history with who said so: a
+        person, or the agent testing an automatic Test. A failure needs a
+        note: it becomes what the teammate is told when the work goes back.
+        `upload_ids` are a person's screenshots or recordings already in the
+        bucket; `shot_ids` an agent's screenshots of the preview, uploaded as
+        `shots_by` for the ticket or chat `shots_for`. Optional either way,
+        kept with this mark for good."""
         from apps.uploads.enums import UploadPurpose
 
         from apps.sprints.services.chats.ticket_uploads import TicketUploads
@@ -198,23 +277,50 @@ class QaChecklistService:
             raise TaskMutationError('Say what went wrong, so it can be fixed.')
         upload_ids = [str(upload_id) for upload_id in upload_ids]
         tested = result != QaCaseResult.UNTESTED
-        if not tested and upload_ids:
+        shot_ids = [str(shot_id) for shot_id in shot_ids]
+        if not tested and (upload_ids or shot_ids):
             raise TaskMutationError('Evidence goes with a case marked passed or failed.')
 
         with transaction.atomic():
             uploads = TicketUploads.take(
-                user=user, purpose=UploadPurpose.QA_EVIDENCE, owner_id=case.pk, upload_ids=upload_ids,
+                user=user,
+                purpose=UploadPurpose.QA_EVIDENCE,
+                owner_id=case.pk,
+                upload_ids=upload_ids,
             )
             # The history records the action and who took it, even a reset to
             # untested; the case keeps where it stands now, from that entry.
             mark = QaCaseMark.objects.create(
-                case=case, result=result, note=note if failed else '', marked_by=user,
+                case=case,
+                result=result,
+                note=note if failed else '',
+                marked_by=user,
+                marked_by_agent_slug=agent_slug if tested else '',
             )
             case.result = mark.result
             case.note = mark.note
             case.marked_by = user if tested else None
+            case.marked_by_agent_slug = mark.marked_by_agent_slug
             case.marked_at = mark.created_at if tested else None
-            case.save(update_fields=['result', 'note', 'marked_by', 'marked_at', 'updated_at'])
+            case.marked_on_sha = (self.counted_head(subject) or '') if tested else ''
+            case.save(
+                update_fields=[
+                    'result',
+                    'note',
+                    'marked_by',
+                    'marked_by_agent_slug',
+                    'marked_at',
+                    'marked_on_sha',
+                    'updated_at',
+                ]
+            )
+            if shot_ids:
+                uploads += TicketUploads.take(
+                    user=shots_by,
+                    purpose=UploadPurpose.PREVIEW_SHOT,
+                    owner_id=shots_for,
+                    upload_ids=shot_ids,
+                )
             QaEvidenceStore().keep(mark, uploads)
         from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
 

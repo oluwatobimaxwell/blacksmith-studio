@@ -20,4 +20,4 @@ class TeamDutiesTests(StandInTeam, SimpleTestCase):
         self.assertEqual((data['role_key'], data['duties']), ('staff', ['review_pull_requests']))
 
     def test_should_give_an_agent_without_a_duty_an_empty_list(self) -> None:
-        self.assertEqual(AgentSerializer(agent_registry.for_role('qa')).data['duties'], [])
+        self.assertEqual(AgentSerializer(agent_registry.for_role('designer')).data['duties'], [])

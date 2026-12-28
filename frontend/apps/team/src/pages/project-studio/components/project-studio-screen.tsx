@@ -12,6 +12,7 @@ import { useFileFromAddress } from '../hooks/use-file-from-address'
 import { isChatUnstarted } from '@/features/studio/conversation/utils/is-chat-unstarted'
 import { useProjectStudio } from '../hooks/use-project-studio'
 import { useTicketFromAddress } from '../hooks/use-ticket-from-address'
+import { useOfferTicketPick } from '@/features/ticket-drawer'
 import { ChatRecent } from './chat-recent'
 import { ProjectStudioOverview } from './project-studio-overview'
 import { StudioScreenShell } from './studio-screen-shell'
@@ -34,7 +35,8 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
   const studio = useProjectStudio({ projectId, projectName, repoName, session })
   const { chat, page, side, work } = studio
   const { panel } = chat
-  useTicketFromAddress(chat.composer.pickTicket, chat.composer.openTickets)
+  useTicketFromAddress(chat.composer.pickTicket)
+  useOfferTicketPick(chat.composer.canPickTicket ? chat.composer.pickTicket : null)
   useFileFromAddress(studio.openCode)
 
   return (
@@ -67,7 +69,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             branch={studio.branch}
             changes={studio.tabs.changes}
             pr={studio.pr}
-            isOutPerTicket={studio.isOutPerTicket}
+            branches={studio.branches}
             projectId={projectId}
             sessionConnectors={chat.controls.sessionConnectors}
             chatWork={studio.chatWork}
@@ -105,7 +107,9 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             />
           )
         }
-        step={panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} />}
+        step={
+          panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} projectId={projectId} />
+        }
         kept={
           <KeptAppTabs
             key={subjectId(work.target)}

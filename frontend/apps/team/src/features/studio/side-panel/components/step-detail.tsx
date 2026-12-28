@@ -2,6 +2,7 @@ import type { StudioBranch } from '../../utils/studio-branch'
 import type { PanelSelection } from '../hooks/use-side-panel'
 import { CommandDetail } from './command-detail'
 import { EditDetail } from './edit-detail'
+import { SubAgentTranscript } from './sub-agent-transcript'
 import { WorkDetail } from './work-detail'
 
 interface Props {
@@ -20,5 +21,7 @@ export function StepDetail({ work, selection, onOpen }: Props) {
       return work && <EditDetail work={work} selection={selection} />
     case 'command':
       return work && <CommandDetail target={work.target} selection={selection} />
+    case 'sub-agent':
+      return <SubAgentTranscript item={selection.item} onOpen={onOpen} />
   }
 }

@@ -140,6 +140,7 @@ function turnMessage(spec: TicketChatSpec, turn: TurnSpec, index: number): TaskM
     // Just before the run it starts, so the chat draws the message first.
     delivered_at: secondsBefore(at(turn.at), 30),
     created_at: secondsBefore(at(turn.at), 30),
+    flow: null,
   }
 }
 

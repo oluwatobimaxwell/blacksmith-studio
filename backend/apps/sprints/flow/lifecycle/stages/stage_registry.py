@@ -3,6 +3,7 @@ Draft, Cancelled) takes every ticket and runs nothing."""
 
 from __future__ import annotations
 
+from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.stages.base_stage import BaseStage
 
@@ -19,6 +20,12 @@ class StageRegistry:
     @classmethod
     def of(cls, status: str) -> BaseStage | None:
         return cls._stages.get(status)
+
+    @classmethod
+    def action_of(cls, run) -> BaseAction | None:
+        """The action a `FlowActionRun` is a run of, or None when its stage no longer lists it."""
+        stage = cls.of(run.stage)
+        return stage.action_named(run.moment, run.action) if stage is not None else None
 
     @classmethod
     def check(cls, step: FlowStep) -> None:

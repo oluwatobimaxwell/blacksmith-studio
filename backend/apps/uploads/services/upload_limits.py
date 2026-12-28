@@ -41,6 +41,9 @@ class UploadLimits:
             per_request=5,
             types_said='an image, a video, a PDF or a text file',
         ),
+        UploadPurpose.PREVIEW_SHOT: UploadLimit(
+            types=('image/png',), max_bytes=10 * MB, per_request=5, types_said='a PNG screenshot'
+        ),
         UploadPurpose.DESIGN_REVIEW: UploadLimit(
             types=('image/', 'video/'),
             max_bytes=25 * MB,

@@ -28,5 +28,6 @@ class SessionContext:
             task=grant.task,
             session=grant.session,
             agent_slug=grant.agent_slug,
+            turn=grant.turn,
             latest_view=grant.latest_view,
         )

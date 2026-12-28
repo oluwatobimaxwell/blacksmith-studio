@@ -15,6 +15,8 @@ class StageRoute:
     BEFORE_REVIEW: tuple[str, ...]
     #: Whether a ticket in review waits for CI before it moves on.
     WAITS_FOR_CI: bool = False
+    #: Whether moving a ticket into review queues its review by itself, so a caller that moved it does not.
+    REVIEWS_ON_ENTRY: bool = False
 
     def past_review(self, task: Task) -> str | None:
         """Where an approved ticket in review goes, or None to stay."""
@@ -31,6 +33,11 @@ class StageRoute:
     def reopened(self, task: Task) -> str:
         """Where an accepted ticket goes back to."""
         raise NotImplementedError
+
+    def pushed(self, task: Task) -> str | None:
+        """Where a ticket goes when its pull request is pushed to after the review approved it, or None to have the
+        new commits reviewed where it is."""
+        return None
 
     def approved(self, task: Task, *, just_reviewed: bool) -> bool:
         """Whether the ticket's review passed: on the word of a review that has just approved it, or asked."""

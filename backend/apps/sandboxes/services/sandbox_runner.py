@@ -69,6 +69,7 @@ class SandboxRunner(AgentRunner):
         email: str = COMMIT_EMAIL,
         github: Any = None,
         working_style: str = '',
+        unattended: bool = False,
         app_work: Any = None,
     ) -> None:
         """`session` is the one the teammate keeps on the ticket. `merge_in`
@@ -78,7 +79,8 @@ class SandboxRunner(AgentRunner):
         and commits and pushes after every reply. `author` and `email` are
         who its commits are by. `github`, when given, is the developer's own
         GitHub access for the session's `gh` command. `working_style` is how they want the teammate to work with
-        them, set in the session's configuration. `app_work`, when the chat works on a Studio app, is its folder
+        them, set in the session's configuration. `unattended`, a chat no person reads as it works: its agent asks
+        nobody. `app_work`, when the chat works on a Studio app, is its folder
         beside the tree: brought in before the agent starts, worked in with the tree, and saved after each reply and
         at the end."""
         self._subject = subject
@@ -98,6 +100,7 @@ class SandboxRunner(AgentRunner):
         self._email = email
         self._github = github
         self._working_style = working_style
+        self._unattended = unattended
         self._app_work = app_work
 
     def watch(self, *, prompt: str, target: Any = None) -> Iterator[dict[str, Any]]:
@@ -334,7 +337,7 @@ class SandboxRunner(AgentRunner):
         for event in box.agent.watch(
             cwd=box.cwd, write=True, prompt=prompt, inbox=self._inbox_for(box), agent_tools_url=agent_tools_url,
             session=self._session, persistent=self._persistent, github=self._github,
-            working_style=self._working_style,
+            working_style=self._working_style, unattended=self._unattended,
             more_dirs=self._app_work.dirs if self._app_work is not None else (), **kwargs,
         ):
             kind = event.get('kind')

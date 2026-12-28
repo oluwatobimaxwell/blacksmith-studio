@@ -18,7 +18,7 @@ class AppTicketStatus:
     #: Build, so an app cannot send a ticket back there.
     ON_FLOW: dict[str, str] = {
         TaskStatus.IN_PROGRESS: TaskStatus.BUILD,
-        TaskStatus.IN_REVIEW: TaskStatus.TEST,
+        TaskStatus.IN_REVIEW: TaskStatus.REVIEW,
     }
 
     @staticmethod

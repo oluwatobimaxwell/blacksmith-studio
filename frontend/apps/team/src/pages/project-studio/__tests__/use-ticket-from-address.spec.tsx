@@ -12,27 +12,24 @@ vi.mock('@/api/hooks/tasks', () => ({
 
 function arrive(address: string) {
   const pick = vi.fn()
-  const openTab = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
   )
-  const view = renderHook(() => (useTicketFromAddress(pick, openTab), useLocation()), { wrapper })
-  return { pick, openTab, view }
+  const view = renderHook(() => (useTicketFromAddress(pick), useLocation()), { wrapper })
+  return { pick, view }
 }
 
 describe('useTicketFromAddress', () => {
-  it('should put the ticket in the composer, open it in the Tickets tab with the chat folded away, and take it off the address', async () => {
-    const { pick, openTab, view } = arrive('/new?start=t-107')
+  it('should put the ticket in the composer, open it in its drawer, and take the start off the address', async () => {
+    const { pick, view } = arrive('/new?start=t-107')
 
-    await waitFor(() => expect(view.result.current.search).toBe(''))
+    await waitFor(() => expect(view.result.current.search).toBe('?ticket=t-107'))
     expect(pick).toHaveBeenCalledWith(expect.objectContaining({ id: 't-107', code: 'LDG-107' }))
-    expect(openTab).toHaveBeenCalledOnce()
-    expect(openTab).toHaveBeenCalledWith('t-107', true)
   })
 
   it('should do nothing when the address names no ticket', () => {
-    const { pick, openTab } = arrive('/new')
+    const { pick, view } = arrive('/new')
     expect(pick).not.toHaveBeenCalled()
-    expect(openTab).not.toHaveBeenCalled()
+    expect(view.result.current.search).toBe('')
   })
 })

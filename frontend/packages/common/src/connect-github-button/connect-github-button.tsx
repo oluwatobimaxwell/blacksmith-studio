@@ -10,6 +10,8 @@ interface ConnectGithubButtonProps {
   /** Show why the popup failed. Off where the button sits in a row
    *  and an alert would break the layout. */
   showError?: boolean
+  /** Once GitHub says the connection went through. */
+  onConnected?: () => void
 }
 
 /**
@@ -24,8 +26,9 @@ export function ConnectGithubButton({
   label = 'Connect GitHub',
   size = 'sm',
   showError = false,
+  onConnected,
 }: ConnectGithubButtonProps) {
-  const popup = useGithubOAuthPopup()
+  const popup = useGithubOAuthPopup(onConnected)
 
   const button = (
     <Button

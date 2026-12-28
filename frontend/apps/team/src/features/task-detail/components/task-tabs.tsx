@@ -3,18 +3,16 @@ import { Activity, ListChecks, MessageSquare, Shapes } from 'lucide-react'
 import { Box } from '@chakra-ui/react'
 import { Flex, UnderlineTabs, type UnderlineTab } from '@blacksmith/ui-kit'
 import type { Task } from '@blacksmith/api'
-import { useCanvasAttachments } from '@/api/hooks/ai'
-import { useLiveTaskActivity } from '@/api/ws-v2'
-import { useCurrentProject } from '@/shared/hooks'
 import { CommentSystem, type CommentSystemHandle } from '@blacksmith/common'
-import { useComments } from '@blacksmith/common'
 import { ReviewCommentChip } from '@/shared/components/review-drawer'
 import { QaChecklistFrame, type TaskQaChecklist } from '@/shared/components/qa-checklist'
 import { taskTarget } from '@/api/hooks/chat'
 import type { TaskFocus } from '../hooks/use-task-page-state'
+import { useTaskTabs } from '../hooks/use-task-tabs'
 import { ActivityFeed } from './activity'
 import { TabLabel } from '@/shared/components/tab-label'
 import { TaskViews } from './task-views'
+import type { TaskTabKey } from '../utils'
 
 interface TaskTabsProps {
   task: Task
@@ -26,9 +24,6 @@ interface TaskTabsProps {
   selectedCaseId: string | null
   onSelectCase: (caseId: string) => void
 }
-
-const TABS = ['comments', 'tests', 'activity', 'views'] as const
-type TabKey = (typeof TABS)[number]
 
 /**
  * The thread, the audit trail, the views drawn for this task and its
@@ -61,20 +56,10 @@ export function TaskTabs({
 }: TaskTabsProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const commentsRef = useRef<CommentSystemHandle | null>(null)
-  const activeKey: TabKey = focus === 'activity' || focus === 'views' || focus === 'tests' ? focus : 'comments'
-
-  // Pre-fetch counts so the segments can show them without waiting
-  // for their view to be opened.
-  const { projectId } = useCurrentProject()
-  const activityQuery = useLiveTaskActivity({ projectId, taskId: task.id })
-  const viewsQuery = useCanvasAttachments({ taskId: task.id })
-  const commentsQuery = useComments({
-    subjectType: 'task',
-    subjectId: task.id,
-  })
+  const { counts, shown, activeKey, stageRuns } = useTaskTabs(task, focus, qa.progress.total)
 
   useEffect(() => {
-    if (focus === 'activity' || focus === 'comments' || focus === 'views' || focus === 'tests') {
+    if (focus && focus !== 'description') {
       containerRef.current?.scrollIntoView({
         behavior: 'smooth',
         block: 'start',
@@ -82,32 +67,33 @@ export function TaskTabs({
     }
   }, [focus])
 
-  const tabs: UnderlineTab<TabKey>[] = [
+  const allTabs: UnderlineTab<TaskTabKey>[] = [
     {
       value: 'comments',
-      label: <TabLabel label="Comments" count={commentsQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Comments" count={counts.comments} />,
       icon: <MessageSquare size={14} aria-hidden />,
       ariaLabel: 'Comments',
     },
     {
       value: 'tests',
-      label: <TabLabel label="Tests" count={qa.progress.total} />,
+      label: <TabLabel label="Tests" count={counts.tests} />,
       icon: <ListChecks size={14} aria-hidden />,
       ariaLabel: 'Tests',
     },
     {
       value: 'activity',
-      label: <TabLabel label="Activity" count={activityQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Activity" count={counts.activity} />,
       icon: <Activity size={14} aria-hidden />,
       ariaLabel: 'Activity',
     },
     {
       value: 'views',
-      label: <TabLabel label="Views" count={viewsQuery.data?.count ?? 0} />,
+      label: <TabLabel label="Views" count={counts.views} />,
       icon: <Shapes size={14} aria-hidden />,
       ariaLabel: 'Views',
     },
   ]
+  const tabs = allTabs.filter((tab) => shown.includes(tab.value))
 
   return (
     <Flex direction="column" gap="lg" ref={containerRef}>
@@ -127,7 +113,7 @@ export function TaskTabs({
       </Box>
 
       <Box role="tabpanel" aria-label="Activity" display={activeKey === 'activity' ? 'block' : 'none'}>
-        <ActivityFeed taskId={task.id} />
+        <ActivityFeed taskId={task.id} stageRuns={stageRuns} />
       </Box>
 
       <Box role="tabpanel" aria-label="Views" display={activeKey === 'views' ? 'block' : 'none'}>

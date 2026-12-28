@@ -1,9 +1,11 @@
-import type { TaskRun } from '@blacksmith/api'
+import type { FlowAsked, FlowTicketMove, TaskRun } from '@blacksmith/api'
 import type {
   AppStepTool,
   ArtifactStep,
   AskedQuestion,
   ConnectorCall,
+  FlowStep,
+  TestingStep,
   PresentedPlan,
   PreviewStep,
   QuestionAnswer,
@@ -86,6 +88,13 @@ export type TurnBlock =
        *  Left out when the answer is kept by the chat's session. */
       answer?: string | null
     }
+  /** A Flow ticket's intent or spec written, or the ticket moved: its tool call, kept under `ref` with what it
+   *  answered. */
+  | { type: 'flow'; id: string; runId: string; ref: string; step: FlowStep }
+  /** Test cases written, the preview tried or a case marked: its tool call, kept under `ref` with what it answered. */
+  | { type: 'testing'; id: string; runId: string; ref: string; step: TestingStep }
+  /** GitHub refused the developer's access: the card to reconnect it, where the teammate asked. */
+  | { type: 'github'; id: string }
   /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its
    *  folder. One per app in a turn, moved on to where its work last was. */
   | { type: 'app'; id: string; runId: string; key: string; name: string; calls: AppCall[]; work: WorkBlock }
@@ -115,8 +124,24 @@ export interface TurnItem {
   isLatest: boolean
 }
 
+/** A stage agent's part, worked in a session of its own beside the chat's agent: what Flow asked it, and its turns,
+ *  drawn as one card whose transcript opens in the panel. */
+export interface SubAgentItem {
+  type: 'sub-agent'
+  id: string
+  flow: FlowAsked
+  /** The brief Flow sent it. */
+  brief: string
+  /** When Flow asked it. */
+  at: string
+  /** The run that read the brief; null until one has. */
+  runId: string | null
+  turns: TurnItem[]
+}
+
 export type TimelineItem =
   | TurnItem
+  | SubAgentItem
   | {
       type: 'message'
       id: string
@@ -126,3 +151,8 @@ export type TimelineItem =
     }
   /** Sent by the developer and not yet shown back by the server. */
   | { type: 'pending'; id: string; pending: OutgoingMessage }
+  /** On Flow: a ticket of the chat moved to a stage, with the stage actions it set off, where it happened. */
+  | { type: 'flow-move'; id: string; move: FlowTicketMove }
+
+/** A testing tool call in a turn. */
+export type TestingBlock = Extract<TurnBlock, { type: 'testing' }>

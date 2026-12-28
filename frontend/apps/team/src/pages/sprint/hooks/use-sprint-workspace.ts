@@ -4,6 +4,7 @@ import { usePlace } from '@blacksmith/common/place'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCurrentProject, useStableCallback } from '@/shared/hooks'
+import { useTicketDrawer } from '@/shared/ticket-link'
 import { useSprintArchivePrompt } from './use-sprint-archive-prompt'
 import { useSprintCompletionPrompt } from './use-sprint-completion-prompt'
 import { useSprintDeletePrompt } from './use-sprint-delete-prompt'
@@ -31,9 +32,8 @@ export function useSprintWorkspace({ sprint, onDeleted }: Options) {
   const archive = useSprintArchivePrompt({ sprint })
   const setAside = useDisclosure()
   const brief = useDisclosure()
-  const openTask = useStableCallback((task: Task) =>
-    go(p.build(Path.TaskDetail, { sprintId: sprint.id, taskId: task.id })),
-  )
+  const drawer = useTicketDrawer()
+  const openTask = useStableCallback((task: Task) => drawer.open(task.id))
   const openPlan = () => go(p.build(Path.SprintStudio, { sprintId: sprint.id }))
   const { project } = useCurrentProject()
   /** Only for someone who manages the project's sprints, and not on an archived sprint. */

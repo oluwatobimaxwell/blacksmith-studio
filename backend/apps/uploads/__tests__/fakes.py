@@ -34,6 +34,11 @@ class FakeBucket:
         self.arrive(key, size=size, content_type=content_type, text=text)
         return size
 
+    def put_bytes(self, key: str, body: bytes, *, content_type: str) -> int:
+        self.objects[key] = StoredObject(size=len(body), content_type=media_type(content_type))
+        self.bodies[key] = body
+        return len(body)
+
     def read_text(self, key: str) -> str:
         return self.texts[key]
 

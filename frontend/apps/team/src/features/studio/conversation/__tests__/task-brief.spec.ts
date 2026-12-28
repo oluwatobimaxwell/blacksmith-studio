@@ -16,7 +16,6 @@ describe('taskBriefInMessage', () => {
       code: 'S1-003',
       title: 'Upgrade tinypool in frontend/package-lock.json',
       taskId: 't-3',
-      sprintId: 's-1',
       description: 'Upgrade tinypool from 1.1.1 to 2.1.2 or later.\n\nWhere: frontend/package-lock.json',
     })
     expect(text).toBe('Keep the lockfile otherwise as it is.')

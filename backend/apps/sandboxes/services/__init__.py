@@ -7,6 +7,7 @@ from .machines import SandboxMachines
 from .one_off_box import OneOffBox
 from .project_bases import ProjectBases
 from .reconciler import SandboxReconciler
+from .running_box import RunningBox
 from .sandbox_archives import SandboxArchives
 from .sandbox_code import SandboxCode
 from .sandbox_ground import SandboxGround
@@ -25,6 +26,7 @@ __all__ = [
     'SandboxGround',
     'SandboxReconciler',
     'ProjectBases',
+    'RunningBox',
     'SandboxArchives',
     'SandboxCode',
     'SandboxRunner',

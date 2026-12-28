@@ -153,6 +153,8 @@ class TaskStatusChanges:
         route = StageRoutes.of(task)
         if task.status in route.BEFORE_REVIEW:
             self.set_task_status(actor=actor, task=task, status=route.REVIEWING)
+            if route.REVIEWS_ON_ENTRY:
+                return
         else:
             ReviewEntryGate.check(task)
         self._dispatch_pr_review(task=task)

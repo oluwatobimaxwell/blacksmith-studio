@@ -18,13 +18,7 @@ export function QaAddProof({ actions, qaCase, label, icon: Icon = Plus }: Props)
   const proof = useQaMarkDrawer(actions, qaCase, 'passed')
   return (
     <>
-      <Button
-        variant="soft"
-        size="sm"
-        alignSelf="center"
-        leftIcon={<Icon size={14} aria-hidden />}
-        onClick={proof.open}
-      >
+      <Button variant="subtle" size="sm" leftIcon={<Icon size={14} aria-hidden />} onClick={proof.open}>
         {label}
       </Button>
       <QaMarkDrawer drawer={proof} qaCase={qaCase} />

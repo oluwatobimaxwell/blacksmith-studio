@@ -1,11 +1,11 @@
-"""`AskIntentApproval` — ask the owner to approve the intent. Not built yet."""
+"""`AskIntentApproval` — the owner is asked to approve the intent once it is drafted."""
 
 from __future__ import annotations
 
-from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
-from apps.sprints.models.enums.flow_action_kind import FlowActionKind
+from apps.sprints.flow.lifecycle.stages.common.actions.ask_draft_approval import AskDraftApproval
+from apps.sprints.models import FlowDraftPart
 
 
-class AskIntentApproval(BaseAction):
-    kind = FlowActionKind.EMAIL
+class AskIntentApproval(AskDraftApproval):
+    part = FlowDraftPart.INTENT
     summary = 'Ask the owner to approve the intent.'

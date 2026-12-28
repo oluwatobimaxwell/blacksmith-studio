@@ -69,6 +69,7 @@ from apps.sprints.serializers import (
     CreateTaskPrResponseSerializer,
     LinkTaskGithubInputSerializer,
     TaskActivityEventSerializer,
+    TaskDetailSerializer,
     TaskRunSerializer,
     TaskPullRequestSerializer,
     TaskSerializer,
@@ -135,6 +136,9 @@ class TaskViewSet(
     permission_classes = [IsAuthenticated]
     filterset_class = TaskFilter
     service = TaskService()
+
+    def get_serializer_class(self):
+        return TaskDetailSerializer if self.action == 'retrieve' else super().get_serializer_class()
 
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):

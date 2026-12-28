@@ -4,10 +4,13 @@ import { ImageLightbox } from './image-lightbox'
 import { ViewerBody } from './viewer-renderers'
 import { ViewerHeader } from './viewer-header'
 import type { ConversationAttachment } from '../types'
+import type { GalleryStep } from './gallery-step'
 
 interface AttachmentViewerModalProps {
   attachment: ConversationAttachment | null
   onClose: () => void
+  /** Where a picture sits in the row it was opened from, to step to the ones beside it. */
+  step?: GalleryStep
 }
 
 /**
@@ -16,10 +19,10 @@ interface AttachmentViewerModalProps {
  * gets the right renderer for its kind via `ViewerBody`, with its
  * filename + download in the header strip.
  */
-export function AttachmentViewerModal({ attachment, onClose }: AttachmentViewerModalProps) {
+export function AttachmentViewerModal({ attachment, onClose, step }: AttachmentViewerModalProps) {
   const isOpen = attachment !== null
   const kind = attachment ? getAttachmentKind(attachment) : 'other'
-  if (attachment && kind === 'image') return <ImageLightbox attachment={attachment} onClose={onClose} />
+  if (attachment && kind === 'image') return <ImageLightbox attachment={attachment} onClose={onClose} step={step} />
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="full" motionPreset="slideInBottom">

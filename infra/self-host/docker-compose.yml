@@ -56,6 +56,10 @@ x-django-env: &django-env
   AGENT_LAUNCHER_URL: http://launcher:8770
   # Where the agent's whiteboards are built and drawn; RENDERER_TOKEN comes from `.env`.
   RENDERER_URL: http://renderer:8090
+  # The same browser on the sandbox network only, where the tester opens the app it started in its sandbox.
+  BOX_BROWSER_URL: http://box-browser:8090
+  # Its own token, not the renderer's: the pages it opens are agent-written.
+  BOX_BROWSER_TOKEN: ${BOX_BROWSER_TOKEN:?run install.sh again to add BOX_BROWSER_TOKEN}
   STANDUPS_ENABLED: "false"
   APPLY_PLAN_CATALOG_ON_START: "false"
 
@@ -224,6 +228,17 @@ services:
     image: ${BLACKSMITH_IMAGES}/blacksmith-renderer:${BLACKSMITH_VERSION}
     environment:
       RENDERER_TOKEN: ${RENDERER_TOKEN:?run install.sh again to add RENDERER_TOKEN}
+    restart: unless-stopped
+
+  # The renderer again, on the sandbox network only: it opens the app an agent started in its sandbox. Off the
+  # default network, so a page it runs reaches the boxes and nothing else.
+  box-browser:
+    image: ${BLACKSMITH_IMAGES}/blacksmith-renderer:${BLACKSMITH_VERSION}
+    environment:
+      RENDERER_TOKEN: ${BOX_BROWSER_TOKEN:?run install.sh again to add BOX_BROWSER_TOKEN}
+      # Deployed previews are opened through the egress proxy: public HTTPS sites only, no private address.
+      EGRESS_PROXY: http://egress:8888
+    networks: [sandbox]
     restart: unless-stopped
 
   egress:

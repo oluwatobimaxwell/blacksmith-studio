@@ -121,6 +121,19 @@ class AppDevInstalls:
         return ''
 
     @staticmethod
+    def source_for(version, viewer) -> App | None:
+        """The workspace's own app a dev install is made from, for its developer when they may change its code: added
+        to a chat, it runs there. None for anyone else."""
+        from apps.studio_apps.sources.app_source_access import AppSourceAccess
+
+        if viewer is None or viewer.pk != version.app.developer_id:
+            return None
+        source = App.objects.filter(
+            key=version.manifest.get('id', ''), publisher_id=version.app.publisher_id, developer__isnull=True
+        ).first()
+        return source if source is not None and AppSourceAccess.refusal(viewer, source) is None else None
+
+    @staticmethod
     def chat_deleted(session) -> None:
         """The chat's key revoked, and its connections closed once that is committed."""
         ChatDevKeys.revoke(session)

@@ -28,6 +28,8 @@ export {
   REVIEW_RESULT_META,
   TASK_STATUS_META,
   TASK_STATUS_ORDER,
+  FLOW_STAGE_ORDER,
+  pickableStatuses,
   type SprintProgress,
   type ReviewResultMeta,
   type TaskPriorityMeta,
@@ -117,3 +119,5 @@ export { isAgentId, oneAgentId, THE_AGENT } from './the-agent'
 export { THE_REVIEWER } from './the-reviewer'
 export { agentMarkSrc } from './agent-mark-src'
 export * from './sprint-widen-key'
+export { LIFECYCLE_RUN_STATUS } from './lifecycle-run-status'
+export { draftOfStage } from './draft-awaited'

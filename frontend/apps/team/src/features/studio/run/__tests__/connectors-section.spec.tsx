@@ -82,11 +82,11 @@ describe('ConnectorsSection', () => {
     expect(screen.getByText('1 sign-in needed')).toBeInTheDocument()
   })
 
-  it('should say none are on when the project has none', async () => {
+  it('should show nothing when the project has none on', async () => {
     vi.mocked(useProjectConnectors).mockReturnValue({ data: [] } as never)
     render(<ConnectorsSection projectId="p-1" session={null} />)
 
-    expect(screen.getByText('None on for this project')).toBeInTheDocument()
+    expect(screen.queryByText('Connectors')).not.toBeInTheDocument()
   })
 
   it('should offer to sign in to a connector its members sign in to, coming back to this page', async () => {

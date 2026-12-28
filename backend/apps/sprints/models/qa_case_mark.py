@@ -24,6 +24,7 @@ class QaCaseMark(BaseModel):
     marked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
     )
+    marked_by_agent_slug = models.CharField(max_length=64, blank=True, default='')
     cleared_by = models.ForeignKey(
         TaskRun, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
     )

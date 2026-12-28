@@ -10,6 +10,8 @@ class TeamDuty(models.TextChoices):
     PLAN_SPRINTS = 'plan_sprints', 'Plans the sprint'
     REVIEW_PULL_REQUESTS = 'review_pull_requests', 'Reviews pull requests'
     UNBLOCK = 'unblock', 'Helps you get unblocked'
+    TEST_TICKETS = 'test_tickets', 'Tests tickets'
+    RELEASE_TICKETS = 'release_tickets', 'Merges finished tickets'
 
 
 class TeamDuties:
@@ -21,6 +23,8 @@ class TeamDuties:
         TeamDuty.PLAN_SPRINTS: AgentRole.EM,
         TeamDuty.REVIEW_PULL_REQUESTS: AgentRole.STAFF,
         TeamDuty.UNBLOCK: AgentRole.TL,
+        TeamDuty.TEST_TICKETS: AgentRole.QA,
+        TeamDuty.RELEASE_TICKETS: AgentRole.DEVOPS,
     }
 
     @classmethod
@@ -40,6 +44,16 @@ class TeamDuties:
     def reviewer_slug(cls) -> str:
         """Who reviews pull requests and runs walkthroughs."""
         return cls.slug_for(TeamDuty.REVIEW_PULL_REQUESTS)
+
+    @classmethod
+    def tester_slug(cls) -> str:
+        """Who runs a ticket's test cases on its preview when its Test is automatic."""
+        return cls.slug_for(TeamDuty.TEST_TICKETS)
+
+    @classmethod
+    def releaser_slug(cls) -> str:
+        """Who checks a ticket's pull request and merges it when its Deploy is automatic."""
+        return cls.slug_for(TeamDuty.RELEASE_TICKETS)
 
     @classmethod
     def of(cls, role_key: str) -> list[str]:

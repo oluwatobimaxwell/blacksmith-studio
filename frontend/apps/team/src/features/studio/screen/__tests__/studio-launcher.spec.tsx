@@ -22,17 +22,17 @@ const items = (kind: 'task' | 'session' | 'chat', apps: ReturnType<typeof pages>
 const menu = { target: { kind: 'task' as const, taskId: 't1' }, pages: [], apps: [] }
 
 describe('StudioLauncher', () => {
-  it('should group what opens beside the chat by the part of the work it is for, in order', () => {
+  it('should list what opens beside the chat as plain lines, in the order the work goes', () => {
     render(<StudioLauncher items={items('session')} menu={menu} />)
 
-    const nav = within(screen.getByRole('navigation', { name: 'Open beside the chat' }))
-    const sections = nav.getAllByRole('region').map((section) => section.getAttribute('aria-label'))
-    expect(sections).toEqual(['Work', 'Check', 'Ship'])
-    const work = within(screen.getByRole('region', { name: 'Work' }))
-    expect(work.getAllByRole('button').map((row) => row.textContent)).toEqual(
-      ['Tickets', 'Artifacts', 'Code', 'Changes80Ctrl+D'].map((text) => expect.stringContaining(text.slice(0, 4))),
+    const lines = within(screen.getByRole('region', { name: 'Pages' })).getAllByRole('button')
+    expect(lines.map((line) => line.textContent)).toEqual(
+      ['Tickets', 'Artifacts', 'Code', 'Changes']
+        .map((name) => expect.stringContaining(name))
+        .concat(Array(lines.length - 4).fill(expect.any(String))),
     )
-    expect(work.getByText('80')).toBeInTheDocument()
+    // How many a page holds is its tab's to say, not the launcher's.
+    expect(screen.queryByText('80')).not.toBeInTheDocument()
   })
 
   it("should list the workspace's apps apart, after what Studio comes with", () => {
@@ -46,12 +46,7 @@ describe('StudioLauncher', () => {
     render(<StudioLauncher items={items('session', [hello])} menu={menu} />)
 
     const nav = within(screen.getByRole('navigation', { name: 'Open beside the chat' }))
-    expect(nav.getAllByRole('region').map((section) => section.getAttribute('aria-label'))).toEqual([
-      'Work',
-      'Check',
-      'Ship',
-      'Apps',
-    ])
+    expect(nav.getAllByRole('region').map((section) => section.getAttribute('aria-label'))).toEqual(['Pages', 'Apps'])
     expect(
       within(screen.getByRole('region', { name: 'Apps' })).getByRole('button', { name: /Hello/ }),
     ).toBeInTheDocument()

@@ -2,7 +2,6 @@ import { memo } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Task } from '@blacksmith/api'
-import { TaskPreview } from '@blacksmith/common/task-runs'
 import { BOARD_SETTLE } from '../../../utils'
 import { TaskCard } from './task-card'
 
@@ -29,19 +28,17 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   })
 
   return (
-    <TaskPreview task={task} placement="right-start">
-      <TaskCard
-        ref={setNodeRef}
-        task={task}
-        currentUserId={currentUserId}
-        onClick={onClick}
-        isDragging={isDragging}
-        dragStyle={{
-          transform: CSS.Transform.toString(transform),
-          transition,
-        }}
-        dragHandleProps={{ ...attributes, ...listeners }}
-      />
-    </TaskPreview>
+    <TaskCard
+      ref={setNodeRef}
+      task={task}
+      currentUserId={currentUserId}
+      onClick={onClick}
+      isDragging={isDragging}
+      dragStyle={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      dragHandleProps={{ ...attributes, ...listeners }}
+    />
   )
 })

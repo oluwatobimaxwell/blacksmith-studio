@@ -28,14 +28,14 @@ function renderBrief(description: string) {
 }
 
 describe('TaskBrief · the view slot', () => {
-  it('should place the view above the acceptance criteria', () => {
+  it('should place the view in the acceptance criteria, above them', () => {
     // A drawing of the thing belongs next to the list of what the
     // thing has to do — the criteria are what the reader checks it
     // against.
     const { container } = renderBrief(BRIEF)
 
     const text = container.textContent ?? ''
-    expect(text.indexOf('the view')).toBeGreaterThan(text.indexOf('A failed sign-in explains itself.'))
+    expect(text.indexOf('the view')).toBeGreaterThan(text.indexOf('Acceptance criteria'))
     expect(text.indexOf('the view')).toBeLessThan(text.indexOf('Wrong password shows a message'))
   })
 
@@ -51,5 +51,24 @@ describe('TaskBrief · the view slot', () => {
     renderBrief('Just a one-liner.')
 
     expect(screen.getByTestId('slot')).toBeInTheDocument()
+  })
+})
+
+describe('TaskBrief · folded sections', () => {
+  it('should open the first section and fold the rest under their headings', () => {
+    renderBrief(BRIEF)
+
+    const expanded = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('aria-expanded')
+    expect([expanded(/Context/), expanded(/Outcome/), expanded(/Acceptance criteria/)]).toEqual([
+      'true',
+      'false',
+      'false',
+    ])
+  })
+
+  it('should fold every section when something comes before the brief', () => {
+    render(<TaskBrief task={task(BRIEF)} lead={<div>the intent</div>} />)
+
+    expect(screen.getByRole('button', { name: /Context/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })

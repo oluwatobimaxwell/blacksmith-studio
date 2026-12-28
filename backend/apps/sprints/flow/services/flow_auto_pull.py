@@ -1,36 +1,35 @@
-"""`FlowAutoPull` — Build filled on its own, on a Flow project that switched automatic pulling on."""
+"""`FlowAutoPull` — a Flow board's stages filled on their own: Build from Specs on a project that pulls into Build, and
+Plan from Backlog on one whose Plan is automatic."""
 
 from __future__ import annotations
 
 import logging
 
 from django.db import transaction
-
 from apps.projects.models import Project
 from apps.sprints.flow.services.flow_entry import FlowEntry
 from apps.sprints.flow.services.flow_mode import FlowMode
-from apps.sprints.flow.services.flow_next_build import FlowNextBuild
+from apps.sprints.flow.services.pulls import PULLING, PULLS
+from apps.sprints.flow.services.pulls.base_pull import BasePull
 from apps.sprints.models import FlowSettings, Task
-from apps.sprints.utils.enums.project_session_kind import ProjectSessionKind
 
 logger = logging.getLogger(__name__)
 
 
 class FlowAutoPull:
-    """While Build has room, the next ticket (`FlowNextBuild`) is handed to a new chat of its owner's, as a person's
-    pull does, and its teammate starts on it. The owner's other chats are left running. Each pull spends AI credit, so
-    the project switches this on itself.
+    """While a stage has room, the next ticket for it (each stage's own pull, `PULLS`) is moved in as a person would
+    move it. Each pull spends AI credit, so the project switches this on itself.
 
     A pull is asked for after any recorded change to a ticket and after the settings change (`wake`); a periodic job
     asks for every project that pulls (`wake_all`), so a wake lost on the way is made up within minutes."""
 
-    #: Pulls one run makes, and tickets it tries, at most: a board is never emptied into Build by a mistake in the
-    #: limits, and a run never spins on tickets another pull took first.
+    #: Pulls one run makes into a stage, and tickets it tries, at most: a board is never emptied into a stage by a
+    #: mistake in the limits, and a run never spins on tickets another pull took first.
     MOST = 10
 
     @staticmethod
     def applies(project: Project) -> bool:
-        return FlowMode.applies(project) and FlowSettings.objects.filter(project=project, auto_pull=True).exists()
+        return FlowMode.applies(project) and FlowSettings.objects.filter(PULLING, project=project).exists()
 
     @classmethod
     def after_change(cls, project: Project) -> None:
@@ -52,7 +51,7 @@ class FlowAutoPull:
     @classmethod
     def wake_all(cls) -> int:
         """Ask for a pull on every Flow project that pulls on its own. Returns how many were asked."""
-        projects = Project.objects.filter(pk__in=FlowSettings.objects.filter(auto_pull=True).values('project_id'))
+        projects = Project.objects.filter(pk__in=FlowSettings.objects.filter(PULLING).values('project_id'))
         asked = 0
         for project in projects:
             if FlowMode.applies(project):
@@ -61,19 +60,27 @@ class FlowAutoPull:
         return asked
 
     def run(self, project: Project) -> int:
-        """Pull until Build is full, nothing is ready, or `MOST` tries. Returns how many were pulled. A ticket refused
-        for itself (its owner out of credit, say) is passed over for the rest of the run, so it never holds up the
-        tickets after it."""
+        """Fill each stage the project fills on its own. Returns how many tickets were pulled."""
+        from apps.sprints.flow.services.flow_settings_service import FlowSettingsService
+
+        if not FlowMode.applies(project):
+            return 0
+        settings = FlowSettingsService.of(project)
+        return sum(self._fill(project, pull) for pull in PULLS if pull.applies(settings))
+
+    def _fill(self, project: Project, pull: BasePull) -> int:
+        """Pull until the stage is full, nothing is ready, or `MOST` tries. A ticket refused for itself (its owner out
+        of credit, say) is passed over for the rest of the run, so it never holds up the tickets after it."""
         from apps.sprints.flow.services.stage_full import StageFull
         from apps.sprints.services.exceptions import TaskMutationError
 
         pulled, passed_over = 0, set()
         for _ in range(self.MOST):
-            task = FlowNextBuild().next(project, passing_over=passed_over) if self.applies(project) else None
+            task = pull.next(project, passing_over=passed_over)
             if task is None:
                 break
             try:
-                pulled += self._pull(project, task)
+                pulled += self._pull(project, pull, task)
             except StageFull:
                 break
             except TaskMutationError as exc:
@@ -81,20 +88,18 @@ class FlowAutoPull:
                 passed_over.add(task.pk)
         return pulled
 
-    @classmethod
-    def _pull(cls, project: Project, task: Task) -> bool:
-        """Hand `task` over, once the board, the settings and the ticket are locked and still say it should be: still
-        switched on, still Flow, and the ticket still one `FlowNextBuild` picks. A change made while this waited for
-        the lock (switched off, blocked, moved, its owner gone) is seen here, and nothing is started."""
-        from apps.sprints.services.chats.task_to_chat import TaskToChat
-
+    @staticmethod
+    def _pull(project: Project, pull: BasePull, task: Task) -> bool:
+        """Move `task` in, once the board, the settings and the ticket are locked and still say it should be: still
+        switched on, still Flow, and the ticket still one the pull picks. A change made while this waited for the lock
+        (switched off, blocked, moved, its owner gone) is seen here, and nothing is started."""
         with transaction.atomic():
             FlowEntry.lock(task)
             settings = FlowSettings.objects.select_for_update().filter(project=project).first()
             project.refresh_from_db(fields=['delivery_mode'])
-            if settings is None or not settings.auto_pull or not FlowMode.applies(project):
+            if settings is None or not pull.applies(settings) or not FlowMode.applies(project):
                 return False
-            if not FlowNextBuild.takes(task):
+            if not pull.takes(task):
                 return False
-            TaskToChat().hand_over(user=task.assignee_user, task=task, kind=ProjectSessionKind.AGENT, unattended=True)
+            pull.take(task)
         return True

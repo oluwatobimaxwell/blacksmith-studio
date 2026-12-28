@@ -1,1 +1,7 @@
-export { DrawerPanel, type DrawerPanelProps, type DrawerPanelSize, type DrawerPanelPlacement } from './drawer-panel'
+export {
+  DrawerPanel,
+  type DrawerPanelProps,
+  type DrawerPanelSize,
+  type DrawerPanelPlacement,
+  type DrawerPanelHeader,
+} from './drawer-panel'

@@ -11,6 +11,7 @@ import { WorkStudioLayout } from '@/features/studio/screen/components/layout/wor
 import { StudioPane } from '@/features/studio/screen/components/pane/studio-pane'
 import type { StudioSideState } from '@/features/studio/screen/hooks/use-studio-side'
 import type { StudioTabsState } from '@/features/studio/screen/hooks/use-studio-tabs'
+import { shownSide } from '@/features/studio/screen/utils/studio-side'
 import type { StudioStatus } from '@/features/studio/screen/utils/studio-status'
 import type { ChatsSidebarState } from '@/features/studio-shell'
 
@@ -19,7 +20,7 @@ interface Props {
   /** Where the chat stands, under the title. */
   status: StudioStatus
   onLeave: () => void
-  /** Nothing said in the chat yet, when the bar has nothing to say and only the chats' switch stays. */
+  /** Nothing said in the chat yet: the chat alone, its bar bare but for the chats' switch, nothing beside it. */
   isUnstarted?: boolean
   /** The chats down the left, shown and hidden from the bar's left end. */
   sidebar: ChatsSidebarState
@@ -42,7 +43,7 @@ interface Props {
 }
 
 /** The studio on any chat, beside the person's chats: the bar (bare until something is said, with the project's
- *  notifications), the chat, the details on the right and the tabs; a panel the bar opens, such as the notifications,
+ *  notifications), the chat, the details on the right and the tabs, neither shown until something is said; a panel the bar opens, such as the notifications,
  *  slides in beside it all. */
 export function StudioScreenShell({
   title,
@@ -66,7 +67,7 @@ export function StudioScreenShell({
     <PanelHost headerHeight={BAR_HEIGHT}>
       <WorkStudioLayout
         onDragStart={onDragStart}
-        side={isUnstarted && side.side === 'details' ? 'none' : side.side}
+        side={shownSide(side.side, isUnstarted)}
         isPhone={side.isPhone}
         header={
           isUnstarted ? (

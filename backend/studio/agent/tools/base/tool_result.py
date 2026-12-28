@@ -31,9 +31,9 @@ class ToolResult:
         return cls(ResultStatus.OK, data=data)
 
     @classmethod
-    def shown(cls, text: str, image: ToolImage) -> ToolResult:
-        """Words, and a picture for the agent to look at."""
-        return cls(ResultStatus.OK, data={'text': text}, image=image)
+    def shown(cls, text: str, image: ToolImage, **data: Any) -> ToolResult:
+        """Words, and a picture for the agent to look at, with any fields a card reads."""
+        return cls(ResultStatus.OK, data={'text': text, **data}, image=image)
 
     @classmethod
     def refused(cls, reason: str, message: str) -> ToolResult:

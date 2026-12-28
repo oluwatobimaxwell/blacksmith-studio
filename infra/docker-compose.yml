@@ -26,6 +26,9 @@ x-django: &django
   DATABASE_URL: postgresql://${POSTGRES_USER:-blacksmith}:${POSTGRES_PASSWORD:-blacksmith}@postgres:5432/${POSTGRES_DB:-blacksmith}
   RENDERER_URL: http://renderer:8090
   RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+  BOX_BROWSER_URL: http://box-browser:8090
+  # Its own token, not the renderer's: the pages it opens are agent-written.
+  BOX_BROWSER_TOKEN: ${BOX_BROWSER_TOKEN:-local-box-browser}
   APP_EGRESS_KEY: ${APP_EGRESS_KEY:-local-app-egress}
 
 services:
@@ -418,6 +421,20 @@ services:
       dockerfile: backend/services/renderer/Dockerfile
     environment:
       RENDERER_TOKEN: ${RENDERER_TOKEN:-local-renderer}
+    restart: unless-stopped
+
+  # The renderer again, on the sandbox network only: it opens the app an agent started in its sandbox, for the tester
+  # to click through. Kept off the default network, so a page it runs reaches the boxes and nothing else.
+  box-browser:
+    build:
+      context: ..
+      dockerfile: backend/services/renderer/Dockerfile
+    environment:
+      RENDERER_TOKEN: ${BOX_BROWSER_TOKEN:-local-box-browser}
+      # Deployed previews are opened through the egress proxy: public HTTPS sites only, no private address.
+      EGRESS_PROXY: http://egress:8888
+    networks:
+      - sandbox
     restart: unless-stopped
 
   security-scanner:

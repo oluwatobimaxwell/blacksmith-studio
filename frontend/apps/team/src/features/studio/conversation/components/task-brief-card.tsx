@@ -20,7 +20,7 @@ interface Props {
 export function TaskBriefCard({ brief, isSending = false }: Props) {
   const [isOpen, setOpen] = useState(false)
   const canFold = isLongBrief(brief.description)
-  const { task, href, onOpen } = useBriefTicket(brief)
+  const { task, href } = useBriefTicket(brief)
   const status = task ? TASK_STATUS_META[task.status] : null
   return (
     <Flex
@@ -50,9 +50,10 @@ export function TaskBriefCard({ brief, isSending = false }: Props) {
             </Text>
           </Flex>
         )}
-        {(href || onOpen) && (
+        {href && (
           <Button
-            {...(href ? { as: Link, to: href } : { onClick: onOpen ?? undefined })}
+            as={Link}
+            to={href}
             variant="ghost"
             size="xs"
             ml="auto"

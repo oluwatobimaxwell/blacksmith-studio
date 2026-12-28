@@ -4,4 +4,5 @@ import type { FlowWaitReasonEnum } from '@blacksmith/api'
 export const FLOW_WAIT_WORDS: Record<FlowWaitReasonEnum, string> = {
   qa: 'Run its test cases',
   accept: 'Ready to approve',
+  needs_you: 'Handed back to you',
 }

@@ -22,4 +22,5 @@ class AuditActor:
             agent_slug=ctx.agent_slug,
             source_conversation_id=conversation_id,
             source_call_id=None if conversation_id else (ctx.call_id or None),
+            turn=ctx.turn,
         )

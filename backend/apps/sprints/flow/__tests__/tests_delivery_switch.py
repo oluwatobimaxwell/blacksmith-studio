@@ -7,10 +7,18 @@ from rest_framework.test import APIClient
 from apps.ai.models import Call, CallKind, CallStatus, CallType
 from apps.notifications.enums import NotificationEvent
 from apps.projects.models import DeliveryMode, ProjectMembership, ProjectMode
-from apps.sprints.models import FlowSettings, Goal, GoalState, SprintStatus, Task
-from apps.sprints.models import TaskStatus, TaskStatusChange, TestLeft
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import DeliverySwitch
+from apps.sprints.models import (
+    FlowSettings,
+    Goal,
+    GoalState,
+    SprintStatus,
+    Task,
+    TaskStatus,
+    TaskStatusChange,
+    TestLeft,
+)
 from apps.sprints.services.__tests__._factories import seed_sprint, seed_user
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.tasks.stage_routes.flow_stage_route import FlowStageRoute
@@ -86,8 +94,8 @@ class DeliverySwitchTests(FlowCase):
             later: TaskStatus.BACKLOG,
             waiting: TaskStatus.BACKLOG,
             building: TaskStatus.BUILD,
-            reviewing: TaskStatus.TEST,
-            looking: TaskStatus.TEST,
+            reviewing: TaskStatus.REVIEW,
+            looking: TaskStatus.REVIEW,
         }
         for task, status in expected.items():
             task.refresh_from_db()
@@ -121,7 +129,7 @@ class DeliverySwitchTests(FlowCase):
         stuck.refresh_from_db()
         unknown.refresh_from_db()
         self.assertEqual(
-            (stuck.status, stuck.blocked_reason), (TaskStatus.TEST, 'Blocked before the project moved to Flow.')
+            (stuck.status, stuck.blocked_reason), (TaskStatus.REVIEW, 'Blocked before the project moved to Flow.')
         )
         self.assertEqual(unknown.status, TaskStatus.BUILD)
         self.assertIsNotNone(unknown.blocked_at)
@@ -211,7 +219,7 @@ class DeliverySwitchTests(FlowCase):
 
         self.assertEqual(Task.objects.filter(sprint__project=self.project).count(), before)
 
-    def test_should_keep_an_agents_ticket_in_test_until_its_test_cases_pass_though_the_sprint_had_qa_off(
+    def test_should_keep_an_agents_ticket_out_of_deploy_until_its_checks_pass_though_the_sprint_had_qa_off(
         self, _test_left
     ) -> None:
         self.project.qa_enabled = False
@@ -225,7 +233,7 @@ class DeliverySwitchTests(FlowCase):
         for task in (looked_at, walked):
             task.refresh_from_db()
             with self.subTest(task=task.code):
-                self.assertEqual(task.status, TaskStatus.TEST)
+                self.assertEqual(task.status, TaskStatus.REVIEW)
 
     def test_should_bring_open_work_left_on_a_completed_sprint_onto_the_board(self, _test_left) -> None:
         done_sprint = seed_sprint(self.project, number=3, status=SprintStatus.COMPLETED, name='Signup')

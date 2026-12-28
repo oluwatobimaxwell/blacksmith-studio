@@ -42,10 +42,11 @@ export const DELIVERY_MODES: Record<DeliveryModeEnum, DeliveryMode> = {
     icon: Columns3,
     description: 'Tickets move through stages one at a time, and each stage holds a set number at once.',
     points: [
-      'There are no sprints: a ticket moves from Backlog to Plan, Specs, Build, Test, Deploy and Maintain as soon as the next stage has room.',
+      'There are no sprints: a ticket moves from Backlog to Plan, Specs, Build, Review, Test, Deploy and Maintain as soon as the next stage has room.',
       'Each stage holds a set number of tickets. A full stage takes no more until one moves on, so work gets finished before more starts.',
       'An agent writes every ticket in Build.',
-      'In Test the code review and CI run, then a person checks the ticket against its test cases.',
+      'In Review the code review and CI run. Changes asked for send it back to Build.',
+      'In Test the ticket is checked against its test cases.',
       'In Deploy the owner accepts the work before it merges.',
       'Goals take the place of sprints, and the project can go back to sprints at any time.',
     ],
