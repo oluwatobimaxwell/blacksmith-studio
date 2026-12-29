@@ -1,6 +1,6 @@
 export * from '@blacksmith/common/queries/tasks'
 export { useAssignAgent } from './use-assign-agent'
-export { taskMessagesQueryKeyPrefix, taskRunsQueryKeyPrefix } from './run-keys'
+export { taskHistoryQueryKeyPrefix, taskMessagesQueryKeyPrefix } from './run-keys'
 export { useActiveRuns } from './use-active-runs'
 export { useChangeTaskDomain } from './use-change-task-domain'
 export { useMoveTask } from './use-move-task'

@@ -11584,6 +11584,30 @@ export type ProjectSessionsFileChangeRetrieveResponses = {
 
 export type ProjectSessionsFileChangeRetrieveResponse = ProjectSessionsFileChangeRetrieveResponses[keyof ProjectSessionsFileChangeRetrieveResponses];
 
+export type ProjectSessionsHistoryRetrieveResponse = ProjectSessionsHistoryRetrieveResponses[keyof ProjectSessionsHistoryRetrieveResponses];
+
+export type ProjectSessionsHistoryRetrieveResponses = {
+    200: ChatHistory;
+};
+
+export type ProjectSessionsHistoryRetrieveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * How many turns the page holds, with what was said among them.
+         */
+        turns?: number;
+        /**
+         * Read back from here, inclusive: the newer page's `start`. Left out for the newest.
+         */
+        upto?: string;
+    };
+    url: '/api/project-sessions/{id}/history/';
+};
+
 export type ProjectSessionsInterruptCreateData = {
     body?: never;
     path: {
@@ -13908,6 +13932,33 @@ export type TasksFileChangeRetrieveResponses = {
 };
 
 export type TasksFileChangeRetrieveResponse = TasksFileChangeRetrieveResponses[keyof TasksFileChangeRetrieveResponses];
+
+export type TasksHistoryRetrieveResponse = TasksHistoryRetrieveResponses[keyof TasksHistoryRetrieveResponses];
+
+export type TasksHistoryRetrieveResponses = {
+    200: ChatHistory;
+};
+
+export type TasksHistoryRetrieveData = {
+    body?: never;
+    path: {
+        /**
+         * A UUID string identifying this task.
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * How many turns the page holds, with what was said among them.
+         */
+        turns?: number;
+        /**
+         * Read back from here, inclusive: the newer page's `start`. Left out for the newest.
+         */
+        upto?: string;
+    };
+    url: '/api/tasks/{id}/history/';
+};
 
 export type TasksLinkGithubCreateData = {
     body?: LinkTaskGithubInputRequest;
@@ -19845,6 +19896,24 @@ export const ChatCodebaseKindEnum = { REPOSITORY: 'repository', APP: 'app' } as 
  * * `app` - Studio app
  */
 export type ChatCodebaseKindEnum = typeof ChatCodebaseKindEnum[keyof typeof ChatCodebaseKindEnum];
+
+/**
+ * A chat's newest turns up to a moment and what was said among them, oldest first, and where the page starts.
+ */
+export type ChatHistory = {
+    /**
+     * Its turns, oldest first.
+     */
+    runs: Array<TaskRun>;
+    /**
+     * What was said among them, oldest first.
+     */
+    messages: Array<TaskMessage>;
+    /**
+     * Where the page starts: pass it as `upto` for the page before. Null when this page reaches the start.
+     */
+    start: string | null;
+};
 
 export type ProjectSessionsCodebasesListData = {
     body?: never;

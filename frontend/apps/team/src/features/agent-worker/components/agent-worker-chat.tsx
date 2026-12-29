@@ -29,6 +29,7 @@ export function AgentWorkerChat({ projectId, worker, prUrl = null, quickActions,
       prUrl={prUrl}
       items={worker.items}
       isLoading={worker.isLoading}
+      older={worker.older}
       cast={worker.cast}
       composer={worker.composer}
       controls={worker.controls}

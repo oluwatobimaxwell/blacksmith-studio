@@ -22,6 +22,7 @@ import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
 import { PlanningMarker } from '../../composer/components/planning-marker'
 import { StudioComposer } from '../../composer/components/studio-composer'
 import { ChatSurface } from '../../conversation/components/chat-surface'
+import type { OlderMessages } from '../../conversation/components/conversation'
 import { ReviewingLine } from '../../review/components/reviewing-line'
 import { EmptyConversation } from '../../conversation/components/empty/empty-conversation'
 import { QuestionsContext } from '../../conversation/components/question/questions-context'
@@ -40,6 +41,8 @@ interface Props {
   items: readonly TimelineItem[]
   /** Its messages are still on their way. */
   isLoading?: boolean
+  /** Its older turns, loaded on asking. */
+  older?: OlderMessages
   cast: StudioCast
   composer: ComposerState
   controls: RunControls
@@ -61,6 +64,7 @@ export function StudioChat({
   target,
   work,
   isLoading,
+  older,
   intro,
   skills,
   prUrl,
@@ -113,6 +117,7 @@ export function StudioChat({
             <ChatSurface
               items={items}
               isLoading={isLoading}
+              older={older}
               cast={cast}
               currentUserId={currentUserId}
               prUrl={prUrl}

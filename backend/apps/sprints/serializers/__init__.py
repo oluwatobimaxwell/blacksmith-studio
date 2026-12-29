@@ -38,6 +38,8 @@ from .project_session import (
     SessionWithTeammateSerializer,
 )
 from .task_message import PostTaskMessageInputSerializer, TaskMessageSerializer
+from .chat_history import ChatHistorySerializer
+from .chat_history_query import ChatHistoryQuerySerializer
 
 from .sprint import (
     CompleteSprintResponseSerializer,
@@ -100,6 +102,8 @@ __all__ = [
     'TaskPrStatusSerializer',
     'PrMergeAskSerializer',
     'PostTaskMessageInputSerializer',
+    'ChatHistorySerializer',
+    'ChatHistoryQuerySerializer',
     'TaskMessageSerializer',
     'PostSessionMessageInputSerializer',
     'ProjectSessionSerializer',

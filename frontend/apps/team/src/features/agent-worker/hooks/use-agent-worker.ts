@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { chatOwnerId, chatScope, useChatMessages, useChatRuns } from '@/api/hooks/chat'
+import { chatOwnerId, chatScope, useChatHistory } from '@/api/hooks/chat'
 import { useFlowChatMoves } from '@/api/hooks/flow'
 import { useCurrentProject, useStableCallback } from '@/shared/hooks'
 import { useLiveAgentProposals, useLiveMachines, useLiveRunMessages, useLiveRuns, useLiveRunTyping } from '@/api/ws-v2'
@@ -17,6 +17,7 @@ import { useRunDrawer } from '@/shared/components/run-drawer'
 import type { AgentWorkerAccess, AgentWorkerWaiting } from '../utils/agent-worker-access'
 import type { AgentSubject } from '../utils/agent-subject'
 import type { AgentWorkerConfig } from '../utils/agent-worker-config'
+import { withinHistory } from '../utils/within-history'
 import { useChatView } from '@blacksmith/common/chat-view'
 import { useSessionCast } from './use-session-cast'
 
@@ -44,10 +45,14 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
   const cast = castOf ?? session.cast
   const canChat = access?.canChat ?? true
 
-  const { runs: dbRuns } = useChatRuns(target)
-  const { messages: dbMessages, isLoading: isLoadingMessages } = useChatMessages(target, { enabled: canChat })
-  const runs = useLiveRuns(projectId, scope, dbRuns)
-  const messages = useLiveRunMessages(projectId, scope, dbMessages)
+  const history = useChatHistory(target)
+  const liveRuns = useLiveRuns(projectId, scope, history.runs)
+  const liveMessages = useLiveRunMessages(projectId, scope, history.messages)
+  const runs = useMemo(() => withinHistory(liveRuns, history.runs, history.start), [liveRuns, history.runs, history.start])
+  const messages = useMemo(
+    () => withinHistory(liveMessages, history.messages, history.start),
+    [liveMessages, history.messages, history.start],
+  )
   const typing = useLiveRunTyping(projectId, scope)
   const proposals = useLiveAgentProposals(projectId, target)
   const run = runs[runs.length - 1] ?? null
@@ -98,11 +103,13 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     target,
     /** The chat's branch, for its files and its change. */
     work: subject.work,
-    /** Every turn so far, oldest first, and the messages. */
+    /** The turns loaded so far, oldest first, and the messages among them: the newest, and older ones on asking. */
     runs,
     messages,
     /** Its history is still on its way. */
-    isLoading: isLoadingMessages,
+    isLoading: history.isLoading,
+    /** Whether older turns are still to load, and loading them. */
+    older: history.older,
     /** The teammate the chat is with. */
     teammate,
     /** The latest turn, or null. */

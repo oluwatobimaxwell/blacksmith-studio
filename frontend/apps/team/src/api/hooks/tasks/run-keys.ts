@@ -1,9 +1,9 @@
-import { tasksMessagesListQueryKey, tasksRetrieveQueryKey, tasksRunsListQueryKey } from '@blacksmith/api'
+import { tasksHistoryRetrieveQueryKey, tasksMessagesListQueryKey, tasksRetrieveQueryKey } from '@blacksmith/api'
 
-/** Every ticket's runs. Matched by the query's name alone: a key that
- *  also carried `path` would only match the ticket it named. */
-export function taskRunsQueryKeyPrefix() {
-  return [{ _id: tasksRunsListQueryKey({ path: { id: '' } })[0]._id }]
+/** Every ticket's chat history, its turns and messages a page at a time. Matched by the query's name alone: a key
+ *  that also carried `path` would only match the ticket it named. */
+export function taskHistoryQueryKeyPrefix() {
+  return [{ _id: tasksHistoryRetrieveQueryKey({ path: { id: '' } })[0]._id }]
 }
 
 /** Every ticket, for the same reason. */
