@@ -1,4 +1,4 @@
-import type { AppInstallation } from '@blacksmith/api'
+import type { AppInstallation, ProjectApp } from '@blacksmith/api'
 
 interface Sample {
   app: string
@@ -78,7 +78,7 @@ export const LEDGER_APPS: AppInstallation[] = [
   installation({
     app: 'release-notes',
     name: 'Release notes',
-    hint: 'Write the notes for what shipped this sprint',
+    hint: 'Write the notes for what just shipped',
     category: 'Writing',
     icon: 'list-todo',
     description: 'Drafts release notes from merged pull requests.',
@@ -93,3 +93,8 @@ export const LEDGER_APPS: AppInstallation[] = [
     status: 'suspended',
   }),
 ]
+
+/** The ones on for Ledger, as its chats offer them. */
+export const LEDGER_PROJECT_APPS = LEDGER_APPS.filter((one) => one.status === 'active').map(
+  ({ id, app, outside }) => ({ id, app, outside }) as ProjectApp,
+)

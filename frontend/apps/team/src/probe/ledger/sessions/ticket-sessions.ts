@@ -6,6 +6,8 @@ import { overdueViewChat } from '../chats/overdue-view'
 import { remindersSpec } from '../chats/reminders'
 import { stripeLinkSpec } from '../chats/stripe-link'
 import { webhooksSpec } from '../chats/webhooks'
+import { isOnFlow } from '../delivery-mode'
+import { onFlow } from '../flow-stages'
 import { buildTicketChat, type TicketChat } from '../ticket-chat'
 import { LEDGER_TICKETS } from '../tickets'
 import { projectSession } from './project-session'
@@ -129,7 +131,8 @@ export const artifactsWrittenIn = (sessionId: string) =>
 /** The tickets a chat works, as the app lists them. */
 export function sessionTickets(sessionId: string): SessionTicket[] {
   const ids = TICKET_SESSIONS.find((each) => each.session.id === sessionId)?.tickets ?? []
-  return LEDGER_TICKETS.filter((ticket) => ids.includes(ticket.id)).map((ticket) => ({
+  const tickets = LEDGER_TICKETS.filter((ticket) => ids.includes(ticket.id))
+  return (isOnFlow() ? tickets.map(onFlow) : tickets).map((ticket) => ({
     id: `${sessionId}-${ticket.id}`,
     task_id: ticket.id,
     code: ticket.code,

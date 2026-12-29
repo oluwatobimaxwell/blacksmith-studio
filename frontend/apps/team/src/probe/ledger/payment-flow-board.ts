@@ -439,7 +439,7 @@ const ELEMENTS: BoardElement[] = [
     w: 340,
     h: 150,
     color: 'green',
-    text: 'Shipped in LDG-118\nRetry failed payment webhooks\n\nDaniel Reyes and his teammate Tunde',
+    text: 'Shipped in LDG-118\nRetry failed payment webhooks\n\nDaniel Reyes and Agent',
   },
 ]
 

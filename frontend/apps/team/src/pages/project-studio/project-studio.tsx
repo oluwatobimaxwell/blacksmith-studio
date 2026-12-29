@@ -3,10 +3,9 @@ import { StudioChatSkeleton, useStudioShell } from '@/features/studio-shell'
 import { Path } from '@/router/paths'
 import { useBuildPath } from '@/router/use-build-path'
 import { useCloseOverlayRoute, useCurrentProject } from '@/shared/hooks'
-import { useStudioHistory } from '@/stores'
 import { ProjectStudioScreen, StudioPlainChatScreen } from './components'
-import { useAddressIntoStudio } from './hooks/use-address-into-studio'
 import { useShownPlainChat } from './hooks/use-shown-plain-chat'
+import { useStudioAddress } from './hooks/use-studio-address'
 
 /** The codebase studio: the work studio on a chat with a teammate who changes the project's code on the chat's own
  *  branch, with no ticket, named in the path, beside the project's sidebar, its skeleton shown until it is known; with
@@ -19,8 +18,7 @@ export default function ProjectStudioPage() {
   const leave = useCloseOverlayRoute(p.build(Path.Project))
   const { route, chats, sidebar } = useStudioShell()
   const plainChatId = useShownPlainChat(projectId ?? '', route)
-  const isArriving = useAddressIntoStudio(route.sessionId)
-  useStudioHistory(plainChatId ?? chats.session?.id ?? '')
+  const isArriving = useStudioAddress(route.sessionId, plainChatId ?? chats.session?.id ?? '')
 
   if (isArriving) return null
   if (!projectId || !workspaceId || !project) return null
