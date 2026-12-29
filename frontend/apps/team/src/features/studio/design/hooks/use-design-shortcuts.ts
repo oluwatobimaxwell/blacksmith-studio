@@ -1,15 +1,19 @@
 import { useEffect } from 'react'
 import { useStableCallback } from '@/shared/hooks'
 import { isTypingTarget } from '@/shared/utils'
+import { useIsTabShown } from '../../screen/hooks/use-is-tab-shown'
 import { designKeyAction } from '../utils/design-modes'
 import type { DesignModes } from './use-design-modes'
 import type { DesignNoteComposerState } from './use-design-note-composer'
 
 /** The Design page's keys, while the studio has the focus rather than the page in the frame: V back to using the page,
- *  P to pick an element, S to snip it, N to write a note. None while a note is being written or a field typed in. */
+ *  P to pick an element, S to snip it, N to write a note. None while a note is being written or a field typed in, or
+ *  while the page is kept behind another tab. */
 export function useDesignShortcuts(composer: DesignNoteComposerState, modes: DesignModes) {
+  const isShown = useIsTabShown()
   const onKey = useStableCallback((event: KeyboardEvent) => {
     if (
+      !isShown ||
       !composer.canWrite ||
       composer.isOpen ||
       event.metaKey ||

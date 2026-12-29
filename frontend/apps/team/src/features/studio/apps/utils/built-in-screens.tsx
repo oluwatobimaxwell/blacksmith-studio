@@ -6,18 +6,20 @@ import type { StudioBranch } from '../../utils/studio-branch'
 import type { TicketRef } from '../../composer/utils/ticket-ref'
 import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 import { ReadingColumn } from '../../screen/components/layout/reading-column'
-import { CodeView } from '../../code/components/code-view'
-import { ProjectCodeView } from '../../code/components/project-code-view'
-import { PreviewView } from '../../design/components/preview/preview-view'
-import { DesignView } from '../../design/components/view/design-view'
-import { ChangesView } from '../../review/components/changes/changes-view'
-import { ReviewsView } from '../../review/components/reviews-view'
-import { ReviewerView } from '../../review/components/reviewer-view'
-import { TestCasesView } from '../../qa/components/tests/test-cases-view'
-import { TicketsView } from '../../tickets/components/tickets-view'
-import { SecurityView } from '../../security/components/security-view'
-import { ArtifactsView } from '../../artifacts/components/artifacts-view'
-import { InfrastructuresView } from '../../infrastructures/components/infrastructures-view'
+import {
+  ArtifactsView,
+  ChangesView,
+  CodeView,
+  DesignView,
+  InfrastructuresView,
+  PreviewView,
+  ProjectCodeView,
+  ReviewerView,
+  ReviewsView,
+  SecurityView,
+  TestCasesView,
+  TicketsView,
+} from './built-in-views'
 import type { BuiltInPage } from '../types'
 
 /** What a tab's body is given: where it is open, and what it can hand to the chat. */
@@ -38,7 +40,7 @@ export interface StudioTabContext {
 
 /** Each built-in tab's body, drawn by Studio's own code: a chat's tickets, artifacts, threats and environments, the code
  *  (read-only on the default branch for a chat with no branch), the change, the test cases, the preview, the reviews
- *  of the code and the design, or going live. `StudioMain` draws a tab only in the kinds of studio its app shows in, so
+ *  of the code and the design, or going live, each loaded when it is first shown. `StudioMain` draws a tab only in the kinds of studio its app shows in, so
  *  the checks here only narrow the types. */
 export const BUILT_IN_SCREENS: Record<BuiltInPage, (context: StudioTabContext) => ReactNode> = {
   tickets: ({ subject, onPickTicket }) =>

@@ -42,6 +42,11 @@ export function studioPageOf(view: string | undefined): StudioPage | null {
 /** How a page opens in more than one tab at once; null for a page open once at most. */
 export const repeatsOf = (page: StudioPage | null) => STUDIO_PAGES.find((each) => each.value === page)?.repeats ?? null
 
+/** Whether a page's tab stays drawn, hidden, while another is shown: an outside app's, whose frame would load again from
+ *  the start, or a built-in one that would lose something (`BuiltInTab['keepsLoaded']`). */
+export const isKeptPage = (page: StudioPage | null): boolean =>
+  isOutsidePage(page) || Boolean(STUDIO_PAGES.find((each) => each.value === page)?.keepsLoaded)
+
 /** Whether the launcher and the "+" menu offer a page, rather than it opening only from elsewhere. */
 export const isOffered = (page: Pick<StudioPageEntry, 'isUnlisted'>): boolean => !page.isUnlisted
 
