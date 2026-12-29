@@ -1,4 +1,4 @@
-import type { UseFormReturn } from 'react-hook-form'
+import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { servesBranches } from '../../environments/branch/utils/serves-branches'
 import { useProjectBranches } from '../../queries/projects'
 import { branchOptions } from '../utils/branch-options'
@@ -12,7 +12,8 @@ export function useEnvironmentKindBranch(
   savedBranch: string,
 ) {
   const branches = useProjectBranches(projectId)
-  const kind = form.watch('kind')
+  // Subscribed, not read off the form: the form changes these in place, which React does not see.
+  const kind = useWatch({ control: form.control, name: 'kind' })
   return {
     kind,
     setKind: (next: EnvironmentGeneralValues['kind']) => {

@@ -22,7 +22,9 @@ const testUtilsRoot = resolve(__dirname, '../../packages/test-utils/src')
 
 export default defineConfig({
   plugins: [
-    react(),
+    // The React Compiler memoises components and hooks that keep the Rules of React, so a redraw of the studio (a
+    // streamed reply, a keystroke) stops where props are unchanged. What it cannot prove safe it leaves as written.
+    react({ babel: { plugins: [['babel-plugin-react-compiler', { target: '19' }]] } }),
     ...(sentryAuthToken
       ? [
           sentryVitePlugin({

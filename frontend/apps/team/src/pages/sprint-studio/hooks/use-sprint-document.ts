@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useWatch } from 'react-hook-form'
+import { useWatch, useFormState } from 'react-hook-form'
 import type { ProjectMembership, SprintStudio } from '@blacksmith/api'
 import { documentSaveState, formValues, useAssistedDocument } from '@blacksmith/common/document-editor'
 import { useMe } from '@blacksmith/common/hooks'
@@ -41,7 +41,8 @@ export function useSprintDocument(studio: SprintStudio) {
       section ? sections.scrollTo(section) : sections.scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }),
   })
   const [name, goal, brief, taskValues] = useWatch({ control: form.control, name: ['name', 'goal', 'brief', 'tasks'] })
-  const { errors, isDirty } = form.formState
+  // Subscribed, not read off the form: the form changes these in place, which React does not see.
+  const { errors, isDirty } = useFormState({ control: form.control })
 
   return {
     sprintId,

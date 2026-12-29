@@ -1,17 +1,14 @@
-import { Controller } from 'react-hook-form'
+import { Controller, useWatch, useFormState } from 'react-hook-form'
 import { Flex, RadioField, TextareaField } from '@blacksmith/ui-kit'
 import type { DeleteAccount } from '../hooks/use-delete-account'
 import { LeaveReasonsState } from './leave-reasons-state'
 
 /** Why they are leaving: one reason, and words of their own, needed for "Something else". */
 export function LeaveReasonStep({ account }: { account: DeleteAccount }) {
-  const {
-    control,
-    register,
-    watch,
-    formState: { errors },
-  } = account.form
-  const isOther = watch('reason') === 'other'
+  const { control, register } = account.form
+  // Subscribed, not read off the form: the form changes these in place, which React does not see.
+  const { errors } = useFormState({ control })
+  const isOther = useWatch({ control, name: 'reason' }) === 'other'
   return (
     <Flex direction="column" gap="lg">
       {account.reasonsState === 'ready' ? (

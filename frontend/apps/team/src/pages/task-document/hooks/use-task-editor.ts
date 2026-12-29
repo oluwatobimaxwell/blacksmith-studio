@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useWatch } from 'react-hook-form'
+import { useWatch, useFormState } from 'react-hook-form'
 import type { ProjectMembership, TaskDocument } from '@blacksmith/api'
 import { documentSaveState, formValues, useAssistedDocument } from '@blacksmith/common/document-editor'
 import { useMe } from '@blacksmith/common/hooks'
@@ -27,6 +27,8 @@ export function useTaskEditor(document: TaskDocument) {
   const members = useProjectMembers(document.project_id)
   const { data: me } = useMe()
   const form = useTaskForm(document)
+  // Subscribed, not read off the form: the form changes it in place, which React does not see.
+  const { isDirty } = useFormState({ control: form.control })
   const editable = project?.can_manage_sprints ?? false
   const assisted = useAssistedDocument({
     values: formValues(form),
@@ -66,7 +68,7 @@ export function useTaskEditor(document: TaskDocument) {
       ? documentSaveState({
           isSaving: saving.isSaving,
           hasError: !!saving.errorMessage,
-          isDirty: form.formState.isDirty,
+          isDirty,
         })
       : undefined,
     saving,
