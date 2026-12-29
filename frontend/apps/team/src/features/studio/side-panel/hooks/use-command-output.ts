@@ -6,7 +6,7 @@ import { useLiveCommandOutput } from '@/api/ws-v2'
 import { readableOutput } from '../utils/readable-output'
 import { terminalLine } from '../utils/terminal-line'
 import { type PanelSelection } from '../utils/panel-selection'
-import { useFollowLatest } from './use-follow-latest'
+import { useScrollToLatest } from '@/shared/components/activity-log'
 
 /** How much the server keeps of one command's output, and how much of it the
  *  socket sends while it runs. Mirrors `MAX_OUTPUT_CHARS` and `LIVE_OUTPUT_CHARS`. */
@@ -49,6 +49,6 @@ export function useCommandOutput(target: ChatTarget, selection: Extract<PanelSel
     isCutShort: raw.length >= (isLiveShown ? LIVE_CHARS : KEPT_CHARS),
     isRunning,
     isLoading: kept.isLoading && !live,
-    scrollRef: useFollowLatest(text),
+    scrollRef: useScrollToLatest(text),
   }
 }

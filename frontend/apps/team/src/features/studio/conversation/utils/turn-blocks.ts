@@ -56,6 +56,27 @@ const STEP_READERS: Partial<Record<WorkStepKind, (runId: string, step: WorkStep)
   security: securityStepOf,
 }
 
+const readTools = new WeakMap<WorkStep, ToolStep | null>()
+const readPayloads = new WeakMap<WorkStep, unknown>()
+
+/** What a step's line holds, read once for each step, so a block read from it is the same the next time round and is
+ *  compared by identity rather than by what it holds. A step is of one kind, read by one reader. */
+function readPayload<T>(step: WorkStep, read: (line: string) => T): T {
+  if (readPayloads.has(step)) return readPayloads.get(step) as T
+  const payload = read(step.line)
+  readPayloads.set(step, payload)
+  return payload
+}
+
+/** A step of the work as the conversation shows it, read off its line once for each step: the steps of a run that did
+ *  not change are the same steps the next time round. */
+function readToolStep(runId: string, step: WorkStep): ToolStep | null {
+  if (readTools.has(step)) return readTools.get(step)!
+  const tool = (STEP_READERS[step.kind ?? 'step'] ?? toolStepOf)(runId, step)
+  readTools.set(step, tool)
+  return tool
+}
+
 /** A step as the conversation shows it. */
 export function toolStepOf(runId: string, step: WorkStep): ToolStep {
   const { action, target } = stepParts(step.line)
@@ -82,13 +103,13 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
     return [...blocks, { type: 'prose', id: `${runId}:${step.seq}`, text: step.line, isTyping: false }]
   }
   if (step.kind === 'ask') {
-    const question = parseAskedQuestion(step.line)
+    const question = readPayload(step, parseAskedQuestion)
     return question
       ? [...blocks, { type: 'question', id: `${runId}:${step.seq}`, ref: step.ref ?? '', question }]
       : [...blocks]
   }
   if (step.kind === 'plan') {
-    const plan = parsePresentedPlan(step.line)
+    const plan = readPayload(step, parsePresentedPlan)
     return plan ? [...blocks, { type: 'plan', id: `${runId}:${step.seq}`, ref: step.ref ?? '', plan }] : [...blocks]
   }
   if (step.kind === 'planning') {
@@ -98,22 +119,22 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
   if (step.kind === 'suggestion')
     return [...blocks, { type: 'suggestion', id: `${runId}:${step.seq}`, text: step.line }]
   if (step.kind === 'answer') {
-    const answer = parseQuestionAnswer(step.line)
+    const answer = readPayload(step, parseQuestionAnswer)
     return answer ? [...blocks, { type: 'answer', id: `${runId}:${step.seq}`, answer }] : [...blocks]
   }
   if (step.kind === 'permit') {
-    const ask = parseServerCommandAsk(step.line)
+    const ask = readPayload(step, parseServerCommandAsk)
     return ask ? [...blocks, { type: 'server-command', id: `${runId}:${step.seq}`, ask }] : [...blocks]
   }
   if (step.kind === 'preview') {
-    const preview = parsePreviewStep(step.line)
+    const preview = readPayload(step, parsePreviewStep)
     const id = `${runId}:${step.seq}`
     return preview
       ? [...blocks, { type: 'preview', id, runId, ref: step.ref ?? '', at: step.at ?? null, step: preview }]
       : [...blocks]
   }
   if (step.kind === ARTIFACT_STEP_KIND) {
-    const artifact = parseArtifactStep(step.line)
+    const artifact = readPayload(step, parseArtifactStep)
     return artifact
       ? withArtifactStep(blocks, {
           type: 'artifact',
@@ -125,18 +146,18 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
       : [...blocks]
   }
   if (step.kind === FLOW_STEP_KIND) {
-    const flow = parseFlowStep(step.line)
+    const flow = readPayload(step, parseFlowStep)
     const id = `${runId}:${step.seq}`
     return flow ? [...blocks, { type: 'flow', id, runId, ref: step.ref ?? '', step: flow }] : [...blocks]
   }
   if (step.kind === TESTING_STEP_KIND) {
-    const testing = parseTestingStep(step.line)
+    const testing = readPayload(step, parseTestingStep)
     const id = `${runId}:${step.seq}`
     return testing ? [...blocks, { type: 'testing', id, runId, ref: step.ref ?? '', step: testing }] : [...blocks]
   }
   if (step.kind === GITHUB_STEP_KIND) return [...blocks, { type: 'github', id: `${runId}:${step.seq}` }]
   if (step.kind === APP_STEP_KIND) {
-    const app = parseAppStep(step.line)
+    const app = readPayload(step, parseAppStep)
     if (!app) return [...blocks]
     const id = `${runId}:${step.seq}`
     return withAppStep(blocks, {
@@ -151,7 +172,7 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
   }
   const skill = skillUsedIn(step.line)
   if (skill) return [...blocks, { type: 'skill', id: `${runId}:${step.seq}`, name: skill }]
-  const tool = (STEP_READERS[step.kind ?? 'step'] ?? toolStepOf)(runId, step)
+  const tool = readToolStep(runId, step)
   if (!tool) return [...blocks]
   // A skill taken up draws nothing of its own, so the steps either side of it stay one run.
   let at = blocks.length - 1

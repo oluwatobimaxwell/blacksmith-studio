@@ -1,7 +1,7 @@
 import { LIVE_RUN_STATES } from './live-run-states'
 import type { AgentProposal, TaskMessage, TaskRun } from '@blacksmith/api'
 import type { WorkStep } from '@blacksmith/common'
-import { asSteps } from '@/api/ws-v2'
+import { runSteps } from './run-steps'
 
 /** The smallest things the conversation is made of, before they are grouped. */
 export type TimelineAtom =
@@ -34,7 +34,7 @@ export function timelineAtoms({ runs, messages, proposals = [] }: Input): Timeli
   for (const run of runs) {
     const began = time(run.started_at ?? run.created_at)
     add(time(run.created_at), { type: 'start', run })
-    for (const step of asSteps(run.steps).sort((a, b) => a.seq - b.seq)) {
+    for (const step of runSteps(run)) {
       add(step.at ? time(step.at) : began, { type: 'step', run, step })
     }
     if (!LIVE_RUN_STATES.includes(run.state)) add(run.ended_at ? time(run.ended_at) : began, { type: 'end', run })
