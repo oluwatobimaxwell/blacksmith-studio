@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Box, Flex } from '@chakra-ui/react'
 import { LoadOlderButton } from '@blacksmith/ui-kit'
 import { useScrollToLatest } from '@/shared/components/activity-log'
+import { ENTRY_LOOK } from '../utils/entry-look'
 import { latestSignature } from '../utils/latest-signature'
 import { sentSignature } from '../utils/sent-signature'
 import { useKeepPlaceAbove } from '../hooks/use-keep-place-above'
@@ -64,7 +65,7 @@ export function Conversation({
         {header}
         {items.map((item) => (
           // Marked so the reader's place can be kept by it when earlier messages land above.
-          <Flex key={item.id} data-entry-id={item.id} direction="column" gap="lg">
+          <Flex key={item.id} data-entry-id={item.id} {...ENTRY_LOOK}>
             <TimelineEntry
               item={item}
               cast={cast}

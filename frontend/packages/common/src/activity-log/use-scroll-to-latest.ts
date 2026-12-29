@@ -38,8 +38,12 @@ export function useScrollToLatest(latest: number | string, jump: string = '') {
       node.addEventListener('scroll', onScroll, { passive: true })
       was.stopWatching = () => node.removeEventListener('scroll', onScroll)
       was.node = node
-      // Opened at its end at once, rather than drawn at the top for a frame.
+      // Opened at its end at once, rather than drawn at the top for a frame, and again in the next: a list that skips
+      // what is off screen learns how tall its last entries are once they are drawn.
       node.scrollTop = node.scrollHeight
+      was.frame = requestAnimationFrame(() => {
+        if (was.isFollowing) node.scrollTop = node.scrollHeight
+      })
       return
     }
     // A new one only: the message going from sending to sent clears it, which is no reason to move the reader.

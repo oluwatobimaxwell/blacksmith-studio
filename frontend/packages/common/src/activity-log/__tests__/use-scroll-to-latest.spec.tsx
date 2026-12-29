@@ -48,6 +48,15 @@ describe('useScrollToLatest', () => {
     expect(getByTestId('log').scrollTop).toBe(1000)
   })
 
+  it('should open at the newest line again once the last entries are drawn and found taller', () => {
+    const { getByTestId } = render(<Log content="a" />)
+    sizeEveryLog(1300)
+
+    nextFrame()
+
+    expect(getByTestId('log').scrollTop).toBe(1300)
+  })
+
   it('should follow new lines in the next frame while the reader is at the end', () => {
     const { getByTestId, rerender } = render(<Log content="a" />)
     const log = getByTestId('log')
