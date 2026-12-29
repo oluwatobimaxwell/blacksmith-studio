@@ -71,6 +71,7 @@ function composer(over: Partial<ComposerState> = {}): ComposerState {
     sendTicket: vi.fn(),
     retry: vi.fn(),
     discard: vi.fn(),
+    outbox: { retry: vi.fn(), discard: vi.fn() },
     draftId: 'fixture',
     setDraft: vi.fn(),
     plusMenu: { isOpen: false, view: 'root', open: vi.fn(), show: vi.fn(), close: vi.fn() },

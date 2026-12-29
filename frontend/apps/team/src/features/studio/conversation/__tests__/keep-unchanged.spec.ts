@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSettledTimeline } from '../utils/build-timeline'
 import { keepUnchanged } from '../utils/keep-unchanged'
+import type { TurnItem } from '../utils/timeline-types'
 import { withLiveTyping } from '../utils/with-live-typing'
 import { message, run } from '../../__tests__/fixtures'
 
@@ -29,6 +30,28 @@ describe('keepUnchanged', () => {
       if (index === grew) expect(item).not.toBe(before[index])
       else expect(item).toBe(before[index])
     })
+  })
+
+  it('should keep a turn whose suggestion, planning and skill read the same, built afresh', () => {
+    const turn = (suggestion: string): TurnItem => ({
+      type: 'turn',
+      id: 't1',
+      sourceId: 'a',
+      speaker: 'teammate',
+      status: 'idle',
+      isLive: true,
+      at: '2026-09-24T10:00:00Z',
+      isLatest: true,
+      blocks: [
+        { type: 'skill', id: 's', name: 'review' },
+        { type: 'planning', id: 'p', isOn: false },
+        { type: 'suggestion', id: 'g', text: suggestion },
+      ],
+    })
+    const before = keepUnchanged(null, [turn('Ship it')])
+
+    expect(keepUnchanged(before, [turn('Ship it')])).toBe(before)
+    expect(keepUnchanged(before, [turn('Test it')])[0]).not.toBe(before[0])
   })
 
   it('should answer the list already drawn when nothing changed', () => {

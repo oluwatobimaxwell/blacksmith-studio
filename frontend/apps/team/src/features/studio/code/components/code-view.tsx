@@ -4,8 +4,7 @@ import { useCodeView } from '../hooks/use-code-view'
 import { useFileEditing } from '../hooks/use-file-editing'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { useCodeCommentsContext } from './code-comments/code-comments-context'
-import { LineCommentCard } from './code-comments/line-comment-card'
-import { useCodeReviewContext } from '../../review/components/code-review/code-review-context'
+import { useCodeLineWidget } from '../hooks/use-code-line-widget'
 import { InnerPanelLayout } from '../../screen/components/layout/inner-panel-layout'
 import { CodeExplorer } from './code-explorer'
 import { CodeFile } from './code-file'
@@ -25,10 +24,10 @@ import { CodeFile } from './code-file'
 export function CodeView({ work }: { work: StudioBranch }) {
   const view = useCodeView(work)
   const comments = useCodeCommentsContext()
-  const review = useCodeReviewContext()
   const editing = useFileEditing(work, view.source, view.file, view.fileApp)
   const file = view.file
   const isRepoFile = !view.fileApp
+  const lineWidget = useCodeLineWidget(file ?? '', isRepoFile)
   return (
     <InnerPanelLayout
       persistWidthKey="task-studio:code-tree-width"
@@ -54,18 +53,7 @@ export function CodeView({ work }: { work: StudioBranch }) {
             onClose={view.closeFile}
             repoFullName={isRepoFile ? view.repoFullName : undefined}
             githubRef={isRepoFile ? view.ref : undefined}
-            lineWidget={
-              review && isRepoFile
-                ? (range, close) => (
-                    <LineCommentCard
-                      pick={{ path: file, side: 'new', ...range }}
-                      review={review}
-                      chat={comments}
-                      onClose={close}
-                    />
-                  )
-                : undefined
-            }
+            lineWidget={lineWidget}
           />
         ) : (
           <EmptyState

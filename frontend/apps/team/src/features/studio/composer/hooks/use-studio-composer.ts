@@ -85,6 +85,8 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
   const slash = useSlashActions(setDraft, sendCommand)
   const attachLog = useStableCallback(addLog)
   const sendLog = useStableCallback((snippet: LogSnippet) => outbox.send(logMessageNow(snippet)))
+  // Kept the same across renders: it reaches every entry in the chat, each memoized.
+  const failed = useMemo(() => ({ retry: outbox.retry, discard: outbox.discard }), [outbox.retry, outbox.discard])
   const logHandoff = useMemo<LogHandoff | null>(
     () => (isDisabled ? null : { to: teammateName, attach: attachLog, send: sendLog }),
     [isDisabled, teammateName, attachLog, sendLog],
@@ -113,6 +115,8 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
         ? undefined
         : 'Only the ticket’s owner chats with the agent.',
     ...outbox,
+    /** Sending again, or letting go, a message that did not go, for the chat's entries. */
+    outbox: failed,
     references,
     addReference: attachReference,
     removeReference,

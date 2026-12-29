@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Flex } from '@chakra-ui/react'
 import { CodeViewer, Link, Text, type CodeViewerProps } from '@blacksmith/ui-kit'
@@ -31,7 +31,9 @@ interface FileShellProps extends Omit<CodeViewerProps, 'label' | 'footer' | 'onC
  * that twice is how a refusal ends up as a sentence floating on an
  * empty canvas with no way to tell what it is about.
  */
-export function FileShell({
+/** Memoised: it builds the viewer's label and footer afresh, and the viewer redraws a node per line and token, so a
+ *  redraw around it that leaves its props as they were stops here. */
+export const FileShell = memo(function FileShell({
   path,
   repoFullName,
   githubRef,
@@ -88,4 +90,4 @@ export function FileShell({
       />
     </Flex>
   )
-}
+})

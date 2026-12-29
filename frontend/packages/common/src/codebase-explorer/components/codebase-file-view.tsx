@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Flex, Skeleton, type CodeViewerProps } from '@blacksmith/ui-kit'
 import { useCodebaseFile, type CodebaseSource } from '../../queries/projects'
 import { filePreviewProps, formatBytes, githubBlobUrl, imageDataUrl, languageForPath } from '../utils'
@@ -45,6 +45,8 @@ export function CodebaseFileView({
   onClose,
 }: CodebaseFileViewProps) {
   const { data, isLoading, errorMessage, apiError } = useCodebaseFile(source, path)
+  // Kept while the file reads the same, so the shell around the code, which is memoised, is not redrawn for it.
+  const preview = useMemo(() => (data ? filePreviewProps(data.path, data.content) : {}), [data])
 
   if (isLoading) {
     return (
@@ -114,7 +116,7 @@ export function CodebaseFileView({
       // The code is the whole screen here, not a block inside a
       // document, so it gets the palette that separates on hue.
       palette="vivid"
-      {...filePreviewProps(data.path, data.content)}
+      {...preview}
     />
   )
 }

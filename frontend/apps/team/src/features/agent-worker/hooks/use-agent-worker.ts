@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { chatOwnerId, chatScope, useChatMessages, useChatRuns } from '@/api/hooks/chat'
 import { useFlowChatMoves } from '@/api/hooks/flow'
-import { useCurrentProject } from '@/shared/hooks'
+import { useCurrentProject, useStableCallback } from '@/shared/hooks'
 import { useLiveAgentProposals, useLiveMachines, useLiveRunMessages, useLiveRuns, useLiveRunTyping } from '@/api/ws-v2'
 import { useRunControls } from '@/features/studio/run/hooks/use-run-controls'
 import { useSidePanel } from '@/features/studio/side-panel/hooks/use-side-panel'
@@ -80,6 +80,19 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     () => skillActions(composer.fillCommand, config.skills.commands),
     [composer.fillCommand, config.skills.commands],
   )
+  // Kept the same until why it waits changes: it reaches every turn in the chat, each memoized.
+  const reason = waitingReason({
+    run,
+    taskId: waitingOn?.taskId,
+    others: working?.runs.rows ?? [],
+    teammateName: cast.teammate.name,
+  })
+  const tryAgain = useStableCallback(() => controls.tryAgain())
+  const canTryAgain = waitingOn?.canDecide ?? true
+  const waiting = useMemo(
+    () => runWaiting(reason, { tryAgain, isTryingAgain: controls.isTryingAgain }, canTryAgain),
+    [reason, tryAgain, controls.isTryingAgain, canTryAgain],
+  )
 
   return {
     target,
@@ -107,16 +120,7 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     quickActions,
     /** The chat's sandboxes, with each working one's CPU and memory. */
     machines,
-    waiting: runWaiting(
-      waitingReason({
-        run,
-        taskId: waitingOn?.taskId,
-        others: working?.runs.rows ?? [],
-        teammateName: cast.teammate.name,
-      }),
-      controls,
-      waitingOn?.canDecide ?? true,
-    ),
+    waiting,
   }
 }
 

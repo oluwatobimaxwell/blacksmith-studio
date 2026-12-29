@@ -4,7 +4,7 @@ import { useCodebaseFile, type CodebaseSource } from '@blacksmith/common/queries
 import { preloadSourceEditor, useToast } from '@blacksmith/ui-kit'
 import { useSaveChatFile } from '@/api/hooks/chat'
 import { useLiveBranchSync, useLiveFileSave } from '@/api/ws-v2'
-import { useCurrentProject } from '@/shared/hooks'
+import { useCurrentProject, useStableCallback } from '@/shared/hooks'
 import { useCodeCommentsContext } from '../components/code-comments/code-comments-context'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { draftKey } from '../utils/draft-key'
@@ -86,6 +86,14 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
   }
 
   const drop = () => key && setDrafts((all) => omit(all, key))
+  // Fixed identity: the file's viewer, which redraws a node per line and token, is handed it.
+  const start = useStableCallback((line: number = 0) => {
+    if (!key || !file || !isText) return
+    setDrafts((all) => ({
+      ...all,
+      [key]: { original: file.content, openedSha: file.sha, text: file.content, startLine: line },
+    }))
+  })
 
   return {
     /** The person may edit here, and the file is text. */
@@ -101,13 +109,7 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
     /** The open file was saved a moment ago. */
     justSaved: key !== null && savedKey === key,
     /** Open the editor, at `line` when the edit started from one. */
-    start: (line = 0) => {
-      if (!key || !file || !isText) return
-      setDrafts((all) => ({
-        ...all,
-        [key]: { original: file.content, openedSha: file.sha, text: file.content, startLine: line },
-      }))
-    },
+    start,
     change: (text: string) => key && update(key, { text }),
     save: () => save(),
     cancel: drop,

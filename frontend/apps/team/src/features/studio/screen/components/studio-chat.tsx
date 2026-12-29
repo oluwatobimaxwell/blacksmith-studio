@@ -119,7 +119,7 @@ export function StudioChat({
               waiting={waiting}
               selectedId={selectedId}
               onSelect={onSelect}
-              outbox={composer}
+              outbox={composer.outbox}
               onResend={composer.isDisabled ? null : composer.send}
               header={header}
               footer={<ReviewingLine projectId={projectId} work={work} isCard />}
