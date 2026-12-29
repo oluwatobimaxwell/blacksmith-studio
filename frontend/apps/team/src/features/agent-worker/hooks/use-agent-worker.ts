@@ -1,25 +1,23 @@
 import { useMemo } from 'react'
-import { chatOwnerId, chatScope, useChatHistory } from '@/api/hooks/chat'
+import { chatOwnerId, chatScope } from '@/api/hooks/chat'
 import { useFlowChatMoves } from '@/api/hooks/flow'
-import { useCurrentProject, useStableCallback } from '@/shared/hooks'
-import { useLiveAgentProposals, useLiveMachines, useLiveRunMessages, useLiveRuns, useLiveRunTyping } from '@/api/ws-v2'
+import { useCurrentProject } from '@/shared/hooks'
+import { useLiveAgentProposals, useLiveMachines, useLiveRunTyping } from '@/api/ws-v2'
 import { useRunControls } from '@/features/studio/run/hooks/use-run-controls'
 import { useSidePanel } from '@/features/studio/side-panel/hooks/use-side-panel'
 import { useStudioComposer } from '@/features/studio/composer/hooks/use-studio-composer'
 import { useChangesOnPush } from '@/features/studio/review/hooks/use-changes-on-push'
 import { useCodeFromMachine } from '@/features/studio/code/hooks/use-code-from-machine'
 import { useTimeline } from '@/features/studio/conversation/hooks/use-timeline'
-import { runWaiting } from '@/features/studio/conversation/utils/run-waiting'
 import { skillActions } from '@/features/studio/composer/utils/skill-actions'
-import { waitingReason } from '@/features/studio/conversation/utils/waiting-reason'
 import type { StudioCast } from '@/features/studio/run/utils/run-clock/studio-cast'
-import { useRunDrawer } from '@/shared/components/run-drawer'
 import type { AgentWorkerAccess, AgentWorkerWaiting } from '../utils/agent-worker-access'
 import type { AgentSubject } from '../utils/agent-subject'
 import type { AgentWorkerConfig } from '../utils/agent-worker-config'
-import { withinHistory } from '../utils/within-history'
 import { useChatView } from '@blacksmith/common/chat-view'
 import { useSessionCast } from './use-session-cast'
+import { useWorkerHistory } from './use-worker-history'
+import { useWorkerWaiting } from './use-worker-waiting'
 
 interface Args {
   projectId: string
@@ -45,14 +43,8 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
   const cast = castOf ?? session.cast
   const canChat = access?.canChat ?? true
 
-  const history = useChatHistory(target)
-  const liveRuns = useLiveRuns(projectId, scope, history.runs)
-  const liveMessages = useLiveRunMessages(projectId, scope, history.messages)
-  const runs = useMemo(() => withinHistory(liveRuns, history.runs, history.start), [liveRuns, history.runs, history.start])
-  const messages = useMemo(
-    () => withinHistory(liveMessages, history.messages, history.start),
-    [liveMessages, history.messages, history.start],
-  )
+  const history = useWorkerHistory(projectId, target, scope)
+  const { runs, messages } = history
   const typing = useLiveRunTyping(projectId, scope)
   const proposals = useLiveAgentProposals(projectId, target)
   const run = runs[runs.length - 1] ?? null
@@ -79,25 +71,18 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
   const { project } = useCurrentProject()
   const moves = useFlowChatMoves(projectId, target, project?.is_flow === true)
   const items = useTimeline({ runs: chatRuns, messages, proposals, typing, pending: composer.pending, moves })
-  const working = useRunDrawer()
   const panel = useSidePanel(chatOwnerId(target), items)
   const quickActions = useMemo(
     () => skillActions(composer.fillCommand, config.skills.commands),
     [composer.fillCommand, config.skills.commands],
   )
-  // Kept the same until why it waits changes: it reaches every turn in the chat, each memoized.
-  const reason = waitingReason({
+  const waiting = useWorkerWaiting({
     run,
-    taskId: waitingOn?.taskId,
-    others: working?.runs.rows ?? [],
     teammateName: cast.teammate.name,
+    tryAgain: controls.tryAgain,
+    isTryingAgain: controls.isTryingAgain,
+    waitingOn,
   })
-  const tryAgain = useStableCallback(() => controls.tryAgain())
-  const canTryAgain = waitingOn?.canDecide ?? true
-  const waiting = useMemo(
-    () => runWaiting(reason, { tryAgain, isTryingAgain: controls.isTryingAgain }, canTryAgain),
-    [reason, tryAgain, controls.isTryingAgain, canTryAgain],
-  )
 
   return {
     target,

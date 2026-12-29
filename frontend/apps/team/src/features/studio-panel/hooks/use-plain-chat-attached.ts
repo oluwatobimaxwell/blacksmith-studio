@@ -1,7 +1,7 @@
 import { carriesDoc, docsMessage, readDocDrag, type DocRef } from '@blacksmith/common/docs-screen'
 import { useCallback, useRef, useState } from 'react'
 import { logMessageNow, logsMessage, type LogSnippet } from '@blacksmith/common/log-snippet'
-import { useKeptList } from '@/shared/hooks'
+import { useAttachmentList } from '@/stores'
 import { carriesThreats, readThreatDrag } from '@/features/studio/composer/utils/threat-drag'
 import { threatsMessage } from '@/features/studio/composer/utils/threats-message'
 import { plainChatAttachedKey } from '../utils/panel-keys'
@@ -13,10 +13,10 @@ import { ticketsMessage } from '../utils/tickets-message'
 /** Threats from the Security center and docs dropped on the plain chat, tickets and log lines picked beside it (or sent from there), waiting above its box to go with the next
  *  message, which names them for the agent to read. */
 export function usePlainChatAttached(projectId: string) {
-  const threats = useKeptList<ThreatRef>(plainChatAttachedKey(projectId, 'threats'))
-  const docs = useKeptList<DocRef>(plainChatAttachedKey(projectId, 'docs'))
-  const logs = useKeptList<LogSnippet>(plainChatAttachedKey(projectId, 'logs'))
-  const tickets = useKeptList<TicketRef>(plainChatAttachedKey(projectId, 'tickets'))
+  const threats = useAttachmentList<ThreatRef>(plainChatAttachedKey(projectId, 'threats'))
+  const docs = useAttachmentList<DocRef>(plainChatAttachedKey(projectId, 'docs'))
+  const logs = useAttachmentList<LogSnippet>(plainChatAttachedKey(projectId, 'logs'))
+  const tickets = useAttachmentList<TicketRef>(plainChatAttachedKey(projectId, 'tickets'))
   const [outgoing, setOutgoing] = useState<readonly string[]>([])
   const waiting = useRef<readonly string[]>([])
   const queue = (message: string) => {

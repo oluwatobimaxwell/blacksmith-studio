@@ -8,6 +8,6 @@ const useDesignNotes = (target: ChatTarget, options: { enabled: boolean }) =>
 
 /** The design notes the next message passes on. */
 export function useComposerDesignNotes(target: ChatTarget) {
-  const { notes, add, remove, clear } = useComposerNotes(target, 'design-notes', useDesignNotes)
-  return { designNotes: notes, addDesignNotes: add, removeDesignNote: remove, clearDesignNotes: clear }
+  const { notes, add, remove } = useComposerNotes(target, 'design-notes', useDesignNotes)
+  return { designNotes: notes, addDesignNotes: add, removeDesignNote: remove }
 }

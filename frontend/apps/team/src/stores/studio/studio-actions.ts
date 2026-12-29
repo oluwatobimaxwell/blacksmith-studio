@@ -11,7 +11,10 @@ export const studioActions = {
   get: viewOf,
   update: (id: string, patch: Partial<StudioView>) => {
     if (changesNothing(viewOf(id), patch)) return
-    useStudioStore.setState(({ views }) => ({ views: { ...views, [id]: { ...views[id], ...patch } } }))
+    // Put last, so the views run from the chat shown longest ago to the one shown now, and the oldest go first.
+    useStudioStore.setState(({ views: { [id]: was, ...others } }) => ({
+      views: { ...others, [id]: { ...was, ...patch } },
+    }))
   },
   /** A chat's view moved by `move`, which reads it as it is now. */
   move: (id: string, move: (view: StudioView) => Partial<StudioView>) => studioActions.update(id, move(viewOf(id))),

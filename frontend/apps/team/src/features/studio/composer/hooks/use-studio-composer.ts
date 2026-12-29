@@ -1,36 +1,21 @@
 import { useMemo, useState } from 'react'
 import type { TaskMessage } from '@blacksmith/api'
 import type { ChatView } from '@blacksmith/common/chat-view'
-import { carriesCodePath, readCodePathDrag } from '@blacksmith/common/codebase-explorer'
-import { carriesDoc, docsMessage, readDocDrag } from '@blacksmith/common/docs-screen'
+import { logMessageNow, type LogHandoff, type LogSnippet } from '@blacksmith/common/log-snippet'
 import { chatOwnerId, type ChatTarget } from '@/api/hooks/chat'
 import { useStableCallback } from '@/shared/hooks'
-import { carriesCodeNote, readCodeNoteDrag } from '../utils/code-note-drag'
-import { carriesDesignNote, readDesignNoteDrag } from '../utils/design-note-drag'
-import { carriesThreats, readThreatDrag } from '../utils/threat-drag'
-import { codeNotesMessage } from '../utils/code-notes-message'
+import { draftActions, useDraftKey } from '@/stores'
+import { carriesTask, readTaskRefDrag } from '@/features/studio-panel'
 import { designNotesMessage } from '../utils/design-notes-message'
 import { formatMessage, type CodeReference } from '../utils/code-references'
-import { threatsMessage } from '../utils/threats-message'
-import type { ThreatRef } from '@/features/security/utils'
-import { useCodeReferences } from './use-code-references'
-import { useComposerCodeNotes } from './use-composer-code-notes'
-import { useComposerDesignNotes } from './use-composer-design-notes'
-import { useComposerDocs } from './use-composer-docs'
-import { appCardsMessage } from '../../apps/utils/app-card'
-import { useComposerAppCards } from './use-composer-app-cards'
-import { useComposerLogs } from './use-composer-logs'
-import { logMessageNow, logsMessage, type LogHandoff, type LogSnippet } from '@blacksmith/common/log-snippet'
-import { useComposerThreats } from './use-composer-threats'
+import { ticketRefOf } from '../utils/ticket-ref'
+import { usePendingMessages } from '../../conversation/hooks/use-pending-messages'
+import { useComposerAttachments } from './use-composer-attachments'
 import { useComposerTicket } from './use-composer-ticket'
 import { useReviewIssues } from './use-review-issues'
 import { useSlashActions } from './use-slash-actions'
 import { useFileMention } from './use-file-mention'
 import { usePlusMenu } from './use-plus-menu'
-import { draftActions, useDraftKey } from '@/stores'
-import { carriesTask, readTaskRefDrag } from '@/features/studio-panel'
-import { ticketRefOf } from '../utils/ticket-ref'
-import { usePendingMessages } from '../../conversation/hooks/use-pending-messages'
 
 interface Args {
   target: ChatTarget
@@ -57,20 +42,15 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
   const outbox = usePendingMessages(target, messages, view)
   const setDraft = (text: string) => draftActions.set(draftId, text)
   const [focusSignal, setFocusSignal] = useState(0)
-  const { references, addReference, removeReference, clearReferences } = useCodeReferences(ownerId)
-  const { designNotes, addDesignNotes, removeDesignNote, clearDesignNotes } = useComposerDesignNotes(target)
-  const { codeNotes, addCodeNotes, removeCodeNote, clearCodeNotes } = useComposerCodeNotes(target)
-  const { threats, addThreats, removeThreat, clearThreats } = useComposerThreats(target)
-  const { docs, addDoc, removeDoc, clearDocs } = useComposerDocs(target)
-  const { logs, addLog, removeLog, clearLogs } = useComposerLogs(target)
-  const { appCards, addAppCard, removeAppCard, clearAppCards } = useComposerAppCards(target)
+  const attached = useComposerAttachments(target)
   const ticket = useComposerTicket(target, outbox.sendTicket)
-  const reviewIssues = useReviewIssues({ target, added: [...codeNotes, ...designNotes], addCodeNotes, addDesignNotes })
+  const reviewIssues = useReviewIssues({
+    target,
+    added: [...attached.codeNotes, ...attached.designNotes],
+    addCodeNotes: attached.addCodeNotes,
+    addDesignNotes: attached.addDesignNotes,
+  })
   const isDisabled = !canChat || !hasTeammate
-  // Fixed identities: they reach every line of code that can be commented on.
-  const attachReference = useStableCallback(addReference)
-  const attachDesignNotes = useStableCallback(addDesignNotes)
-  const attachCodeNotes = useStableCallback(addCodeNotes)
   const refocus = useStableCallback(() => setFocusSignal((was) => was + 1))
   // Stable, so the quick actions built from it are not rebuilt on every render.
   const fillCommand = useStableCallback((command: string) => {
@@ -78,18 +58,17 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     refocus()
   })
   const plusMenu = usePlusMenu()
-  const mention = useFileMention(draftId, attachReference, refocus, plusMenu)
+  const mention = useFileMention(draftId, attached.addReference, refocus, plusMenu)
   const sendReference = useStableCallback((reference: CodeReference) => outbox.send(formatMessage([reference], '')))
   const sendCommand = useStableCallback((command: string) => outbox.send(command))
   const sendMessage = useStableCallback((text: string, files: File[] = []) => outbox.send(text, files))
   const slash = useSlashActions(setDraft, sendCommand)
-  const attachLog = useStableCallback(addLog)
   const sendLog = useStableCallback((snippet: LogSnippet) => outbox.send(logMessageNow(snippet)))
   // Kept the same across renders: it reaches every entry in the chat, each memoized.
   const failed = useMemo(() => ({ retry: outbox.retry, discard: outbox.discard }), [outbox.retry, outbox.discard])
   const logHandoff = useMemo<LogHandoff | null>(
-    () => (isDisabled ? null : { to: teammateName, attach: attachLog, send: sendLog }),
-    [isDisabled, teammateName, attachLog, sendLog],
+    () => (isDisabled ? null : { to: teammateName, attach: attached.addLog, send: sendLog }),
+    [isDisabled, teammateName, attached.addLog, sendLog],
   )
 
   return {
@@ -117,31 +96,30 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     ...outbox,
     /** Sending again, or letting go, a message that did not go, for the chat's entries. */
     outbox: failed,
-    references,
-    addReference: attachReference,
-    removeReference,
-    designNotes,
-    addDesignNotes: attachDesignNotes,
-    removeDesignNote,
-    codeNotes,
-    addCodeNotes: attachCodeNotes,
-    removeCodeNote,
+    references: attached.references,
+    addReference: attached.addReference,
+    removeReference: attached.removeReference,
+    designNotes: attached.designNotes,
+    addDesignNotes: attached.addDesignNotes,
+    removeDesignNote: attached.removeDesignNote,
+    codeNotes: attached.codeNotes,
+    addCodeNotes: attached.addCodeNotes,
+    removeCodeNote: attached.removeCodeNote,
     /** The review notes not yet resolved, to add to the message from the tray. */
     reviewIssues,
-    threats,
-    /** A threat from the Security tab, passed on with the next message. */
-    addThreat: (threat: ThreatRef) => addThreats([threat]),
-    removeThreat,
-    docs,
-    addDoc,
-    removeDoc,
-    appCards,
-    addAppCard,
-    removeAppCard,
-    logs,
+    threats: attached.threats,
+    addThreat: attached.addThreat,
+    removeThreat: attached.removeThreat,
+    docs: attached.docs,
+    addDoc: attached.addDoc,
+    removeDoc: attached.removeDoc,
+    appCards: attached.appCards,
+    addAppCard: attached.addAppCard,
+    removeAppCard: attached.removeAppCard,
+    logs: attached.logs,
     /** Log lines picked in the Infrastructures tab: added to the next message, or sent to the teammate now. */
     logHandoff,
-    removeLog,
+    removeLog: attached.removeLog,
     ticket: ticket.ticket,
     /** A ticket can be picked to work: in a codebase chat, by someone who can write to it. */
     canPickTicket: ticket.canPick && !isDisabled,
@@ -152,43 +130,22 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     /** The agent's question over the box while a ticket handed to a chat working another waits. */
     ticketChoice: ticket.choice,
     /** Something waits above the box to go with the next message. */
-    hasContext:
-      references.length > 0 ||
-      designNotes.length > 0 ||
-      codeNotes.length > 0 ||
-      threats.length > 0 ||
-      docs.length > 0 ||
-      logs.length > 0 ||
-      appCards.length > 0 ||
-      ticket.ticket !== null,
-    /** What the box sends: its words and files, with the code, design notes, review comments, threats and log lines
-     *  waiting above it. */
+    hasContext: attached.hasAny || ticket.ticket !== null,
+    /** What the box sends: its words and files, with everything waiting above it. */
     sendDraft: (text: string, files: File[]) => {
-      const said = appCardsMessage(
-        appCards,
-        logsMessage(
-          logs,
-          docsMessage(docs, threatsMessage(threats, codeNotesMessage(codeNotes, formatMessage(references, text)))),
-        ),
-      )
+      const said = designNotesMessage(attached.designNotes, attached.toMessage(text))
       if (ticket.ticket) {
         // The ticket's brief is the message; files follow it as one of their own.
-        ticket.send(ticket.ticket, designNotesMessage(designNotes, said))
+        ticket.send(ticket.ticket, said)
         if (files.length) outbox.send('', files)
       } else {
         outbox.send(
-          designNotesMessage(designNotes, said),
+          said,
           files,
-          designNotes.map((note) => note.id),
+          attached.designNotes.map((note) => note.id),
         )
       }
-      clearReferences()
-      clearDesignNotes()
-      clearCodeNotes()
-      clearThreats()
-      clearDocs()
-      clearLogs()
-      clearAppCards()
+      attached.clear()
     },
     /** Lines commented on, sent there and then as a message of their own. */
     sendReference,
@@ -197,28 +154,12 @@ export function useStudioComposer({ target, teammateName, canChat, hasTeammate, 
     /** A message sent from outside the box, as from an app's floating bar, leaving the box as it is. */
     sendMessage,
     acceptsDrop: (types: readonly string[]) =>
-      !isDisabled &&
-      (carriesCodePath(types) ||
-        carriesDesignNote(types) ||
-        carriesCodeNote(types) ||
-        carriesThreats(types) ||
-        carriesDoc(types) ||
-        (ticket.canPick && carriesTask(types))),
-    /** A file or folder dragged in from a code tree, pointed at by the next message; or a design note, a review
-     *  comment, threats or a doc, passed on with it; or, in a codebase chat, a ticket, handed to it. */
+      !isDisabled && (attached.accepts(types) || (ticket.canPick && carriesTask(types))),
+    /** What `acceptsDrop` takes: in a codebase chat, a ticket, handed to it; anything else, waiting above the box. */
     drop: (dataTransfer: DataTransfer) => {
       const droppedTicket = ticket.canPick ? readTaskRefDrag(dataTransfer) : null
       if (droppedTicket) return ticket.pick(ticketRefOf(droppedTicket))
-      const doc = readDocDrag(dataTransfer)
-      if (doc) return addDoc(doc)
-      const dropped = readThreatDrag(dataTransfer)
-      if (dropped.length) return addThreats(dropped)
-      const noteId = readDesignNoteDrag(dataTransfer)
-      if (noteId) return addDesignNotes([noteId])
-      const codeNoteId = readCodeNoteDrag(dataTransfer)
-      if (codeNoteId) return addCodeNotes([codeNoteId])
-      const dragged = readCodePathDrag(dataTransfer)
-      if (dragged) addReference({ kind: 'path', ...dragged })
+      attached.drop(dataTransfer)
     },
   }
 }
