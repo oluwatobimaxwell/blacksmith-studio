@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render } from '@testing-library/react'
 import { useScrollToLatest } from '../use-scroll-to-latest'
@@ -143,5 +144,39 @@ describe('useScrollToLatest', () => {
     nextFrame()
 
     expect(log.scrollTop).toBe(200)
+  })
+
+  it('should keep watching the reader when React mounts it twice, as it does in development', () => {
+    const { getByTestId, rerender } = render(
+      <StrictMode>
+        <Log content="a" />
+      </StrictMode>,
+    )
+    const log = getByTestId('log')
+    nextFrame()
+    scrollTo(log, 200)
+    sizeEveryLog(1200)
+
+    rerender(
+      <StrictMode>
+        <Log content="a\nb" />
+      </StrictMode>,
+    )
+    nextFrame()
+
+    expect(log.scrollTop).toBe(200)
+  })
+
+  it('should keep following when the end moves away without the reader scrolling up', () => {
+    const { getByTestId, rerender } = render(<Log content="a" />)
+    const log = getByTestId('log')
+    nextFrame()
+    sizeEveryLog(1300)
+    scrollTo(log, 1000)
+
+    rerender(<Log content="a\nb" />)
+    nextFrame()
+
+    expect(log.scrollTop).toBe(1300)
   })
 })

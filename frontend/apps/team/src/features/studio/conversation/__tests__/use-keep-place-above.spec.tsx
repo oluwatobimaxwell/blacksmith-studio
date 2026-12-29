@@ -53,4 +53,13 @@ describe('useKeepPlaceAbove', () => {
 
     expect(chat.scrollTop).toBe(40)
   })
+
+  it('should not move the reader up when the first message moved up, as nothing landed above it', () => {
+    const { getByTestId, rerender } = render(<Chat ids={['a', 'b', 'c', 'd']} />)
+    const chat = getByTestId('chat')
+
+    rerender(<Chat ids={['b', 'c', 'd']} />)
+
+    expect(chat.scrollTop).toBe(0)
+  })
 })
