@@ -1,7 +1,7 @@
 import type { Task } from '@blacksmith/api'
 import { useNavigate } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStudioGo } from '@/stores'
 
 /** Opens a ticket's work in the studio: straight on its chat when the ticket says which, else through its studio

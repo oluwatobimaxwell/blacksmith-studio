@@ -29,7 +29,7 @@ vi.mock('../hooks/use-design-note-composer', () => ({
     pick: { isPicking: false, isSupported: false },
   }),
 }))
-vi.mock('@/router/use-build-path', () => ({ useBuildPath: () => ({ build: () => '/p1/settings/work' }) }))
+vi.mock('@/shared/hooks/use-build-path', () => ({ useBuildPath: () => ({ build: () => '/p1/settings/work' }) }))
 
 const frame = () => screen.getByTitle('Test environment')
 const session = {

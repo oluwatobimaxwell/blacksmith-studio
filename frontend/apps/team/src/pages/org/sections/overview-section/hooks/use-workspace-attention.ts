@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { toAttentionItems, type AttentionItem } from '@blacksmith/common'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useOrgContext } from '../../../components/org-context'
 import { ALERT_TARGET_PATH } from '../utils'
 import { useOrgAlerts } from './use-org-alerts'

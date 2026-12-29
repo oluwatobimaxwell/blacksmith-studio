@@ -1,4 +1,4 @@
-import { needsJoinCeremony } from '@/router/layouts/project-layout/project-entry-redirect'
+import { needsJoinCeremony } from '@/shared/utils'
 import type { Project } from '../types'
 
 /**

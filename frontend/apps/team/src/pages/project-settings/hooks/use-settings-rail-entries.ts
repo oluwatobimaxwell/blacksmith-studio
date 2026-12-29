@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { availableSections } from '../utils/settings-sections'
 import { settingsRailEntries } from '../utils/settings-rail-entries'
 import type { SectionAccess } from '../utils/section-access'

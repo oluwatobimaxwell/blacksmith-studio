@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { EmptyState, Flex, Page, Spinner } from '@blacksmith/ui-kit'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentOrg } from '@blacksmith/common/hooks'
 import { useCreateProject } from '@/shared/hooks/use-create-project'
 

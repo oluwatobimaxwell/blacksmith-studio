@@ -1,5 +1,5 @@
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 
 /** Where the overview's facts open: the running sprint (its board shows each pull request's review), or the sprints
  *  while none runs, and Infrastructures for the environments. */

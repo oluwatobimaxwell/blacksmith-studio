@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { AGENT_CHAT, StudioPanel } from '@/features/studio-panel'
 import { useCurrentProject } from '@/shared/hooks'
 import { SprintBarTrail, SprintDetail } from './components'

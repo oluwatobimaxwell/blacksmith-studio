@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { subjectDraftId, subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 import type { OutsidePage } from '../../screen/utils/studio-pages'

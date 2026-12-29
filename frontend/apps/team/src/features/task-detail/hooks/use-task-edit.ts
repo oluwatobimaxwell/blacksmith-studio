@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 
 interface UseTaskEditArgs {

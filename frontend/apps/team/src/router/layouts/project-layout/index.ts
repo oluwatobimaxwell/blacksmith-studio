@@ -1,3 +1,3 @@
-export * from './project-layout'
-export { ProjectProviders } from './project-providers'
-export { ProjectShellFrame } from './project-shell-frame'
+export { ProjectLayout } from './project-layout'
+export { ProjectProviders } from './components/project-providers'
+export { ProjectShellFrame } from './components/project-shell-frame'

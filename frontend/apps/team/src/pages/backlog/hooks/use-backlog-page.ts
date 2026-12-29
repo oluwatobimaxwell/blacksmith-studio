@@ -4,7 +4,7 @@ import { usePlace } from '@blacksmith/common/place'
 import { useProjectBacklog } from '@/api/hooks/sprints'
 import { BOARD_LAYOUTS, useBoardLayout, useSprintBoard } from '@/pages/sprint'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useTicketDrawer } from '@/shared/ticket-link'
 

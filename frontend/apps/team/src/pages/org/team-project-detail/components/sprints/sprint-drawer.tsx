@@ -5,7 +5,7 @@ import { Badge, Button, DrawerPanel, Markdown, Skeleton, Text } from '@blacksmit
 import { formatRelativeTime } from '@blacksmith/common'
 import { useProjectSprint, useSprintLifecycle } from '@/api/hooks/organizations'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useConfirmAction } from '../../../components/use-confirm-action'
 
 interface Props {

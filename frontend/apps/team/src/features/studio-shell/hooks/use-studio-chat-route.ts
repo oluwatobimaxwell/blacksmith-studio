@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import { useMatch, useParams } from 'react-router-dom'
 import type { ChatSource } from '@/features/studio-panel'
 import { Path } from '@/router/paths'
-import { useRouteFlag } from '@/router/use-route-flag'
-import { useBuildPath } from '@/router/use-build-path'
+import { useRouteFlag } from '@/shared/hooks/use-route-flag'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStableCallback, useTransitionNavigate } from '@/shared/hooks'
 
 interface StudioChatRoute extends ChatSource {

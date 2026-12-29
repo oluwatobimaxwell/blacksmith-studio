@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { StudioChatSkeleton, useStudioShell } from '@/features/studio-shell'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCloseOverlayRoute, useCurrentProject } from '@/shared/hooks'
 import { ProjectStudioScreen, StudioPlainChatScreen } from './components'
 import { useShownPlainChat } from './hooks/use-shown-plain-chat'

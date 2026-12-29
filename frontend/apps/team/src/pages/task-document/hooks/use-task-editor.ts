@@ -5,7 +5,7 @@ import { documentSaveState, formValues, useAssistedDocument } from '@blacksmith/
 import { useMe } from '@blacksmith/common/hooks'
 import { useProjectMembers } from '@/api/hooks/project-members'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useTicketLink } from '@/shared/ticket-link'
 import { THE_AGENT } from '@/shared/utils/the-agent'

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Enrollment } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useHeldProjects } from './use-held-projects'
 import { useProjectRemoval } from './use-project-removal'
 

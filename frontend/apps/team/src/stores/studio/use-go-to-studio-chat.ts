@@ -1,6 +1,6 @@
 import { useMatch, type NavigateOptions } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStableCallback, useTransitionGo } from '@/shared/hooks'
 import { studioActions } from './studio-actions'
 import type { StudioView } from './studio-view'

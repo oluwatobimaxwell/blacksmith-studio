@@ -5,7 +5,7 @@ import { disciplineOptions } from '@blacksmith/common/identity-options'
 import { useProjectDisciplines } from '@blacksmith/common/queries/project-members'
 import { useProject } from '@/api/hooks/projects'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { getMyMembership } from '@/shared/utils'
 import { useJoinDiscipline } from './use-join-discipline'
 

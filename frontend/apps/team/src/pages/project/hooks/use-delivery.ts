@@ -3,7 +3,7 @@ import { useProjectDashboardStats } from '@/api/hooks/projects'
 import { useCurrentProject, useDateRange } from '@/shared/hooks'
 import { previousWindow } from '@blacksmith/common'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { deliveryFigures, productionDeploys } from '../utils'
 
 /**

@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { CODEBASE_CHAT_VIEW } from '@/router/chat-views'
+import { CODEBASE_CHAT_VIEW } from '@/shared/chat-views'
 
 const ProjectCodebasePage = lazy(() => import('./project-codebase'))
 

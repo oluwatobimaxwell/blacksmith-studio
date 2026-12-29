@@ -16,15 +16,16 @@
 import type { RouteObject } from 'react-router-dom'
 import { AuthLayout, createAuthRoutes } from '@blacksmith/auth'
 import { Path } from '@/router/paths'
-import { ProjectLayout } from '@/router/layouts/project-layout'
-import { WorkspaceLayout } from '@/router/layouts/workspace-layout'
-import { WorkspaceOrgLayout } from '@/router/layouts/workspace-org-layout'
-import { WorkspaceStudioLayout } from '@/router/layouts/workspace-studio-layout'
+import { ProjectLayout, WorkspaceLayout, WorkspaceOrgLayout, WorkspaceStudioLayout } from '@/router/layouts'
 import { RouteErrorBoundary } from '@/router/error-boundary'
 import { trackSignedUp } from '@/shared/measurement'
-import { LegacyProjectRedirect } from '@/router/legacy-project-redirect'
-import { WorkspaceAccessGate } from '@/router/workspace-access-gate'
-import { WorkspaceRootRedirect } from '@/router/workspace-root-redirect'
+import { WorkspaceAccessGate } from '@/router/guards'
+import {
+  LegacyProjectRedirect,
+  notificationsRedirects,
+  projectNotificationsRedirects,
+  WorkspaceRootRedirect,
+} from '@/router/redirects'
 import NotFoundPage from '@/shared/components/not-found-page'
 import { ProjectHomeRedirect } from '@blacksmith/common/project-home-redirect'
 import { SearchLayer } from '@/shared/search'
@@ -53,11 +54,10 @@ import { projectStudioRoutes } from '@/pages/project-studio'
 import { projectDocsRoutes } from '@/pages/project-docs'
 import { projectSecurityRoutes } from '@/pages/project-security'
 import { projectNotesRoutes } from '@/pages/project-notes'
-import { notificationsRedirects, projectNotificationsRedirects } from '@/router/notifications-redirects'
 import { enrollmentInviteRoutes } from '@/pages/enrollment-invite'
 import { managerInviteRoutes } from '@/pages/manager-invite'
 import { OrgScope, orgLegacyRoutes, orgRoutes, projectRosterRoutes } from '@/pages/org'
-import { WorkspaceSetupRoute } from './workspace-setup-route'
+import { WorkspaceSetupRoute } from '@/router/components'
 // blacksmith:import
 
 const appRoutes: RouteObject[] = [

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCanBuildApps } from '@/features/app-builder'
 import { appDetailOf } from '../utils'
 import { useAppActions } from './use-app-actions'

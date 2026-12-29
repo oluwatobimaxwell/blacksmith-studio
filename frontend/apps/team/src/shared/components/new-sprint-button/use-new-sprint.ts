@@ -2,7 +2,7 @@ import { useToast } from '@blacksmith/ui-kit'
 import { usePlace } from '@blacksmith/common/place'
 import { useOpenSprintDraft } from '@/api/hooks/sprint-studio'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 
 /** Open a new draft sprint and go to its plan. */
 export function useNewSprint(projectId: string) {
