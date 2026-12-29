@@ -9,11 +9,14 @@ interface AttachmentRowProps {
   attachments: ConversationAttachment[]
   /** The most thumbnails shown; the last of them carries how many more there are. */
   max?: number
+  /** Taking a file off the row, offered in the viewer, so one counted in "+2" can go too; left out, there is none. */
+  onRemove?: (attachment: ConversationAttachment) => void
+  isRemoving?: boolean
 }
 
 /** Files in one row of small thumbnails, the rest counted on the last one. Any of them opens the viewer, which steps
  *  through them all. */
-export function AttachmentRow({ attachments, max = 4 }: AttachmentRowProps) {
+export function AttachmentRow({ attachments, max = 4, onRemove, isRemoving }: AttachmentRowProps) {
   const gallery = useAttachmentGallery(attachments.length)
   const { shown, more } = rowOverflow(attachments.length, max)
   const open = gallery.index === null ? null : (attachments[gallery.index] ?? null)
@@ -32,6 +35,7 @@ export function AttachmentRow({ attachments, max = 4 }: AttachmentRowProps) {
       <AttachmentViewerModal
         attachment={open}
         onClose={gallery.close}
+        removal={open && onRemove ? { onRemove: () => onRemove(open), isRemoving } : undefined}
         step={
           attachments.length > 1 && gallery.index !== null
             ? {

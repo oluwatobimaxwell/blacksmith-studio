@@ -1,21 +1,24 @@
 import { Box, Flex, HStack } from '@chakra-ui/react'
-import { Download, X } from 'lucide-react'
+import { Download, Trash2, X } from 'lucide-react'
 import { Text } from '../../../atoms/text'
 import { formatBytes } from './utils'
+import { VIEWER_BAR_BUTTON_LOOK } from './viewer-bar-button-look'
 import type { ConversationAttachment } from '../types'
+import type { ViewerRemoval } from './viewer-removal'
 
 interface ViewerHeaderProps {
   attachment: ConversationAttachment
   onClose: () => void
+  removal?: ViewerRemoval
 }
 
 /**
  * Top strip of the fullscreen viewer modal — filename + meta on the
- * left, a download CTA + a close button on the right. Owning the
+ * left, a download CTA, a remove when offered, and a close button on the right. Owning the
  * close affordance here (instead of the absolute `ModalCloseButton`)
  * keeps it from sitting on top of the Download CTA.
  */
-export function ViewerHeader({ attachment, onClose }: ViewerHeaderProps) {
+export function ViewerHeader({ attachment, onClose, removal }: ViewerHeaderProps) {
   const meta = [formatBytes(attachment.size), attachment.contentType].filter(Boolean).join(' · ')
   const href = attachment.url ?? attachment.previewUrl
 
@@ -48,21 +51,26 @@ export function ViewerHeader({ attachment, onClose }: ViewerHeaderProps) {
             target="_blank"
             rel="noopener noreferrer"
             download={attachment.name}
-            display="inline-flex"
-            alignItems="center"
-            gap="8px"
-            px="12px"
-            py="6px"
-            borderRadius="md"
-            fontSize="13px"
-            fontWeight={500}
-            color="white"
-            bg="rgba(255,255,255,0.12)"
+            {...VIEWER_BAR_BUTTON_LOOK}
             textDecoration="none"
-            _hover={{ bg: 'rgba(255,255,255,0.2)' }}
           >
             <Download size={14} aria-hidden />
             Download
+          </Box>
+        )}
+        {removal && (
+          <Box
+            as="button"
+            type="button"
+            onClick={removal.onRemove}
+            disabled={removal.isRemoving}
+            {...VIEWER_BAR_BUTTON_LOOK}
+            border="none"
+            cursor={removal.isRemoving ? 'default' : 'pointer'}
+            opacity={removal.isRemoving ? 0.5 : 1}
+          >
+            <Trash2 size={14} aria-hidden />
+            Remove
           </Box>
         )}
         <Box

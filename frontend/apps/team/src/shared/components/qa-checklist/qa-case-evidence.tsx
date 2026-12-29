@@ -1,13 +1,16 @@
+import { AttachmentRow } from '@blacksmith/ui-kit'
 import type { QaCaseRecord } from '@blacksmith/api'
+import { storedFileAttachment } from '@blacksmith/common/utils'
 import type { QaCaseActions } from './hooks/use-qa-case-actions'
-import { QaEvidenceList } from './qa-evidence-list'
 
-/** The files behind the case's standing result, removable while the case can still be marked. */
+/** The files behind the case's standing result, as the chat shows them: a row of thumbnails, the rest counted on the
+ *  last, opening in a viewer that steps through them all. While the case can still be marked, the viewer takes the open
+ *  file back off. */
 export function QaCaseEvidence({ actions, qaCase }: { actions: QaCaseActions; qaCase: QaCaseRecord }) {
   return (
-    <QaEvidenceList
-      evidence={qaCase.evidence}
-      onRemove={qaCase.can_mark ? (evidenceId) => actions.dropEvidence(qaCase.id, evidenceId) : undefined}
+    <AttachmentRow
+      attachments={qaCase.evidence.map(storedFileAttachment)}
+      onRemove={qaCase.can_mark ? (file) => actions.dropEvidence(qaCase.id, file.id) : undefined}
       isRemoving={actions.isDropping}
     />
   )

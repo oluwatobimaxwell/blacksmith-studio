@@ -1,9 +1,8 @@
-import { Alert, HostedPanel } from '@blacksmith/ui-kit'
+import { Alert } from '@blacksmith/ui-kit'
 import type { TaskView } from '../hooks/use-task-view'
 import type { TaskChat } from '../utils/task-chat'
 import { TaskBody } from './task-body'
-import { TaskCaseHeader } from './task-case-header'
-import { TaskCasePanel } from './task-case-panel'
+import { TaskCaseDrawer } from './task-case-drawer'
 import { TaskLayout } from './task-layout'
 import { TaskSkeleton } from './task-skeleton'
 import { TaskTabs } from './task-tabs'
@@ -17,7 +16,7 @@ interface Props {
 }
 
 /** One ticket, whole, wherever it is opened: what is wrong loading it, its skeleton while it loads, then its work beside
- *  its facts, its discussion, the test case opened from it, and the dialog that closes it. */
+ *  its facts, its discussion, the test case opened from it in a drawer over it, and the dialog that closes it. */
 export function TaskDetailContent({ view, chat, isRailOpen }: Props) {
   const { task } = view
   return (
@@ -55,18 +54,14 @@ export function TaskDetailContent({ view, chat, isRailOpen }: Props) {
           }
         />
       )}
-      <HostedPanel
-        isOpen={view.panel.caseId !== null && !!task}
-        header={<TaskCaseHeader />}
-        onClose={view.panel.close}
-        width={{ base: '100%', md: '520px', xl: '600px' }}
-        persistWidthKey="task:thread-panel-width"
-        bg="surface.panel"
-      >
-        {view.panel.caseId && (
-          <TaskCasePanel taskId={task?.id ?? ''} caseId={view.panel.caseId} onSelectCase={view.panel.openCase} />
-        )}
-      </HostedPanel>
+      {task && (
+        <TaskCaseDrawer
+          taskId={task.id}
+          caseId={view.panel.caseId}
+          onSelectCase={view.panel.openCase}
+          onClose={view.panel.close}
+        />
+      )}
       {view.actions.doneDialog}
     </>
   )

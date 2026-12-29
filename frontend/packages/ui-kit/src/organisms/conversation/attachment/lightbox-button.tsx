@@ -7,17 +7,19 @@ interface LightboxButtonProps {
   /** Its width and height, in pixels. */
   size: number
   onClick: () => void
+  isDisabled?: boolean
   /** Where it sits over the picture. */
   place: BoxProps
 }
 
-/** A round button over the open picture: close, or the picture before or after it. */
-export function LightboxButton({ label, icon: Icon, size, onClick, place }: LightboxButtonProps) {
+/** A round button over the open picture: close, remove, or the picture before or after it. */
+export function LightboxButton({ label, icon: Icon, size, onClick, isDisabled = false, place }: LightboxButtonProps) {
   return (
     <Box
       as="button"
       type="button"
       onClick={onClick}
+      disabled={isDisabled}
       aria-label={label}
       position="absolute"
       {...place}
@@ -30,7 +32,8 @@ export function LightboxButton({ label, icon: Icon, size, onClick, place }: Ligh
       color="white"
       bg="rgba(0,0,0,0.55)"
       backdropFilter="blur(4px)"
-      cursor="pointer"
+      cursor={isDisabled ? 'default' : 'pointer'}
+      opacity={isDisabled ? 0.5 : 1}
       transition="background 0.12s ease"
       _hover={{ bg: 'rgba(0,0,0,0.75)' }}
       _focusVisible={{ outline: '2px solid rgba(255,255,255,0.6)', outlineOffset: '2px' }}
