@@ -22,7 +22,6 @@ export default function ForgotPasswordPage({
 
   return (
     <AuthScreen
-      align="center"
       action={<AuthSwitchAction prompt="Remembered it?" to={AuthPath.Login} label="Sign in" />}
       title={sentTo ? 'Check your email' : title}
       subtitle={sentTo ? `We sent a password reset link to ${sentTo}. It may take a minute to arrive.` : subtitle}
@@ -35,7 +34,7 @@ export default function ForgotPasswordPage({
       {sentTo ? (
         <Flex direction="column" align="stretch" gap="md">
           <Alert intent="success">If an account with that email exists, the link is on its way.</Alert>
-          <Button variant="subtle" size="lg" w="full" onClick={reset}>
+          <Button variant="subtle" size="md" w="full" onClick={reset}>
             Use a different email
           </Button>
         </Flex>
@@ -46,13 +45,13 @@ export default function ForgotPasswordPage({
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
-            size="lg"
+            size="md"
             isRequired
             reserveMessageSpace
             error={errors.email?.message}
             {...register('email')}
           />
-          <Button type="submit" variant="primary" size="lg" w="full" isLoading={sendPasswordResetEmail.isPending}>
+          <Button type="submit" variant="primary" size="md" w="full" isLoading={sendPasswordResetEmail.isPending}>
             Send reset link
           </Button>
         </Flex>

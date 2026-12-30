@@ -12,7 +12,6 @@ export { Auth } from './components/auth'
 export type { AuthProps } from './components/auth'
 export { AuthGuard } from './components/auth-guard'
 export { AuthLayout } from './components/auth-layout/auth-layout'
-export type { PanelStory } from './components/auth-layout/panel-story'
 
 // Hooks
 export { useAuth } from './hooks/use-auth'
