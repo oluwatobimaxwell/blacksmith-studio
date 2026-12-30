@@ -5,6 +5,8 @@ from email.utils import formataddr, parseaddr
 
 from django.conf import settings
 
+from apps.notifications.emails.palette import EmailPalette
+from apps.notifications.emails.studio_palette import StudioEmailPalette
 from apps.organizations.workspace import Workspace
 from utils.brand import BrandAssets
 from utils.url_path import join_url
@@ -47,6 +49,11 @@ class EmailProduct:
     @property
     def _address(self) -> str:
         return parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+
+    @property
+    def palette(self) -> type[EmailPalette]:
+        """How its emails look: Studio's as its app, the main app's as forge."""
+        return StudioEmailPalette if self.name == settings.STUDIO_NAME else EmailPalette
 
     @property
     def wordmark_url(self) -> str:

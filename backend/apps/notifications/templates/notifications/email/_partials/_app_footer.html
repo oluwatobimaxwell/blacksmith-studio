@@ -2,8 +2,8 @@
 The close of an email an app sent: who sent it, and the way to stop its workspace's apps emailing this address. Its reader
 may have no account, so there are no preferences to send them to.
 {% endcomment %}<tr>
-  <td style="padding:28px 4px 0 4px; font-family:{% font 'sans' %}; font-size:12px; line-height:19px;">
-    <div style="font-family:{% font 'mono' %}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase;">
+  <td style="padding:{% look 'footer-pad' %}; font-family:{% font 'sans' %}; font-size:12px; line-height:19px;">
+    <div style="{% look 'label' %}">
       <a href="{{ unsubscribe_url }}" class="c-muted" style="color:{% color 'muted' %};">Unsubscribe</a>
     </div>
     <div class="c-faint" style="padding-top:14px; color:{% color 'faint' %};">{{ workspace_name }} sent you this with {{ app_name }}, an app they use on {{ product.name }}. Unsubscribe and none of their apps will email you again.</div>
