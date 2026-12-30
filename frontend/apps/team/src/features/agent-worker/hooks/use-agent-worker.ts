@@ -77,6 +77,7 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     [composer.fillCommand, config.skills.commands],
   )
   const waiting = useWorkerWaiting({
+    projectId,
     run,
     teammateName: cast.teammate.name,
     tryAgain: controls.tryAgain,

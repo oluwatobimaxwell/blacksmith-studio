@@ -8,6 +8,7 @@ import { type StudioPerson } from '../../run/utils/run-clock/studio-cast'
 import { type TurnItem } from '../utils/timeline-types'
 import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
 import { SetupLine } from './setup-line'
+import { WaitingCard } from './waiting-card'
 import { TurnSegmentsView } from './turn-segments-view'
 
 interface Props {
@@ -51,7 +52,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, person, prUrl, waiting,
         </Text>
       </Flex>
       <Flex direction="column" gap="md" minW={0}>
-        {isSetup && <SetupLine waiting={turn.status === 'queued' ? waiting : null} />}
+        {isSetup && (turn.status === 'queued' && waiting ? <WaitingCard waiting={waiting} /> : <SetupLine />)}
         <TurnSegmentsView
           turn={turn}
           liveId={liveId}

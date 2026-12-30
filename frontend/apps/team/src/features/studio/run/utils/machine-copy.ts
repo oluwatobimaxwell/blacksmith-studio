@@ -1,6 +1,7 @@
 import { format, formatDistanceStrict } from 'date-fns'
 import { formatBytes } from '@blacksmith/ui-kit'
 import type { SandboxMachine } from '@blacksmith/api'
+import { SANDBOX_WORK } from './sandbox-work'
 
 type Intent = 'primary' | 'success' | 'warning' | 'danger' | 'neutral'
 
@@ -19,14 +20,6 @@ const PAUSED_STATES: SandboxMachine['state'][] = ['suspended', 'archiving', 'arc
 /** Still holding something: running, starting, or paused. */
 const KEPT_STATES: SandboxMachine['state'][] = ['pending', 'ready', ...PAUSED_STATES]
 
-const WORK: Record<NonNullable<SandboxMachine['busy_with']>, string> = {
-  implement: 'Writing the code',
-  review: 'Reviewing the code',
-  publish: 'Posting the review',
-  pull_request: 'Describing the pull request',
-  qa: 'Writing test cases',
-}
-
 /** The colour each machine state's dot is drawn in. */
 export const MACHINE_INTENT_COLOR: Record<Intent, string> = {
   primary: 'accent',
@@ -43,7 +36,7 @@ export function machineCopy(machine: SandboxMachine): MachineCopy {
       return { badge: 'Starting', intent: 'primary', line: 'Starting up and copying the code', isWorking: false }
     case 'ready':
       return machine.busy_with
-        ? { badge: 'Working', intent: 'success', line: WORK[machine.busy_with], isWorking: true }
+        ? { badge: 'Working', intent: 'success', line: SANDBOX_WORK[machine.busy_with], isWorking: true }
         : { badge: 'Idle', intent: 'neutral', line: 'Waiting for the next run', isWorking: false }
     case 'suspended':
     case 'archiving':

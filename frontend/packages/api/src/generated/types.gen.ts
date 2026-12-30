@@ -256,13 +256,21 @@ export type BulkInviteEnrollmentRequest = {
  * * `publish` - Publishing a review
  * * `pull_request` - Describing a pull request
  * * `qa` - Writing test cases
+ * * `scan` - Security scan
+ * * `base` - Building the project base
+ * * `app_save` - Saving an app file
+ * * `app_build` - Building an app to publish
  */
 export const BusyWithEnum = {
     IMPLEMENT: 'implement',
     REVIEW: 'review',
     PUBLISH: 'publish',
     PULL_REQUEST: 'pull_request',
-    QA: 'qa'
+    QA: 'qa',
+    SCAN: 'scan',
+    BASE: 'base',
+    APP_SAVE: 'app_save',
+    APP_BUILD: 'app_build'
 } as const;
 
 /**
@@ -271,6 +279,10 @@ export const BusyWithEnum = {
  * * `publish` - Publishing a review
  * * `pull_request` - Describing a pull request
  * * `qa` - Writing test cases
+ * * `scan` - Security scan
+ * * `base` - Building the project base
+ * * `app_save` - Saving an app file
+ * * `app_build` - Building an app to publish
  */
 export type BusyWithEnum = typeof BusyWithEnum[keyof typeof BusyWithEnum];
 
@@ -4697,6 +4709,30 @@ export type RuntimeContainer = {
     exposed: Array<string>;
 };
 
+export type SandboxFreeInputRequest = {
+    stop_turn?: boolean;
+};
+
+/**
+ * `freeing`: it is being put down now. `stopping`: the agent's turn in it is ending, pushing what it changed,
+ * and it is put down once it has.
+ */
+export type SandboxFreed = {
+    outcome: SandboxFreedOutcomeEnum;
+};
+
+/**
+ * * `freeing` - freeing
+ * * `stopping` - stopping
+ */
+export const SandboxFreedOutcomeEnum = { FREEING: 'freeing', STOPPING: 'stopping' } as const;
+
+/**
+ * * `freeing` - freeing
+ * * `stopping` - stopping
+ */
+export type SandboxFreedOutcomeEnum = typeof SandboxFreedOutcomeEnum[keyof typeof SandboxFreedOutcomeEnum];
+
 export type SandboxMachine = {
     readonly id: string;
     readonly name: string;
@@ -6861,6 +6897,24 @@ export type ProjectCounts = {
     active: number;
     archived: number;
 };
+
+/**
+ * * `chat` - chat
+ * * `ticket` - ticket
+ * * `project` - project
+ */
+export const HolderKindEnum = {
+    CHAT: 'chat',
+    TICKET: 'ticket',
+    PROJECT: 'project'
+} as const;
+
+/**
+ * * `chat` - chat
+ * * `ticket` - ticket
+ * * `project` - project
+ */
+export type HolderKindEnum = typeof HolderKindEnum[keyof typeof HolderKindEnum];
 
 /**
  * An infrastructure as the workspace settings list it, with each of its nodes. `project` is the project it is
@@ -14754,6 +14808,44 @@ export type TasksProjectsActiveRunsRetrieveResponses = {
     200: unknown;
 };
 
+export type TasksProjectsSandboxesListData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: {
+        /**
+         * * `project` - This project
+         * * `others` - Other projects
+         * * `workspace` - Whole workspace
+         */
+        scope?: 'project' | 'others' | 'workspace';
+    };
+    url: '/api/tasks/projects/{project_id}/sandboxes';
+};
+
+export type TasksProjectsSandboxesListResponses = {
+    200: ProjectSandboxes;
+};
+
+export type TasksProjectsSandboxesListResponse = TasksProjectsSandboxesListResponses[keyof TasksProjectsSandboxesListResponses];
+
+export type TasksProjectsSandboxesFreeData = {
+    body?: SandboxFreeInputRequest;
+    path: {
+        project_id: string;
+        sandbox_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/projects/{project_id}/sandboxes/{sandbox_id}/free';
+};
+
+export type TasksProjectsSandboxesFreeResponses = {
+    200: SandboxFreed;
+};
+
+export type TasksProjectsSandboxesFreeResponse = TasksProjectsSandboxesFreeResponses[keyof TasksProjectsSandboxesFreeResponses];
+
 export type ToursListData = {
     body?: never;
     path?: never;
@@ -18974,6 +19066,38 @@ export type PatchedAppInstallationWriteRequest = {
     status?: AppInstallationWriteStatusEnum;
     project_selection?: ProjectSelectionEnum;
     projects?: Array<string>;
+};
+
+/**
+ * One sandbox up, or coming up, for the project.
+ */
+export type ProjectSandbox = {
+    id: string;
+    name: string;
+    project_id: string;
+    project_name: string;
+    state: SandboxMachineStateEnum;
+    is_busy: boolean;
+    busy_with: BusyWithEnum | NullEnum;
+    busy_since: string | null;
+    holder_kind: HolderKindEnum;
+    holder_id: string | null;
+    holder_code: string;
+    holder_title: string;
+    owner_name: string;
+    agent_slug: string;
+    last_used_at: string;
+    can_free: boolean;
+    free_refusal: string;
+};
+
+/**
+ * The project's sandboxes, and how many of the workspace's machines are in use out of how many it may have.
+ */
+export type ProjectSandboxes = {
+    in_use: number;
+    limit: number | null;
+    sandboxes: Array<ProjectSandbox>;
 };
 
 /**

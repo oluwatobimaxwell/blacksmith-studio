@@ -4,8 +4,9 @@ import { isEnding, isReplying, isSettingUp } from '../../conversation/utils/run-
 export interface StudioStatus {
   /** One line on where the session stands right now. */
   text: string
-  /** Something is happening, the teammate waits for a message, or nothing is open. */
-  tone: 'working' | 'ready' | 'idle'
+  /** Something is happening, a turn asked for waits for a machine, the teammate waits for a message, or nothing is
+   *  open. */
+  tone: 'working' | 'waiting' | 'ready' | 'idle'
 }
 
 /** A plain chat's, which runs nothing of its own to stand anywhere. */
@@ -28,12 +29,11 @@ const DOING: Record<string, string> = {
 export function studioStatus({ task, run, names }: Input): StudioStatus {
   if (run && (run.state === 'queued' || run.state === 'running')) {
     const name = run.kind === 'qa' ? names.qa : names.teammate
-    if (run.kind in DOING) {
-      return {
-        text: run.state === 'queued' ? `${name} is waiting to start` : `${name} ${DOING[run.kind]}`,
-        tone: 'working',
-      }
+    // Asked for and not started: nothing is working yet, and saying so in green would say it was.
+    if (run.state === 'queued') {
+      return { text: run.kind in DOING ? `${name} is waiting to start` : 'Waiting for a machine', tone: 'waiting' }
     }
+    if (run.kind in DOING) return { text: `${name} ${DOING[run.kind]}`, tone: 'working' }
     if (isEnding(run)) return { text: 'Ending the session and saving the work', tone: 'working' }
     if (isSettingUp(run)) return { text: 'Setting up the sandbox', tone: 'working' }
     return isReplying(run)

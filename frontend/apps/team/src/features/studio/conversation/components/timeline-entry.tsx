@@ -61,7 +61,8 @@ export const TimelineEntry = memo(function TimelineEntry({
   return (
     <>
       <OwnerMessage message={item.message} isMine={currentUserId !== null && item.message.authorId === currentUserId} />
-      {item.isWaiting && <ReadingRow person={cast.teammate} />}
+      {/* Thinking only once its turn has a machine; waiting for one, the turn's card says so. */}
+      {item.isWaiting && !waiting && <ReadingRow person={cast.teammate} />}
     </>
   )
 })
