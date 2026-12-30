@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Case, Count, IntegerField, OuterRef, Q, QuerySet, Subquery, Value, When
-from django.db.models.functions import Coalesce
+from django.db.models import Case, Count, IntegerField, Q, QuerySet, Value, When
 from django.utils import timezone
 
 from apps.projects.models import Project
@@ -12,7 +11,8 @@ from apps.sprints.flow.services.flow_limits import FlowLimits
 from apps.sprints.flow.services.flow_stage_count import FlowStageCount
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.flow.services.flow_ticket_reading import FlowTicketReading
-from apps.sprints.models import Task, TaskStatus, TaskStatusChange
+from apps.sprints.flow.services.stage_entry import StageEntry
+from apps.sprints.models import Task, TaskStatus
 
 
 class FlowBoard:
@@ -75,13 +75,8 @@ class FlowBoard:
         return [FlowStageCount(stage, counts.get(stage, 0), limits.get(stage)) for stage in self.COLUMNS]
 
     def _to_read(self, board):
-        entered = (
-            TaskStatusChange.objects.filter(task=OuterRef('pk'), to_status=OuterRef('status'))
-            .order_by('-changed_at')
-            .values('changed_at')[:1]
-        )
-        return (
-            Task.objects.filter(Q(status__in=self.READ) | ~Q(blocked_by_agent_slug=''), sprint=board)
-            .select_related('sprint__project')
-            .annotate(entered_at=Coalesce(Subquery(entered), 'updated_at'))
+        return StageEntry.annotated(
+            Task.objects.filter(Q(status__in=self.READ) | ~Q(blocked_by_agent_slug=''), sprint=board).select_related(
+                'sprint__project'
+            )
         )

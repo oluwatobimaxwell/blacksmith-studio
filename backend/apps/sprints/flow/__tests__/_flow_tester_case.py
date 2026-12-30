@@ -9,6 +9,7 @@ from django.core.cache import cache
 from apps.ai.team_duties import TeamDuties
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.rules.checks_passed import ChecksPassed
+from apps.sprints.flow.lifecycle.stages.on_test.actions import RunTestAgent
 from apps.sprints.models import (
     FlowActionRun,
     FlowSettings,
@@ -64,8 +65,11 @@ class FlowTesterCase(FlowCase):
         for case in QaChecklistService().cases(task):
             QaChecklistService().mark(case, result=result, note='It broke.', agent_slug=self.tester)
 
+    def runs_of_tester(self, task):
+        return task.flow_action_runs.filter(action=RunTestAgent.__name__).order_by('created_at')
+
     def run_of(self, task) -> FlowActionRun:
-        return task.flow_action_runs.filter(action='RunTestAgent').latest('created_at')
+        return self.runs_of_tester(task).last()
 
     def last_message(self, task) -> TaskMessage:
         return TaskMessage.objects.filter(session__tickets__task=task).latest('created_at')

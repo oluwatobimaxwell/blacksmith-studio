@@ -1,5 +1,6 @@
-"""`FlowAutoPull` — a Flow board's stages filled on their own: Build from Specs on a project that pulls into Build, and
-Plan from Backlog on one whose Plan is automatic."""
+"""`FlowAutoPull` — a Flow board's stages filled on their own (`PULLS`): the moves a full stage held up, once it has
+room, on every Flow project; Build from Specs on a project that pulls into Build; and Plan from Backlog on one whose
+Plan is automatic."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from django.db import transaction
 from apps.projects.models import Project
 from apps.sprints.flow.services.flow_entry import FlowEntry
 from apps.sprints.flow.services.flow_mode import FlowMode
-from apps.sprints.flow.services.pulls import PULLING, PULLS
+from apps.sprints.flow.services.pulls import PULLS
 from apps.sprints.flow.services.pulls.base_pull import BasePull
 from apps.sprints.models import FlowSettings, Task
 
@@ -18,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 class FlowAutoPull:
     """While a stage has room, the next ticket for it (each stage's own pull, `PULLS`) is moved in as a person would
-    move it. Each pull spends AI credit, so the project switches this on itself.
+    move it. A pull that starts new work spends AI credit, so the project switches it on itself; a held-up move only
+    carries out what a check or an approval already decided.
 
     A pull is asked for after any recorded change to a ticket and after the settings change (`wake`); a periodic job
     asks for every project that pulls (`wake_all`), so a wake lost on the way is made up within minutes."""
@@ -26,10 +28,6 @@ class FlowAutoPull:
     #: Pulls one run makes into a stage, and tickets it tries, at most: a board is never emptied into a stage by a
     #: mistake in the limits, and a run never spins on tickets another pull took first.
     MOST = 10
-
-    @staticmethod
-    def applies(project: Project) -> bool:
-        return FlowMode.applies(project) and FlowSettings.objects.filter(PULLING, project=project).exists()
 
     @classmethod
     def after_change(cls, project: Project) -> None:
@@ -43,21 +41,19 @@ class FlowAutoPull:
         from apps.sprints.tasks import flow_auto_pull
 
         try:
-            if cls.applies(project):
+            # Every Flow project: a full stage holds up moves on any of them.
+            if FlowMode.applies(project):
                 flow_auto_pull.delay(str(project.pk))
         except Exception:
             logger.warning('flow: could not ask for an auto pull on %s', project.pk, exc_info=True)
 
     @classmethod
     def wake_all(cls) -> int:
-        """Ask for a pull on every Flow project that pulls on its own. Returns how many were asked."""
-        projects = Project.objects.filter(pk__in=FlowSettings.objects.filter(PULLING).values('project_id'))
-        asked = 0
+        """Ask for a pull on every Flow project. Returns how many were asked."""
+        projects = list(Project.objects.filter(FlowMode.projects()))
         for project in projects:
-            if FlowMode.applies(project):
-                cls.wake(project)
-                asked += 1
-        return asked
+            cls.wake(project)
+        return len(projects)
 
     def run(self, project: Project) -> int:
         """Fill each stage the project fills on its own. Returns how many tickets were pulled."""
@@ -71,12 +67,15 @@ class FlowAutoPull:
     def _fill(self, project: Project, pull: BasePull) -> int:
         """Pull until the stage is full, nothing is ready, or `MOST` tries. A ticket refused for itself (its owner out
         of credit, say) is passed over for the rest of the run, so it never holds up the tickets after it."""
+        from apps.sprints.flow.services.flow_limits import FlowLimits
         from apps.sprints.flow.services.stage_full import StageFull
         from apps.sprints.services.exceptions import TaskMutationError
 
+        # A full stage is read once, not found ticket by ticket under the board's lock.
+        urgent_only = FlowLimits(project).is_full(pull.target)
         pulled, passed_over = 0, set()
         for _ in range(self.MOST):
-            task = pull.next(project, passing_over=passed_over)
+            task = pull.next(project, passing_over=passed_over, urgent_only=urgent_only)
             if task is None:
                 break
             try:
@@ -97,7 +96,7 @@ class FlowAutoPull:
             FlowEntry.lock(task)
             settings = FlowSettings.objects.select_for_update().filter(project=project).first()
             project.refresh_from_db(fields=['delivery_mode'])
-            if settings is None or not pull.applies(settings) or not FlowMode.applies(project):
+            if not pull.applies(settings or FlowSettings(project=project)) or not FlowMode.applies(project):
                 return False
             if not pull.takes(task):
                 return False

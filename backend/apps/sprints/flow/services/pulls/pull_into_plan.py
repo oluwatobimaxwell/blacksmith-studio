@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 
 from apps.projects.models import Project
 from apps.sprints.flow.services.flow_entry import FlowEntry
@@ -16,7 +16,7 @@ class PullIntoPlan(BasePull):
     agents cannot settle. A ticket nobody is assigned stays in Backlog."""
 
     source = TaskStatus.BACKLOG
-    switched_on = Q(automatic_stages__contains=[TaskStatus.PLAN.value])
+    target = TaskStatus.PLAN
 
     def applies(self, settings: FlowSettings) -> bool:
         return settings.is_automatic(TaskStatus.PLAN)

@@ -13,7 +13,11 @@ In Flow's settings, besides the stage limits:
   Plan also pulls Backlog → Plan while Plan has room.
 - A warning beside Deploy: an automatic merge goes live wherever the repo deploys on merge.
 
-The stage limits cap the work in flight. A credit cap comes later.
+The stage limits cap the work in flight. Only an urgent ticket, and work Flow itself sends back (changes a review
+asks for, a failed test case, a push after the review, a reopened ticket), go in over a limit; a person dragging a
+card back waits for room like any other move. A move a full stage held up (a check passed, or an intent or spec
+approved with "move on when approved" or an automatic stage) is made once that stage has room, on every Flow project.
+A credit cap comes later.
 
 ## Who is asked
 

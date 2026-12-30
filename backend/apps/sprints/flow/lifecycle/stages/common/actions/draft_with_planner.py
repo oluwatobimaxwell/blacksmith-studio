@@ -20,10 +20,13 @@ class DraftWithPlanner(DraftPartAction):
     kind = FlowActionKind.AGENT
     takes_turn = True
 
-    def run(self, step: FlowStep) -> ActionResult:
+    def agent_slug(self) -> str:
         from apps.ai.team_duties import TeamDuties
 
-        planner = TeamDuties.planner_slug()
+        return TeamDuties.planner_slug()
+
+    def run(self, step: FlowStep) -> ActionResult:
+        planner = self.agent_slug()
         if (waiting := TicketChats.make_room(step.task, planner, FlowRole.PLANNER)) is not None:
             return waiting
         chat = TicketWorkspace().ask(

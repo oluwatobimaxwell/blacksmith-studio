@@ -154,7 +154,7 @@ def carry_on_dead_run(run_id: str) -> None:
 
 @shared_task(name='sprints.flow_auto_pull')
 def flow_auto_pull(project_id: str) -> int:
-    """Fill a Flow project's Build, if it pulls on its own (`FlowAutoPull`)."""
+    """Fill a Flow project's stages on their own (`FlowAutoPull`)."""
     from apps.projects.models import Project
     from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 
@@ -180,7 +180,7 @@ def flow_recover_actions() -> int:
 
 @shared_task(name='sprints.flow_auto_pull_all')
 def flow_auto_pull_all() -> int:
-    """Ask for a pull on every Flow project that pulls on its own: makes up a wake lost on the way."""
+    """Ask for a pull on every Flow project: makes up a wake lost on the way."""
     from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 
     return FlowAutoPull.wake_all()

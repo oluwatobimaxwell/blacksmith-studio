@@ -35,7 +35,8 @@ if running_tests():
     BILLING_MODE = 'plan'
 
 CELERY_BEAT_SCHEDULE: dict = {
-    # Flow projects that pull on their own: a pull is asked for on each change, and this makes up one lost on the way.
+    # Flow projects' stages filled as room opens: a pull is asked for on each change, and this makes up one lost on
+    # the way.
     'sprints-flow-auto-pull': {
         'task': 'sprints.flow_auto_pull_all',
         'schedule': 300.0,

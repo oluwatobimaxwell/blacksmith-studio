@@ -8,7 +8,9 @@ from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowAutoPull, FlowSettingsService
 from apps.sprints.flow.services.pulls import PullIntoBuild
-from apps.sprints.models import FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus
+from django.utils import timezone
+
+from apps.sprints.models import FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus, TaskStatusChange
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.runs.task_run_service import TaskRunService
 
@@ -80,6 +82,33 @@ class FlowAutoPullTests(FlowCase):
 
         unapproved.refresh_from_db()
         self.assertEqual(unapproved.status, TaskStatus.SPECS)
+
+    def approved_while_in_specs(self, **fields) -> Task:
+        """A ticket in Specs whose spec was approved after it got there, with the project moving work on once it is."""
+        FlowSettings.objects.filter(project=self.project).update(auto_pull=False, advance_on_approval=True)
+        task = self.ticket(assignee_agent_slug=self.teammate, approved=False, **fields)
+        Task.objects.filter(pk=task.pk).update(intent_approved_at=timezone.now(), spec_approved_at=timezone.now())
+        return task
+
+    def test_should_move_a_ticket_approved_while_build_was_full_once_build_has_room(self) -> None:
+        building = self.ticket(TaskStatus.BUILD)
+        approved = self.approved_while_in_specs()
+
+        self.assertEqual(self.pull(), 0)
+        Task.objects.filter(pk=building.pk).update(status=TaskStatus.DONE)
+        self.assertEqual(self.pull(), 1)
+
+        approved.refresh_from_db()
+        self.assertEqual(approved.status, TaskStatus.BUILD)
+
+    def test_should_leave_a_ticket_approved_before_it_came_back_to_specs(self) -> None:
+        returned = self.approved_while_in_specs()
+        TaskStatusChange.objects.create(task=returned, from_status=TaskStatus.BUILD, to_status=TaskStatus.SPECS)
+
+        self.assertEqual(self.pull(), 0)
+
+        returned.refresh_from_db()
+        self.assertEqual(returned.status, TaskStatus.SPECS)
 
     def test_should_pull_nothing_when_the_project_has_it_switched_off(self) -> None:
         FlowSettings.objects.filter(project=self.project).update(auto_pull=False)

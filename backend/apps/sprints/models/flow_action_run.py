@@ -52,6 +52,11 @@ class FlowActionRun(BaseModel):
         return cls.objects.filter(task_id=task_id, status=FlowActionRunStatus.QUEUED)
 
     @classmethod
+    def under_way(cls, task_id) -> models.QuerySet:
+        """The ticket's runs not finished yet: queued, or running."""
+        return cls.objects.filter(task_id=task_id, status__in=[FlowActionRunStatus.QUEUED, FlowActionRunStatus.RUNNING])
+
+    @classmethod
     def waiting_on_agent(cls) -> models.QuerySet:
         """The runs waiting on an agent: running, with the chat it works in."""
         return cls.objects.filter(status=FlowActionRunStatus.RUNNING, chat__isnull=False)
