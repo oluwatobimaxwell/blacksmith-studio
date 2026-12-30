@@ -12,7 +12,7 @@ export function ChoiceMark({ isChosen }: { isChosen: boolean }) {
       bg={isChosen ? 'brand' : 'transparent'}
       borderWidth={isChosen ? 0 : '1px'}
       borderColor="border"
-      color="ink.inverse"
+      color="brand.contrast"
     >
       {isChosen && <Check size={10} strokeWidth={3} aria-hidden />}
     </Center>

@@ -100,6 +100,8 @@ ${screens.layout}
 ${screens.how}
 - The backend and Studio's calls: \`node_modules/@blacksmith/apps-sdk/README.md\`. The calls are listed in
   \`node_modules/@blacksmith/apps-sdk/src/api/generated/latest.ts\`.
+- Email to anyone, as the person or the app: the README's Email section. It needs \`email:send\` in the manifest's
+  permissions, and is text that Studio lays out, never HTML.
 
 ## Rules
 
