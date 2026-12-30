@@ -70,8 +70,6 @@ export function useStudioTabs({ subject, changedFiles, tests, step, closeStep }:
     },
     /** The chat this one started from, opened as a tab. */
     origin: { onOpen: () => open('origin') },
-    /** Changes, opened as a tab, and how many files. */
-    changes: { onOpen: () => open('changes'), count: changedFiles },
   }
 }
 

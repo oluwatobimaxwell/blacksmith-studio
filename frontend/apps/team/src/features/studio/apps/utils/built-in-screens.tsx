@@ -3,6 +3,8 @@ import type { Task } from '@blacksmith/api'
 import type { LogHandoff } from '@blacksmith/common/log-snippet'
 import type { ThreatRef } from '@/features/security/utils'
 import type { StudioBranch } from '../../utils/studio-branch'
+import type { ShownBranch } from '../../run/hooks/use-shown-branch'
+import { BranchSwitcher } from '../../run/components/branch-switcher'
 import type { TicketRef } from '../../composer/utils/ticket-ref'
 import { subjectId, type StudioSubject } from '../../screen/utils/studio-subject'
 import { ReadingColumn } from '../../screen/components/layout/reading-column'
@@ -28,6 +30,8 @@ export interface StudioTabContext {
   subject: StudioSubject
   /** Its branch; none for a plain chat, which has none and changes nothing. */
   work: StudioBranch | null
+  /** Which of the chat's branches Code and Changes read, and picking another; none where there is only the one. */
+  branches?: ShownBranch | null
   /** The ticket, for its code review on Changes; none in a chat with no ticket. */
   task?: Task | null
   /** Puts a ticket in the composer, from a chat's Tickets tab; none where the chat takes none. */
@@ -54,11 +58,12 @@ export const BUILT_IN_SCREENS: Record<BuiltInPage, (context: StudioTabContext) =
     subject.kind !== 'task' && (
       <InfrastructuresView projectId={subject.projectId} target={subject} logHandoff={logHandoff} />
     ),
-  code: ({ subject, work }) => {
-    if (work) return <CodeView work={work} />
+  code: ({ subject, work, branches = null }) => {
+    if (work) return <CodeView work={branches?.shown.work ?? work} top={branchSwitcherOf(branches)} />
     return subject.kind !== 'task' && <ProjectCodeView projectId={subject.projectId} chatId={subjectId(subject)} />
   },
-  changes: ({ work, task = null }) => work && <ChangesView work={work} task={task} />,
+  changes: ({ work, task = null, branches = null }) =>
+    work && <ChangesView work={branches?.shown.work ?? work} task={task} top={branchSwitcherOf(branches)} />,
   tests: ({ work }) =>
     work && (
       <ReadingColumn>
@@ -69,4 +74,9 @@ export const BUILT_IN_SCREENS: Record<BuiltInPage, (context: StudioTabContext) =
   review: ({ work }) => work && <ReviewsView work={work} />,
   reviewer: ({ work }) => work && <ReviewerView work={work} />,
   preview: ({ work }) => work && <PreviewView work={work} />,
+}
+
+/** Code's and Changes' branch switcher, when the chat works on more than one branch. */
+function branchSwitcherOf(branches: ShownBranch | null): ReactNode {
+  return branches?.hasChoices ? <BranchSwitcher branches={branches} /> : null
 }

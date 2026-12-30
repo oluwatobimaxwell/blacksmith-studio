@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Code2 } from 'lucide-react'
 import { Button, EmptyState, Flex } from '@blacksmith/ui-kit'
 import { useCodeView } from '../hooks/use-code-view'
@@ -19,9 +20,16 @@ import { CodeFile } from './code-file'
  * machine runs, a file can be edited and saved into it: Edit, or a
  * double-click on the code, which opens the editor at that line. The
  * Studio apps the chat works on are listed under the repository, each
- * read from its latest save and edited the same way.
+ * read from its latest save and edited the same way. A chat that works on more than one branch picks the one read at
+ * the top of the tree.
  */
-export function CodeView({ work }: { work: StudioBranch }) {
+export function CodeView({
+  work,
+  top,
+}: {
+  work: StudioBranch
+  /** At the top of the tree: the branch read. */ top?: ReactNode
+}) {
   const view = useCodeView(work)
   const comments = useCodeCommentsContext()
   const editing = useFileEditing(work, view.source, view.file, view.fileApp)
@@ -39,6 +47,7 @@ export function CodeView({ work }: { work: StudioBranch }) {
           onOpenFile={view.openFile}
           changes={view.changes}
           canDrag={comments !== null}
+          top={top}
         />
       }
     >

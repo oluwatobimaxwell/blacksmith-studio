@@ -106,15 +106,27 @@ export function moveTab(view: StudioView, moving: string, target: string): Parti
   return { tabs: moved }
 }
 
-/** The Code tab with a file open, at a line when given, or the tab alone for a folder; the diff picked elsewhere let
- *  go. */
+/** The Code tab on the chat's own branch with a file open, at a line when given, or the tab alone for a folder; the
+ *  diff picked elsewhere let go. */
 export function openCode(view: StudioView, path: string | null, line?: number): Partial<StudioView> {
-  return { ...openTab(view, 'code'), diff: '', file: path ?? '', fileApp: '', line: path && line ? line : 0 }
+  return {
+    ...openTab(view, 'code'),
+    branch: '',
+    diff: '',
+    file: path ?? '',
+    fileApp: '',
+    line: path && line ? line : 0,
+  }
 }
 
 /** The Code tab on a Studio app's code, its explorer turned to the app with no file open. */
 export function openAppCode(view: StudioView, appId: string): Partial<StudioView> {
-  return { ...openTab(view, 'code'), diff: '', file: '', fileApp: appId, line: 0 }
+  return { ...openTab(view, 'code'), branch: '', diff: '', file: '', fileApp: appId, line: 0 }
+}
+
+/** The Changes tab on one of the chat's branches; '' for its own. */
+export function openChanges(view: StudioView, branch: string): Partial<StudioView> {
+  return openTab(view, 'changes', { branch })
 }
 
 /** The Code tab with the cursor in its explorer's search. */

@@ -65,9 +65,10 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             status={studio.status}
             machines={chat.machines}
             branch={studio.branch}
-            changes={studio.tabs.changes}
+            changes={studio.changes}
             pr={studio.pr}
             branches={studio.branches}
+            onViewBranchChanges={studio.shownBranch.openChanges}
             projectId={projectId}
             sessionConnectors={chat.controls.sessionConnectors}
             chatWork={studio.chatWork}
@@ -99,6 +100,7 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             }
             subject={work.target}
             work={work}
+            branches={studio.shownBranch}
             onPickTicket={chat.composer.pickTicket}
             onPickThreat={chat.composer.addThreat}
             logHandoff={chat.composer.logHandoff}

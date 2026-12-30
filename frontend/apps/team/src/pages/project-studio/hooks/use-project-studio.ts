@@ -4,6 +4,7 @@ import { sessionSubject, useAgentWorker } from '@/features/agent-worker'
 import { STUDIO_CHAT } from '@/features/studio-panel'
 import { useBranchSync } from '@/features/studio/run/hooks/use-branch-sync'
 import { usePrStatus } from '@/features/studio/run/hooks/use-pr-status'
+import { useShownBranch } from '@/features/studio/run/hooks/use-shown-branch'
 import { ticketBranches } from '@/features/studio/run/utils/ticket-branches'
 import { usePrQuickActions } from '@/features/studio/composer/hooks/use-pr-quick-actions'
 import { useStudioQa } from '@/features/studio/qa/hooks/use-studio-qa'
@@ -47,6 +48,8 @@ export function useProjectStudio({ projectId, projectName, repoName, session }: 
   const status = studioStatus({ task: null, run: chat.run, names: { teammate: teammateName, qa: cast.qa.name } })
   const workspace = useStudioWorkspace(chat)
   const code = useStudioCode(work)
+  const branches = useMemo(() => ticketBranches(work.branch, repoName, tickets), [work.branch, repoName, tickets])
+  const shownBranch = useShownBranch(work, branches)
   const prActions = usePrQuickActions(pr, teammateName, session.github_pr_url || null)
   const quickActions = useMemo(() => [...chat.quickActions, ...prActions], [chat.quickActions, prActions])
 
@@ -60,12 +63,16 @@ export function useProjectStudio({ projectId, projectName, repoName, session }: 
       step: chat.panel.selection,
       closeStep: chat.panel.closeStep,
     }),
+    /** The chat's own change, for the details: how many files, and Changes opened on its own branch. */
+    changes: { count: code.files.length, onOpen: () => shownBranch.openChanges(work.branch) },
     chat,
     work,
     qa,
     pr,
     /** The tickets' own pull requests, on the chat's branch and on the others, each opening on GitHub. */
-    branches: ticketBranches(work.branch, repoName, tickets),
+    branches,
+    /** Which of those branches Code and Changes read, and opening Changes on one. */
+    shownBranch,
     /** The chat's skills and the pull request's own actions, offered from the composer. */
     quickActions,
     branch,

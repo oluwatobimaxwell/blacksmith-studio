@@ -8,8 +8,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   current: SwitcherItem
 }
 
-/** The switcher's slim one-line trigger: the codebase's icon and name. Its sub-line shows only in the list. */
-export const CodebaseSwitcherTrigger = forwardRef<HTMLButtonElement, Props>(function CodebaseSwitcherTrigger(
+/** A pane switcher's slim one-line trigger: the icon and name of what is shown. Its sub-line shows only in the list. */
+export const PaneSwitcherTrigger = forwardRef<HTMLButtonElement, Props>(function PaneSwitcherTrigger(
   { current, ...rest },
   ref,
 ) {

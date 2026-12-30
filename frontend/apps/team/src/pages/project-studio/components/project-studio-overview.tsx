@@ -32,6 +32,8 @@ interface Props {
   pr: PrStatusState
   /** The tickets' own pull requests, on the chat's branch and on others. */
   branches: ChatBranches
+  /** Opens Changes on another of the chat's branches, by name. */
+  onViewBranchChanges: (branch: string) => void
   projectId: string
   /** The connectors the open session loaded, or null with none open. */
   sessionConnectors: readonly RunConnector[] | null
@@ -52,6 +54,7 @@ export function ProjectStudioOverview({
   changes,
   pr,
   branches,
+  onViewBranchChanges,
   projectId,
   sessionConnectors,
   chatWork,
@@ -77,7 +80,13 @@ export function ProjectStudioOverview({
           />
         }
         otherBranches={branches.others.map((other) => (
-          <TicketBranch key={other.branch.name} branch={other.branch} tickets={other.tickets} pr={pr} />
+          <TicketBranch
+            key={other.branch.name}
+            branch={other.branch}
+            tickets={other.tickets}
+            pr={pr}
+            onViewChanges={() => onViewBranchChanges(other.branch.name)}
+          />
         ))}
       />
       {chatWork.map((area) => (
