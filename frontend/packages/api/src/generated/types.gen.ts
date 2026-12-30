@@ -3995,6 +3995,34 @@ export type ProjectSession = {
 };
 
 /**
+ * The chat, with an app just added to it, and whether the app's `dev` starts now: only while the chat's machine is
+ * up; otherwise it waits for the chat to work again.
+ */
+export type SessionAppAdded = {
+    readonly id: string;
+    readonly project: string;
+    readonly kind: KindEa2Enum;
+    readonly agent_slug: string;
+    readonly title: string;
+    readonly branch: string;
+    readonly base_branch: string;
+    readonly github_pr_number: number | null;
+    readonly github_pr_url: string;
+    /**
+     * The Studio apps the chat works on.
+     */
+    readonly apps: Array<SessionApp>;
+    readonly latest_run: SessionLatestRun | null;
+    /**
+     * The plain chat it was started from; null for one started in the studio.
+     */
+    readonly origin_conversation: SessionOrigin | null;
+    readonly created_at: string;
+    readonly updated_at: string;
+    readonly dev_started: boolean;
+};
+
+/**
  * The Studio app a chat works on.
  */
 export type SessionApp = {
@@ -19811,7 +19839,7 @@ export type ProjectSessionsAppsCreateData = {
 };
 
 export type ProjectSessionsAppsCreateResponses = {
-    200: ProjectSession;
+    200: SessionAppAdded;
 };
 
 export type ProjectSessionsAppsCreateResponse = ProjectSessionsAppsCreateResponses[keyof ProjectSessionsAppsCreateResponses];

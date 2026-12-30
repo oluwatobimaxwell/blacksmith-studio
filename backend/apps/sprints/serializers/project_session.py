@@ -82,6 +82,21 @@ class SessionAppPickSerializer(serializers.Serializer):
     app = serializers.UUIDField()
 
 
+class SessionAppAddedSerializer(ProjectSessionSerializer):
+    """The chat, with an app just added to it, and whether the app's `dev` starts now: only while the chat's machine is
+    up; otherwise it waits for the chat to work again."""
+
+    dev_started = serializers.SerializerMethodField()
+
+    class Meta(ProjectSessionSerializer.Meta):
+        fields = [*ProjectSessionSerializer.Meta.fields, 'dev_started']
+
+    def get_dev_started(self, session: ProjectSession) -> bool:
+        from apps.studio_apps.builds.app_builds import AppBuilds
+
+        return AppBuilds.machine_up(session) is not None
+
+
 class SessionTaskSerializer(SessionProjectSerializer):
     """A ticket of the project's dropped on its chats, to be worked in a new one."""
 

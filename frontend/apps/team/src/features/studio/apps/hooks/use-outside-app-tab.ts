@@ -16,13 +16,13 @@ import { useAppHostContext } from './use-app-host-context'
 import { useOutsideTabs } from './use-outside-tabs'
 import { useScreenReloads } from './use-screen-reloads'
 import { useAppTabEditing } from './use-app-tab-editing'
-import { useRunAppHere } from './use-run-app-here'
 
 /** What an outside app's tab shows: its screen, what it is told and who the app is; no screen where the app is not on
  *  for the project or does not show in this kind of chat, and none yet while the project's apps load. A dev install
- *  whose `dev` is not running says so instead, with running it in this chat for its developer, and a link to another
- *  chat it ran in for that chat's owner; `screenKey` changes whenever the screen must start again. Someone who can edit the app gets `editing`: its
- *  floating bar, and the agent framed round it while it works on the app. */
+ *  whose `dev` is not running says so instead, with starting it in this chat for its developer, the chat woken if it
+ *  ended, and a link to another chat it ran in for that chat's owner; `screenKey` changes whenever the screen must
+ *  start again. Someone who can edit the app gets `editing`: its floating bar, and the agent framed round it while it
+ *  works on the app. */
 export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work: StudioBranch | null) {
   const outside = useOutsideTabs(subject)
   const app = outside.appOf(page)
@@ -47,12 +47,14 @@ export function useOutsideAppTab(page: OutsidePage, subject: StudioSubject, work
   }
   const p = useBuildPath()
   const stopped = notRunningOf(app?.outside)
-  const runHere = useRunAppHere(subject, stopped?.sourceApp ?? null, stopped?.name ?? '')
   const ranElsewhere = stopped?.chat && stopped.chat.sessionId !== chatId ? stopped.chat : null
   const notRunning = stopped && {
     ...stopped,
     chatHref: ranElsewhere ? p.build(Path.ProjectStudioChat, ranElsewhere) : '',
-    runHere,
+    runHere:
+      subject.kind === 'session' && stopped.sourceApp
+        ? { target: subject, sourceApp: stopped.sourceApp, name: stopped.name }
+        : null,
   }
   return {
     screen,

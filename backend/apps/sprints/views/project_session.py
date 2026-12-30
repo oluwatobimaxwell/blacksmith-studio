@@ -55,6 +55,7 @@ from apps.sprints.serializers import (
     ChatHistorySerializer,
     PostSessionMessageInputSerializer,
     ProjectSessionSerializer,
+    SessionAppAddedSerializer,
     SessionAppPickSerializer,
     SessionProjectSerializer,
     SessionTaskSerializer,
@@ -292,7 +293,7 @@ class ProjectSessionViewSet(
         project, _kind = self._scope(request.query_params)
         return Response(ChatCodebaseSerializer(ChatCodebases.for_new(project, request.user), many=True).data)
 
-    @extend_schema(request=SessionAppPickSerializer, responses={200: ProjectSessionSerializer})
+    @extend_schema(request=SessionAppPickSerializer, responses={200: SessionAppAddedSerializer})
     @action(detail=True, methods=['post'], url_path='apps')
     def apps(self, request: Request, pk: str | None = None) -> Response:
         """A Studio app the chat works on too: one of its project's workspace's own that the person may change."""
@@ -305,7 +306,7 @@ class ProjectSessionViewSet(
             session = AppBuilds().add(self.get_object(), request.user, body.validated_data['app'])
         except AppRefused as exc:
             raise ValidationError({'app': exc.said}) from exc
-        return Response(ProjectSessionSerializer(session).data)
+        return Response(SessionAppAddedSerializer(session).data)
 
     @extend_schema(responses={200: ProjectSessionSerializer})
     @action(detail=True, methods=['delete'], url_path=r'apps/(?P<app_id>[^/.]+)')
