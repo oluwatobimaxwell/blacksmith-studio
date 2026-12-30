@@ -55,17 +55,25 @@ def run_task_implementation(self, *, run_id: str, attempt: str = '') -> dict:
     from apps.sprints.services import TaskRunService
 
     service = TaskRunService()
-    run = service.load(run_id)
-    if run is None:
-        logger.warning('implementation: no run %s', run_id)
-        return {'ok': False, 'reason': 'no_run'}
-    if run.attempt != attempt:
-        # A machine came free and woke this run on a newer line of
-        # tries. That line has it; this one ends here.
-        logger.info('implementation: run %s was woken elsewhere', run_id)
-        return {'ok': False, 'reason': 'superseded'}
+    try:
+        run = service.load(run_id)
+        if run is None:
+            logger.warning('implementation: no run %s', run_id)
+            return {'ok': False, 'reason': 'no_run'}
+        if run.attempt != attempt:
+            # A machine came free and woke this run on a newer line of
+            # tries. That line has it; this one ends here.
+            logger.info('implementation: run %s was woken elsewhere', run_id)
+            return {'ok': False, 'reason': 'superseded'}
+        result = service.execute(run)
+    except Exception:  # noqa: BLE001 — a run left queued by a raise would wait forever
+        logger.exception('implementation: run %s could not start', run_id)
+        try:
+            service.fail_to_start(run_id)
+        except Exception:  # noqa: BLE001 — the sweep for unheard runs ends it later
+            logger.exception('implementation: run %s could not be marked failed', run_id)
+        return {'ok': False, 'reason': 'error'}
 
-    result = service.execute(run)
     if not result['busy']:
         return result
     try:

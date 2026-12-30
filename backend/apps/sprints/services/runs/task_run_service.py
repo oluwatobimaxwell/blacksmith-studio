@@ -41,6 +41,7 @@ from apps.sprints.utils.subject_ids import live_ids, project_id_of, runs_of
 logger = logging.getLogger(__name__)
 
 BUSY = 'This ticket already has a run going. Wait for it to finish before starting another.'
+COULD_NOT_START = 'This turn could not start because of an error on our side. Send your message again to try once more.'
 
 __all__ = ['TaskRunService']
 
@@ -395,6 +396,13 @@ class TaskRunService:
     def give_up(self, run: TaskRun, message: str) -> None:
         """Stop waiting for a machine, and say so."""
         self.mark(run, TaskRunState.FAILED, message=message)
+
+    def fail_to_start(self, run_id: str) -> None:
+        """A run whose start raised before its turn was under way: ended, saying so, rather than left waiting to start
+        with nothing trying it. Read bare, as whatever loading it whole raised may raise again."""
+        run = TaskRun.objects.filter(pk=run_id, state=TaskRunState.QUEUED).first()
+        if run is not None:
+            self.mark(run, TaskRunState.FAILED, message=COULD_NOT_START)
 
     # ── writing the row ────────────────────────────────────────────
 

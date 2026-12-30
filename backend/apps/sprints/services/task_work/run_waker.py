@@ -6,6 +6,7 @@ import logging
 from uuid import uuid4
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.sprints.models import TaskRun, TaskRunState
 
@@ -44,7 +45,10 @@ class RunWaker:
         attempt = uuid4().hex
         # Only while it is still waiting: a run that started or was
         # stopped in the meantime keeps the line it has.
-        claimed = TaskRun.objects.filter(pk=run.pk, state=TaskRunState.QUEUED).update(attempt=attempt)
+        # Written as a try: the sweep for runs nothing tries reads the row's time.
+        claimed = TaskRun.objects.filter(pk=run.pk, state=TaskRunState.QUEUED).update(
+            attempt=attempt, updated_at=timezone.now(),
+        )
         if not claimed:
             return None
         logger.info('flow: waking run %s', run.pk)

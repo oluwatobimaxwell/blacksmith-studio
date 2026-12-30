@@ -126,10 +126,12 @@ def _overdue_note(sprint) -> str:
 
 @shared_task(name='sprints.sweep_dead_runs')
 def sweep_dead_runs() -> int:
-    """End runs whose worker died, and send each to be carried on, or ended when it was ending. See `DeadRuns`."""
+    """End runs whose worker died, and send each to be carried on, or ended when it was ending; and wake, or end,
+    runs waiting to start that nothing tries. See `DeadRuns` and `UnheardRuns`."""
     from apps.sprints.services.task_work.dead_runs import DeadRuns
+    from apps.sprints.services.task_work.unheard_runs import UnheardRuns
 
-    return len(DeadRuns().sweep())
+    return len(DeadRuns().sweep()) + len(UnheardRuns().sweep())
 
 
 # On the codebase queue: saving a session's work reaches into its sandbox,
