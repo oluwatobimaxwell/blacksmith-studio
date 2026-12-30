@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
-import { Flex } from '@blacksmith/ui-kit'
+import { Flex, SplitScreen } from '@blacksmith/ui-kit'
 import { switchingLook } from '../../utils/switching-look'
-import { SlideColumn } from './slide-column'
+
+/** How narrow and how wide the chats can be dragged: a chat's title still reads, and the studio keeps the room. */
+const NAV_MIN_WIDTH = 232
+const NAV_MAX_WIDTH = 420
 
 interface Props {
   /** Down the left, the whole height: the chats. On a phone they cover the studio. */
@@ -14,23 +17,38 @@ interface Props {
   children: ReactNode
 }
 
-/** A studio with its chats down the left, sliding open and shut, and the chat shown beside them, dimmed while another
- *  is drawn in its place. */
+/** A studio with its chats down the left, sliding open and shut and dragged wider or narrower by their edge, and the
+ *  chat shown beside them, dimmed while another is drawn in its place. */
 export function StudioNavFrame({ nav, isNavOpen, isPhone, isSwitching, children }: Props) {
   return (
-    <Flex h="100dvh" minH={0} bg="surface.canvas">
-      <SlideColumn
-        label="Chats"
-        isOpen={isNavOpen}
-        width={{ base: '100vw', md: '280px' }}
-        edge="left"
-        bg="surface.subtle"
-      >
-        {nav}
-      </SlideColumn>
+    <SplitScreen
+      h="100dvh"
+      flex="none"
+      bg="surface.canvas"
+      placement="left"
+      isOpen={isNavOpen}
+      right={
+        <Flex
+          as="aside"
+          aria-label="Chats"
+          aria-hidden={!isNavOpen}
+          inert={!isNavOpen}
+          direction="column"
+          h="full"
+          minH={0}
+        >
+          {nav}
+        </Flex>
+      }
+      rightWidth={{ base: '100vw', md: '280px' }}
+      rightBg="surface.subtle"
+      minRightWidth={NAV_MIN_WIDTH}
+      maxRightWidth={NAV_MAX_WIDTH}
+      persistWidthKey="studio:sidebar-width"
+    >
       <Flex flex={1} minW={0} minH={0} display={isPhone && isNavOpen ? 'none' : 'flex'} {...switchingLook(isSwitching)}>
         {children}
       </Flex>
-    </Flex>
+    </SplitScreen>
   )
 }

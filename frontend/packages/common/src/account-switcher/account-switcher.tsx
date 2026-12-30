@@ -6,6 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Portal,
   Text,
   useLayerStyle,
   useNavRailContext,
@@ -87,88 +88,91 @@ export function AccountSwitcher({
                 badge={workspace ? renderWorkspaceBadge?.(workspace.id) : undefined}
               />
             </PopoverTrigger>
-            <PopoverContent w="264px" sx={panel} overflow="visible" aria-label="Account">
-              <Box m="6px" mb="sm" bg="surface.subtle" borderRadius="lg" pb="4px">
-                <Box onMouseEnter={closeList} pt="xs">
-                  <AccountIdentity
-                    email={email}
-                    name={name}
-                    photoUrl={photoUrl}
-                    onColorModeChange={onColorModeChange}
-                  />
-                </Box>
-                <Box position="relative" onMouseEnter={() => setIsListOpen(true)}>
-                  <AccountRow
-                    icon={<Building2 size={15} aria-hidden />}
-                    label={workspace?.name ?? 'Workspace'}
-                    trailing={
+            {/* Out of the sidebar, which clips what overflows it, so the workspace list beside the popup shows whole. */}
+            <Portal>
+              <PopoverContent w="264px" sx={panel} overflow="visible" aria-label="Account">
+                <Box m="6px" mb="sm" bg="surface.subtle" borderRadius="lg" pb="4px">
+                  <Box onMouseEnter={closeList} pt="xs">
+                    <AccountIdentity
+                      email={email}
+                      name={name}
+                      photoUrl={photoUrl}
+                      onColorModeChange={onColorModeChange}
+                    />
+                  </Box>
+                  <Box position="relative" onMouseEnter={() => setIsListOpen(true)}>
+                    <AccountRow
+                      icon={<Building2 size={15} aria-hidden />}
+                      label={workspace?.name ?? 'Workspace'}
+                      trailing={
+                        <Box
+                          color="ink.faint"
+                          display="flex"
+                          transform={{ base: isListOpen ? 'rotate(90deg)' : undefined, md: 'none' }}
+                        >
+                          <ChevronRight size={14} aria-hidden />
+                        </Box>
+                      }
+                      aria-haspopup
+                      aria-expanded={isListOpen}
+                      // Opens, never toggles: a click arrives after the hover
+                      // that already opened it, and would shut it again.
+                      onClick={() => setIsListOpen(true)}
+                    />
+                    {isListOpen && (
                       <Box
-                        color="ink.faint"
-                        display="flex"
-                        transform={{ base: isListOpen ? 'rotate(90deg)' : undefined, md: 'none' }}
+                        position={{ base: 'static', md: 'absolute' }}
+                        top={0}
+                        left="calc(100% + 8px)"
+                        w={{ base: 'full', md: '264px' }}
+                        bg={{ md: 'surface.paper' }}
+                        borderRadius={{ md: '18px' }}
+                        boxShadow={{ md: 'float' }}
+                        zIndex={1}
                       >
-                        <ChevronRight size={14} aria-hidden />
-                      </Box>
-                    }
-                    aria-haspopup
-                    aria-expanded={isListOpen}
-                    // Opens, never toggles: a click arrives after the hover
-                    // that already opened it, and would shut it again.
-                    onClick={() => setIsListOpen(true)}
-                  />
-                  {isListOpen && (
-                    <Box
-                      position={{ base: 'static', md: 'absolute' }}
-                      top={0}
-                      left="calc(100% + 8px)"
-                      w={{ base: 'full', md: '264px' }}
-                      bg={{ md: 'surface.paper' }}
-                      borderRadius={{ md: '18px' }}
-                      boxShadow={{ md: 'float' }}
-                      zIndex={1}
-                    >
-                      <WorkspaceList
-                        workspaces={workspaces}
-                        currentId={workspace?.id}
-                        onSelect={(id) => {
-                          onClose()
-                          onSelectWorkspace(id)
-                        }}
-                        onCreate={onCreateWorkspace ? run(onCreateWorkspace) : undefined}
-                        renderBadge={renderWorkspaceBadge}
-                      />
-                    </Box>
-                  )}
-                </Box>
-              </Box>
-              <Box onMouseEnter={closeList} pb="4px">
-                {links
-                  .filter((group) => group.links.length > 0)
-                  .map((group) => (
-                    <Flex key={group.key} direction="column" pb="sm">
-                      {group.title && (
-                        <Text variant="eyebrow" color="ink.muted" mx="6px" px="sm" pt="4px" pb="4px">
-                          {group.title}
-                        </Text>
-                      )}
-                      {group.links.map((link) => (
-                        <AccountRow
-                          key={link.key}
-                          icon={link.icon}
-                          label={link.label}
-                          isCurrent={link.isCurrent}
-                          trailing={link.badge}
-                          onClick={run(link.onClick)}
+                        <WorkspaceList
+                          workspaces={workspaces}
+                          currentId={workspace?.id}
+                          onSelect={(id) => {
+                            onClose()
+                            onSelectWorkspace(id)
+                          }}
+                          onCreate={onCreateWorkspace ? run(onCreateWorkspace) : undefined}
+                          renderBadge={renderWorkspaceBadge}
                         />
-                      ))}
-                    </Flex>
-                  ))}
+                      </Box>
+                    )}
+                  </Box>
+                </Box>
+                <Box onMouseEnter={closeList} pb="4px">
+                  {links
+                    .filter((group) => group.links.length > 0)
+                    .map((group) => (
+                      <Flex key={group.key} direction="column" pb="sm">
+                        {group.title && (
+                          <Text variant="eyebrow" color="ink.muted" mx="6px" px="sm" pt="4px" pb="4px">
+                            {group.title}
+                          </Text>
+                        )}
+                        {group.links.map((link) => (
+                          <AccountRow
+                            key={link.key}
+                            icon={link.icon}
+                            label={link.label}
+                            isCurrent={link.isCurrent}
+                            trailing={link.badge}
+                            onClick={run(link.onClick)}
+                          />
+                        ))}
+                      </Flex>
+                    ))}
 
-                <Flex direction="column">
-                  <AccountRow icon={<LogOut size={15} />} label="Sign out" tone="danger" onClick={run(onLogout)} />
-                </Flex>
-              </Box>
-            </PopoverContent>
+                  <Flex direction="column">
+                    <AccountRow icon={<LogOut size={15} />} label="Sign out" tone="danger" onClick={run(onLogout)} />
+                  </Flex>
+                </Box>
+              </PopoverContent>
+            </Portal>
           </>
         )
       }}
