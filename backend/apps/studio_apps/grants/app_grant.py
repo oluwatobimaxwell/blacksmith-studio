@@ -28,8 +28,12 @@ class AppGrant:
         """Why these scopes do not reach the area so, or none when they do."""
         if cls.allows(granted, area, access):
             return None
-        named = DataArea(area).label.lower()
-        return f'This app was not given "{AppPermission.scope_of(area, access)}": it may not {access} {named} here.'
+        scope, named = AppPermission.scope_of(area, access), DataArea(area).label.lower()
+        return (
+            f'This app was not given "{scope}": it may not {access} {named} here. Ask for it under "permissions" in '
+            f"the app's manifest: a dev install gets it when `blacksmith-apps dev` starts again, an installed app "
+            f'once a workspace admin approves the update.'
+        )
 
     @staticmethod
     def allows(granted: Iterable[str], area: str, access: str) -> bool:
