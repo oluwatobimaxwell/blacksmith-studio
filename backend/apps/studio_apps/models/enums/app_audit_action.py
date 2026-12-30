@@ -12,6 +12,8 @@ class AppAuditAction(models.TextChoices):
     TOOL_CALL = 'tool_call', 'Tool call'
     #: A model call through Studio's AI gateway.
     AI_CALL = 'ai_call', 'AI call'
+    #: Email sent with Studio's mail, to the addresses it named.
+    EMAIL_SENT = 'email_sent', 'Email sent'
     INSTALLED = 'installed', 'Installed'
     #: A new version put in its place.
     UPDATED = 'updated', 'Updated'

@@ -1,4 +1,5 @@
 from .app_ai_messages import AppAiMessagesView
+from .app_email_send import AppEmailSendView
 from .app_artifact_detail import AppArtifactDetailView
 from .app_artifact_list import AppArtifactListView
 from .app_server import AppServerView
@@ -9,6 +10,7 @@ from .app_tool_call import AppToolCallView
 
 __all__ = [
     'AppAiMessagesView',
+    'AppEmailSendView',
     'AppArtifactDetailView',
     'AppArtifactListView',
     'AppServerView',

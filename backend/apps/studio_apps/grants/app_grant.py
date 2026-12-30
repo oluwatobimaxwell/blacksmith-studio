@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.manifests.app_permission import AppPermission
 from apps.studio_apps.manifests.manifest import Manifest
+from apps.studio_apps.models.enums.data_area import DataArea
 
 __all__ = ['AppGrant']
 
@@ -21,6 +22,14 @@ class AppGrant:
                 f'{manifest.name} does not ask for {", ".join(sorted(unknown))} as an optional permission.'
             )
         return sorted(manifest.required | picked)
+
+    @classmethod
+    def refusal(cls, granted: Iterable[str], area: str, access: str) -> str | None:
+        """Why these scopes do not reach the area so, or none when they do."""
+        if cls.allows(granted, area, access):
+            return None
+        named = DataArea(area).label.lower()
+        return f'This app was not given "{AppPermission.scope_of(area, access)}": it may not {access} {named} here.'
 
     @staticmethod
     def allows(granted: Iterable[str], area: str, access: str) -> bool:

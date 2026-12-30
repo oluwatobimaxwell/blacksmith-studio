@@ -94,7 +94,8 @@ One file, versioned with the app. Illustrative:
 ```
 
 - **Permissions (`permissions`):** each is a `scope`, an area and an access (`tickets`, `artifacts`, `code`,
-  `environments`, `members`; `read`, or `change`, which includes read), with a `reason` of at most 200 characters.
+  `environments`, `members`; `read`, or `change`, which includes read), or `email:send`, with a `reason` of at most
+  200 characters.
   `required` ones are granted with the app; `optional` ones only when an admin turns them on. An app with no
   `permissions` reads and changes nothing.
 - **Where it shows (`shows.in`):** a plain chat (`chat`), a code chat (`session`), a ticket's studio (`task`), or any of
@@ -110,7 +111,7 @@ One file, versioned with the app. Illustrative:
   picking it opens that screen in a dialog, in the app's sandbox, and the screen hands back `studio/card` with a
   `title` for the chip and the `text` the agent reads. The text goes with the message, named by its app and kind.
 - **Permissions:** one per data area (tickets, artifacts, code, environments, members), each `read` or `change`.
-  `change` includes `read`. *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
+  `change` includes `read`. Email is the one area with another access: `email:send`, read to the admin as "Send email". *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
   may leave optional ones out, so an app reads its actual grant, never assumes its manifest's. *(Slack `is_optional`,
   Shopify optional scopes.)*
 - **Network:** the outside addresses the app may reach, split by use (`connect`, `resources`, `frames`). Everything else
@@ -344,6 +345,29 @@ data areas the app subscribed to (a ticket moved, a pull request opened), within
 - **Read-only for now:** an event carries no token. A backend acts on Studio's data only through a person's screen,
   until the app token (step 5) lets it act as the app.
 
+### Email
+
+- **An app emails any address with Studio's mail,** given `email:send`. Its screen's backend calls
+  `POST /api/apps/<date>/email/send/` with the person's token (`request.studio.email.send(…)` in the SDK); its backend,
+  for mail no request started such as a reminder on a timer, calls `POST /api/apps/backend/email/send/` with its own
+  (`backend.email.send(…)`). The send is `to` (1 to 10 addresses), a one-line `subject` (at most 150 characters), its
+  `text` (at most 10,000) and at most one `action` button (a label and a web address). Each address gets its own
+  email; the answer is each one's id and state.
+- **Studio's template, not the app's HTML.** The app writes text; Studio lays it out as its other emails, escaped,
+  with the app's name over the headline and as the signature, the workspace under it. It comes from Studio's address
+  under the app's name ("Agreement Desk via Blacksmith Studio"). An app cannot send HTML, pick a sender, or leave out
+  the way to stop it, so it cannot make a Studio email look like someone else's.
+- **Unsubscribing.** Every email ends with an Unsubscribe link and carries `List-Unsubscribe` with one-click
+  (RFC 8058), so a mail app's own button works. The link is signed, never expires, and stops every app in that
+  workspace emailing the address (`AppEmailSuppression`). Sent to again, the address is kept but not sent to: its state
+  is `suppressed`.
+- **Caps.** An installation sends at most 200 emails a day, and 10 a day to one address; past either the whole send is
+  refused with 429 and `Retry-After`. A send may carry a `key`: sent again with it, an address already sent it gets
+  nothing more, so a retry never emails anyone twice.
+- **What is kept.** Each email (`AppEmail`): the address, the subject and text, who it was sent as (none for the
+  backend), and whether it was sent, failed after four tries, or not sent because the address unsubscribed. The audit
+  keeps how many addresses a send went to, never which.
+
 ### Audit
 
 Every call an app makes is recorded with the app, its version, the installation, the person if any, what it changed, and
@@ -370,7 +394,7 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
   backend running locally. When `dev` stops the install stays: its tab says to run `dev` again and its tools say it is
   not running. `dev --remove` removes it, and Studio does after 14 days unused. *(Forge tunnel, `shopify app dev`.)*
 - **SDK and CLI:** the SDK (`packages/apps-sdk`): `/screen` speaks the bridge from a tab or picker, `/server` answers
-  Studio's tool calls and events and gives the backend its storage, files, AI and Studio's API as the person, and
+  Studio's tool calls and events and gives the backend its storage, files, email, AI and Studio's API as the person, and
   `/protocol` holds the bridge's names, which Studio's own host code imports too. A CLI creates, checks, bundles and
   uploads an app; it signs in by browser approval (a short code, approved in Studio) and gets a key that only manages
   apps. Both are built in the repo and published to npm by hand, under a name chosen then. The UI kit as a package

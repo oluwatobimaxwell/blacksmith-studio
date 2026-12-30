@@ -56,4 +56,10 @@ describe('auditLineOf', () => {
       auditLineOf({ ...ENTRY, action: 'ai_call', details: { input_tokens: 40, output_tokens: 12 } }).meta,
     ).toContain('52 tokens')
   })
+
+  it('should say how many addresses an email went to, never which', () => {
+    const line = auditLineOf({ ...ENTRY, action: 'email_sent', details: { recipients: 2 } })
+
+    expect([line.title, line.meta]).toEqual(['Sent email', expect.stringContaining('To 2 addresses')])
+  })
 })

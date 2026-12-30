@@ -1,5 +1,5 @@
 export { appDetailOf, type AppDetail, type AppInfoRow, type AppItemLine } from './app-detail'
-export { auditLineOf, type AuditLine } from './audit'
+export { AUDIT_ICONS, auditLineOf, type AuditLine } from './audit'
 export { appCategories } from './app-categories'
 export { appsInCategoryOrder, type CategorisedApp } from './apps-in-category-order'
 export { uploadedAppRows, type UploadedAppRow } from './app-rows'

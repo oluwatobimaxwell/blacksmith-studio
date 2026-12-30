@@ -160,7 +160,7 @@
             </td>
           </tr>
 
-          {% include "notifications/email/_partials/_footer.html" %}
+          {% block footer %}{% include "notifications/email/_partials/_footer.html" %}{% endblock %}
 
         </table>
       </td>

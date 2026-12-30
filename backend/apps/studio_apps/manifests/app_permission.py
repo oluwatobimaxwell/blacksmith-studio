@@ -21,7 +21,7 @@ class AppPermission:
 
     @property
     def label(self) -> str:
-        """As an admin reads it: "Read tickets", "Read and change artifacts"."""
+        """As an admin reads it: "Read tickets", "Read and change artifacts", "Send email"."""
         return f'{DataAccess(self.access).label} {DataArea(self.area).label.lower()}'
 
     @property
@@ -39,9 +39,16 @@ class AppPermission:
         area, _, access = scope.partition(':')
         return area, access
 
+    @staticmethod
+    def accesses_of(area: str) -> tuple[str, ...]:
+        """What an area may be asked for: `read` or `change`, but email, which is only sent."""
+        if area == DataArea.EMAIL:
+            return (DataAccess.SEND,)
+        return (DataAccess.READ, DataAccess.CHANGE)
+
     @classmethod
     def covering(cls, area: str, access: str) -> tuple[str, ...]:
         """The scopes, any one of which allows this: `change` includes `read`."""
         if access == DataAccess.READ:
             return (cls.scope_of(area, DataAccess.READ), cls.scope_of(area, DataAccess.CHANGE))
-        return (cls.scope_of(area, DataAccess.CHANGE),)
+        return (cls.scope_of(area, access),)

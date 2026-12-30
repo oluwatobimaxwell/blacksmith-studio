@@ -1,0 +1,25 @@
+{% extends "notifications/email/base.html" %}
+{% load notification_email %}
+{% comment %}
+An email an app sent to any address. The app's subject and text, escaped; its one button, when it gave one. Signed by the
+app for its workspace, and closed with the way to stop its workspace's apps emailing this address.
+{% endcomment %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block preheader %}{{ text|truncatechars:110 }}{% endblock %}
+
+{% block eyebrow %}{{ app_name }}{% endblock %}
+
+{% block headline %}{{ subject }}{% endblock %}
+
+{% block body %}{{ text|linebreaks }}{% endblock %}
+
+{% block cta %}{% if cta_url %}{{ block.super }}{% endif %}{% endblock %}
+{% block cta_url %}{{ cta_url }}{% endblock %}
+{% block cta_label %}{{ cta_label }}{% endblock %}
+
+{% block signature_name %}{{ app_name }}{% endblock %}
+{% block signature_role %}{{ workspace_name }}{% endblock %}
+
+{% block footer %}{% include "notifications/email/_partials/_app_footer.html" %}{% endblock %}

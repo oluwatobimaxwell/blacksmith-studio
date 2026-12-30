@@ -6,7 +6,6 @@ from typing import Any, ClassVar
 
 from apps.studio_apps.exceptions import AppRefused
 from apps.studio_apps.manifests.app_permission import AppPermission
-from apps.studio_apps.models.enums.data_access import DataAccess
 from apps.studio_apps.models.enums.data_area import DataArea
 
 __all__ = ['PermissionsReader']
@@ -48,9 +47,16 @@ class PermissionsReader:
     @staticmethod
     def _is_scope(scope: str) -> bool:
         area, access = AppPermission.split(scope)
-        return area in DataArea.values and access in DataAccess.values
+        return area in DataArea.values and access in AppPermission.accesses_of(area)
 
     @staticmethod
     def _known() -> str:
-        areas = ', '.join(DataArea.values)
-        return f'The areas are {areas}, each with "read" or "change".'
+        """Each area with what it may be asked for, those asked the same way together."""
+        by_accesses: dict[tuple[str, ...], list[str]] = {}
+        for area in DataArea.values:
+            by_accesses.setdefault(AppPermission.accesses_of(area), []).append(area)
+        said = [
+            f'{", ".join(areas)} with {" or ".join(f'"{access}"' for access in accesses)}'
+            for accesses, areas in by_accesses.items()
+        ]
+        return f'The areas are {"; ".join(said)}.'

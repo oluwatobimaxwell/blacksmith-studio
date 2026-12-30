@@ -19275,6 +19275,7 @@ export type AppAuditEntry = {
  * * `api_call` - API call
  * * `tool_call` - Tool call
  * * `ai_call` - AI call
+ * * `email_sent` - Email sent
  * * `installed` - Installed
  * * `updated` - Updated
  * * `permissions_changed` - Permissions changed
@@ -19287,6 +19288,7 @@ export const AppAuditEntryActionEnum = {
     API_CALL: 'api_call',
     TOOL_CALL: 'tool_call',
     AI_CALL: 'ai_call',
+    EMAIL_SENT: 'email_sent',
     INSTALLED: 'installed',
     UPDATED: 'updated',
     PERMISSIONS_CHANGED: 'permissions_changed',
@@ -19300,6 +19302,7 @@ export const AppAuditEntryActionEnum = {
  * * `api_call` - API call
  * * `tool_call` - Tool call
  * * `ai_call` - AI call
+ * * `email_sent` - Email sent
  * * `installed` - Installed
  * * `updated` - Updated
  * * `permissions_changed` - Permissions changed
@@ -19585,8 +19588,9 @@ export type AppTokenRequestRequest = {
 /**
  * * `read` - Read
  * * `change` - Read and change
+ * * `send` - Send
  */
-export type DataAccessEnum = 'read' | 'change';
+export type DataAccessEnum = 'read' | 'change' | 'send';
 
 /**
  * * `tickets` - Tickets
@@ -19594,8 +19598,9 @@ export type DataAccessEnum = 'read' | 'change';
  * * `code` - Code
  * * `environments` - Environments
  * * `members` - Members
+ * * `email` - Email
  */
-export type DataAreaEnum = 'tickets' | 'artifacts' | 'code' | 'environments' | 'members';
+export type DataAreaEnum = 'tickets' | 'artifacts' | 'code' | 'environments' | 'members' | 'email';
 
 export type InstalledApp = {
     readonly id: string;

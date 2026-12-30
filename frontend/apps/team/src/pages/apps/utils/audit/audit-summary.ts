@@ -8,6 +8,7 @@ export function auditSummary(details: unknown): string {
   if (typeof kept.input_tokens === 'number' && typeof kept.output_tokens === 'number') {
     return `${pluralize('token', kept.input_tokens + kept.output_tokens, true)}`
   }
+  if (typeof kept.recipients === 'number') return `To ${pluralize('address', kept.recipients, true)}`
   if (typeof kept.from === 'string' && typeof kept.to === 'string') return `From ${kept.from} to ${kept.to}`
   if (Array.isArray(kept.granted)) return kept.granted.length ? kept.granted.join(', ') : 'No permissions'
   return ''

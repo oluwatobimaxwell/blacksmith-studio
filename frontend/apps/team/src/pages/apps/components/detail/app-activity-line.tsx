@@ -1,36 +1,10 @@
-import {
-  Braces,
-  Folder,
-  PackagePlus,
-  PackageX,
-  Pause,
-  Play,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react'
 import { Badge, Flex, Text } from '@blacksmith/ui-kit'
 import { formatRelativeTime } from '@/shared/utils'
-import type { AuditLine } from '../../utils'
-
-const ICONS: Record<AuditLine['action'], LucideIcon> = {
-  api_call: Braces,
-  tool_call: Wrench,
-  ai_call: Sparkles,
-  installed: PackagePlus,
-  updated: RefreshCw,
-  permissions_changed: ShieldCheck,
-  projects_changed: Folder,
-  suspended: Pause,
-  resumed: Play,
-  removed: PackageX,
-}
+import { AUDIT_ICONS, type AuditLine } from '../../utils'
 
 /** One event: what happened, where and for whom, and when. */
 export function AppActivityLine({ line }: { line: AuditLine }) {
-  const Icon = ICONS[line.action]
+  const Icon = AUDIT_ICONS[line.action]
 
   return (
     <Flex align="start" gap="sm" px="md" py="sm">

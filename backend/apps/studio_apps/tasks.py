@@ -11,6 +11,7 @@ __all__ = [
     'deliver_app_events',
     'purge_app_data',
     'reconcile_backends',
+    'send_app_email',
     'start_app_dev',
     'stop_app_dev',
 ]
@@ -167,3 +168,21 @@ def end_abandoned_publishes(*, app_id: str) -> dict:
         return {'ok': False, 'reason': 'gone'}
     AppPublishing().end_abandoned(app)
     return {'ok': True}
+
+
+#: Tries a mail server's refusal gets before the email is marked failed, a minute further apart each time.
+APP_EMAIL_TRIES = 4
+
+
+@shared_task(name='studio_apps.send_app_email', bind=True, max_retries=APP_EMAIL_TRIES - 1)
+def send_app_email(self, email_id: str) -> None:
+    """One email an app sent, sent with Studio's mail. See `AppEmailDelivery`."""
+    from apps.studio_apps.services.app_email_delivery import AppEmailDelivery
+
+    try:
+        AppEmailDelivery().deliver(email_id)
+    except Exception as error:  # noqa: BLE001 — SMTP can raise anything
+        if self.request.retries >= self.max_retries:
+            AppEmailDelivery().fail(email_id, str(error) or type(error).__name__)
+            return
+        raise self.retry(countdown=60 * (self.request.retries + 1)) from error

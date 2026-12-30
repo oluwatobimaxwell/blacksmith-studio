@@ -33,6 +33,11 @@ CONTEXT = {
 }
 
 
+#: How an email closes where it is not with the reader's preferences: an app's email may reach someone with no
+#: account, so it closes with the way to stop it.
+CLOSES = {'app_email.html': 'Unsubscribe'}
+
+
 class EmailTemplateTests(SimpleTestCase):
     def test_should_find_every_email(self) -> None:
         self.assertGreater(len(emails()), 40)
@@ -44,7 +49,7 @@ class EmailTemplateTests(SimpleTestCase):
                 self.assertNotIn('{%', text)
                 self.assertNotIn('{{', text)
                 self.assertNotIn('font-family', text)
-                self.assertIn('Email preferences', text)
+                self.assertIn(CLOSES.get(path.name, 'Email preferences'), text)
 
     def test_should_write_no_em_dash_in_any_copy(self) -> None:
         for path in emails():
