@@ -25,3 +25,5 @@ export const TERMS_URL = websiteUrl('/terms')
 export const PRIVACY_URL = websiteUrl('/privacy')
 // The website has no `/support`; contact is where that goes.
 export const SUPPORT_URL = websiteUrl('/contact')
+/** Running Studio on a server of one's own. */
+export const SELF_HOST_URL = websiteUrl('/self-host')

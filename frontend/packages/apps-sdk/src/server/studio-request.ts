@@ -18,7 +18,7 @@ export class StudioRequest {
     readonly token: string,
     readonly projectId: string,
     readonly personId: string,
-    /** The app's backend: its storage, files and AI. */
+    /** The app's backend: its storage, files and email. */
     readonly backend: StudioBackend,
   ) {}
 

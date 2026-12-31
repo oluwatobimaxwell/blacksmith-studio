@@ -1,5 +1,5 @@
 import { Path } from '@/router/paths'
-import type { useBuildPath } from '@/router/use-build-path'
+import type { useBuildPath } from '@/shared/hooks/use-build-path'
 
 type BuildPath = ReturnType<typeof useBuildPath>
 

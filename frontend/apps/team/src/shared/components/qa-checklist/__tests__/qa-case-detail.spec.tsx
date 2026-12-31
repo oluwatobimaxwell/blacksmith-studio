@@ -81,10 +81,30 @@ describe('QaCaseDetail', () => {
       />,
     )
 
-    expect(screen.getAllByRole('button', { name: 'View broken.png' }).length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('button', { name: 'View broken.png' }))
     await userEvent.click(screen.getByRole('button', { name: 'Remove broken.png' }))
 
     expect(actions.dropEvidence).toHaveBeenCalledWith('f', 'e1')
+  })
+
+  it('should show many proofs in one compact row, the rest counted, and step through them all in the viewer', async () => {
+    const shot = (n: number) => ({ ...broken, id: `e${n}`, original_name: `shot-${n}.png` })
+    render(
+      <QaCaseDetail
+        target={taskTarget('task-1')}
+        qaCase={qaRecord('p', { result: 'passed', evidence: [1, 2, 3, 4, 5, 6].map(shot) })}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'View shot-1.png' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View shot-4.png' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'View 3 more' }))
+
+    expect(screen.getByText('4 of 6 · shot-4.png')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('5 of 6 · shot-5.png')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(screen.getByText('4 of 6 · shot-4.png')).toBeInTheDocument()
   })
 
   it("should say who added a case, linking to the project's people", () => {

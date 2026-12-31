@@ -20,7 +20,6 @@ export default function ResetPasswordPage({
 
   return (
     <AuthScreen
-      align="center"
       action={<AuthSwitchAction prompt="Remembered it?" to={AuthPath.Login} label="Sign in" />}
       title={title}
       subtitle={subtitle}
@@ -38,7 +37,7 @@ export default function ResetPasswordPage({
           type="password"
           placeholder="At least 8 characters"
           autoComplete="new-password"
-          size="lg"
+          size="md"
           isRequired
           reserveMessageSpace
           error={errors.password?.message}
@@ -49,7 +48,7 @@ export default function ResetPasswordPage({
           type="password"
           placeholder="Re-enter the password"
           autoComplete="new-password"
-          size="lg"
+          size="md"
           isRequired
           reserveMessageSpace
           error={errors.confirm?.message}
@@ -58,7 +57,7 @@ export default function ResetPasswordPage({
         <Button
           type="submit"
           variant="primary"
-          size="lg"
+          size="md"
           w="full"
           isLoading={confirmPasswordReset.isPending}
           isDisabled={missingCode}

@@ -12,7 +12,7 @@ export function outsideTabsOf(apps: readonly ProjectApp[]): StudioPageEntry[] {
     label: outsideTabLabel(outside),
     hint: outside.group.hint,
     group: OUTSIDE_APPS_SECTION,
-    icon: outsideAppIcon(outside.group.icon),
+    icon: outsideAppIcon(outside.group.icon, outside.profile.logo_url),
     shows: outside.shows_in as StudioKind[],
     isUnlisted: false,
   }))

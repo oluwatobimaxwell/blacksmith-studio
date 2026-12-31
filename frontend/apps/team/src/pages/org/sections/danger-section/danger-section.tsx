@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { SettingsSectionPage } from '@blacksmith/ui-kit'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useOrgContext } from '../../components/org-context'
 import { ArchiveWorkspaceCard } from './components/archive-workspace-card'
 

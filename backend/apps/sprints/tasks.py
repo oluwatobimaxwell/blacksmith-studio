@@ -126,10 +126,12 @@ def _overdue_note(sprint) -> str:
 
 @shared_task(name='sprints.sweep_dead_runs')
 def sweep_dead_runs() -> int:
-    """End runs whose worker died, and send each to be carried on, or ended when it was ending. See `DeadRuns`."""
+    """End runs whose worker died, and send each to be carried on, or ended when it was ending; and wake, or end,
+    runs waiting to start that nothing tries. See `DeadRuns` and `UnheardRuns`."""
     from apps.sprints.services.task_work.dead_runs import DeadRuns
+    from apps.sprints.services.task_work.unheard_runs import UnheardRuns
 
-    return len(DeadRuns().sweep())
+    return len(DeadRuns().sweep()) + len(UnheardRuns().sweep())
 
 
 # On the codebase queue: saving a session's work reaches into its sandbox,
@@ -154,7 +156,7 @@ def carry_on_dead_run(run_id: str) -> None:
 
 @shared_task(name='sprints.flow_auto_pull')
 def flow_auto_pull(project_id: str) -> int:
-    """Fill a Flow project's Build, if it pulls on its own (`FlowAutoPull`)."""
+    """Fill a Flow project's stages on their own (`FlowAutoPull`)."""
     from apps.projects.models import Project
     from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 
@@ -180,7 +182,7 @@ def flow_recover_actions() -> int:
 
 @shared_task(name='sprints.flow_auto_pull_all')
 def flow_auto_pull_all() -> int:
-    """Ask for a pull on every Flow project that pulls on its own: makes up a wake lost on the way."""
+    """Ask for a pull on every Flow project: makes up a wake lost on the way."""
     from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 
     return FlowAutoPull.wake_all()

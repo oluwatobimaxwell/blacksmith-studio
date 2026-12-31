@@ -10,7 +10,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-from services.developer.container.file_save import CHUNK_CHARS, FileSave
+from services.developer.container.file_save import CHUNK_CHARS, NEW, FileSave
 from services.developer.container.sandbox import FILE_PATCH
 
 
@@ -78,6 +78,25 @@ class FileSaveTests(SimpleTestCase):
         self.file.unlink()
 
         self.assertEqual(self._save('src/a.py', b'x', _sha(b'a = 1\n')).outcome, 'gone')
+
+    def test_should_add_a_new_file_with_its_folders(self) -> None:
+        result = self._save('ui/media/icon.png', b'\x89PNG', NEW)
+
+        self.assertEqual(result.outcome, 'saved')
+        self.assertEqual((self.tree / 'ui' / 'media' / 'icon.png').read_bytes(), b'\x89PNG')
+
+    def test_should_not_add_over_a_file_that_is_there(self) -> None:
+        result = self._save('src/a.py', b'a = 3\n', NEW)
+
+        self.assertEqual(result.outcome, 'changed')
+        self.assertEqual(result.theirs_sha, _sha(b'a = 1\n'))
+        self.assertEqual(self.file.read_bytes(), b'a = 1\n')
+
+    def test_should_not_add_a_file_out_of_the_tree(self) -> None:
+        result = self._save('../outside/icon.png', b'x', NEW)
+
+        self.assertEqual(result.outcome, 'refused')
+        self.assertFalse((self.tree.parent / 'outside').exists())
 
     def test_should_refuse_a_link(self) -> None:
         outside = Path(tempfile.mkdtemp()) / 'secret'

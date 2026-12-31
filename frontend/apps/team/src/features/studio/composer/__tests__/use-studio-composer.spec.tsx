@@ -35,7 +35,7 @@ vi.mock('react-router-dom', async (original) => ({
   useNavigate: () => navigate,
   useMatch: () => null,
 }))
-vi.mock('@/router/use-build-path', () => ({
+vi.mock('@/shared/hooks/use-build-path', () => ({
   useBuildPath: () => ({ build: (_: string, ids: { sessionId: string }) => `/studio/${ids.sessionId}` }),
 }))
 vi.mock('../../tickets/hooks/use-open-tickets-tab', () => ({ useOpenTicketsTab: () => null }))

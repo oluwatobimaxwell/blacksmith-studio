@@ -1,23 +1,21 @@
 import { Outlet } from 'react-router-dom'
 import { AuthFrame } from './auth-frame'
 import type { PanelStory } from './panel-story'
+import { SHOWCASE_SLIDES, ShowcasePanel } from './showcase-panel'
 import { StoryPanel } from './story-panel'
-import { TEAM_STORY } from './team-story'
 
 interface AuthLayoutProps {
-  /** The stories the picture panel plays in turn. Defaults to Blacksmith Studio's own. */
+  /** Stories for the picture panel to play in turn, for an app that tells its own; else Studio's scenes show. */
   stories?: PanelStory[]
 }
-
-const STUDIO_STORIES = [TEAM_STORY]
 
 /**
  * Shared auth-page chrome. Apps consume it via
  * `createAuthRoutes({ authLayout: <AuthLayout /> }, ...)`.
  */
-export function AuthLayout({ stories = STUDIO_STORIES }: AuthLayoutProps) {
+export function AuthLayout({ stories }: AuthLayoutProps) {
   return (
-    <AuthFrame picture={<StoryPanel stories={stories} />}>
+    <AuthFrame picture={stories ? <StoryPanel stories={stories} /> : <ShowcasePanel slides={SHOWCASE_SLIDES} />}>
       <Outlet />
     </AuthFrame>
   )

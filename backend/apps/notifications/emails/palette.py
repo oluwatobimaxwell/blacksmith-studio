@@ -35,6 +35,7 @@ class EmailPalette:
         'band-pip': '#1B2822',
         'bright': '#3FBF7F',
         'on-bright': '#04110A',
+        'card-line': '#E3E6E0',
     }
     DARK = {
         'canvas': '#0B0D0C',
@@ -55,6 +56,7 @@ class EmailPalette:
         'band-pip': '#1B2822',
         'bright': '#3FBF7F',
         'on-bright': '#04110A',
+        'card-line': '#252A26',
     }
     FONTS = {
         'sans': "Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif",
@@ -65,6 +67,35 @@ class EmailPalette:
     #: Geist. The rest fall back down the stack.
     FONT_HREF = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap'
 
+    #: The shapes and type the shared layout is drawn in, beside its colours: the headline, a label, the card, the
+    #: button. A product's own look changes these, not the layout. `{sans}` and `{mono}` are its font stacks.
+    LOOKS = {
+        'page-pad': '40px 16px 48px 16px',
+        'logo-width': '152',
+        'logo-height': '44',
+        'card': 'border-radius:16px;',
+        'band': 'padding:36px 44px 32px 44px; border-radius:15px 15px 0 0;',
+        'band-phone': '28px 24px',
+        'card-pad': '32px 44px 40px 44px',
+        'card-pad-phone': '32px 24px',
+        'eyebrow': 'font-family:{mono}; font-size:11px; line-height:16px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase;',
+        'eyebrow-pill': 'display:inline-block; padding:5px 12px; border-radius:999px;',
+        'pip': 'display:inline-block;',
+        'eyebrow-gap': '18px',
+        'h1': 'font-size:28px; line-height:36px; font-weight:500; letter-spacing:-0.4px;',
+        'h1-phone': 'font-size: 24px !important; line-height: 31px !important;',
+        'body': 'font-size:16px; line-height:26px;',
+        'label': 'font-family:{mono}; font-size:11px; line-height:16px; letter-spacing:0.08em; text-transform:uppercase;',
+        'label-chip': 'font-family:{mono}; font-size:10px; line-height:14px; letter-spacing:0.08em; text-transform:uppercase;',
+        'button': 'padding:14px 28px; font-size:15px; line-height:20px; font-weight:600; border-radius:999px;',
+        'button-radius': '999px',
+        'button-height': '48px',
+        'button-arc': '50%',
+        'cta-gap': '32px',
+        'signature-gap': '40px',
+        'footer-pad': '28px 4px 0 4px',
+    }
+
     @classmethod
     def color(cls, name: str, mode: str = 'light') -> str:
         return (cls.DARK if mode == 'dark' else cls.LIGHT)[name]
@@ -72,3 +103,7 @@ class EmailPalette:
     @classmethod
     def font(cls, name: str) -> str:
         return cls.FONTS[name]
+
+    @classmethod
+    def look(cls, name: str) -> str:
+        return cls.LOOKS[name].format(**cls.FONTS)

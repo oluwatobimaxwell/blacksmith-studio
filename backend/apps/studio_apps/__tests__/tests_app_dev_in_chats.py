@@ -117,6 +117,20 @@ class AppDevInChatsTests(_AppChatTestCase):
 
         start.assert_not_called()
 
+    def test_should_say_whether_an_app_added_over_the_api_starts_its_dev_now(self) -> None:
+        asleep = self._chat(self.admin)
+        awake = self._chat(self.admin)
+        self._up(awake)
+        self.client.force_authenticate(self.admin)
+
+        with patch('apps.studio_apps.tasks.start_app_dev.delay'):
+            started = [
+                self.client.post(f'/api/project-sessions/{each.pk}/apps/', {'app': str(self.app.pk)}).data['dev_started']
+                for each in (asleep, awake)
+            ]
+
+        self.assertEqual(started, [False, True])
+
     def test_should_note_no_chat_once_a_computer_connects(self) -> None:
         session = self._chat(self.admin, app=self.app)
         AppDevInstalls().connect(self._chat_key(session), 'cli-1', manifest(), FILES, {})

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom'
 import { useDeleteProjectChat, useProjectChats } from '@/api/hooks/project-chats'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStableCallback, useTransitionNavigate } from '@/shared/hooks'
 import { usePanelDelete } from './use-panel-delete'
 

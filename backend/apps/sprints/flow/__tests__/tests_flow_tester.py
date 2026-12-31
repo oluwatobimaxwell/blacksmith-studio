@@ -8,7 +8,9 @@ from unittest import mock
 from apps.sprints.flow.__tests__._flow_tester_case import FlowTesterCase
 from apps.sprints.flow.lifecycle.stages.on_test.actions import RunTestAgent
 from apps.sprints.flow.lifecycle.stages.on_test.tester_brief import TesterBrief
-from apps.sprints.models import FlowActionRunStatus, QaCaseResult, TaskStatus
+from apps.github.models import PullRequest, PullRequestStatus
+from apps.sprints.models import FlowActionRunStatus, QaCase, QaCaseResult, TaskStatus
+from apps.sprints.services.checks.qa_checklist_service import QaChecklistService
 
 
 class FlowTesterTests(FlowTesterCase):
@@ -35,6 +37,29 @@ class FlowTesterTests(FlowTesterCase):
         run = self.run_of(task)
         self.assertEqual((run.status, run.message), (FlowActionRunStatus.DONE, 'Every test case passed.'))
         self.assertEqual(set(task.qa_cases.values_list('marked_by_agent_slug', flat=True)), {self.tester})
+
+    def test_should_count_the_passes_on_cases_the_tester_wrote_in_the_chat_against_the_tickets_pull_request(self) -> None:
+        task = self.tested(cases=0)
+        task.github_pr_number = 7
+        task.save(update_fields=['github_pr_number'])
+        PullRequest.objects.create(
+            project=self.project,
+            task=task,
+            pr_number=7,
+            repo_full_name='acme/atlas',
+            head_branch='feat/7',
+            head_sha='a' * 40,
+            status=PullRequestStatus.OPEN,
+        )
+        session = self.live_turn(task).session
+        for index in range(2):
+            QaCase.objects.create(session=session, ticket=task, title=f'Case {index + 1}', position=index)
+
+        self.mark_all(task)
+        self.end_turn(task)
+
+        self.assertEqual(QaChecklistService().progress(task).passed, 2)
+        self.assertEqual(self.run_of(task).message, 'Every test case passed.')
 
     def test_should_finish_when_the_tester_sends_the_ticket_back_to_build(self) -> None:
         task = self.tested()

@@ -1,6 +1,6 @@
 import { HStack } from '@chakra-ui/react'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
-import { Controller } from 'react-hook-form'
+import { Controller, useFormState } from 'react-hook-form'
 import { DocumentBlock, DocumentInput, DocumentRichField } from '@blacksmith/common/document-editor'
 import { IconButton, Tooltip } from '@blacksmith/ui-kit'
 import type { SprintDocument } from '../../hooks/use-sprint-document'
@@ -26,11 +26,9 @@ interface TaskRowProps {
  *  editor it opens into, who it is for, the kind of work, its
  *  priority and what it waits on as chips under them, and the way to move or remove it at hand while it is worked on. */
 export function TaskRow({ sprint, list, index, taskKey }: TaskRowProps) {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = sprint.form
+  const { register, control } = sprint.form
+  // Subscribed, not read off the form: the form changes these in place, which React does not see.
+  const { errors } = useFormState({ control })
   const isDisabled = !sprint.editable
   const number = index + 1
   const toolbar = !isDisabled && (

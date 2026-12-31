@@ -18,7 +18,6 @@ from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
 from apps.sprints.flow.lifecycle.actions.run_still_due import RunStillDue
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
-from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, FlowMoment, TaskStatus
 
@@ -57,6 +56,11 @@ class FlowActionRunner:
         runs = self.record.queue(chosen, step, moment=moment)
         # Robust: a failure here is logged, and the move's other after-commit work still runs.
         transaction.on_commit(lambda: self._committed(step, runs, moment), robust=True)
+
+    def queue_again(self, run: FlowActionRun, action: BaseAction) -> None:
+        """`action`, the run's, queued once more for the same step, as a failed run tried again or a stage started
+        again does. Inside the caller's transaction, if it has one; sent to a worker once it commits."""
+        self.queue([type(action)], FlowStep.of_run(run), moment=run.moment)
 
     def _committed(self, step: FlowStep, runs: list[FlowActionRun], moment: str) -> None:
         self.live.stepped(step, runs, moment=moment)
@@ -136,8 +140,8 @@ class FlowActionRunner:
         )
         for run in stuck:
             logger.error('Flow %s: %s was left running; its worker is gone.', run.task.code, run.action)
-            self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
-            self.live.ran(FlowStep(FlowMove(run.task), run.from_status, run.to_status), run)
+            self.record.fail(run, message=FlowActionRecord.BROKE)
+            self.live.ran(FlowStep.of_run(run), run)
         settled = FlowAgentRuns().settle_unseen(older_than=now - self.STALE)
         stale = list(
             FlowActionRun.objects.filter(
@@ -151,12 +155,12 @@ class FlowActionRunner:
     def _run_one(self, run: FlowActionRun) -> None:
         if not self.record.claim(run):
             return
-        step = FlowStep(FlowMove(run.task), run.from_status, run.to_status)
+        step = FlowStep.of_run(run)
         self.live.ran(step, run)
         action = self._action_of(run)
         if action is None:
             logger.error('Flow %s: no action %s in %s.', run.task.code, run.action, run.stage)
-            self.record.finish(run, FlowActionRunStatus.FAILED, message=FlowActionRecord.BROKE)
+            self.record.fail(run, message=FlowActionRecord.BROKE)
         elif late := RunStillDue.why_not(run, action):
             # Held while another run waited on its agent, the stage it was for is not as it was.
             self.record.finish(run, FlowActionRunStatus.DONE, message=late)
@@ -168,7 +172,7 @@ class FlowActionRunner:
     def _settle(self, run: FlowActionRun, action: BaseAction, step: FlowStep) -> None:
         result, failed = ActionAttempt.call(run, lambda: action.run(step))
         if result is None:
-            self.record.finish(run, FlowActionRunStatus.FAILED, message=failed)
+            self.record.fail(run, message=failed)
             return
         if result.waiting and result.chat is not None:
             self.record.wait(run, result)

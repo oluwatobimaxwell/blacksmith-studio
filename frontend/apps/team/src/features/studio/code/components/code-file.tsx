@@ -1,7 +1,7 @@
 import { CodebaseFileView, type CodebaseSource } from '@blacksmith/common/codebase-explorer'
 import type { ComponentProps } from 'react'
 import type { FileEditing } from '../hooks/use-file-editing'
-import { EditFileButton } from './edit-file-button'
+import { useFileViewActions } from '../hooks/use-file-view-actions'
 import { FileConflict } from './file-conflict'
 import { FileEditor } from './file-editor'
 
@@ -32,6 +32,7 @@ export function CodeFile({
   githubRef,
   lineWidget,
 }: Props) {
+  const view = useFileViewActions(editing)
   if (editing.draft && editing.conflict)
     return <FileConflict path={path} draft={editing.draft} conflict={editing.conflict} editing={editing} />
   if (editing.draft)
@@ -46,8 +47,8 @@ export function CodeFile({
       githubRef={githubRef}
       markedLines={markedLines}
       focusLine={focusLine}
-      actions={editing.canEdit ? <EditFileButton editing={editing} /> : undefined}
-      onCodeDoubleClick={editing.canEdit && !editing.needsMachine ? editing.start : undefined}
+      actions={view.actions}
+      onCodeDoubleClick={view.onCodeDoubleClick}
       lineWidget={lineWidget}
       onClose={onClose}
     />

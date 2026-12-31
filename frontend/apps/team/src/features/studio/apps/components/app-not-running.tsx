@@ -1,19 +1,21 @@
 import { Center, HStack } from '@chakra-ui/react'
-import { MessageSquare, Play, TerminalSquare } from 'lucide-react'
+import { MessageSquare, TerminalSquare } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Button, EmptyState } from '@blacksmith/ui-kit'
 import type { NotRunning } from '../utils/not-running-of'
 import { notRunningCopy } from '../utils/not-running-copy'
+import type { RunHere } from '../hooks/use-start-app-here'
+import { StartAppHereButton } from './start-app-here-button'
 
 interface Props extends Omit<NotRunning, 'chat' | 'sourceApp'> {
   /** Another chat it ran in, for that chat's owner; '' otherwise. */
   chatHref: string
-  /** Running it in this chat, for its developer; null otherwise. */
-  runHere: { run: () => void; isStarting: boolean } | null
+  /** The chat it can be started in, this one, for its developer; null otherwise. */
+  runHere: RunHere | null
 }
 
-/** A dev install's tab while `blacksmith-apps dev` is not running: its developer can run it in this chat, and the owner
- *  of another chat it ran in can open that one. */
+/** A dev install's tab while `blacksmith-apps dev` is not running: its developer can run it in this chat, waking the
+ *  chat when it has ended, and the owner of another chat it ran in can open that one. */
 export function AppNotRunning({ name, developer, ranIn, chatHref, runHere }: Props) {
   return (
     <Center h="full" bg="surface.canvas">
@@ -24,16 +26,7 @@ export function AppNotRunning({ name, developer, ranIn, chatHref, runHere }: Pro
         action={
           (runHere || chatHref) && (
             <HStack spacing="sm">
-              {runHere && (
-                <Button
-                  variant="primary"
-                  leftIcon={<Play size={14} aria-hidden />}
-                  onClick={runHere.run}
-                  isLoading={runHere.isStarting}
-                >
-                  Start app (dev)
-                </Button>
-              )}
+              {runHere && <StartAppHereButton runHere={runHere} />}
               {chatHref && (
                 <Button as={RouterLink} to={chatHref} variant="secondary">
                   Open the chat

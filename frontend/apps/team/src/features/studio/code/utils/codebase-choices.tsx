@@ -1,8 +1,8 @@
-import { Box } from '@chakra-ui/react'
-import { FolderGit2, LayoutGrid, Plus, type LucideIcon } from 'lucide-react'
-import { Text } from '@ui-kit/atoms'
+import { FolderGit2, LayoutGrid, Plus } from 'lucide-react'
 import type { SwitcherItem } from '@blacksmith/ui-kit'
 import type { ChatCodebase } from '@blacksmith/api'
+import { hintOf, iconOf } from '../../components/pane-switcher/utils/switcher-row-parts'
+import { appLogoOr } from '../../apps/utils/app-icon'
 
 /** The repository's id among the explorer's codebases; each app's is its own id. */
 export const REPOSITORY = ''
@@ -22,24 +22,8 @@ export function codebaseChoices(codebases: readonly ChatCodebase[], branch: stri
       : {
           id: codebase.id ?? '',
           label: codebase.name,
-          avatar: iconOf(codebase.on_chat ? LayoutGrid : Plus),
+          avatar: appLogoOr(codebase.logo_url, iconOf(codebase.on_chat ? LayoutGrid : Plus)),
           trailing: codebase.on_chat ? undefined : hintOf('Add'),
         },
-  )
-}
-
-function iconOf(Icon: LucideIcon) {
-  return (
-    <Box as="span" display="flex" color="ink.muted">
-      <Icon size={13} aria-hidden />
-    </Box>
-  )
-}
-
-function hintOf(text: string) {
-  return (
-    <Text as="span" fontSize="11.5px" color="ink.faint" noOfLines={1} maxW="120px">
-      {text}
-    </Text>
   )
 }

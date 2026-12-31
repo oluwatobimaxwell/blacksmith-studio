@@ -5,7 +5,7 @@ import { useLocalStorage } from '@blacksmith/ui-kit'
 import { useProjectDashboardStats } from '@/api/hooks/projects'
 import { useStudioHref } from '@/features/studio-panel'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { sinceLastLook } from '../utils'
 
 interface Options {

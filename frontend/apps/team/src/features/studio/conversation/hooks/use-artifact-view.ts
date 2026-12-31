@@ -2,7 +2,7 @@ import { artifactStepFormat, isNewArtifact, type ArtifactStep } from '@blacksmit
 import { artifactMark } from '@blacksmith/common/docs-screen'
 import { useProjectDoc } from '@blacksmith/common/queries/project-docs'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { artifactIdIn } from '../../artifacts/utils/artifact-id-in'
 import { useOpenArtifact } from '../../composer/hooks/use-open-artifact'
 

@@ -3,7 +3,7 @@ import { useLoopingIndex } from '@blacksmith/common/hooks'
 import { PathFlow, playMs } from '@blacksmith/common/path-flow'
 import { BlueprintBackdrop, Flex, Heading, LiveDot, Text } from '@ui-kit/atoms'
 import type { PanelStory } from '../panel-story'
-import { StoryNav } from './story-nav'
+import { ShowcaseNav } from '../showcase-panel/showcase-nav'
 
 /**
  * The picture panel: each story told as a flow that walks itself, under
@@ -30,13 +30,14 @@ export function StoryPanel({ stories }: { stories: PanelStory[] }) {
             </Text>
           </Fade>
         </Flex>
-        <StoryNav
+        <ShowcaseNav
           count={stories.length}
           index={index}
           onPrev={prev}
           onNext={next}
           onSelect={goTo}
           progressMs={playMs(story.graph.walks)}
+          itemLabel="story"
         />
       </Flex>
 

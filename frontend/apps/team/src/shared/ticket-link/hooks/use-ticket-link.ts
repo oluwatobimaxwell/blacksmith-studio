@@ -1,4 +1,4 @@
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { ticketAddress } from '../utils/ticket-address'
 

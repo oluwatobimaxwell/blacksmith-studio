@@ -8,7 +8,7 @@ interface Props {
   onSelectCase: (caseId: string) => void
 }
 
-/** One test case in the right-hand panel: how to run it and its history, with a footer to step through the rest. */
+/** One test case opened from a ticket: how to run it and its history, with a footer to step through the rest. */
 export function TaskCasePanel({ taskId, caseId, onSelectCase }: Props) {
   const target = taskTarget(taskId)
   const { qaCase, isMissing } = useChatQaCase(target, caseId)

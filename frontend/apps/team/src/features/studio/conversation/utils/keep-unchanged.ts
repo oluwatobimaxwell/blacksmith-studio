@@ -86,9 +86,23 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
   if (a.type === 'github') return true
   // A proposal's card reads the proposal itself: the block is the same while its id is.
   if (a.type === 'proposal') return true
+  if (a.type === 'interrupted') return true
+  if (a.type === 'planning' && b.type === 'planning') return a.isOn === b.isOn
+  if (a.type === 'suggestion' && b.type === 'suggestion') return a.text === b.text
+  if (a.type === 'skill' && b.type === 'skill') return a.name === b.name && a.drawsCases === b.drawsCases
+  // Read afresh from the step at each rebuild: the same while what they hold reads the same.
+  if (a.type === 'question' && b.type === 'question') return a.ref === b.ref && sameData(a.question, b.question)
+  if (a.type === 'plan' && b.type === 'plan') return a.ref === b.ref && sameData(a.plan, b.plan)
+  if (a.type === 'answer' && b.type === 'answer') return sameData(a.answer, b.answer)
+  if (a.type === 'server-command' && b.type === 'server-command') return sameData(a.ask, b.ask)
+  if (a.type === 'preview' && b.type === 'preview')
+    return a.runId === b.runId && a.ref === b.ref && a.at === b.at && sameData(a.step, b.step)
   if ('run' in a && 'run' in b) return sameRun(a.run, b.run)
   return false
 }
+
+/** Whether two small payloads a block was read from hold the same. */
+const sameData = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /** Everything a run's cards read, bar the step trail, which the blocks compare. */
 function sameRun(a: TaskRun, b: TaskRun): boolean {

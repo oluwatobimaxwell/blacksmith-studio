@@ -5,6 +5,7 @@ export const AUDIT_TITLES: Record<AppAuditEntryActionEnum, string> = {
   api_call: 'Called Studio',
   tool_call: 'Ran a tool',
   ai_call: 'Asked the AI',
+  email_sent: 'Sent email',
   installed: 'Added',
   updated: 'Updated',
   permissions_changed: 'Permissions changed',

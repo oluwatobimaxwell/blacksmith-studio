@@ -47,6 +47,14 @@ class FlowActionRecord:
         run.chat = chat or run.chat
         run.save(update_fields=['status', 'finished_at', 'chat', 'message', 'updated_at'])
 
+    def fail(self, run: FlowActionRun, *, message: str) -> None:
+        """Finished as failed, and its ticket dealt with as `FailedStageRun` says: an agent's part of an automatic stage
+        tried again, or its ticket handed to its owner, never left parked. Every failed run ends here."""
+        from apps.sprints.flow.lifecycle.actions.failed_stage_run import FailedStageRun
+
+        self.finish(run, FlowActionRunStatus.FAILED, message=message)
+        FailedStageRun().after(run)
+
     def reporting(self, run: FlowActionRun, status: str, result: ActionResult) -> None:
         """Its stage agent's part ended as `status`; the run waits while the chat's own agent says so."""
         run.report_status = status

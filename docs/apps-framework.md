@@ -94,7 +94,8 @@ One file, versioned with the app. Illustrative:
 ```
 
 - **Permissions (`permissions`):** each is a `scope`, an area and an access (`tickets`, `artifacts`, `code`,
-  `environments`, `members`; `read`, or `change`, which includes read), with a `reason` of at most 200 characters.
+  `environments`, `members`; `read`, or `change`, which includes read), or `email:send`, with a `reason` of at most
+  200 characters.
   `required` ones are granted with the app; `optional` ones only when an admin turns them on. An app with no
   `permissions` reads and changes nothing.
 - **Where it shows (`shows.in`):** a plain chat (`chat`), a code chat (`session`), a ticket's studio (`task`), or any of
@@ -110,7 +111,7 @@ One file, versioned with the app. Illustrative:
   picking it opens that screen in a dialog, in the app's sandbox, and the screen hands back `studio/card` with a
   `title` for the chip and the `text` the agent reads. The text goes with the message, named by its app and kind.
 - **Permissions:** one per data area (tickets, artifacts, code, environments, members), each `read` or `change`.
-  `change` includes `read`. *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
+  `change` includes `read`. Email is the one area with another access: `email:send`, read to the admin as "Send email". *(Shopify: a write scope grants read.)* Permissions are `required` or `optional`; an admin
   may leave optional ones out, so an app reads its actual grant, never assumes its manifest's. *(Slack `is_optional`,
   Shopify optional scopes.)*
 - **Network:** the outside addresses the app may reach, split by use (`connect`, `resources`, `frames`). Everything else
@@ -127,6 +128,16 @@ One file, versioned with the app. Illustrative:
   fits it whole). Images are files of the bundle under `ui/`, served on the app's own
   origin; links are `https://` only. Studio adds what it knows itself: when each version was uploaded and by whom, who
   added the app here, its size, and whether it is reviewed.
+- **Its icon (`logo`):** a square image, drawn wherever the app is: its tab, Studio's menu, the tabs kept while apps
+  load, its loading screen, its page in Apps and its row among the apps being built, and in a chat its card, its row
+  in the chat's Apps and Add menu, and the Code tab's codebase switcher; without one, the glyph `group.icon` names. While an app is built in a
+  chat, its App details drawer (the gear on its floating bar) uploads one: a square PNG, JPEG or WebP, 64 pixels
+  across at least and 256 KB at most, refused otherwise, saved as `ui/icon.png` (at most 512 pixels across) on the
+  chat's machine with `logo` pointing at it, to go out with the app's next version.
+  Each time an app's save is stored, Studio keeps the icon its `logo` names as a file of its own in Studio's storage
+  (`App.logo_key`, named by its sha256), and a dev install's icon is served from there, at `/_icon/<name>` on its own
+  origin, so it shows while no machine runs the app; its other files still come from the machine. A logo that does
+  not load falls back to the glyph.
 - **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer
   supports. *(VS Code `engines`, Shopify dated versions.)*
 
@@ -239,6 +250,13 @@ One file, versioned with the app. Illustrative:
   person) and Studio's theme as CSS variables (colours, fonts, light or dark), and sends a change whenever the theme
   changes. The UI kit is published as a package, but the variables are the contract. *(MCP Apps `hostContext` and
   `host-context-changed`, VS Code `--vscode-*` variables, Forge `view.theme.enable()`.)*
+- **An app's overlays dim the whole window.** A frame cannot draw outside itself, so while a screen has a drawer or
+  dialog open the SDK tells Studio (`studio/notifications/overlay`, with the overlay's colour and backdrop filter), and
+  Studio lays the same shade over its own page around the frame, and lifts the frame over the bars it draws on it, so
+  those dim under the app's own shade. A click on that shade, or Escape anywhere in Studio,
+  sends `studio/notifications/overlay-dismiss`, and the SDK presses Escape on the screen's top dialog. The kit's
+  drawers and dialogs need nothing; an app's own overlay is marked with `data-studio-overlay`. Studio offers it as
+  `studio.overlay` in `ui/initialize`, and draws only a colour and a filter of blurs and tones, never a URL.
 - **A tab keeps its place.** An app's frame, once its tab is shown in a chat, stays loaded while the tab is open, hidden
   behind whichever tab is shown, so going to another tab and back finds it as it was. For when it does load again (the
   chat reopened, the page reloaded), a screen saves its view with `studio/state/set` (`{"state": …}`, JSON of up to
@@ -344,6 +362,29 @@ data areas the app subscribed to (a ticket moved, a pull request opened), within
 - **Read-only for now:** an event carries no token. A backend acts on Studio's data only through a person's screen,
   until the app token (step 5) lets it act as the app.
 
+### Email
+
+- **An app emails any address with Studio's mail,** given `email:send`. Its screen's backend calls
+  `POST /api/apps/<date>/email/send/` with the person's token (`request.studio.email.send(…)` in the SDK); its backend,
+  for mail no request started such as a reminder on a timer, calls `POST /api/apps/backend/email/send/` with its own
+  (`backend.email.send(…)`). The send is `to` (1 to 10 addresses), a one-line `subject` (at most 150 characters), its
+  `text` (at most 10,000) and at most one `action` button (a label and a web address). Each address gets its own
+  email; the answer is each one's id and state.
+- **Studio's template, not the app's HTML.** The app writes text; Studio lays it out as its other emails, escaped,
+  with the app's name over the headline and as the signature, the workspace under it. It comes from Studio's address
+  under the app's name ("Agreement Desk via Blacksmith Studio"). An app cannot send HTML, pick a sender, or leave out
+  the way to stop it, so it cannot make a Studio email look like someone else's.
+- **Unsubscribing.** Every email ends with an Unsubscribe link and carries `List-Unsubscribe` with one-click
+  (RFC 8058), so a mail app's own button works. The link is signed, never expires, and stops every app in that
+  workspace emailing the address (`AppEmailSuppression`). Sent to again, the address is kept but not sent to: its state
+  is `suppressed`.
+- **Caps.** An installation sends at most 200 emails a day, and 10 a day to one address; past either the whole send is
+  refused with 429 and `Retry-After`. A send may carry a `key`: sent again with it, an address already sent it gets
+  nothing more, so a retry never emails anyone twice.
+- **What is kept.** Each email (`AppEmail`): the address, the subject and text, who it was sent as (none for the
+  backend), and whether it was sent, failed after four tries, or not sent because the address unsubscribed. The audit
+  keeps how many addresses a send went to, never which.
+
 ### Audit
 
 Every call an app makes is recorded with the app, its version, the installation, the person if any, what it changed, and
@@ -370,7 +411,7 @@ Kept 180 days, shown to admins, exportable. *(GitHub audit log keeps 180 days; S
   backend running locally. When `dev` stops the install stays: its tab says to run `dev` again and its tools say it is
   not running. `dev --remove` removes it, and Studio does after 14 days unused. *(Forge tunnel, `shopify app dev`.)*
 - **SDK and CLI:** the SDK (`packages/apps-sdk`): `/screen` speaks the bridge from a tab or picker, `/server` answers
-  Studio's tool calls and events and gives the backend its storage, files, AI and Studio's API as the person, and
+  Studio's tool calls and events and gives the backend its storage, files, email, AI and Studio's API as the person, and
   `/protocol` holds the bridge's names, which Studio's own host code imports too. A CLI creates, checks, bundles and
   uploads an app; it signs in by browser approval (a short code, approved in Studio) and gets a key that only manages
   apps. Both are built in the repo and published to npm by hand, under a name chosen then. The UI kit as a package

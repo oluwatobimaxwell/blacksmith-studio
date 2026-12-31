@@ -15,7 +15,6 @@ from apps.sprints.flow.lifecycle.actions.action_attempt import ActionAttempt
 from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.flow_action_record import FlowActionRecord
 from apps.sprints.flow.lifecycle.live.flow_lifecycle_live import FlowLifecycleLive
-from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.work.coordinator_report import CoordinatorReport
 from apps.sprints.models import FlowActionRun, FlowActionRunStatus, Task, TaskRun
@@ -132,12 +131,15 @@ class FlowAgentRuns:
         waited, may start now."""
         from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
 
-        self.record.finish(run, status, message=message)
+        if status == FlowActionRunStatus.FAILED:
+            self.record.fail(run, message=message)
+        else:
+            self.record.finish(run, status, message=message)
         transaction.on_commit(lambda: FlowActionRunner.wake(run.task_id))
 
     @staticmethod
     def _step(run: FlowActionRun) -> FlowStep:
-        return FlowStep(FlowMove(run.task), run.from_status, run.to_status)
+        return FlowStep.of_run(run)
 
     def _settle(self, run: FlowActionRun, step: FlowStep, result: ActionResult | None, failed: str) -> None:
         if result is not None and result.waiting and result.chat is not None:

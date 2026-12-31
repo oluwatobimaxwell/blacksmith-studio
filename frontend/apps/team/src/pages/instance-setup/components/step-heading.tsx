@@ -3,7 +3,7 @@ import { Info } from 'lucide-react'
 import { WizardTips } from '@blacksmith/common/project-wizard'
 import { Badge, Flex, Heading, IconButton, Text, Tooltip, useDisclosure } from '@blacksmith/ui-kit'
 import { SETUP_STEPS, STEP_GUIDES } from '../utils'
-import { ExternalLinkButton } from './external-link-button'
+import { ExternalLinkButton } from '@/shared/components/external-link-button'
 import { StepGuideDrawer } from './step-guide-drawer'
 
 interface Props {

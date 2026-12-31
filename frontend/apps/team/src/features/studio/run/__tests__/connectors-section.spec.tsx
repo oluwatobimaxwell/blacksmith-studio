@@ -11,7 +11,7 @@ vi.mock('@/api/hooks/connectors', () => ({
   useDisconnectConnectorAccount: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('@/shared/hooks', () => ({ useCurrentProject: () => ({ project: { can_manage: true } }) }))
-vi.mock('@/router/use-build-path', () => ({
+vi.mock('@/shared/hooks/use-build-path', () => ({
   useBuildPath: () => ({ build: () => '/ws/projects/p/settings/connectors' }),
 }))
 

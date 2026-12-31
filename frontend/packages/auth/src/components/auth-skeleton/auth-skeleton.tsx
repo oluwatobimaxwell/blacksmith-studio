@@ -13,18 +13,18 @@ export function AuthSkeleton() {
     <AuthFrame picture={null}>
       <Flex direction="column" gap="lg" role="status" aria-busy="true" aria-label="Loading">
         <Flex direction="column" gap="sm">
-          <Skeleton h="30px" w="55%" />
+          <Skeleton h="28px" w="55%" />
           <Skeleton h="14px" w="70%" />
         </Flex>
         <Flex direction="column" gap="md">
-          <Skeleton h="48px" borderRadius="pill" />
-          <Skeleton h="48px" borderRadius="pill" />
+          <Skeleton h="40px" borderRadius="sm" />
+          <Skeleton h="40px" borderRadius="sm" />
           <Skeleton h="1px" />
         </Flex>
         <Flex direction="column" gap="md">
-          <Skeleton h="48px" borderRadius="md" />
-          <Skeleton h="48px" borderRadius="md" />
-          <Skeleton h="48px" borderRadius="pill" />
+          <Skeleton h="40px" borderRadius="md" />
+          <Skeleton h="40px" borderRadius="md" />
+          <Skeleton h="40px" borderRadius="sm" />
         </Flex>
         <Skeleton h="14px" w="45%" />
       </Flex>

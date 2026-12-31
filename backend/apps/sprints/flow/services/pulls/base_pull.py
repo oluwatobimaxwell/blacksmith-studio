@@ -1,10 +1,11 @@
-"""`BasePull` — one stage a Flow board fills on its own, from the stage before it."""
+"""`BasePull` — one stage a Flow board fills on its own, from the stage before it: new work its settings ask for, or
+work already owed the move that had to wait for room."""
 
 from __future__ import annotations
 
 from collections.abc import Collection
 
-from django.db.models import Q, QuerySet
+from django.db.models import QuerySet
 
 from apps.projects.models import Project
 from apps.sprints.models import FlowSettings, Task
@@ -15,14 +16,12 @@ class BasePull:
     board shows it, blocked tickets left out; each pull says which settings switch it on, which tickets it takes, and
     how it moves one in."""
 
-    #: The stage it takes tickets from.
+    #: The stage it takes tickets from, and the one it fills.
     source: str
-
-    #: The `FlowSettings` that fill this stage, as a query: which projects to wake.
-    switched_on: Q
+    target: str
 
     def applies(self, settings: FlowSettings) -> bool:
-        """The same as `switched_on`, for settings already read."""
+        """Whether the project's settings switch it on."""
         raise NotImplementedError
 
     def queue(self, project: Project) -> QuerySet[Task]:
@@ -33,9 +32,13 @@ class BasePull:
             .order_by('-expedite', 'order', 'created_at')
         )
 
-    def next(self, project: Project, *, passing_over: Collection = ()) -> Task | None:
-        """The top ticket this would take. `passing_over`: tickets the caller already tried and could not take."""
-        return next((task for task in self.queue(project).exclude(pk__in=passing_over) if self.takes(task)), None)
+    def next(self, project: Project, *, passing_over: Collection = (), urgent_only: bool = False) -> Task | None:
+        """The top ticket this would take. `passing_over`: tickets the caller already tried and could not take.
+        `urgent_only`: `target` is full, so only urgent work, which goes in over the limit."""
+        queue = self.queue(project).exclude(pk__in=passing_over)
+        if urgent_only:
+            queue = queue.filter(expedite=True)
+        return next((task for task in queue if self.takes(task)), None)
 
     def takes(self, task: Task) -> bool:
         """Whether `task`, as it is saved now, is one this picks: read again under the board's lock before a pull."""

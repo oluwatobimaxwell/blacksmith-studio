@@ -13,7 +13,7 @@ export interface SocialSignInButtonProps {
   isLoading?: boolean
   /** Another provider's sign-in is under way. */
   isDisabled?: boolean
-  /** Matches the form's submit button, which is `lg` on every auth page. */
+  /** Matches the form's submit button, which is `md` on every auth page. */
   size?: ButtonSize
 }
 
@@ -23,13 +23,13 @@ const PROVIDER_LABELS: Record<SocialProviderId, string> = {
 }
 
 const PROVIDER_ICONS: Record<SocialProviderId, ReactElement> = {
-  github: <Github size={18} aria-hidden />,
+  github: <Github size={16} aria-hidden />,
   google: <GoogleGlyph />,
 }
 
 /** One social sign-in, branded. The block it sits in runs the sign-in, so
  *  every button and its error share one attempt. */
-export function SocialSignInButton({ provider, onClick, isLoading, isDisabled, size = 'lg' }: SocialSignInButtonProps) {
+export function SocialSignInButton({ provider, onClick, isLoading, isDisabled, size = 'md' }: SocialSignInButtonProps) {
   return (
     <Button
       type="button"

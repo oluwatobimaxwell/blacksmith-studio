@@ -446,6 +446,14 @@ class SandboxService:
         else:
             self.discard(record, engine=engine, message=message)
 
+    def free(self, record: Sandbox, *, message: str = '') -> None:
+        """Put down a sandbox nothing is working in because a person asked, and say a machine may be free, so the run
+        waiting longest gets it. `put_down` alone does not say so for one it suspends: the reconciler suspends one to
+        start its own in the room, and a woken run would only be refused."""
+        self.put_down(record, message=message)
+        if record.state == SandboxState.SUSPENDED:
+            self._freed(record)
+
     def discard(
         self,
         record: Sandbox,

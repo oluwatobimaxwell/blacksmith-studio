@@ -1,6 +1,6 @@
-import { Link as RouterLink } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { Alert, Button, Flex, Link, PasswordField, TextField } from '@ui-kit/atoms'
+import { Alert, Button, Flex, PasswordField, TextField } from '@ui-kit/atoms'
+import { AuthLink } from '../../components/auth-link'
 import { useAuthContext } from '../../components/auth-provider'
 import { AuthScreen } from '../../components/auth-screen'
 import { AuthSwitchAction } from '../../components/auth-switch-action'
@@ -55,7 +55,7 @@ export default function LoginPage({
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
-            size="lg"
+            size="md"
             autoFocus
             error={errors.email?.message}
             {...register('email')}
@@ -65,15 +65,15 @@ export default function LoginPage({
               label="Password"
               placeholder="Your password"
               autoComplete="current-password"
-              size="lg"
+              size="md"
               error={errors.password?.message}
               {...register('password')}
             />
-            <Link as={RouterLink} to={AuthPath.ForgotPassword} fontSize="sm" fontWeight={500} alignSelf="flex-end">
+            <AuthLink to={AuthPath.ForgotPassword} alignSelf="flex-end">
               Forgot your password?
-            </Link>
+            </AuthLink>
           </Flex>
-          <Button type="submit" variant="primary" size="lg" w="full" isLoading={login.isPending}>
+          <Button type="submit" variant="primary" size="md" w="full" isLoading={login.isPending}>
             Sign in
           </Button>
         </Flex>

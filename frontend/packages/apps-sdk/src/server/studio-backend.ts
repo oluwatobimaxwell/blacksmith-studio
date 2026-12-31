@@ -1,3 +1,4 @@
+import { AppEmail } from './app-email.js'
 import { AppFiles } from './app-files.js'
 import { AppStorage } from './app-storage.js'
 import { PersonApi } from './person-api.js'
@@ -9,11 +10,13 @@ export interface BackendEnv {
   STUDIO_APP_TOKEN?: string
 }
 
-/** What an app's backend holds of Studio for itself: its storage and files, and Studio's API as a person, from the
- *  token a request brings. */
+/** What an app's backend holds of Studio for itself: its storage, files and email, and Studio's API as a person, from
+ *  the token a request brings. */
 export class StudioBackend {
   readonly storage: AppStorage
   readonly files: AppFiles
+  /** Email sent as no one, for mail no person's request started, such as a reminder on a timer. */
+  readonly email: AppEmail
 
   constructor(
     private readonly studioUrl: string,
@@ -23,6 +26,7 @@ export class StudioBackend {
     const own = new StudioClient(new URL('/api/apps/backend/', studioUrl).href, `AppBackend ${secret}`)
     this.storage = new AppStorage(own)
     this.files = new AppFiles(own)
+    this.email = new AppEmail(own)
   }
 
   /** From the environment Studio starts the backend with. */

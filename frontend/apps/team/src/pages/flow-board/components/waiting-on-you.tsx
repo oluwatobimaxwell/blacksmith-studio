@@ -1,32 +1,39 @@
-import { VStack } from '@chakra-ui/react'
-import { Surface, Text } from '@blacksmith/ui-kit'
+import { Box } from '@chakra-ui/react'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
 import type { Task } from '@blacksmith/api'
+import { CappedList } from '@/shared/components/dashboard-card'
 import { useFlowApprove } from '../hooks/use-flow-approve'
 import type { WaitOnYou } from '../utils'
-import { WaitingOnYouRow } from './waiting-on-you-row'
+import { FlowWaitList } from './flow-wait-list'
 
-/** The tickets that cannot move until the person does something, oldest first; one to accept is approved here.
- *  Nothing when none wait on them. */
+/** The most the board lists over its stages, so a long queue never pushes the board down; the rest opens in a drawer. */
+const SHOWN = 3
+
+/** The tickets that cannot move until the person does something, oldest first, as the page's own rows under a heading
+ *  that folds: the first few here and all of them a click away. One to accept is approved here. Nothing when none wait
+ *  on them. */
 export function WaitingOnYou({ waits, onOpen }: { waits: WaitOnYou[]; onOpen: (task: Task) => void }) {
   const approval = useFlowApprove()
   if (waits.length === 0) return null
   return (
-    <Surface tone="paper" size="sm" borderWidth="1px" borderColor="border.subtle" borderRadius="lg" mb="md">
-      <Text variant="eyebrow" color="ink.faint" px="sm" pt="xs" pb="2px">
-        Waiting on you
-      </Text>
-      <VStack align="stretch" spacing="0">
-        {waits.map((wait) => (
-          <WaitingOnYouRow
-            key={wait.task.id}
-            wait={wait}
-            onOpen={onOpen}
-            onApprove={wait.reason === 'accept' ? approval.approve : undefined}
-            isApproving={approval.approvingId === wait.task.id}
-          />
-        ))}
-      </VStack>
+    <Box mb="lg">
+      <FoldingGroup label="Waiting on you" count={waits.length} isOnPage>
+        <CappedList
+          items={waits}
+          shown={SHOWN}
+          render={(items) => (
+            <FlowWaitList
+              waits={items}
+              onOpen={onOpen}
+              onApprove={approval.approve}
+              approvingId={approval.approvingId}
+            />
+          )}
+          title="Waiting on you"
+          subtitle="Every ticket that cannot move until you do something, oldest first."
+        />
+      </FoldingGroup>
       {approval.dialog}
-    </Surface>
+    </Box>
   )
 }

@@ -1,7 +1,7 @@
 import { Badge, RecordRow, Text, Tooltip } from '@blacksmith/ui-kit'
 import type { FlowActionRun } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { LIFECYCLE_RUN_STATUS } from '@/shared/utils'
 import { formatTaskDateTime, formatTaskRelative, lifecycleMoment } from '../../utils'
 

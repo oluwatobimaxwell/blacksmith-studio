@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.sandboxes.models import Sandbox, SandboxOperation
 from apps.sandboxes.services.machine_reading import MachineReading
 from apps.sandboxes.services.subject import SandboxSubject, Subject
+from apps.sandboxes.services.workspace_sandbox_events import WorkspaceSandboxEvents
 
 __all__ = ['SandboxMachines']
 
@@ -47,9 +48,10 @@ class SandboxMachines:
         }
 
     def publish(self, record: Sandbox) -> None:
-        """Never raises: the rows are the record."""
+        """Never raises: the rows are the record. The workspace's lists of sandboxes are told too."""
         from apps.realtime_v2 import RealtimeBus
 
+        WorkspaceSandboxEvents.changed(record)
         kept_for = record.task or record.session
         if kept_for is None:
             return

@@ -9,6 +9,5 @@ export function useComposerAppCards(target: ChatTarget) {
     appCards: list.items,
     addAppCard: (card: AppCardRef) => list.add([card]),
     removeAppCard: list.remove,
-    clearAppCards: list.clear,
   }
 }

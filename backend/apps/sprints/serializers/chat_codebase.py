@@ -18,3 +18,5 @@ class ChatCodebaseSerializer(serializers.Serializer):
     name = serializers.CharField()
     #: False for an app the chat could work on: picking it adds it.
     on_chat = serializers.BooleanField()
+    #: The app's icon as Studio keeps it; '' for the repository and an app with none.
+    logo_url = serializers.CharField(allow_blank=True)

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { QuotaAction } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject, useDefaultWorkspaceId } from '@blacksmith/common/hooks'
 
 /**

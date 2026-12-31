@@ -5,7 +5,7 @@ import { Flex } from '../../atoms/flex'
 import { Surface } from '../../atoms/surface'
 import { Text } from '../../atoms/text'
 import { placeMark, MARK_GAP, type CoachMarkSide } from './place-mark'
-import { useAnchorRect } from './use-anchor-rect'
+import { useAnchorRect } from '../../hooks/use-anchor-rect'
 
 export interface CoachMarkProps {
   /** The element this is about. `null` renders nothing, which is how

@@ -14,6 +14,7 @@ export interface AppTab {
   isUnlisted: boolean
   shortcut?: string
   repeats?: BuiltInTab['repeats']
+  keepsLoaded?: boolean
 }
 
 /** The tabs an app adds: its own, then those it opens only from elsewhere, which show where it does. */
@@ -29,5 +30,6 @@ export function appTabsOf({ group, shows, adds, shortcut }: AppManifest): AppTab
     isUnlisted: index > 0,
     shortcut: index === 0 ? shortcut : undefined,
     repeats: tab.builtIn.repeats,
+    keepsLoaded: tab.builtIn.keepsLoaded,
   }))
 }

@@ -1,5 +1,5 @@
 import { Path } from '@/router/paths'
-import type { BuildPathApi } from '@/router/use-build-path'
+import type { BuildPathApi } from '@/shared/hooks/use-build-path'
 
 /** The address's file the studio opens on its Code tab, once; apart from `file`, part of how a chat was left. */
 export const OPEN_FILE_PARAM = 'open'

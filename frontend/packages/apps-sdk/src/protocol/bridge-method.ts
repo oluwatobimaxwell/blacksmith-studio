@@ -14,4 +14,9 @@ export const BridgeMethod = {
   /** Where in the app the screen is, which Studio opens its tab on again. */
   SaveRoute: 'studio/route/set',
   PickCard: 'studio/card',
+  /** The screen's notice that one of its overlays (a drawer, a dialog) opened or closed, and in what shade, so Studio
+   *  dims the rest of its page the same way. */
+  Overlay: 'studio/notifications/overlay',
+  /** Studio's notice that the person clicked or pressed Escape on that shade, to close the overlay. */
+  DismissOverlay: 'studio/notifications/overlay-dismiss',
 } as const

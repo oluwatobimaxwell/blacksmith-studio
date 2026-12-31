@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Box } from '@chakra-ui/react'
 import { Page, PageHeader, type BreadcrumbItemData, type PageProps } from '@blacksmith/ui-kit'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useOrgContext } from './org-context'
 
 export interface OrgSectionPageProps extends Omit<

@@ -16,7 +16,8 @@ class FlowBlock:
     Flow does not use the blocked status, which loses where the ticket was. Anyone on the project.
 
     A stage's agent that cannot see its stage through hands the ticket back (`hand_back`): blocked with why, the
-    agent named, and its owner told. Nothing moves it on its own until a person unblocks it."""
+    agent named, and its owner told. Nothing moves it on its own until a person unblocks it, which on an automatic
+    stage starts the agent's part again (`StageRestart`)."""
 
     @transaction.atomic
     def block(self, *, actor: ActorContext, task: Task, reason: str) -> Task:
@@ -45,7 +46,14 @@ class FlowBlock:
 
     @transaction.atomic
     def unblock(self, *, actor: ActorContext, task: Task) -> Task:
-        return self._set(actor, task, '')
+        """Cleared, and on an automatic stage its agent's part started again when an agent had handed it back or its
+        run failed (`StageRestart`)."""
+        from apps.sprints.flow.lifecycle.actions.stage_restart import StageRestart
+
+        handed_back = bool(task.blocked_by_agent_slug)
+        task = self._set(actor, task, '')
+        transaction.on_commit(lambda: StageRestart().run(task, handed_back=handed_back), robust=True)
+        return task
 
     @staticmethod
     def _set(actor: ActorContext, task: Task, reason: str, *, handed_back: bool = False) -> Task:

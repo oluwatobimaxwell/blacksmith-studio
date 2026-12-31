@@ -19,7 +19,7 @@ export function useStartOwnChat(taskId: string) {
   const api = chatEndpoints(taskTarget(taskId))
   const mutation = useApiMutation({
     ...tasksChatCreateMutation(),
-    invalidateKeys: [tasksChatRetrieveQueryKey({ path: { id: taskId } }), api.messagesKey, api.runsKey],
+    invalidateKeys: [tasksChatRetrieveQueryKey({ path: { id: taskId } }), api.messagesKey, api.historyKey],
   })
   return { start: () => mutation.mutate({ path: { id: taskId } }), isPending: mutation.isPending }
 }

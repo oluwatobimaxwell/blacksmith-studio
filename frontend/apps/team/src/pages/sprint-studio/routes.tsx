@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
-import { SPRINT_WRITING_CHAT_VIEW } from '@/router/chat-views'
+import { SPRINT_WRITING_CHAT_VIEW } from '@/shared/chat-views'
 import { Path } from '@/router/paths'
 
 const SprintStudioPage = lazy(() => import('./sprint-studio'))

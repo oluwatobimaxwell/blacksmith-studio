@@ -256,13 +256,21 @@ export type BulkInviteEnrollmentRequest = {
  * * `publish` - Publishing a review
  * * `pull_request` - Describing a pull request
  * * `qa` - Writing test cases
+ * * `scan` - Security scan
+ * * `base` - Building the project base
+ * * `app_save` - Saving an app file
+ * * `app_build` - Building an app to publish
  */
 export const BusyWithEnum = {
     IMPLEMENT: 'implement',
     REVIEW: 'review',
     PUBLISH: 'publish',
     PULL_REQUEST: 'pull_request',
-    QA: 'qa'
+    QA: 'qa',
+    SCAN: 'scan',
+    BASE: 'base',
+    APP_SAVE: 'app_save',
+    APP_BUILD: 'app_build'
 } as const;
 
 /**
@@ -271,6 +279,10 @@ export const BusyWithEnum = {
  * * `publish` - Publishing a review
  * * `pull_request` - Describing a pull request
  * * `qa` - Writing test cases
+ * * `scan` - Security scan
+ * * `base` - Building the project base
+ * * `app_save` - Saving an app file
+ * * `app_build` - Building an app to publish
  */
 export type BusyWithEnum = typeof BusyWithEnum[keyof typeof BusyWithEnum];
 
@@ -3995,11 +4007,43 @@ export type ProjectSession = {
 };
 
 /**
+ * The chat, with an app just added to it, and whether the app's `dev` starts now: only while the chat's machine is
+ * up; otherwise it waits for the chat to work again.
+ */
+export type SessionAppAdded = {
+    readonly id: string;
+    readonly project: string;
+    readonly kind: KindEa2Enum;
+    readonly agent_slug: string;
+    readonly title: string;
+    readonly branch: string;
+    readonly base_branch: string;
+    readonly github_pr_number: number | null;
+    readonly github_pr_url: string;
+    /**
+     * The Studio apps the chat works on.
+     */
+    readonly apps: Array<SessionApp>;
+    readonly latest_run: SessionLatestRun | null;
+    /**
+     * The plain chat it was started from; null for one started in the studio.
+     */
+    readonly origin_conversation: SessionOrigin | null;
+    readonly created_at: string;
+    readonly updated_at: string;
+    readonly dev_started: boolean;
+};
+
+/**
  * The Studio app a chat works on.
  */
 export type SessionApp = {
     id: string;
     name: string;
+    /**
+     * Its icon as Studio keeps it; '' for one with none.
+     */
+    readonly logo_url: string;
 };
 
 /**
@@ -4668,6 +4712,30 @@ export type RuntimeContainer = {
     ports: Array<string>;
     exposed: Array<string>;
 };
+
+export type SandboxFreeInputRequest = {
+    stop_turn?: boolean;
+};
+
+/**
+ * `freeing`: it is being put down now. `stopping`: the agent's turn in it is ending, pushing what it changed,
+ * and it is put down once it has.
+ */
+export type SandboxFreed = {
+    outcome: SandboxFreedOutcomeEnum;
+};
+
+/**
+ * * `freeing` - freeing
+ * * `stopping` - stopping
+ */
+export const SandboxFreedOutcomeEnum = { FREEING: 'freeing', STOPPING: 'stopping' } as const;
+
+/**
+ * * `freeing` - freeing
+ * * `stopping` - stopping
+ */
+export type SandboxFreedOutcomeEnum = typeof SandboxFreedOutcomeEnum[keyof typeof SandboxFreedOutcomeEnum];
 
 export type SandboxMachine = {
     readonly id: string;
@@ -6833,6 +6901,24 @@ export type ProjectCounts = {
     active: number;
     archived: number;
 };
+
+/**
+ * * `chat` - chat
+ * * `ticket` - ticket
+ * * `project` - project
+ */
+export const HolderKindEnum = {
+    CHAT: 'chat',
+    TICKET: 'ticket',
+    PROJECT: 'project'
+} as const;
+
+/**
+ * * `chat` - chat
+ * * `ticket` - ticket
+ * * `project` - project
+ */
+export type HolderKindEnum = typeof HolderKindEnum[keyof typeof HolderKindEnum];
 
 /**
  * An infrastructure as the workspace settings list it, with each of its nodes. `project` is the project it is
@@ -11584,6 +11670,30 @@ export type ProjectSessionsFileChangeRetrieveResponses = {
 
 export type ProjectSessionsFileChangeRetrieveResponse = ProjectSessionsFileChangeRetrieveResponses[keyof ProjectSessionsFileChangeRetrieveResponses];
 
+export type ProjectSessionsHistoryRetrieveResponse = ProjectSessionsHistoryRetrieveResponses[keyof ProjectSessionsHistoryRetrieveResponses];
+
+export type ProjectSessionsHistoryRetrieveResponses = {
+    200: ChatHistory;
+};
+
+export type ProjectSessionsHistoryRetrieveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * How many turns the page holds, with what was said among them.
+         */
+        turns?: number;
+        /**
+         * Read back from here, inclusive: the newer page's `start`. Left out for the newest.
+         */
+        upto?: string;
+    };
+    url: '/api/project-sessions/{id}/history/';
+};
+
 export type ProjectSessionsInterruptCreateData = {
     body?: never;
     path: {
@@ -13909,6 +14019,33 @@ export type TasksFileChangeRetrieveResponses = {
 
 export type TasksFileChangeRetrieveResponse = TasksFileChangeRetrieveResponses[keyof TasksFileChangeRetrieveResponses];
 
+export type TasksHistoryRetrieveResponse = TasksHistoryRetrieveResponses[keyof TasksHistoryRetrieveResponses];
+
+export type TasksHistoryRetrieveResponses = {
+    200: ChatHistory;
+};
+
+export type TasksHistoryRetrieveData = {
+    body?: never;
+    path: {
+        /**
+         * A UUID string identifying this task.
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * How many turns the page holds, with what was said among them.
+         */
+        turns?: number;
+        /**
+         * Read back from here, inclusive: the newer page's `start`. Left out for the newest.
+         */
+        upto?: string;
+    };
+    url: '/api/tasks/{id}/history/';
+};
+
 export type TasksLinkGithubCreateData = {
     body?: LinkTaskGithubInputRequest;
     path: {
@@ -14674,6 +14811,59 @@ export type TasksProjectsActiveRunsRetrieveResponses = {
      */
     200: unknown;
 };
+
+export type TasksProjectsSandboxesListData = {
+    body?: never;
+    path: {
+        project_id: string;
+    };
+    query?: {
+        /**
+         * * `project` - This project
+         * * `others` - Other projects
+         * * `workspace` - Whole workspace
+         */
+        scope?: 'project' | 'others' | 'workspace';
+    };
+    url: '/api/tasks/projects/{project_id}/sandboxes';
+};
+
+export type TasksProjectsSandboxesListResponses = {
+    200: ProjectSandboxes;
+};
+
+export type TasksProjectsSandboxesListResponse = TasksProjectsSandboxesListResponses[keyof TasksProjectsSandboxesListResponses];
+
+export type TasksWorkspacesSandboxesListData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/workspaces/{org_id}/sandboxes';
+};
+
+export type TasksWorkspacesSandboxesListResponses = {
+    200: ProjectSandboxes;
+};
+
+export type TasksWorkspacesSandboxesListResponse = TasksWorkspacesSandboxesListResponses[keyof TasksWorkspacesSandboxesListResponses];
+
+export type TasksProjectsSandboxesFreeData = {
+    body?: SandboxFreeInputRequest;
+    path: {
+        project_id: string;
+        sandbox_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/projects/{project_id}/sandboxes/{sandbox_id}/free';
+};
+
+export type TasksProjectsSandboxesFreeResponses = {
+    200: SandboxFreed;
+};
+
+export type TasksProjectsSandboxesFreeResponse = TasksProjectsSandboxesFreeResponses[keyof TasksProjectsSandboxesFreeResponses];
 
 export type ToursListData = {
     body?: never;
@@ -16770,7 +16960,14 @@ export type BranchFileSaveRequest = {
     path: string;
     content: string;
     /**
-     * The sha256 of the file as it was opened, or as the person chose to write over.
+     * How `content` holds the file: as it is, or base64 for an image's bytes.
+     *
+     * * `utf-8` - UTF-8
+     * * `base64` - Base64
+     */
+    encoding?: EncodingEnum;
+    /**
+     * The sha256 of the file as it was opened, or as the person chose to write over; '' for a file the person adds, written only while there is none.
      */
     opened_sha: string;
     /**
@@ -18898,6 +19095,47 @@ export type PatchedAppInstallationWriteRequest = {
 };
 
 /**
+ * One sandbox up, or coming up, for the project.
+ */
+export type ProjectSandbox = {
+    id: string;
+    name: string;
+    project_id: string;
+    project_name: string;
+    state: SandboxMachineStateEnum;
+    is_busy: boolean;
+    busy_with: BusyWithEnum | NullEnum;
+    busy_since: string | null;
+    holder_kind: HolderKindEnum;
+    holder_id: string | null;
+    holder_code: string;
+    holder_title: string;
+    owner_name: string;
+    agent_slug: string;
+    agent_name: string;
+    last_used_at: string;
+    can_free: boolean;
+    free_refusal: string;
+};
+
+/**
+ * The project's sandboxes, and how many of the workspace's machines are in use out of how many it may have.
+ */
+export type ProjectSandboxes = {
+    in_use: number;
+    limit: number | null;
+    /**
+     * The most one workspace may have; `limit` is lower when the server runs fewer.
+     */
+    allowance: number;
+    /**
+     * Every machine it may have is in use: a new turn waits until one is freed.
+     */
+    is_full: boolean;
+    sandboxes: Array<ProjectSandbox>;
+};
+
+/**
  * * `all` - All projects
  * * `selected` - Selected projects
  */
@@ -19072,6 +19310,7 @@ export type AppAuditEntry = {
  * * `api_call` - API call
  * * `tool_call` - Tool call
  * * `ai_call` - AI call
+ * * `email_sent` - Email sent
  * * `installed` - Installed
  * * `updated` - Updated
  * * `permissions_changed` - Permissions changed
@@ -19084,6 +19323,7 @@ export const AppAuditEntryActionEnum = {
     API_CALL: 'api_call',
     TOOL_CALL: 'tool_call',
     AI_CALL: 'ai_call',
+    EMAIL_SENT: 'email_sent',
     INSTALLED: 'installed',
     UPDATED: 'updated',
     PERMISSIONS_CHANGED: 'permissions_changed',
@@ -19097,6 +19337,7 @@ export const AppAuditEntryActionEnum = {
  * * `api_call` - API call
  * * `tool_call` - Tool call
  * * `ai_call` - AI call
+ * * `email_sent` - Email sent
  * * `installed` - Installed
  * * `updated` - Updated
  * * `permissions_changed` - Permissions changed
@@ -19382,8 +19623,9 @@ export type AppTokenRequestRequest = {
 /**
  * * `read` - Read
  * * `change` - Read and change
+ * * `send` - Send
  */
-export type DataAccessEnum = 'read' | 'change';
+export type DataAccessEnum = 'read' | 'change' | 'send';
 
 /**
  * * `tickets` - Tickets
@@ -19391,8 +19633,9 @@ export type DataAccessEnum = 'read' | 'change';
  * * `code` - Code
  * * `environments` - Environments
  * * `members` - Members
+ * * `email` - Email
  */
-export type DataAreaEnum = 'tickets' | 'artifacts' | 'code' | 'environments' | 'members';
+export type DataAreaEnum = 'tickets' | 'artifacts' | 'code' | 'environments' | 'members' | 'email';
 
 export type InstalledApp = {
     readonly id: string;
@@ -19760,7 +20003,7 @@ export type ProjectSessionsAppsCreateData = {
 };
 
 export type ProjectSessionsAppsCreateResponses = {
-    200: ProjectSession;
+    200: SessionAppAdded;
 };
 
 export type ProjectSessionsAppsCreateResponse = ProjectSessionsAppsCreateResponses[keyof ProjectSessionsAppsCreateResponses];
@@ -19832,6 +20075,10 @@ export type ChatCodebase = {
     kind: ChatCodebaseKindEnum;
     name: string;
     on_chat: boolean;
+    /**
+     * The app's icon as Studio keeps it; '' for the repository and an app with none.
+     */
+    logo_url: string;
 };
 
 /**
@@ -19845,6 +20092,24 @@ export const ChatCodebaseKindEnum = { REPOSITORY: 'repository', APP: 'app' } as 
  * * `app` - Studio app
  */
 export type ChatCodebaseKindEnum = typeof ChatCodebaseKindEnum[keyof typeof ChatCodebaseKindEnum];
+
+/**
+ * A chat's newest turns up to a moment and what was said among them, oldest first, and where the page starts.
+ */
+export type ChatHistory = {
+    /**
+     * Its turns, oldest first.
+     */
+    runs: Array<TaskRun>;
+    /**
+     * What was said among them, oldest first.
+     */
+    messages: Array<TaskMessage>;
+    /**
+     * Where the page starts: pass it as `upto` for the page before. Null when this page reaches the start.
+     */
+    start: string | null;
+};
 
 export type ProjectSessionsCodebasesListData = {
     body?: never;
@@ -19889,6 +20154,10 @@ export type AppBuild = {
     readonly name: string;
     readonly made_in: AppBuildMadeIn;
     readonly has_code: boolean;
+    /**
+     * Its icon as Studio keeps it from its latest save; '' for one with none.
+     */
+    readonly logo_url: string;
     readonly created_at: string;
 };
 

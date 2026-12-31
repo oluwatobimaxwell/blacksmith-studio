@@ -16,4 +16,10 @@ describe('studioStanding', () => {
     })
     expect(studioStanding([chat('succeeded', 'done'), chat(null)])).toEqual({ tone: 'idle', text: '' })
   })
+  it('should say chats wait for a machine before saying they are ready, never that they work', () => {
+    expect(studioStanding([chat('queued', 'preparing'), chat('running', 'ready')])).toEqual({
+      tone: 'waiting',
+      text: '1 chat waiting for a machine',
+    })
+  })
 })

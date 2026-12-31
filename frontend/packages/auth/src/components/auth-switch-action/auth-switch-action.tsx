@@ -1,5 +1,6 @@
-import { Link as RouterLink, type To } from 'react-router-dom'
-import { Flex, Link, Text } from '@ui-kit/atoms'
+import { type To } from 'react-router-dom'
+import { Flex, Text } from '@ui-kit/atoms'
+import { AuthLink } from '../auth-link'
 
 export interface AuthSwitchActionProps {
   /** The question, e.g. "Don't have an account?". Hidden on narrow
@@ -13,8 +14,7 @@ export interface AuthSwitchActionProps {
 }
 
 /**
- * The route out of one auth page into its opposite, sitting above the
- * form rather than under it.
+ * The route out of one auth page into its opposite, under the form.
  *
  * One component for all four pages, because the pairing is the same
  * shape every time and four hand-written versions is how the sign-in
@@ -28,9 +28,7 @@ export function AuthSwitchAction({ prompt, to, label }: AuthSwitchActionProps) {
       </Text>
       {/* A plain link, like "Forgot your password?": the way to the other
           page should not compete with the form's own buttons. */}
-      <Link as={RouterLink} to={to} fontSize="sm" fontWeight={500}>
-        {label}
-      </Link>
+      <AuthLink to={to}>{label}</AuthLink>
     </Flex>
   )
 }

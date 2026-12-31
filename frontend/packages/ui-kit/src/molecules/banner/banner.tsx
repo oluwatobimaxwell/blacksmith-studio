@@ -1,10 +1,11 @@
 import { Flex, VisuallyHidden } from '@chakra-ui/react'
 import { keyframes } from '@emotion/react'
 import { X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { IconButton } from '../../atoms/icon-button'
 import { Text } from '../../atoms/text'
 import { BANNER_VARIANTS, type BannerVariant } from './banner-variants'
+import { useAnnouncement } from './use-announcement'
 import { useStackedBanner } from './use-stacked-banner'
 
 export type BannerSurface = 'card' | 'strip'
@@ -21,13 +22,6 @@ const revealDismiss = keyframes`
   to { margin-inline-start: 0; opacity: 1; }
 `
 const GAP = 16
-
-/** How long the spoken copy stays in the live region. Long enough for
- *  a screen reader to take it, short enough that it does not then sit
- *  in the accessibility tree as a second copy of words already on
- *  screen — someone browsing the page afterwards should meet the
- *  banner once. */
-const ANNOUNCE_HOLD_MS = 1000
 
 export interface BannerProps {
   /** Title line, rendered as semibold body. */
@@ -143,7 +137,7 @@ export function Banner({
   const isOneLine = isStrip || !description
   const isCompact = size === 'sm'
   const iconBox = isOneLine || isCompact ? 20 : ICON_BOX
-  const isSpeaking = _useAnnouncement(announce)
+  const isSpeaking = useAnnouncement(announce)
   if (isStacked) return null
   // Where the text starts, past the icon box and the `md` gap beside
   // it — so a stacked action lines up under the words it follows
@@ -206,7 +200,7 @@ export function Banner({
       {/* Deliberately a copy rather than the visible text wearing a
           role: the words have to arrive *after* the region does, and
           holding the visible ones back would paint an empty banner
-          for a frame. See `_useAnnouncement`. */}
+          for a frame. See `useAnnouncement`. */}
       {announce && (
         <VisuallyHidden role="status">
           {isSpeaking && (
@@ -251,40 +245,4 @@ export function Banner({
       )}
     </Flex>
   )
-}
-
-/**
- * Whether the live region is currently carrying the message.
- *
- * A live region announces what *changes* inside it, so one that
- * enters the document with its text already in place announces
- * nothing — some readers speak it anyway, others take it for page
- * content that was always there and stay silent. That coin flip is
- * the thing `announce` exists to settle, so the region is mounted
- * empty and the words are put in afterwards, where they read as a
- * change to a region the reader is already watching. Then they are
- * taken out again, so the page is not left holding two copies of the
- * same sentence.
- *
- * Keyed on the flag alone rather than on the words: `title` and
- * `description` are `ReactNode`, so an inline element would be a new
- * value every render and the effect would never come to rest.
- */
-function _useAnnouncement(announce: boolean): boolean {
-  const [isSpeaking, setSpeaking] = useState(false)
-
-  useEffect(() => {
-    if (!announce) {
-      setSpeaking(false)
-      return
-    }
-    const speak = window.setTimeout(() => setSpeaking(true), 0)
-    const hush = window.setTimeout(() => setSpeaking(false), ANNOUNCE_HOLD_MS)
-    return () => {
-      window.clearTimeout(speak)
-      window.clearTimeout(hush)
-    }
-  }, [announce])
-
-  return isSpeaking
 }

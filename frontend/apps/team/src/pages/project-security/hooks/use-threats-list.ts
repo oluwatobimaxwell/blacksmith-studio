@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useFixSelection } from './use-fix-selection'
 import { useThreatParams } from './use-threat-params'

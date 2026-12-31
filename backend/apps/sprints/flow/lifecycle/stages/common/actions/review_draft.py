@@ -22,6 +22,12 @@ class ReviewDraft(DraftPartAction):
     takes_turn = True
     on_automatic = True
 
+    def agent_slug(self) -> str:
+        """The reviewer's: its decision is the stage's, though it may ask the planning agent for a rewrite."""
+        from apps.ai.team_duties import TeamDuties
+
+        return TeamDuties.reviewer_slug()
+
     def run(self, step: FlowStep) -> ActionResult:
         return self._settled(step) or self._ask_next(step, self._review(step))
 

@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { CODEBASE_CHAT_VIEW } from '@/router/chat-views'
+import { CODEBASE_CHAT_VIEW } from '@/shared/chat-views'
 
 /** Loaded by the router before it shows the page, so the agent's panel grows into the studio itself rather than a
  *  placeholder for it. */

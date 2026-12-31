@@ -36,8 +36,9 @@ class TaskBranchFileSaveMixin(TaskDecisionMixin):
         body = BranchFileSaveSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         path, content = body.validated_data['path'].strip('/'), body.validated_data['content']
+        encoding = body.validated_data['encoding']
         app_id = body.validated_data.get('app')
-        refusal = FileSaves.refusal(task, path, content, user=request.user, app_id=app_id)
+        refusal = FileSaves.refusal(task, path, content, user=request.user, app_id=app_id, encoding=encoding)
         if refusal:
             raise ValidationError({'detail': refusal})
         save_id = str(uuid.uuid4())
@@ -46,6 +47,7 @@ class TaskBranchFileSaveMixin(TaskDecisionMixin):
                 'save_id': save_id,
                 'path': path,
                 'content': content,
+                'encoding': encoding,
                 'opened_sha': body.validated_data['opened_sha'],
                 'user_id': str(request.user.pk),
                 'app_id': str(app_id) if app_id else '',

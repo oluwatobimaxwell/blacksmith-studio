@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildPath, type Path } from '@/router/paths'
-import type { BuildPathApi } from '@/router/use-build-path'
+import type { BuildPathApi } from '@/shared/hooks/use-build-path'
 import { fileStudioHref } from '../utils/file-studio-href'
 
 const p = {

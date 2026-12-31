@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useToast } from '@blacksmith/ui-kit'
 import { CreateWorkspaceDrawer as WorkspaceDrawer } from '@blacksmith/common/workspace-setup'
 import { useMe } from '@/api/hooks/auth'
-import { createdWorkspacePath } from '@/router/created-workspace-path'
+import { createdWorkspacePath } from '@/shared/utils'
 
 interface CreateWorkspaceDrawerProps {
   isOpen: boolean

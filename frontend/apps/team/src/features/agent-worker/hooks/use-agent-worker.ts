@@ -1,24 +1,23 @@
 import { useMemo } from 'react'
-import { chatOwnerId, chatScope, useChatMessages, useChatRuns } from '@/api/hooks/chat'
+import { chatOwnerId, chatScope } from '@/api/hooks/chat'
 import { useFlowChatMoves } from '@/api/hooks/flow'
 import { useCurrentProject } from '@/shared/hooks'
-import { useLiveAgentProposals, useLiveMachines, useLiveRunMessages, useLiveRuns, useLiveRunTyping } from '@/api/ws-v2'
+import { useLiveAgentProposals, useLiveMachines, useLiveRunTyping } from '@/api/ws-v2'
 import { useRunControls } from '@/features/studio/run/hooks/use-run-controls'
 import { useSidePanel } from '@/features/studio/side-panel/hooks/use-side-panel'
 import { useStudioComposer } from '@/features/studio/composer/hooks/use-studio-composer'
 import { useChangesOnPush } from '@/features/studio/review/hooks/use-changes-on-push'
 import { useCodeFromMachine } from '@/features/studio/code/hooks/use-code-from-machine'
 import { useTimeline } from '@/features/studio/conversation/hooks/use-timeline'
-import { runWaiting } from '@/features/studio/conversation/utils/run-waiting'
 import { skillActions } from '@/features/studio/composer/utils/skill-actions'
-import { waitingReason } from '@/features/studio/conversation/utils/waiting-reason'
 import type { StudioCast } from '@/features/studio/run/utils/run-clock/studio-cast'
-import { useRunDrawer } from '@/shared/components/run-drawer'
 import type { AgentWorkerAccess, AgentWorkerWaiting } from '../utils/agent-worker-access'
 import type { AgentSubject } from '../utils/agent-subject'
 import type { AgentWorkerConfig } from '../utils/agent-worker-config'
 import { useChatView } from '@blacksmith/common/chat-view'
 import { useSessionCast } from './use-session-cast'
+import { useWorkerHistory } from './use-worker-history'
+import { useWorkerWaiting } from './use-worker-waiting'
 
 interface Args {
   projectId: string
@@ -44,10 +43,8 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
   const cast = castOf ?? session.cast
   const canChat = access?.canChat ?? true
 
-  const { runs: dbRuns } = useChatRuns(target)
-  const { messages: dbMessages, isLoading: isLoadingMessages } = useChatMessages(target, { enabled: canChat })
-  const runs = useLiveRuns(projectId, scope, dbRuns)
-  const messages = useLiveRunMessages(projectId, scope, dbMessages)
+  const history = useWorkerHistory(projectId, target, scope)
+  const { runs, messages } = history
   const typing = useLiveRunTyping(projectId, scope)
   const proposals = useLiveAgentProposals(projectId, target)
   const run = runs[runs.length - 1] ?? null
@@ -74,22 +71,31 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
   const { project } = useCurrentProject()
   const moves = useFlowChatMoves(projectId, target, project?.is_flow === true)
   const items = useTimeline({ runs: chatRuns, messages, proposals, typing, pending: composer.pending, moves })
-  const working = useRunDrawer()
   const panel = useSidePanel(chatOwnerId(target), items)
   const quickActions = useMemo(
     () => skillActions(composer.fillCommand, config.skills.commands),
     [composer.fillCommand, config.skills.commands],
   )
+  const waiting = useWorkerWaiting({
+    projectId,
+    run,
+    teammateName: cast.teammate.name,
+    tryAgain: controls.tryAgain,
+    isTryingAgain: controls.isTryingAgain,
+    waitingOn,
+  })
 
   return {
     target,
     /** The chat's branch, for its files and its change. */
     work: subject.work,
-    /** Every turn so far, oldest first, and the messages. */
+    /** The turns loaded so far, oldest first, and the messages among them: the newest, and older ones on asking. */
     runs,
     messages,
     /** Its history is still on its way. */
-    isLoading: isLoadingMessages,
+    isLoading: history.isLoading,
+    /** Whether older turns are still to load, and loading them. */
+    older: history.older,
     /** The teammate the chat is with. */
     teammate,
     /** The latest turn, or null. */
@@ -107,16 +113,7 @@ export function useAgentWorker({ projectId, subject, projectName, config, access
     quickActions,
     /** The chat's sandboxes, with each working one's CPU and memory. */
     machines,
-    waiting: runWaiting(
-      waitingReason({
-        run,
-        taskId: waitingOn?.taskId,
-        others: working?.runs.rows ?? [],
-        teammateName: cast.teammate.name,
-      }),
-      controls,
-      waitingOn?.canDecide ?? true,
-    ),
+    waiting,
   }
 }
 

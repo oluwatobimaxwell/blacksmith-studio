@@ -1,6 +1,8 @@
 import {
   projectSessionsBranchSearchRetrieve,
   projectSessionsBranchSearchRetrieveQueryKey,
+  projectSessionsHistoryRetrieve,
+  projectSessionsHistoryRetrieveQueryKey,
   projectSessionsInterruptCreate,
   projectSessionsMessagesCreate,
   projectSessionsMessagesList,
@@ -10,8 +12,6 @@ import {
   projectSessionsRetryCreate,
   projectSessionsRunsFileRetrieve,
   projectSessionsRunsFileRetrieveQueryKey,
-  projectSessionsRunsList,
-  projectSessionsRunsListQueryKey,
   projectSessionsRunsOutputRetrieve,
   projectSessionsRunsOutputRetrieveQueryKey,
   projectSessionsSandboxesRetrieve,
@@ -22,6 +22,8 @@ import {
   projectSessionsUsageRetrieveQueryKey,
   tasksBranchSearchRetrieve,
   tasksBranchSearchRetrieveQueryKey,
+  tasksHistoryRetrieve,
+  tasksHistoryRetrieveQueryKey,
   tasksMessagesCreate,
   tasksMessagesList,
   tasksMessagesListQueryKey,
@@ -29,8 +31,6 @@ import {
   tasksRunRetryCreate,
   tasksRunsFileRetrieve,
   tasksRunsFileRetrieveQueryKey,
-  tasksRunsList,
-  tasksRunsListQueryKey,
   tasksRunsOutputRetrieve,
   tasksRunsOutputRetrieveQueryKey,
   tasksPrFilesList,
@@ -41,6 +41,7 @@ import {
   tasksSandboxRebuildCreate,
   tasksUsageRetrieve,
   tasksUsageRetrieveQueryKey,
+  type ChatHistory,
   type TaskMessage,
   type TaskPrFile,
   type CodebaseSearch,
@@ -55,7 +56,7 @@ import {
   projectSessionsMineKeyPrefix,
   projectSessionsWithKeyPrefix,
 } from '../project-sessions/session-keys'
-import { taskMessagesQueryKeyPrefix, taskRunsQueryKeyPrefix } from '../tasks/run-keys'
+import { taskHistoryQueryKeyPrefix, taskMessagesQueryKeyPrefix } from '../tasks/run-keys'
 import type { ChatTarget } from './chat-target'
 
 export interface ChatMessageBody {
@@ -79,6 +80,12 @@ interface FileRead {
 
 type Step = { run_id: string; ref: string }
 
+/** Which page of a chat's history: how many turns, read back from where the newer page starts. */
+export interface HistoryPage {
+  turns: number
+  upto?: string
+}
+
 /** A search of the chat's code. */
 export interface CodeQuery {
   q: string
@@ -90,8 +97,10 @@ export interface CodeQuery {
 export interface ChatEndpoints {
   messagesKey: readonly unknown[]
   messages: (signal?: AbortSignal) => Promise<TaskMessage[]>
-  runsKey: readonly unknown[]
-  runs: (signal?: AbortSignal) => Promise<TaskRun[]>
+  /** Its turns and what was said among them, a page at a time: `turns` of them read back from `upto`, the newest
+   *  page without it. */
+  historyKey: readonly unknown[]
+  history: (page: HistoryPage, signal?: AbortSignal) => Promise<ChatHistory>
   usageKey: readonly unknown[]
   usage: (signal?: AbortSignal) => Promise<TaskUsage>
   outputKey: (step: Step) => readonly unknown[]
@@ -122,8 +131,8 @@ export function chatEndpoints(target: ChatTarget): ChatEndpoints {
     return {
       messagesKey: tasksMessagesListQueryKey({ path }),
       messages: async (signal) => (await tasksMessagesList({ path, signal, ...sure })).data,
-      runsKey: tasksRunsListQueryKey({ path }),
-      runs: async (signal) => (await tasksRunsList({ path, signal, ...sure })).data,
+      historyKey: tasksHistoryRetrieveQueryKey({ path }),
+      history: async (query, signal) => (await tasksHistoryRetrieve({ path, query, signal, ...sure })).data,
       usageKey: tasksUsageRetrieveQueryKey({ path }),
       usage: async (signal) => (await tasksUsageRetrieve({ path, signal, ...sure })).data,
       outputKey: (step) => tasksRunsOutputRetrieveQueryKey({ path: { ...path, ...step } }),
@@ -146,15 +155,15 @@ export function chatEndpoints(target: ChatTarget): ChatEndpoints {
         (await tasksPrFilesList({ path, query: push ? { push } : { machine: true }, signal, ...sure })).data,
       searchKey: (query) => tasksBranchSearchRetrieveQueryKey({ path, query }),
       search: async (query, signal) => (await tasksBranchSearchRetrieve({ path, query, signal, ...sure })).data,
-      invalidates: [taskMessagesQueryKeyPrefix(), taskRunsQueryKeyPrefix()],
+      invalidates: [taskMessagesQueryKeyPrefix(), taskHistoryQueryKeyPrefix()],
     }
   }
   const path = { id: target.sessionId }
   return {
     messagesKey: projectSessionsMessagesListQueryKey({ path }),
     messages: async (signal) => (await projectSessionsMessagesList({ path, signal, ...sure })).data,
-    runsKey: projectSessionsRunsListQueryKey({ path }),
-    runs: async (signal) => (await projectSessionsRunsList({ path, signal, ...sure })).data,
+    historyKey: projectSessionsHistoryRetrieveQueryKey({ path }),
+    history: async (query, signal) => (await projectSessionsHistoryRetrieve({ path, query, signal, ...sure })).data,
     usageKey: projectSessionsUsageRetrieveQueryKey({ path }),
     usage: async (signal) => (await projectSessionsUsageRetrieve({ path, signal, ...sure })).data,
     outputKey: (step) => projectSessionsRunsOutputRetrieveQueryKey({ path: { ...path, ...step } }),
@@ -179,7 +188,7 @@ export function chatEndpoints(target: ChatTarget): ChatEndpoints {
     search: async (query, signal) => (await projectSessionsBranchSearchRetrieve({ path, query, signal, ...sure })).data,
     invalidates: [
       [...projectSessionsMessagesListQueryKey({ path })],
-      [...projectSessionsRunsListQueryKey({ path })],
+      [...projectSessionsHistoryRetrieveQueryKey({ path })],
       // A chat's first message names it in the history, and in the lists of the person's chats.
       projectSessionsHistoryKeyPrefix(),
       projectSessionsWithKeyPrefix(),

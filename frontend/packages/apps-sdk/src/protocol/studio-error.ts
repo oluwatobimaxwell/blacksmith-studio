@@ -8,6 +8,11 @@ export class StudioError extends Error {
     this.name = 'StudioError'
   }
 
+  /** What Studio said was wrong, as it said it. */
+  get reason(): string {
+    return StudioError.reasonOf(this.body)
+  }
+
   private static reasonOf(body: unknown): string {
     const detail = (body as { detail?: unknown } | null)?.detail
     return typeof detail === 'string' ? detail : JSON.stringify(body)

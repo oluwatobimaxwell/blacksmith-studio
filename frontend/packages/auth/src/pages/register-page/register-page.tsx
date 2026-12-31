@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { PRIVACY_URL, TERMS_URL } from '@blacksmith/common'
-import { Box } from '@chakra-ui/react'
-import { Alert, Button, Flex, Link, PasswordField, Text, TextField } from '@ui-kit/atoms'
-import { BrandName } from '@ui-kit/molecules'
+import { Alert, Button, Flex, PasswordField, Text, TextField } from '@ui-kit/atoms'
+import { LegalLink } from '../../components/legal-link'
 import { useAuthContext } from '../../components/auth-provider'
 import { AuthScreen } from '../../components/auth-screen'
 import { AuthSwitchAction } from '../../components/auth-switch-action'
@@ -20,28 +19,14 @@ export interface RegisterPageProps {
   onSignedUp?: SignedUpHandler
 }
 
-const DEFAULT_TITLE = (
-  <>
-    <Box as="span" color="ink.muted">
-      Join{' '}
-    </Box>
-    {/* Held together once there is room for it, so the heading breaks
-        after the verb rather than stranding the product on a line of
-        its own. */}
-    <Box as="span" whiteSpace={{ md: 'nowrap' }}>
-      <BrandName />
-    </Box>
-  </>
-)
-
 /** What an invite-only instance says in place of the subtitle: only the invited email gets an account. */
 const INVITE_ONLY_SUBTITLE = 'Accounts here are by invitation. Use the email address your invitation was sent to.'
 
 /** Making an account: the quick ways first, then name, email and a
  *  password, and the one line about the terms. */
 export default function RegisterPage({
-  title = DEFAULT_TITLE,
-  subtitle = 'Real work, reviewed like a senior would, for developers, schools and hiring teams.',
+  title = 'Create your account',
+  subtitle = 'Plan, build and review your product with an agent beside your team.',
   onSignedUp,
 }: RegisterPageProps) {
   const { register, errors, onSubmit, signUp, buildAuthTo, onSocialSuccess } = useRegisterPage(onSignedUp)
@@ -55,15 +40,15 @@ export default function RegisterPage({
       footer={
         // An invite-only instance is someone else's, under their own terms rather than ours.
         isSignUpInviteOnly ? undefined : (
-          <Text variant="muted" fontSize="xs" textAlign="center">
+          <Text variant="muted" fontSize="xs">
             By creating an account you agree to our{' '}
-            <Link href={TERMS_URL} isExternal>
+            <LegalLink href={TERMS_URL} isInline>
               Terms
-            </Link>{' '}
+            </LegalLink>{' '}
             and{' '}
-            <Link href={PRIVACY_URL} isExternal>
+            <LegalLink href={PRIVACY_URL} isInline>
               Privacy Policy
-            </Link>
+            </LegalLink>
             .
           </Text>
         )
@@ -78,7 +63,7 @@ export default function RegisterPage({
             label="Full name"
             placeholder="Your name"
             autoComplete="name"
-            size="lg"
+            size="md"
             autoFocus
             error={errors.displayName?.message}
             {...register('displayName')}
@@ -88,7 +73,7 @@ export default function RegisterPage({
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
-            size="lg"
+            size="md"
             error={errors.email?.message}
             {...register('email')}
           />
@@ -96,11 +81,11 @@ export default function RegisterPage({
             label="Password"
             placeholder="At least 8 characters"
             autoComplete="new-password"
-            size="lg"
+            size="md"
             error={errors.password?.message}
             {...register('password')}
           />
-          <Button type="submit" variant="primary" size="lg" w="full" isLoading={signUp.isPending}>
+          <Button type="submit" variant="primary" size="md" w="full" isLoading={signUp.isPending}>
             Create account
           </Button>
         </Flex>

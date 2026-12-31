@@ -6,7 +6,11 @@ const SCREENS: Record<StarterKind, { files: string; places: string; how: string;
     files: "The screens are one page, `ui/index.html`, which loads `ui/main.tsx` and the app's pages from it.",
     places:
       'Each place in `manifest.json` opens a page by its route: `adds.tab` is `{ "route": "/" }`, a composer card `{ "kind": "milestone", "route": "/cards/milestone" }`.',
-    how: '- Screens: `node_modules/@blacksmith/apps-react/README.md`. `ui/router/` and `ui/pages/` show the pattern.',
+    how: `- Screens: \`node_modules/@blacksmith/apps-react/README.md\`. \`ui/router/\` and \`ui/pages/\` show the pattern.
+- Components: \`node_modules/@blacksmith/apps-ui/COMPONENTS.md\` lists all of Studio's UI kit, with what each is for:
+  atoms, molecules, organisms (page headers, sections, settings, charts, conversations), layouts (split screens,
+  pages, panels) and hooks; the editors from \`@blacksmith/apps-ui/editors\`, the file viewers from
+  \`@blacksmith/apps-ui/files\`. Use the kit's before writing your own, and Studio's look comes with it.`,
     layout: `shared/                 types and rules both sides use, one per file, defined once
 ui/
   index.html            loads main.tsx
@@ -32,8 +36,8 @@ server/
   services/             the app's rules, one class per file; the only code that reads or writes storage
   utils/                small pure helpers`,
     rules: `- Call Studio only through \`useStudio()\` and its typed hooks, never with \`fetch\`.
-- UI comes from \`@blacksmith/apps-ui\` only: Studio's kit and the layout primitives \`Box\`, \`VStack\`, \`HStack\`,
-  \`Grid\`. No raw HTML elements for text or layout, and no other UI library.
+- UI comes from \`@blacksmith/apps-ui\` only (and its \`/editors\` and \`/files\` entries): Studio's kit and the layout
+  primitives \`Box\`, \`VStack\`, \`HStack\`, \`Grid\`. No raw HTML elements for text or layout, and no other UI library.
 - \`renderApp(routes)\` already wraps the app in React Query, the kit's theme and its router: don't wrap it again.
 - Add a page with \`blacksmith-apps add page <name>\` (\`--path /notes/:id\` for one with parameters): it writes the
   page and puts its path and route in \`ui/router/\`.
@@ -100,6 +104,8 @@ ${screens.layout}
 ${screens.how}
 - The backend and Studio's calls: \`node_modules/@blacksmith/apps-sdk/README.md\`. The calls are listed in
   \`node_modules/@blacksmith/apps-sdk/src/api/generated/latest.ts\`.
+- Email to anyone, as the person or the app: the README's Email section. It needs \`email:send\` in the manifest's
+  permissions, and is text that Studio lays out, never HTML.
 
 ## Rules
 

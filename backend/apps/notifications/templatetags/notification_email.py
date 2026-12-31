@@ -13,7 +13,7 @@ from datetime import datetime
 from django import template
 
 from apps.notifications.emails.email_product import EmailProduct
-from apps.notifications.emails.palette import EmailPalette
+from apps.notifications.utils.email_palette_of import palette_of
 from apps.notifications.utils import agent_avatar_url, agent_display_name, agent_initial
 
 register = template.Library()
@@ -63,22 +63,28 @@ def initial(value: str) -> str:
     return agent_initial(value)
 
 
-@register.simple_tag
-def color(name: str, mode: str = 'light') -> str:
-    """A brand colour: `{% color 'ink' %}`, `{% color 'ink' 'dark' %}`."""
-    return EmailPalette.color(name, mode)
+@register.simple_tag(takes_context=True)
+def color(context, name: str, mode: str = 'light') -> str:
+    """A colour of the email's product: `{% color 'ink' %}`, `{% color 'ink' 'dark' %}`."""
+    return palette_of(context).color(name, mode)
 
 
-@register.simple_tag
-def font(name: str) -> str:
-    """A font stack: `{% font 'sans' %}` or `{% font 'mono' %}`."""
-    return EmailPalette.font(name)
+@register.simple_tag(takes_context=True)
+def font(context, name: str) -> str:
+    """A font stack of the email's product: `{% font 'sans' %}` or `{% font 'mono' %}`."""
+    return palette_of(context).font(name)
 
 
-@register.simple_tag
-def font_href() -> str:
+@register.simple_tag(takes_context=True)
+def look(context, name: str) -> str:
+    """A shape or type style of the email's product: `{% look 'label' %}`."""
+    return palette_of(context).look(name)
+
+
+@register.simple_tag(takes_context=True)
+def font_href(context) -> str:
     """The stylesheet that loads the emails' web fonts."""
-    return EmailPalette.FONT_HREF
+    return palette_of(context).FONT_HREF
 
 
 @register.simple_tag

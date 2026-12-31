@@ -17,8 +17,13 @@
     "./atoms": "./src/atoms/index.ts",
     "./molecules": "./src/molecules/index.ts",
     "./molecules/core": "./src/molecules/core.ts",
+    "./molecules/editors": "./src/molecules/editors.ts",
+    "./molecules/files": "./src/molecules/files.ts",
     "./organisms": "./src/organisms/index.ts",
+    "./organisms/core": "./src/organisms/core.ts",
+    "./organisms/block-editor": "./src/organisms/block-editor/index.ts",
     "./layouts": "./src/layouts/index.ts",
+    "./hooks": "./src/hooks/index.ts",
     "./theme": "./src/theme/index.ts",
     "./fonts.css": "./src/theme/fonts.css"
   },

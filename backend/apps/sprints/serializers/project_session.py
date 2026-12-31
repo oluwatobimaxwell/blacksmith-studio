@@ -6,6 +6,8 @@ from rest_framework import serializers
 
 from apps.sprints.models import ProjectSession, TaskRun
 from apps.sprints.utils.enums import ProjectSessionKind
+from apps.studio_apps.models import App
+from apps.studio_apps.sources.app_icon_keeper import AppIconKeeper
 
 __all__ = [
     'PostSessionMessageInputSerializer', 'ProjectSessionSerializer', 'SessionAppPickSerializer', 'SessionProjectSerializer', 'SessionTeammateSerializer',
@@ -34,6 +36,11 @@ class SessionAppSerializer(serializers.Serializer):
 
     id = serializers.UUIDField()
     name = serializers.CharField()
+    #: Its icon as Studio keeps it; '' for one with none.
+    logo_url = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj: App) -> str:
+        return AppIconKeeper.url_of(obj)
 
 
 class ProjectSessionSerializer(serializers.ModelSerializer):
@@ -80,6 +87,21 @@ class SessionAppPickSerializer(serializers.Serializer):
     """A Studio app a chat is set to work on too."""
 
     app = serializers.UUIDField()
+
+
+class SessionAppAddedSerializer(ProjectSessionSerializer):
+    """The chat, with an app just added to it, and whether the app's `dev` starts now: only while the chat's machine is
+    up; otherwise it waits for the chat to work again."""
+
+    dev_started = serializers.SerializerMethodField()
+
+    class Meta(ProjectSessionSerializer.Meta):
+        fields = [*ProjectSessionSerializer.Meta.fields, 'dev_started']
+
+    def get_dev_started(self, session: ProjectSession) -> bool:
+        from apps.studio_apps.builds.app_builds import AppBuilds
+
+        return AppBuilds.machine_up(session) is not None
 
 
 class SessionTaskSerializer(SessionProjectSerializer):

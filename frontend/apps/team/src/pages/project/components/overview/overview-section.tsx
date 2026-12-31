@@ -1,7 +1,7 @@
 import { Flex } from '@blacksmith/ui-kit'
 import { Grid } from '@chakra-ui/react'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useLiveRail, type useOverview, type useSinceLastLook } from '../../hooks'
 import { HomeFacts } from './home-facts'
 import { LiveCard } from './live'

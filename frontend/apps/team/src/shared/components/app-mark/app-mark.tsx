@@ -12,7 +12,8 @@ interface Props {
   size?: AppMarkSize
 }
 
-/** An app's mark: its logo in a hairline frame where it has one, else its icon on the brand's soft tile. */
+/** An app's mark: its logo in a hairline frame where it has one, else, or should the logo not load, its icon on the
+ *  brand's soft tile. */
 export function AppMark({ icon, logoUrl, label = '', size = 'md' }: Props) {
   const { box, radius, pad } = APP_MARK_SIZES[size]
   if (logoUrl) {
@@ -26,7 +27,15 @@ export function AppMark({ icon, logoUrl, label = '', size = 'md' }: Props) {
         bg="surface.paper"
         flexShrink={0}
       >
-        <Image src={logoUrl} alt={label} boxSize="full" borderRadius="sm" objectFit="contain" />
+        <Image
+          src={logoUrl}
+          alt={label}
+          boxSize="full"
+          borderRadius="sm"
+          objectFit="contain"
+          fallback={<AppMark icon={icon} size={size} />}
+          fallbackStrategy="onError"
+        />
       </Box>
     )
   }

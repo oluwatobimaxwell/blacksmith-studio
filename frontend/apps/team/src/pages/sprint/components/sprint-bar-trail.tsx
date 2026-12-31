@@ -1,6 +1,6 @@
 import type { Sprint } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { StudioBarContent } from '@/shared/components/studio-frame'
 
 /** Where a sprint's page sits, in the studio's bar: "Work / Sprint 7", Work going back to every sprint. */

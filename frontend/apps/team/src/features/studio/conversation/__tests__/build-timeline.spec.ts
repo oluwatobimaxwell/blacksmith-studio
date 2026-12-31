@@ -8,6 +8,10 @@ function build(over: Partial<TimelineInput>) {
 
 const types = (items: ReturnType<typeof build>) => items.map((item) => item.type)
 const blocksOf = (items: ReturnType<typeof build>) => items.flatMap((item) => (item.type === 'turn' ? item.blocks : []))
+const firstStep = (items: ReturnType<typeof build>) =>
+  blocksOf(items).flatMap((block) => (block.type === 'work' ? block.steps : []))[0]
+const sentMessage = (items: ReturnType<typeof build>) =>
+  items.flatMap((item) => (item.type === 'message' ? [item.message] : []))[0]
 
 describe('buildTimeline', () => {
   it('should keep a run of steps in one turn, prose apart from the work', () => {
@@ -124,5 +128,15 @@ describe('buildTimeline', () => {
     })
 
     expect(blocksOf(items).some((block) => block.type === 'proposal')).toBe(false)
+  })
+
+  it('should read a run and a message that did not change into the same step and message the next time round', () => {
+    const runs = [run('a', { steps: [{ seq: 1, line: 'reading `a.py`' }] })]
+    const messages = [message('m', '2026-09-24T10:00:00Z')]
+
+    const [first, second] = [build({ runs, messages }), build({ runs, messages })]
+
+    expect(firstStep(second)).toBe(firstStep(first))
+    expect(sentMessage(second)).toBe(sentMessage(first))
   })
 })

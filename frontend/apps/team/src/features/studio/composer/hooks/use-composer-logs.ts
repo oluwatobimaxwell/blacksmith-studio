@@ -9,6 +9,5 @@ export function useComposerLogs(target: ChatTarget) {
     logs: list.items,
     addLog: (snippet: LogSnippet) => list.add([snippet]),
     removeLog: list.remove,
-    clearLogs: list.clear,
   }
 }

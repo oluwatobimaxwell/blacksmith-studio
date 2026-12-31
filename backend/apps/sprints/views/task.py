@@ -44,6 +44,7 @@ from apps.sprints.views.task_reopen import TaskReopenMixin
 from apps.sprints.views.task_usage import TaskUsageMixin
 from apps.sprints.views.task_file_change import TaskFileChangeMixin
 from apps.sprints.views.task_messages import TaskMessagesMixin
+from apps.sprints.views.task_history import TaskHistoryMixin
 from apps.sprints.views.task_mine import TaskMineMixin
 from apps.sprints.views.task_pr_status import TaskPrStatusMixin
 from apps.sprints.views.task_questions import TaskQuestionsMixin
@@ -129,7 +130,7 @@ from clients.github import (
     ),
 )
 class TaskViewSet(
-    ActivityFeedMixin, TaskMineMixin, TaskDomainMixin, TaskBranchFilesMixin, TaskBranchFileSaveMixin, TaskChatMixin, TaskUsageMixin, TaskSandboxRebuildMixin, TaskBranchSyncMixin, TaskReopenMixin, TaskMoveMixin, TaskMessagesMixin, TaskFileChangeMixin, TaskQaMixin, TaskDesignReviewMixin, TaskCodeReviewMixin, TaskPrStatusMixin, TaskPushesMixin, TaskPrFilesMixin, TaskSandboxesMixin, TaskAgentProposalsMixin, TaskServerCommandsMixin, TaskQuestionsMixin,
+    ActivityFeedMixin, TaskMineMixin, TaskDomainMixin, TaskBranchFilesMixin, TaskBranchFileSaveMixin, TaskChatMixin, TaskUsageMixin, TaskSandboxRebuildMixin, TaskBranchSyncMixin, TaskReopenMixin, TaskMoveMixin, TaskMessagesMixin, TaskHistoryMixin, TaskFileChangeMixin, TaskQaMixin, TaskDesignReviewMixin, TaskCodeReviewMixin, TaskPrStatusMixin, TaskPushesMixin, TaskPrFilesMixin, TaskSandboxesMixin, TaskAgentProposalsMixin, TaskServerCommandsMixin, TaskQuestionsMixin,
     TaskRunOutputMixin, DestroyModelMixin, ReadOnlyModelViewSet,
 ):
     serializer_class = TaskSerializer

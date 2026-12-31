@@ -45,15 +45,36 @@ class FlowEntryTests(FlowCase):
         with self.assertRaises(StageFull):
             self.move(second, TaskStatus.BUILD)
 
-    def test_should_let_work_sent_back_into_a_full_build(self) -> None:
+    def test_should_let_work_flow_sends_back_into_a_full_build(self) -> None:
+        from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
+
         self.fill(TaskStatus.BUILD, 2)
         returned = self.ticket(TaskStatus.TEST)
 
-        self.move(returned, TaskStatus.BUILD)
+        TaskStageRouter.carry(returned, TaskStatus.BUILD)
 
+        returned.refresh_from_db()
         self.assertEqual(returned.status, TaskStatus.BUILD)
         with self.assertRaises(StageFull):
             self.move(self.ticket(), TaskStatus.BUILD)
+
+    def test_should_hold_a_card_a_person_drags_back_into_a_full_build(self) -> None:
+        self.fill(TaskStatus.BUILD, 2)
+        dragged = self.ticket(TaskStatus.TEST)
+
+        with self.assertRaises(StageFull):
+            self.move(dragged, TaskStatus.BUILD)
+
+    def test_should_hold_work_moving_on_into_a_full_stage_though_its_pull_request_merged(self) -> None:
+        from apps.github.models import PullRequest, PullRequestStatus
+        from apps.sprints.services.tasks.task_stage_router import TaskStageRouter
+
+        self.fill(TaskStatus.DEPLOY, 2)
+        tested = self.ticket(TaskStatus.TEST, github_pr_number=7)
+        PullRequest.objects.create(project=self.project, task=tested, pr_number=7, status=PullRequestStatus.MERGED)
+
+        with self.assertRaises(StageFull):
+            TaskStageRouter.carry(tested, TaskStatus.DEPLOY)
 
     def test_should_let_an_urgent_ticket_in_over_the_limit(self) -> None:
         self.fill(TaskStatus.BUILD, 2)

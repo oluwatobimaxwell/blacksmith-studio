@@ -1,7 +1,7 @@
 import { ShellPage } from '@blacksmith/common/shell-page'
 import { PlaceRedirect, usePlace } from '@blacksmith/common/place'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { SPRINT_WIDEN_KEY } from '@/shared/utils'
 import { useSprintDetail } from '../hooks'
 import { HeaderSkeleton } from './header-skeleton'

@@ -16,6 +16,8 @@ import logging
 
 from celery import shared_task
 
+from apps.projects.models.enums.file_encoding import FileEncoding
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -147,6 +149,31 @@ def build_project_base(project_id: str) -> dict:
 
 
 @shared_task(
+    name='sandboxes.free',
+    queue='codebase',
+    # Saving its apps, then removing a container or its volume.
+    soft_time_limit=120,
+    time_limit=180,
+)
+def free_sandbox(*, sandbox_id: str) -> dict:
+    """Free a sandbox a person asked to: put down, as the reconciler puts one down, if nothing works in it by now."""
+    from apps.sandboxes.enums import SandboxState
+    from apps.sandboxes.models import Sandbox
+    from apps.sandboxes.services import SandboxService
+
+    record = Sandbox.objects.filter(pk=sandbox_id, state=SandboxState.READY).without_open_lease().first()
+    if record is None:
+        logger.info('sandbox: %s is in use or already down, not freed', sandbox_id)
+        return {'ok': False, 'reason': 'in_use_or_down'}
+    try:
+        SandboxService().free(record, message='Freed by request.')
+    except Exception as exc:  # noqa: BLE001 — the reconciler corrects the row
+        logger.exception('sandbox: could not free %s', sandbox_id)
+        return {'ok': False, 'reason': str(exc)[:200]}
+    return {'ok': True, 'state': record.state}
+
+
+@shared_task(
     name='sandboxes.discard_for_task',
     queue='codebase',
     # Removing a container and writing a row. Nothing here waits on a
@@ -264,6 +291,7 @@ def save_file(
     path: str,
     content: str,
     opened_sha: str,
+    encoding: str = FileEncoding.UTF8,
     user_id: str = '',
     app_id: str = '',
     task_id: str = '',
@@ -284,7 +312,14 @@ def save_file(
         return {'ok': False, 'reason': 'no_task'}
     requester = get_user_model().objects.filter(pk=user_id, is_active=True).first() if user_id else None
     outcome = FileSaves().save(
-        subject, save_id=save_id, path=path, content=content, opened_sha=opened_sha, requester=requester, app=app
+        subject,
+        save_id=save_id,
+        path=path,
+        content=content,
+        opened_sha=opened_sha,
+        requester=requester,
+        app=app,
+        encoding=encoding,
     )
     return {'ok': True, 'outcome': outcome}
 

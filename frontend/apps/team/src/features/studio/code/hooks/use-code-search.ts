@@ -5,6 +5,7 @@ import { useStableCallback } from '@/shared/hooks'
 import { studioActions, useStudioView } from '@/stores'
 import { searchSummary } from '../utils/search-summary'
 import { useCodeSearchHotkey } from './use-code-search-hotkey'
+import { useIsTabShown } from '../../screen/hooks/use-is-tab-shown'
 
 /**
  * Searching a ticket's or a chat's code from the top of the Code page's explorer. While there is a search, what it found takes
@@ -29,7 +30,8 @@ export function useCodeSearch(target: ChatTarget) {
     inputRef.current?.focus()
     inputRef.current?.select()
   })
-  useCodeSearchHotkey(focus)
+  // The studio answers it while the Code tab is kept behind another, opening the tab on its search.
+  useCodeSearchHotkey(focus, useIsTabShown())
 
   useEffect(() => {
     if (query !== kept) studioActions.update(id, { query })

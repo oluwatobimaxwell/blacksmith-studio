@@ -8,7 +8,17 @@ import type { AppTool } from './app-tool.js'
 import { StudioBackend } from './studio-backend.js'
 import { CallSignature } from './call-signature.js'
 import { StudioRequest } from './studio-request.js'
-import { appToolsOf, BodyTooLarge, jsonOf, mcpAnswer, readBody, sendJson, type AppTools } from './utils/index.js'
+import { RouteRefusal } from './route-refusal.js'
+import {
+  appToolsOf,
+  BodyTooLarge,
+  failureAnswer,
+  jsonOf,
+  mcpAnswer,
+  readBody,
+  sendJson,
+  type AppTools,
+} from './utils/index.js'
 
 export interface AppServerOptions {
   /** The API date the manifest names, as `studioApi`; by default the one this SDK's typed calls speak. */
@@ -56,8 +66,9 @@ export class AppServer {
   /** The Node request handler, for a server of the app's own. */
   readonly handler = (incoming: IncomingMessage, response: ServerResponse) => {
     this.answer(incoming, response).catch((error) => {
-      console.error(error)
-      if (!response.headersSent) sendJson(response, 500, { detail: 'The app failed to answer.' })
+      const { status, detail } = failureAnswer(error)
+      if (!(error instanceof RouteRefusal)) console.error(error)
+      if (!response.headersSent) sendJson(response, status, { detail })
     })
   }
 

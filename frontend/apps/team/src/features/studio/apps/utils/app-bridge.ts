@@ -2,6 +2,7 @@ import {
   BRIDGE_PROTOCOL,
   BridgeMethod,
   rpcMessageOf,
+  rpcNotice,
   rpcResult,
   type HostCapabilities,
   type HostContext,
@@ -28,8 +29,7 @@ export const initialized = (
   } satisfies HostInitialized)
 
 /** The notice a screen gets when its context changes, as when the page turns dark. */
-export const contextChanged = (context: HostContext) => ({
-  jsonrpc: '2.0',
-  method: BridgeMethod.ContextChanged,
-  params: context,
-})
+export const contextChanged = (context: HostContext) => rpcNotice(BridgeMethod.ContextChanged, context)
+
+/** The notice a screen gets when the person dismisses the shade Studio lays around its overlay. */
+export const overlayDismissed = () => rpcNotice(BridgeMethod.DismissOverlay)

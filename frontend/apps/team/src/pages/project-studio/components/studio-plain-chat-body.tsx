@@ -1,8 +1,7 @@
 import { PlainChatThread } from '@/features/studio-panel'
 import { StepPanel } from '@/features/studio/side-panel/components/step-panel'
 import { OpenArtifactContext } from '@/features/studio/composer/components/open-artifact-context'
-import { KeptAppTabs } from '@/features/studio/apps/components/kept-app-tabs'
-import { StudioMain } from '@/features/studio/screen/components/studio-main'
+import { StudioTabBody } from '@/features/studio/screen/components/pane/studio-tab-body'
 import type { ChatsSidebarState } from '@/features/studio-shell'
 import { isChatUnstarted } from '@/features/studio/conversation/utils/is-chat-unstarted'
 import { usePlainChatStudio } from '../hooks/use-plain-chat-studio'
@@ -50,22 +49,22 @@ export function StudioPlainChatBody({ projectId, chatId, sidebar, onLeave }: Pro
             emptyBelow={<ChatRecent />}
           />
         }
-        step={
-          studio.panel.selection && <StepPanel work={null} panel={studio.panel} selection={studio.panel.selection} />
-        }
         tabs={studio.tabs}
-        kept={<KeptAppTabs key={chatId} page={studio.panel.selection ? null : page} subject={subject} work={null} />}
-        page={
-          page && (
-            <StudioMain
-              page={page}
-              subject={subject}
-              work={null}
-              onPickTicket={attached.addTicket}
-              onPickThreat={attached.addThreat}
-              logHandoff={studio.logHandoff}
-            />
-          )
+        body={
+          <StudioTabBody
+            tabs={studio.tabs}
+            page={page}
+            step={
+              studio.panel.selection && (
+                <StepPanel work={null} panel={studio.panel} selection={studio.panel.selection} />
+              )
+            }
+            subject={subject}
+            work={null}
+            onPickTicket={attached.addTicket}
+            onPickThreat={attached.addThreat}
+            logHandoff={studio.logHandoff}
+          />
         }
       />
     </OpenArtifactContext.Provider>

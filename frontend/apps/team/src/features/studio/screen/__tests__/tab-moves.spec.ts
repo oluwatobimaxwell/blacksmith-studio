@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_STUDIO_VIEW, type StudioView } from '@/stores'
-import { closeTab, moveTab, openCode, openCodeSearch, openTab } from '../utils/tab-moves'
+import { closeTab, moveTab, openChanges, openCode, openCodeSearch, openTab } from '../utils/tab-moves'
 
 const view = (over: Partial<StudioView> = {}): StudioView => ({ ...EMPTY_STUDIO_VIEW, ...over })
 
@@ -63,7 +63,17 @@ describe('openCode', () => {
     expect(openCode(view({ file: 'old.py', line: 3 }), null)).toMatchObject({ file: '', line: 0 })
   })
 
+  it("should bring back the chat's own branch, which a file pointed at in the chat is on", () => {
+    expect(openCode(view({ branch: 'S1-002-logout' }), 'src/app.py')).toMatchObject({ branch: '' })
+  })
+
   it('should put the cursor in the search on the Code tab', () => {
     expect(openCodeSearch(view())).toMatchObject({ page: 'code', focusSearch: true })
+  })
+})
+
+describe('openChanges', () => {
+  it('should open Changes on the branch given', () => {
+    expect(openChanges(view(), 'S1-002-logout')).toMatchObject({ page: 'changes', branch: 'S1-002-logout' })
   })
 })

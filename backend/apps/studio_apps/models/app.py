@@ -37,6 +37,10 @@ class App(BaseModel):
     )
     #: The first label of its own origin on the apps domain: `<origin_label>.<apps domain>`.
     origin_label = models.CharField(max_length=24, unique=True)
+    #: Where Studio keeps the icon its manifest's `logo` names, as of its latest save: a file of its own in Studio's
+    #: storage, named by its sha256, so the icon shows while no machine runs the app. '' when it has none. A dev
+    #: install has the one of the app it is built from.
+    logo_key = models.CharField(max_length=200, blank=True, default='')
 
     class Meta:
         ordering = ['key']
@@ -61,7 +65,23 @@ class App(BaseModel):
     def dev_key(app_id: str, organization_id, user_id) -> str:
         """A dev install's key: its manifest's id and one per developer and workspace."""
         digest = hashlib.sha256(f'{organization_id}:{user_id}'.encode()).hexdigest()[:10]
-        return f'{app_id}.dev-{digest}'
+        return f'{App.dev_key_prefix(app_id)}{digest}'
+
+    @staticmethod
+    def dev_key_prefix(app_id: str) -> str:
+        """What every dev install's key of the app `app_id` starts with."""
+        return f'{app_id}.dev-'
+
+    @staticmethod
+    def own_of(app_id: str, publisher_id) -> App | None:
+        """The workspace's own app with the manifest id `app_id`, the one its dev installs are built from."""
+        return App.objects.filter(key=app_id, publisher_id=publisher_id, developer__isnull=True).first()
+
+    def dev_installs(self):
+        """The dev installs of this app, the workspace's own: its id's, in its workspace."""
+        return App.objects.filter(
+            key__startswith=self.dev_key_prefix(self.key), publisher_id=self.publisher_id, developer__isnull=False
+        )
 
     @staticmethod
     def label_for(key: str) -> str:

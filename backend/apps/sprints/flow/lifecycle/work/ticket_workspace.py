@@ -12,6 +12,8 @@ from utils.refusal import Refusal
 
 #: What the owner of a ticket an agent could not start on does once they have dealt with why.
 RESTART = 'Then move the ticket out of this stage and back to start it again.'
+#: What the owner of a ticket an agent's part of an automatic stage handed back does: unblocking starts it again.
+UNBLOCK = 'Unblock the ticket to start the stage again.'
 
 
 class TicketWorkspace:

@@ -23,6 +23,11 @@ describe('OrDivider', () => {
     expect(screen.getByRole('separator')).toHaveAttribute('aria-label', 'or')
   })
 
+  it('should keep a plain label in its own case', () => {
+    render(<OrDivider label="or with email" isPlain />)
+    expect(screen.getByText('or with email')).toHaveStyle({ textTransform: 'none' })
+  })
+
   it('should pass through additional props', () => {
     render(<OrDivider data-testid="d" mt="lg" />)
     expect(screen.getByTestId('d')).toBeInTheDocument()

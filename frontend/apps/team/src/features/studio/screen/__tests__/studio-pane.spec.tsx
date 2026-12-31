@@ -23,13 +23,7 @@ function show(side: StudioSideState['side']) {
     showChat: vi.fn(),
   }
   render(
-    <StudioPane
-      tabs={tabs}
-      side={state}
-      page={<p>Page</p>}
-      step={null}
-      leading={<button type="button">Show the chats</button>}
-    />,
+    <StudioPane tabs={tabs} side={state} body={<p>Page</p>} leading={<button type="button">Show the chats</button>} />,
   )
   return state
 }

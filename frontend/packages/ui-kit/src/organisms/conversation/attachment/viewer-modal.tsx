@@ -5,12 +5,15 @@ import { ViewerBody } from './viewer-renderers'
 import { ViewerHeader } from './viewer-header'
 import type { ConversationAttachment } from '../types'
 import type { GalleryStep } from './gallery-step'
+import type { ViewerRemoval } from './viewer-removal'
 
 interface AttachmentViewerModalProps {
   attachment: ConversationAttachment | null
   onClose: () => void
   /** Where a picture sits in the row it was opened from, to step to the ones beside it. */
   step?: GalleryStep
+  /** Taking the open file off what it was opened from; left out, there is no control. */
+  removal?: ViewerRemoval
 }
 
 /**
@@ -19,10 +22,11 @@ interface AttachmentViewerModalProps {
  * gets the right renderer for its kind via `ViewerBody`, with its
  * filename + download in the header strip.
  */
-export function AttachmentViewerModal({ attachment, onClose, step }: AttachmentViewerModalProps) {
+export function AttachmentViewerModal({ attachment, onClose, step, removal }: AttachmentViewerModalProps) {
   const isOpen = attachment !== null
   const kind = attachment ? getAttachmentKind(attachment) : 'other'
-  if (attachment && kind === 'image') return <ImageLightbox attachment={attachment} onClose={onClose} step={step} />
+  if (attachment && kind === 'image')
+    return <ImageLightbox attachment={attachment} onClose={onClose} step={step} removal={removal} />
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="full" motionPreset="slideInBottom">
@@ -38,7 +42,7 @@ export function AttachmentViewerModal({ attachment, onClose, step }: AttachmentV
       >
         {attachment && (
           <>
-            <ViewerHeader attachment={attachment} onClose={onClose} />
+            <ViewerHeader attachment={attachment} onClose={onClose} removal={removal} />
             <ModalBody
               flex={1}
               display="flex"

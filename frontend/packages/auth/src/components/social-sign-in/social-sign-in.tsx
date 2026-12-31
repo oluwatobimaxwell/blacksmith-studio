@@ -26,7 +26,7 @@ export function SocialSignIn({ onSuccess }: SocialSignInProps) {
   if (adapter.socialProviders.length === 0) return null
 
   return (
-    <Flex direction="column" align="stretch" gap="md">
+    <Flex direction="column" align="stretch" gap="sm">
       {adapter.socialProviders.map((provider) => (
         <SocialSignInButton
           key={provider}
@@ -41,7 +41,7 @@ export function SocialSignIn({ onSuccess }: SocialSignInProps) {
         />
       ))}
       {error && !isCancelledSignIn(error.code) && <Alert intent="danger">{error.message}</Alert>}
-      <OrDivider label="or with email" />
+      <OrDivider label="or with email" isPlain pt="xs" />
     </Flex>
   )
 }

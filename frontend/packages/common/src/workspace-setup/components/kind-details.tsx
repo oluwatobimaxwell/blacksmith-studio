@@ -1,3 +1,4 @@
+import { useFormState } from 'react-hook-form'
 import { VStack } from '@chakra-ui/react'
 import { Text, TextField } from '@blacksmith/ui-kit'
 import type { WorkspaceSetupFormModel } from '../hooks'
@@ -9,7 +10,9 @@ interface Props {
 
 /** What a kind of workspace needs: where it continues, why it has no trial, and its name and billing email. */
 export function KindDetails({ setup }: Props) {
-  const { register, formState } = setup.form
+  const { register, control } = setup.form
+  // Subscribed, not read off the form: the form changes these in place, which React does not see.
+  const formState = useFormState({ control })
   const { title, naming } = setup.kindOption
 
   return (

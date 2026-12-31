@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { DOCS_CHAT_VIEW } from '@/router/chat-views'
+import { DOCS_CHAT_VIEW } from '@/shared/chat-views'
 
 const ProjectDocPage = lazy(() => import('./project-doc'))
 const ProjectDocsPage = lazy(() => import('./project-docs'))

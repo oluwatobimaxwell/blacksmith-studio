@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { studioActions, VIEW_PARAMS, viewFromAddress } from '@/stores'
 
 /** An address that says how to show the chat, from a link shared or kept from before: a tab in its path, the rest in

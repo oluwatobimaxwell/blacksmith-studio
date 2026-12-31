@@ -754,3 +754,29 @@ class FullNodeTests(_Acquire):
             self._start(freed=False)
 
         self.assertEqual(self.started.call_count, 1)
+
+
+class SandboxFreeTests(TestCase):
+    """Freeing by request says a machine may be free, where putting one down for the reconciler does not."""
+
+    def test_a_suspended_sandbox_is_announced_freed(self) -> None:
+        record = Sandbox(state=SandboxState.READY)
+
+        def suspend(target, **_):
+            target.state = SandboxState.SUSPENDED
+
+        with patch.object(SandboxService, 'put_down', side_effect=suspend), \
+                patch.object(SandboxService, '_freed') as freed:
+            SandboxService().free(record)
+        freed.assert_called_once_with(record)
+
+    def test_a_discarded_sandbox_is_announced_by_its_discard(self) -> None:
+        record = Sandbox(state=SandboxState.READY)
+
+        def discard(target, **_):
+            target.state = SandboxState.FINISHED
+
+        with patch.object(SandboxService, 'put_down', side_effect=discard), \
+                patch.object(SandboxService, '_freed') as freed:
+            SandboxService().free(record)
+        freed.assert_not_called()

@@ -45,6 +45,7 @@ export function useAppStep({ chat, block, isLive, isRunLive }: Args) {
   return {
     name,
     appKey: block.key,
+    logoUrl: codebase?.logo_url ?? '',
     status: appCardStatus({ isLive, isMaking, refusal, isMade: Boolean(answer?.appId) }),
     refusal,
     showCode: appId ? () => page.openAppCode(appId) : undefined,

@@ -10,7 +10,7 @@ const openTicket = vi.fn()
 vi.mock('@/shared/hooks', () => ({ useCurrentProject: () => ({ projectId: 'p1', project: current.project }) }))
 vi.mock('@blacksmith/common/place', () => ({ usePlace: () => ({ go }) }))
 vi.mock('@/shared/ticket-link', () => ({ useTicketDrawer: () => ({ open: openTicket }) }))
-vi.mock('@/router/use-build-path', () => ({
+vi.mock('@/shared/hooks/use-build-path', () => ({
   useBuildPath: () => ({ build: (path: string, params: Record<string, string>) => `${path}:${params.sprintId}` }),
 }))
 vi.mock('@/api/hooks/flow', () => ({

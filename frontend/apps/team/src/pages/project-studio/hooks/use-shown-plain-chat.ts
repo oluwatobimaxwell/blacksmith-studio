@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { newChatActions, useNewChat } from '@/stores'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useTransitionNavigate } from '@/shared/hooks'
 
 interface Route {

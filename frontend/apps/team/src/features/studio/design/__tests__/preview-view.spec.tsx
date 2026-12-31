@@ -74,7 +74,7 @@ describe('PreviewView', () => {
     render()
 
     expect(await screen.findByRole('link', { name: 'https://sct.example.dev' })).toBeInTheDocument()
-    expect(screen.getAllByText('Live')).toHaveLength(2)
+    await waitFor(() => expect(screen.getAllByText('Live')).toHaveLength(2))
     expect(await screen.findByRole('button', { name: /Redeploy/ })).toBeInTheDocument()
   })
 

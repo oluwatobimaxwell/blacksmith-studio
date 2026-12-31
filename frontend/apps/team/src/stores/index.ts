@@ -2,6 +2,7 @@
  * The app's client stores, on Zustand: each a small store made once, read through hooks that select one value, and
  * changed through actions that never subscribe.
  * - `artifacts/`: each artifact being edited, one draft whoever shows it, its unsaved changes kept between visits.
+ * - `attachments/`: what waits above each chat's box to go with its next message, kept between visits.
  * - `board-layouts/`: how each board of tasks was last laid out (board, list, flow), kept between visits.
  * - `board-views/`: where each whiteboard was left, kept between visits.
  * - `drafts/`: the messages being written, one a chat, kept between visits.
@@ -16,6 +17,7 @@
  * - `persistence/`: how stores are kept in the browser.
  */
 export * from './artifacts'
+export * from './attachments'
 export * from './board-layouts'
 export * from './board-views'
 export * from './drafts'

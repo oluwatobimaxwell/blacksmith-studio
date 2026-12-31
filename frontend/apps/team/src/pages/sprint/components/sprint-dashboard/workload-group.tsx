@@ -1,7 +1,7 @@
 import { RecordList } from '@blacksmith/ui-kit'
 import { FoldingGroup, FoldingGroupEmpty, FoldingGroupLink } from '@blacksmith/common/folding-group'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { CappedList } from '@/shared/components/dashboard-card'
 import { useTicketDrawer } from '@/shared/ticket-link'
 import type { WorkloadRow } from '../../utils'

@@ -19,4 +19,14 @@ describe('chatStatus', () => {
       chatStatus(withRun({ state: 'running', phase: 'replying', kind: 'session', end_asked_at: null })),
     ).toMatchObject({ tone: 'working' })
   })
+  it('should say a turn waits for a machine, not that it works', () => {
+    expect(chatStatus(withRun({ state: 'queued', phase: 'preparing', kind: 'session', end_asked_at: null }))).toEqual({
+      text: 'Waiting for a machine',
+      tone: 'waiting',
+    })
+    expect(chatStatus(withRun({ state: 'queued', phase: 'preparing', kind: 'qa', end_asked_at: null }))).toEqual({
+      text: 'Agent is waiting to start',
+      tone: 'waiting',
+    })
+  })
 })

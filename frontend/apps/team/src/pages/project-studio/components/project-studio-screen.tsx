@@ -2,9 +2,7 @@ import type { ProjectSession } from '@blacksmith/api'
 import { AgentWorkerChat } from '@/features/agent-worker'
 import { OriginChatCard, PlainChatPane, type StudioPanelState } from '@/features/studio-panel'
 import { StudioContexts } from '@/features/studio/screen/components/layout/studio-contexts'
-import { KeptAppTabs } from '@/features/studio/apps/components/kept-app-tabs'
-import { StudioMain } from '@/features/studio/screen/components/studio-main'
-import { subjectId } from '@/features/studio/screen/utils/studio-subject'
+import { StudioTabBody } from '@/features/studio/screen/components/pane/studio-tab-body'
 import { PrConfirms } from '@/features/studio/run/components/pr-confirms'
 import { StepPanel } from '@/features/studio/side-panel/components/step-panel'
 import type { ChatsSidebarState } from '@/features/studio-shell'
@@ -67,9 +65,10 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
             status={studio.status}
             machines={chat.machines}
             branch={studio.branch}
-            changes={studio.tabs.changes}
+            changes={studio.changes}
             pr={studio.pr}
             branches={studio.branches}
+            onViewBranchChanges={studio.shownBranch.openChanges}
             projectId={projectId}
             sessionConnectors={chat.controls.sessionConnectors}
             chatWork={studio.chatWork}
@@ -90,32 +89,26 @@ export function ProjectStudioScreen({ projectId, projectName, repoName, session,
           />
         }
         tabs={studio.tabs}
-        page={
-          page && (
-            <StudioMain
-              page={page}
-              subject={work.target}
-              work={work}
-              onPickTicket={chat.composer.pickTicket}
-              onPickThreat={chat.composer.addThreat}
-              logHandoff={chat.composer.logHandoff}
-              origin={
-                session.origin_conversation && (
-                  <PlainChatPane projectId={projectId} chatId={session.origin_conversation.id} />
-                )
-              }
-            />
-          )
-        }
-        step={
-          panel.selection && <StepPanel work={work} panel={panel} selection={panel.selection} projectId={projectId} />
-        }
-        kept={
-          <KeptAppTabs
-            key={subjectId(work.target)}
-            page={panel.selection ? null : page}
+        body={
+          <StudioTabBody
+            tabs={studio.tabs}
+            page={page}
+            step={
+              panel.selection && (
+                <StepPanel work={work} panel={panel} selection={panel.selection} projectId={projectId} />
+              )
+            }
             subject={work.target}
             work={work}
+            branches={studio.shownBranch}
+            onPickTicket={chat.composer.pickTicket}
+            onPickThreat={chat.composer.addThreat}
+            logHandoff={chat.composer.logHandoff}
+            origin={
+              session.origin_conversation && (
+                <PlainChatPane projectId={projectId} chatId={session.origin_conversation.id} />
+              )
+            }
           />
         }
       >

@@ -1,6 +1,6 @@
 import { Flex, SelectField } from '@blacksmith/ui-kit'
 import type { StepPreset } from '../utils'
-import { ExternalLinkButton } from './external-link-button'
+import { ExternalLinkButton } from '@/shared/components/external-link-button'
 
 interface Props {
   preset: StepPreset

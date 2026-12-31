@@ -30,6 +30,17 @@ class AppScreenHeaders:
         return response
 
     @staticmethod
+    def apply_image(response: HttpResponse) -> HttpResponse:
+        """How an image whose address changes with it, such as the icon Studio keeps, is served from an app's origin:
+        cached for good, loading nothing, and shown in Studio's pages."""
+        response['Cache-Control'] = 'public, max-age=31536000, immutable'
+        response['Content-Security-Policy'] = "default-src 'none'; sandbox"
+        response['X-Content-Type-Options'] = 'nosniff'
+        response['Cross-Origin-Resource-Policy'] = 'cross-origin'
+        response['Referrer-Policy'] = 'no-referrer'
+        return response
+
+    @staticmethod
     def content_type(path: str) -> str:
         return mimetypes.guess_type(path)[0] or 'application/octet-stream'
 

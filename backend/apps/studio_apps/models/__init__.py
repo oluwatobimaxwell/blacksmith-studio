@@ -1,6 +1,8 @@
 from .app import App
 from .app_audit_entry import AppAuditEntry
 from .app_backend import AppBackend
+from .app_email import AppEmail
+from .app_email_suppression import AppEmailSuppression
 from .app_event import AppEvent
 from .app_file import AppFile
 from .app_installation import AppInstallation
@@ -15,6 +17,7 @@ from .enums import (
     AppAuditAction,
     AppAuditOutcome,
     AppChatCall,
+    AppEmailState,
     AppEventKind,
     AppFileState,
     AppPublishState,
@@ -36,6 +39,9 @@ __all__ = [
     'AppAuditEntry',
     'AppAuditOutcome',
     'AppBackend',
+    'AppEmail',
+    'AppEmailState',
+    'AppEmailSuppression',
     'AppEvent',
     'AppChatCall',
     'AppEventKind',

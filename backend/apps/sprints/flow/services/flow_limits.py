@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from apps.projects.models import Project
-from apps.sprints.models import FlowSettings, TaskStatus
+from apps.sprints.models import FlowSettings, Task, TaskStatus
 from apps.sprints.flow.services.flow_limit import FlowLimit
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.flow.services.sandbox_capacity import SandboxCapacity
@@ -31,6 +31,15 @@ class FlowLimits:
         if stage not in FlowStages.PER_PERSON:
             return None
         return self._limit(stage, self.people())
+
+    def is_full(self, stage: str) -> bool:
+        """Whether `stage` on the project's board holds its limit already, read with no lock: only urgent work and
+        work sent back get in. A stage with no limit never is."""
+        limit = self.of(stage)
+        if limit is None:
+            return False
+        holding = Task.objects.filter(sprint__project=self._project, sprint__is_backlog=True, status=stage)
+        return holding.count() >= limit.limit
 
     def _limit(self, stage: str, people: int) -> FlowLimit:
         """The fixed number or the team's, and Build never above the sandboxes, whichever set the number."""

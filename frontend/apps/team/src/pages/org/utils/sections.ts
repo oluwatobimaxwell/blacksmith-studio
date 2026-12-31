@@ -6,6 +6,7 @@ import {
   KeyRound,
   LayoutGrid,
   Plug,
+  Server,
   SlidersHorizontal,
   Users,
   Wallet,
@@ -100,6 +101,15 @@ export const ORG_SECTIONS: OrgSection[] = [
     path: Path.OrgSettingsConnectors,
     group: SETTINGS_GROUP,
     capability: 'can_manage_org_settings',
+  },
+  {
+    // The machines its agents work in: for those who manage the workspace's machines.
+    slug: 'settings-sandboxes',
+    label: 'Sandboxes',
+    icon: Server,
+    path: Path.OrgSettingsSandboxes,
+    group: SETTINGS_GROUP,
+    capability: 'can_manage_machines',
   },
   {
     slug: 'permissions',

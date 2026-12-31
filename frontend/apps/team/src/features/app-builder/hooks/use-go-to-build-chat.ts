@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { ProjectSession } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStableCallback } from '@/shared/hooks'
 
 /** Going to a code chat that builds an app, in its own project. */

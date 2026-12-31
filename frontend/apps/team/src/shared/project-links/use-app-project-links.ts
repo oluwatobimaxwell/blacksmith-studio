@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { ProjectLinks } from '@blacksmith/common/project-links'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useTicketDrawer } from '@/shared/ticket-link'
 import { MY_TASKS_PANEL, agentHref, membersHref } from '@/shared/utils'
 

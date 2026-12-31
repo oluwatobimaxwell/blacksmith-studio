@@ -1,15 +1,22 @@
 """The stages a Flow board fills on its own, in the order they are filled: work further on first, so room opened in
-Build is taken before more is planned."""
+a stage is taken by work owed it before more is started behind it."""
 
-import functools
-import operator
+from apps.sprints.models import FlowDraftPart, TaskStatus
 
+from .pull_approved import PullApproved
 from .pull_into_build import PullIntoBuild
 from .pull_into_plan import PullIntoPlan
+from .pull_past_review import PullPastReview
+from .pull_past_test import PullPastTest
 
-PULLS = (PullIntoBuild(), PullIntoPlan())
+PULLS = (
+    PullPastTest(),
+    PullPastReview(TaskStatus.DEPLOY),
+    PullPastReview(TaskStatus.TEST),
+    PullApproved(FlowDraftPart.SPEC),
+    PullIntoBuild(),
+    PullApproved(FlowDraftPart.INTENT),
+    PullIntoPlan(),
+)
 
-#: The projects that fill some stage on their own.
-PULLING = functools.reduce(operator.or_, (pull.switched_on for pull in PULLS))
-
-__all__ = ['PULLING', 'PULLS', 'PullIntoBuild', 'PullIntoPlan']
+__all__ = ['PULLS', 'PullApproved', 'PullIntoBuild', 'PullIntoPlan', 'PullPastReview', 'PullPastTest']

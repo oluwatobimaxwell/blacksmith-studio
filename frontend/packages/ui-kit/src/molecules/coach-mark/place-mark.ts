@@ -1,4 +1,4 @@
-import type { AnchorRect } from './use-anchor-rect'
+import type { AnchorRect } from '../../hooks/use-anchor-rect'
 
 export type CoachMarkSide = 'top' | 'bottom' | 'left' | 'right'
 

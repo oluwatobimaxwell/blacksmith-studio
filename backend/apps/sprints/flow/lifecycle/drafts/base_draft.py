@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from django.utils import timezone
 
-from apps.sprints.models import FlowDraftPart, Task
+from apps.sprints.models import FlowDraftPart, FlowSettings, Task
 
 
 class BaseDraft:
@@ -65,8 +65,26 @@ class BaseDraft:
         """What the planning agent is asked once the reviewer wants changes."""
         return f'{self.brief(task)}\n\nThe reviewer asked for these changes to the {self.label}:\n\n{note}'
 
+    def moves_on(self, settings: FlowSettings) -> bool:
+        """Whether approving it moves the ticket on by itself: the project's "move on when approved", or its stage
+        run with no one there."""
+        return settings.advance_on_approval or settings.is_automatic(self.stage)
+
+    def move_on(self, actor, task: Task) -> None:
+        """The ticket moved to `next_stage`, as approving the part asks. Raises `StageFull` when it has no room."""
+        # Lazy: the task services load Flow's.
+        from apps.sprints.services.tasks.task_service import TaskService
+
+        TaskService().set_task_status(actor=actor, task=task, status=self.next_stage)
+
+    def approved_at(self, task: Task):
+        return getattr(task, self.approved_at_field)
+
+    def approved_by(self, task: Task):
+        return getattr(task, self.approved_by_field)
+
     def is_approved(self, task: Task) -> bool:
-        return getattr(task, self.approved_at_field) is not None
+        return self.approved_at(task) is not None
 
     def write(self, task: Task, text: str, *, actor) -> None:
         """The text written, its approval taken back: a draft changed after it was approved is approved again."""

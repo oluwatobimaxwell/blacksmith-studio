@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Box } from '@chakra-ui/react'
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@blacksmith/common'
-import { ColorModeToggle, Container, Flex, Link, Text } from '@ui-kit/atoms'
+import { ColorModeToggle, Container, Flex, Text } from '@ui-kit/atoms'
 import { BrandLockup, BrandName } from '@ui-kit/molecules'
+import { LegalLink } from '../legal-link'
 
 interface AuthFrameProps {
   /** The form column's content. */
@@ -17,11 +18,9 @@ interface AuthFrameProps {
  * (`AuthLayout`) and their loading skeleton, so the wait has the page's
  * shape.
  *
- * The picture sits on the left and the form on the right, which is the
- * way round most people have learned to read a sign-in page. Below
- * `lg` the picture goes entirely rather than stacking above the form:
- * eight photographs to scroll past before reaching an email field is a
- * worse phone screen than no photographs at all.
+ * The form sits on the left and the photographs on the right. Below `lg`
+ * the picture goes entirely rather than stacking above the form: a
+ * photograph to scroll past before the email field is worse than none.
  */
 export function AuthFrame({ children, picture }: AuthFrameProps) {
   return (
@@ -45,17 +44,11 @@ export function AuthFrame({ children, picture }: AuthFrameProps) {
           {/* These three live on the marketing site, not in this app —
               routed internally they resolved to nothing. */}
           <Flex justify="center" gap="lg" fontSize="xs">
-            <Link href={TERMS_URL} isExternal color="ink.muted">
-              Terms
-            </Link>
-            <Link href={PRIVACY_URL} isExternal color="ink.muted">
-              Privacy
-            </Link>
-            <Link href={SUPPORT_URL} isExternal color="ink.muted">
-              Support
-            </Link>
+            <LegalLink href={TERMS_URL}>Terms</LegalLink>
+            <LegalLink href={PRIVACY_URL}>Privacy</LegalLink>
+            <LegalLink href={SUPPORT_URL}>Support</LegalLink>
           </Flex>
-          <Text variant="mono" fontSize="11px" color="ink.faint">
+          <Text fontSize="xs" color="ink.faint">
             &copy; {new Date().getFullYear()} <BrandName />
           </Text>
         </Flex>
@@ -67,11 +60,9 @@ export function AuthFrame({ children, picture }: AuthFrameProps) {
           for; an even split makes it a decoration beside the form
           rather than the larger half of the page. */}
       <Box display={{ base: 'none', lg: 'block' }} flex={{ lg: 2 }} minW={0} p="lg">
-        {/* The composition carries its own ground. Without it the gaps
-            between frames take the page background, which is near-white
-            in light mode: the mosaic stopped reading as one object and
-            the pale claim tile disappeared into the page behind it. */}
-        <Box w="full" h="calc(var(--app-dvh) - 48px)" bg="artemis" borderRadius="xl" p="sm" overflow="hidden">
+        {/* The photographs fill this rounded panel; its ground, the
+            sidebar's colour, shows only while the first one loads. */}
+        <Box w="full" h="calc(var(--app-dvh) - 48px)" bg="surface.sidebar" borderRadius="lg" overflow="hidden">
           {picture}
         </Box>
       </Box>

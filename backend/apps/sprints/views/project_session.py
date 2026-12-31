@@ -11,6 +11,7 @@
 `DELETE /project-sessions/<id>/`                           out of the history, its session ended
 `GET    /project-sessions/<id>/runs/`                      its turns, oldest first
 `GET    /project-sessions/<id>/messages/`                  what they said, oldest first
+`GET    /project-sessions/<id>/history/?turns=&upto=`      its newest turns and what was said among them, a page at a time
 `POST   /project-sessions/<id>/messages/`                  say something: read by the running turn, or starts one
 `POST   /project-sessions/artifact/` {document, body}       ask from inside an artifact, in a chat nobody sees
 `POST   /project-sessions/<id>/interrupt/`                 stop the reply; the session stays open
@@ -50,8 +51,11 @@ from apps.sandboxes.serializers import SandboxMachinesSerializer
 from apps.sprints.models import ProjectSession, Task
 from apps.sprints.utils.enums import ProjectSessionKind
 from apps.sprints.serializers import (
+    ChatHistoryQuerySerializer,
+    ChatHistorySerializer,
     PostSessionMessageInputSerializer,
     ProjectSessionSerializer,
+    SessionAppAddedSerializer,
     SessionAppPickSerializer,
     SessionProjectSerializer,
     SessionTaskSerializer,
@@ -66,6 +70,7 @@ from apps.sprints.serializers.sandbox_rebuild import SandboxRebuildSerializer
 from apps.sprints.serializers.task_usage import TaskUsageSerializer
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.utils.mutation_attempt import MutationAttempt
+from apps.sprints.services.chats.chat_history_window import ChatHistoryWindow
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.chats.session_draft import SessionDraft
 from apps.sprints.services.chats.task_to_chat import TaskToChat
@@ -288,7 +293,7 @@ class ProjectSessionViewSet(
         project, _kind = self._scope(request.query_params)
         return Response(ChatCodebaseSerializer(ChatCodebases.for_new(project, request.user), many=True).data)
 
-    @extend_schema(request=SessionAppPickSerializer, responses={200: ProjectSessionSerializer})
+    @extend_schema(request=SessionAppPickSerializer, responses={200: SessionAppAddedSerializer})
     @action(detail=True, methods=['post'], url_path='apps')
     def apps(self, request: Request, pk: str | None = None) -> Response:
         """A Studio app the chat works on too: one of its project's workspace's own that the person may change."""
@@ -301,7 +306,7 @@ class ProjectSessionViewSet(
             session = AppBuilds().add(self.get_object(), request.user, body.validated_data['app'])
         except AppRefused as exc:
             raise ValidationError({'app': exc.said}) from exc
-        return Response(ProjectSessionSerializer(session).data)
+        return Response(SessionAppAddedSerializer(session).data)
 
     @extend_schema(responses={200: ProjectSessionSerializer})
     @action(detail=True, methods=['delete'], url_path=r'apps/(?P<app_id>[^/.]+)')
@@ -332,6 +337,26 @@ class ProjectSessionViewSet(
             .defer('kept_trail__outputs', 'kept_trail__files')
         )
         return Response(TaskRunSerializer(runs, many=True).data)
+
+    @extend_schema(parameters=[ChatHistoryQuerySerializer], responses={200: ChatHistorySerializer})
+    @action(detail=True, methods=['get'], url_path='history', pagination_class=None)
+    def history(self, request: Request, pk: str | None = None) -> Response:
+        """The chat's newest turns up to `upto` and what was said among them, oldest first; `start` is where the
+        next older page reads back from."""
+        session = self.get_object()
+        query = ChatHistoryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        runs = (
+            ProjectSessionService.runs(session)
+            .select_related('kept_trail')
+            .defer('kept_trail__outputs', 'kept_trail__files')
+        )
+        page = ChatHistoryWindow(**query.validated_data).page(runs, ProjectSessionService.messages(session))
+        return Response({
+            'runs': TaskRunSerializer(page.runs, many=True).data,
+            'messages': TaskMessageSerializer(page.messages, many=True, context={'request': request}).data,
+            'start': page.start,
+        })
 
     @extend_schema(methods=['GET'], responses={200: TaskMessageSerializer(many=True)})
     @extend_schema(methods=['POST'], request=PostSessionMessageInputSerializer, responses={201: TaskMessageSerializer})

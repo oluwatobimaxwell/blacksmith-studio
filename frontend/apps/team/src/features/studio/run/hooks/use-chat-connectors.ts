@@ -2,7 +2,7 @@ import type { RunConnector } from '@blacksmith/api'
 import { useProjectConnectors } from '@/api/hooks/connectors'
 import { useConnectorAccount } from '@/features/connectors'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { chatConnectors } from '../utils/chat-connectors'
 

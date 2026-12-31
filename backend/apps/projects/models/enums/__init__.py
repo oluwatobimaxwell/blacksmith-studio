@@ -6,6 +6,7 @@ from .content_origin import ContentOrigin
 from .delivery_mode import DeliveryMode
 from .document_font import DocumentFont
 from .document_format import DocumentFormat
+from .file_encoding import FileEncoding
 
 __all__ = [
     'ArtifactSuggestionStatus',
@@ -14,4 +15,5 @@ __all__ = [
     'DeliveryMode',
     'DocumentFont',
     'DocumentFormat',
+    'FileEncoding',
 ]

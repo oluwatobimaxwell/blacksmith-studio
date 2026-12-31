@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import type { ProjectDocument } from '@blacksmith/api'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 
 /** An artifact's own page, by its id. */
 export function useArtifactHref() {

@@ -1,6 +1,5 @@
 import type { ServerResponse } from 'node:http'
 import type { AppRoute } from './app-route.js'
-import { RouteRefusal } from './route-refusal.js'
 import type { StudioRequest } from './studio-request.js'
 import { sendJson } from './utils/index.js'
 
@@ -14,14 +13,9 @@ export class AppRoutes {
       const params = route.method === request.method ? AppRoutes.paramsOf(route.path, request.path) : null
       if (!params) continue
       const body = request.method === 'GET' ? undefined : request.json()
-      try {
-        const answer = await route.run({ request, params, body })
-        if (answer === undefined) response.writeHead(204).end()
-        else sendJson(response, 200, answer)
-      } catch (error) {
-        if (!(error instanceof RouteRefusal)) throw error
-        sendJson(response, error.status, { detail: error.detail })
-      }
+      const answer = await route.run({ request, params, body })
+      if (answer === undefined) response.writeHead(204).end()
+      else sendJson(response, 200, answer)
       return true
     }
     return false

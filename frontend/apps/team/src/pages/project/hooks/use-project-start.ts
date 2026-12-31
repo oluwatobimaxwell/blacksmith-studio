@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useStudioHref } from '@/features/studio-panel'
 import { useNewSprint } from '@/shared/components/new-sprint-button'
 import { useCurrentProject } from '@/shared/hooks'

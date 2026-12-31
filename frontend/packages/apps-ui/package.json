@@ -10,11 +10,20 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./editors": {
+      "types": "./src/editors/index.ts",
+      "default": "./src/editors/index.ts"
+    },
+    "./files": {
+      "types": "./src/files/index.ts",
+      "default": "./src/files/index.ts"
     }
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "catalogue": "node scripts/component-catalogue.mjs"
   },
   "dependencies": {
     "@blacksmith/ui-kit": "*",

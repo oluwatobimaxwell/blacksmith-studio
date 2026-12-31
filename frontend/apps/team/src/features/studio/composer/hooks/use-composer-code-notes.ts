@@ -5,6 +5,6 @@ const useCodeNotes = (target: ChatTarget, options: { enabled: boolean }) => useC
 
 /** The review comments the next message passes on. */
 export function useComposerCodeNotes(target: ChatTarget) {
-  const { notes, add, remove, clear } = useComposerNotes(target, 'code-notes', useCodeNotes)
-  return { codeNotes: notes, addCodeNotes: add, removeCodeNote: remove, clearCodeNotes: clear }
+  const { notes, add, remove } = useComposerNotes(target, 'code-notes', useCodeNotes)
+  return { codeNotes: notes, addCodeNotes: add, removeCodeNote: remove }
 }

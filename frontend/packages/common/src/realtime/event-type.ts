@@ -46,6 +46,8 @@ export const EventType = {
   Security: 'security',
   Connector: 'connector',
   WorkspaceConnector: 'workspace_connector',
+  /** One of a workspace's sandboxes came up, was taken or let go, or went away: its lists of sandboxes read again. */
+  WorkspaceSandboxes: 'workspace_sandboxes',
   /** An outside app changed for a project: a dev install came or went (`apps_changed`), or its screens changed
    *  (`screens_changed`, with the app's key). */
   App: 'app',

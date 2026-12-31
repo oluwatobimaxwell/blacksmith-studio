@@ -12,9 +12,6 @@ export interface AuthScreenProps {
   children: ReactNode
   /** Footer slot for secondary links (e.g. "Don't have an account? Sign Up"). */
   footer?: ReactNode
-  /** Where the title block sits. `start` everywhere except sign-in,
-   *  which centres its heading over the form the way the design does. */
-  align?: 'start' | 'center'
   /** The route out of this page (e.g. "New here? Create an account"),
    *  under the form, aligned with it. */
   action?: ReactNode
@@ -24,24 +21,22 @@ export interface AuthScreenProps {
  * Page chrome shared by every auth screen. Renders a vertical stack:
  *   title + subtitle  →  alert (if any)  →  body  →  action  →  footer
  *
+ * One head for every auth page, on the form's left edge at the app's page
+ * title size, so moving between them nothing jumps.
+ *
  * Auth-package-local because every consumer is one of the 5 auth pages and
  * the spacing/alignment choices encode the auth-flow visual language.
  */
-export function AuthScreen({ title, subtitle, alert, children, footer, align = 'start', action }: AuthScreenProps) {
+export function AuthScreen({ title, subtitle, alert, children, footer, action }: AuthScreenProps) {
   return (
     <Flex as="section" direction="column" align="stretch" gap="lg" w="full">
-      <Flex direction="column" align={align} gap="xs" textAlign={align === 'center' ? 'center' : 'start'}>
-        <Heading
-          as="h1"
-          size={align === 'center' ? { base: 'xl', md: '2xl' } : 'xl'}
-          lineHeight="tight"
-          sx={{ textWrap: 'balance' }}
-        >
+      <Flex direction="column" gap="xs">
+        <Heading as="h1" size="xl" sx={{ textWrap: 'balance' }}>
           {title}
         </Heading>
         {subtitle && (
-          // Balanced so a centred subtitle does not leave two words
-          // stranded on a line of their own.
+          // Balanced so the subtitle does not leave a word stranded on a
+          // line of its own.
           <Text variant="muted" sx={{ textWrap: 'balance' }}>
             {subtitle}
           </Text>
@@ -55,11 +50,7 @@ export function AuthScreen({ title, subtitle, alert, children, footer, align = '
       {/* Under the form and on its left edge, with everything else on
           the page: on the right above the heading it lined up with
           nothing. */}
-      {action && (
-        <Flex justify={align === 'center' ? 'center' : 'flex-start'} align="center">
-          {action}
-        </Flex>
-      )}
+      {action && <Flex align="center">{action}</Flex>}
 
       {/* No rule above it. The footer used to carry the route to the
           opposite page, which earned a separator; now it is a legal

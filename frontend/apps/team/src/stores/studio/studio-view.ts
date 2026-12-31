@@ -15,6 +15,8 @@ export interface StudioView {
   side: string
   /** The step or test case picked in the chat, by reference; '' for none. */
   step: string
+  /** The branch the Code and Changes tabs read, of those the chat works on; '' for the chat's own. */
+  branch: string
   /** The file open on the Code tab, the Studio app it is a file of by id ('' for the repository's), and the line a
    *  search opened it at (0 for none). */
   file: string
@@ -73,10 +75,12 @@ export interface AppTabView {
   route: string
 }
 
-/** An outside app's tab as last listed: what it is called, and its icon by the name the app gave it. */
+/** An outside app's tab as last listed: what it is called, its icon by the name the app gave it, and its own logo,
+ *  where it has one; none in names kept before apps had logos. */
 export interface AppTabName {
   label: string
   icon: string
+  logoUrl?: string
 }
 
 /** A chat shown as the studio first shows it. */
@@ -86,6 +90,7 @@ export const EMPTY_STUDIO_VIEW: StudioView = {
   tabViews: {},
   side: '',
   step: '',
+  branch: '',
   file: '',
   fileApp: '',
   line: 0,
@@ -120,6 +125,7 @@ export const KEPT_FIELDS = [
   'tabs',
   'tabViews',
   'side',
+  'branch',
   'file',
   'fileApp',
   'line',
@@ -149,6 +155,7 @@ export const PLACE_FIELDS = [
   'tabViews',
   'side',
   'step',
+  'branch',
   'file',
   'fileApp',
   'diff',

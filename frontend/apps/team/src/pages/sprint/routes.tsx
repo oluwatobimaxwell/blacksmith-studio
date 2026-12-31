@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { Path } from '@/router/paths'
-import { SPRINT_CHAT_VIEW } from '@/router/chat-views'
+import { SPRINT_CHAT_VIEW } from '@/shared/chat-views'
 
 const SprintDetailPage = lazy(() => import('./sprint'))
 

@@ -2,7 +2,7 @@ import { SettingsModal } from '@blacksmith/ui-kit'
 import { useFullScreen } from '@blacksmith/common/hooks'
 import { RouteOutlet } from '@blacksmith/common/route-outlet'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCloseOverlayRoute } from '@/shared/hooks'
 import { useWorkspaceSettingsRail } from './hooks/use-workspace-settings-rail'
 

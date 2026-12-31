@@ -17,8 +17,20 @@ export interface SentMessage {
   runId: string | null
 }
 
-/** A code chat's message as a sent message. */
+/** A code chat's message as a sent message, read once for each copy of it, so an entry for a message that did not change
+ *  is the same entry the next time the chat is built. */
 export function sentMessageOf(message: TaskMessage): SentMessage {
+  let sent = read.get(message)
+  if (!sent) {
+    sent = readSentMessage(message)
+    read.set(message, sent)
+  }
+  return sent
+}
+
+const read = new WeakMap<TaskMessage, SentMessage>()
+
+function readSentMessage(message: TaskMessage): SentMessage {
   return {
     id: message.id,
     authorId: message.author?.id ?? null,

@@ -79,7 +79,7 @@ class QaChecklistService:
     @staticmethod
     def _ordered(cases: 'QuerySet[QaCase]') -> Iterable[QaCase]:
         return (
-            cases.select_related('marked_by', 'added_by', 'ticket', 'task__sprint__project', 'session')
+            cases.select_related('marked_by', 'added_by', 'ticket__sprint__project', 'task__sprint__project', 'session')
             .prefetch_related('marks__marked_by', 'marks__evidence')
             .order_by('position', 'created_at')
         )
@@ -125,6 +125,12 @@ class QaChecklistService:
         return pr.head_sha if pr is not None else ''
 
     @classmethod
+    def counted_head_of(cls, case: QaCase) -> str | None:
+        """The commit the case's pass has to be on to count: on the checklist it counts on, its ticket's, a case a chat
+        wrote for one included; a chat's own case's otherwise."""
+        return cls.counted_head(case.task or case.ticket or case.session)
+
+    @classmethod
     def as_known(cls, case: QaCase) -> str:
         """One case as the QA engineer is told it on a later round: whole,
         so it is not worked out again from the code, and how it went."""
@@ -140,7 +146,7 @@ class QaChecklistService:
         last = {QaCaseResult.PASSED: 'passed', QaCaseResult.FAILED: 'failed', QaCaseResult.UNTESTED: 'not run yet'}
         said = f': "{case.note}"' if case.result == QaCaseResult.FAILED and case.note else ''
         ran = last.get(case.result, case.result)
-        if case.result == QaCaseResult.PASSED and not case.passed_on(cls.counted_head(subject_of(case))):
+        if case.result == QaCaseResult.PASSED and not case.passed_on(cls.counted_head_of(case)):
             ran = 'passed on an earlier commit, so run it again'
         lines.append(f'  Last run: {ran}{said}')
         return '\n'.join(lines)
@@ -302,7 +308,7 @@ class QaChecklistService:
             case.marked_by = user if tested else None
             case.marked_by_agent_slug = mark.marked_by_agent_slug
             case.marked_at = mark.created_at if tested else None
-            case.marked_on_sha = (self.counted_head(subject) or '') if tested else ''
+            case.marked_on_sha = (self.counted_head_of(case) or '') if tested else ''
             case.save(
                 update_fields=[
                     'result',

@@ -63,7 +63,7 @@ class FlowStages:
 
     @classmethod
     def is_back(cls, from_status: str, to_status: str) -> bool:
-        """Work going back to an earlier stage: sent back, which always gets in."""
+        """Work going back to an earlier stage. Flow's own send-backs get in however full it is (`OverLimit`)."""
         if from_status not in cls.ORDER or to_status not in cls.ORDER:
             return False
         return cls.ORDER.index(to_status) < cls.ORDER.index(from_status)

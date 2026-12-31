@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from apps.studio_apps.grants import AppGrant
-from apps.studio_apps.manifests.app_permission import AppPermission
 from apps.studio_apps.models import AppInstallation, DataAccess, DataArea
 
 __all__ = ['AppCaller']
@@ -25,10 +24,9 @@ class AppCaller:
 
     def refusal(self, area: str, access: str) -> str | None:
         """Why it may not reach the area so, or none when it may."""
-        named = DataArea(area).label.lower()
-        if not AppGrant.allows(self.installation.granted, area, access):
-            verb = 'change' if access == DataAccess.CHANGE else 'read'
-            return f'This app was not given "{AppPermission.scope_of(area, access)}": it may not {verb} {named} here.'
-        if self.read_only and access == DataAccess.CHANGE:
-            return f'This token only reads: ask for one that may change {named}.'
+        refusal = AppGrant.refusal(self.installation.granted, area, access)
+        if refusal:
+            return refusal
+        if self.read_only and access != DataAccess.READ:
+            return f'This token only reads: ask for one that may {access} {DataArea(area).label.lower()}.'
         return None

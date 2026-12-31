@@ -3,7 +3,7 @@ import { getErrorMessage } from '@blacksmith/api'
 import { useDisclosure, useToast } from '@blacksmith/ui-kit'
 import { useDeleteProject } from '@/api/hooks/projects'
 import { Path } from '@/router/paths'
-import { useBuildPath } from '@/router/use-build-path'
+import { useBuildPath } from '@/shared/hooks/use-build-path'
 
 export interface UseDeleteProjectActionResult {
   isOpen: boolean

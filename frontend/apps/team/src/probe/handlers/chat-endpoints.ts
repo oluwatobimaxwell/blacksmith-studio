@@ -13,7 +13,7 @@ const NO_DESIGN = { required: false, needed: null, result: '', reviews: [], note
 const NO_QA = { cases: [], total: 0, passed: 0, failed: 0, left: 0, can_mark: true, gates: false }
 
 /** Every read of one chat's work, under `base` (a ticket's or a project session's address, its id as `:id`):
- *  its messages, runs, machine, code, changes, pushes, review, test cases and pull request. */
+ *  its messages, history, machine, code, changes, pushes, review, test cases and pull request. */
 export function chatEndpoints(base: string, chatOf: (id: string) => TicketChat | undefined) {
   const api = (path: string) => `${LEDGER.apiUrl}${base}${path}`
   const chat = (params: Record<string, unknown>) => chatOf(String(params.id))
@@ -25,7 +25,10 @@ export function chatEndpoints(base: string, chatOf: (id: string) => TicketChat |
       const message = activeScene()?.onMessage?.(String(params.id), body)
       return sceneAnswer(message)
     }),
-    http.get(api('/runs/'), ({ params }) => HttpResponse.json(chat(params)?.runs ?? [])),
+    // The whole chat on one page: the probe's chats are short.
+    http.get(api('/history/'), ({ params }) =>
+      HttpResponse.json({ runs: chat(params)?.runs ?? [], messages: chat(params)?.messages ?? [], start: null }),
+    ),
     http.get(api('/sandboxes/'), ({ params }) =>
       HttpResponse.json(
         chat(params)?.machines ?? { task_id: null, session_id: null, at: '2026-12-02T09:29:00Z', machines: [] },

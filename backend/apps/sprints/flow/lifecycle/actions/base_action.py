@@ -37,6 +37,11 @@ class BaseAction:
         """Whether this step calls for the action. Most run on every one."""
         return True
 
+    def agent_slug(self) -> str:
+        """The agent whose part the action is, named when its ticket goes back to its owner after its run failed; ''
+        for an action no agent does."""
+        return ''
+
     def run(self, step: FlowStep) -> ActionResult:
         """Does the action. An agent action returns the chat it started or works in, which its run links to and, when
         `waiting`, finishes with. Raises `ActionRefused` for a reason the person can act on."""

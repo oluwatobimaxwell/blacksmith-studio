@@ -31,12 +31,8 @@ interface Props {
   /** The conversation, in the middle. */
   chat: ReactNode
   tabs: StudioTabsState
-  /** The open tab's page; none with no tab open. */
-  page: ReactNode
-  /** A step picked in the chat, in a tab of its own; none when none is. */
-  step?: ReactNode
-  /** Outside apps' tabs, kept loaded under the page. */
-  kept?: ReactNode
+  /** Under the tabs: the shown tab's page, a step picked in the chat, or what can be opened (`StudioTabBody`). */
+  body: ReactNode
   onDragStart?: DragEventHandler
   /** Dialogs and the like, outside the frame. */
   children?: ReactNode
@@ -55,9 +51,7 @@ export function StudioScreenShell({
   details,
   chat,
   tabs,
-  page,
-  step = null,
-  kept = null,
+  body,
   onDragStart,
   children,
 }: Props) {
@@ -94,9 +88,7 @@ export function StudioScreenShell({
             tabs={tabs}
             side={side}
             leading={<ChatsBarSwitch isOpen={sidebar.isOpen} onToggle={sidebar.toggle} foldGap="xs" />}
-            page={page}
-            step={step}
-            kept={kept}
+            body={body}
           />
         }
       >

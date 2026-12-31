@@ -263,7 +263,7 @@ class CodebaseFileService:
         media_type = cls.image_type(path)
         if media_type:
             encoded = base64.b64encode(data).decode('ascii')
-            return FileContent(path=path, content=encoded, size_bytes=len(data), lines=0, encoding='base64', media_type=media_type)
+            return FileContent(path=path, content=encoded, size_bytes=len(data), lines=0, encoding='base64', media_type=media_type, sha=cls.sha(data))
         if b'\x00' in data[:SNIFF_BYTES]:
             raise CodebaseReadError(
                 'binary',

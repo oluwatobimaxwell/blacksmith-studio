@@ -12,7 +12,7 @@ from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
-from apps.sprints.flow.lifecycle.work.ticket_workspace import TicketWorkspace
+from apps.sprints.flow.lifecycle.work.ticket_workspace import UNBLOCK, TicketWorkspace
 from apps.sprints.models import TaskStatus
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
@@ -62,7 +62,7 @@ class StageAgentAction(BaseAction):
         if (settled := self._settled(step)) is not None:
             return settled
         why = self.unfinished(step)
-        TicketWorkspace.hand_back(step.task, self.agent_slug(), f'{why} {self.LOOK}')
+        TicketWorkspace.hand_back(step.task, self.agent_slug(), f'{why} {self.LOOK} {UNBLOCK}')
         raise ActionRefused(why)
 
     def ticket_changed(self, step: FlowStep) -> ActionResult | None:

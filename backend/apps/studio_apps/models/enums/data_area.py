@@ -11,3 +11,5 @@ class DataArea(models.TextChoices):
     CODE = 'code', 'Code'
     ENVIRONMENTS = 'environments', 'Environments'
     MEMBERS = 'members', 'Members'
+    #: Email from the app to any address, with Studio's own mail (`email:send`).
+    EMAIL = 'email', 'Email'

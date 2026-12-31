@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from django.db.models import Q
-
 from apps.sprints.flow.services.flow_entry import FlowEntry
 from apps.sprints.flow.services.pulls.base_pull import BasePull
 from apps.sprints.models import FlowSettings, Task, TaskStatus
@@ -16,7 +14,7 @@ class PullIntoBuild(BasePull):
     dependency, not blocked, and an owner with room for more unless it is urgent."""
 
     source = TaskStatus.SPECS
-    switched_on = Q(auto_pull=True)
+    target = TaskStatus.BUILD
 
     def applies(self, settings: FlowSettings) -> bool:
         return settings.auto_pull

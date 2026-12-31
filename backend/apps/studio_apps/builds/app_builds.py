@@ -8,7 +8,7 @@ from typing import Any
 
 from django.db import transaction
 
-from apps.sandboxes.models import SandboxOperation
+from apps.sandboxes.models import Sandbox, SandboxOperation
 from apps.sprints.models import ProjectSession
 from apps.studio_apps.builds.chat_app_notices import ChatAppNotices
 from apps.studio_apps.exceptions import AppRefused
@@ -23,7 +23,6 @@ class AppBuilds:
     def add(session: ProjectSession, user: Any, app_id: Any) -> ProjectSession:
         """The chat set to work on the app too: one of its project's workspace's own, that `user` may change. With the
         chat's machine up, the app is brought in and its `dev` started now, not at the chat's next message."""
-        from apps.sandboxes.services.branch_sync import BranchSync
         from apps.studio_apps.tasks import start_app_dev
 
         app = (
@@ -35,7 +34,7 @@ class AppBuilds:
         if refusal:
             raise AppRefused(refusal)
         session.apps.add(app)
-        machine = BranchSync.machine(session)
+        machine = AppBuilds.machine_up(session)
         if machine is not None:
             transaction.on_commit(
                 lambda: start_app_dev.delay(session_id=str(session.pk), app_id=str(app.pk), sandbox_id=str(machine.pk)),
@@ -43,6 +42,14 @@ class AppBuilds:
             )
         ChatAppNotices(session).changed()
         return session
+
+    @staticmethod
+    def machine_up(session: ProjectSession) -> Sandbox | None:
+        """The chat's machine that is up, which an app added now has its `dev` started on at once; None while the chat
+        has ended or sleeps, when the app waits for the chat to work again."""
+        from apps.sandboxes.services.branch_sync import BranchSync
+
+        return BranchSync.machine(session)
 
     @staticmethod
     def remove(session: ProjectSession, app_id: Any) -> ProjectSession:
