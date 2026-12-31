@@ -10,23 +10,34 @@ describe('starters', () => {
       'AGENTS.md',
       'manifest.json',
       'package.json',
+      'server/checks/note-input.ts',
       'server/index.ts',
+      'server/routes/get-ticket-note.ts',
       'server/routes/get-ticket-summary.ts',
       'server/routes/index.ts',
+      'server/routes/save-ticket-note.ts',
+      'server/services/ticket-notes.ts',
       'server/services/ticket-summaries.ts',
+      'server/stores/note-store.ts',
       'server/tools/greet.ts',
       'server/tools/index.ts',
+      'shared/ticket-note.ts',
       'shared/ticket-summary.ts',
       'tsconfig.json',
       'ui/api/query-keys.ts',
       'ui/api/use-open-tickets.ts',
+      'ui/api/use-save-ticket-note.ts',
+      'ui/api/use-ticket-note.ts',
       'ui/api/use-ticket-summary.ts',
       'ui/api/use-ticket.ts',
       'ui/components/open-ticket-count.tsx',
       'ui/index.html',
       'ui/main.tsx',
+      'ui/pages/error/error.tsx',
       'ui/pages/not-found/not-found.tsx',
       'ui/pages/ticket/components/ticket-details.tsx',
+      'ui/pages/ticket/components/ticket-note.tsx',
+      'ui/pages/ticket/hooks/use-ticket-note-form.ts',
       'ui/pages/ticket/ticket.tsx',
       'ui/pages/tickets/components/ticket-list.tsx',
       'ui/pages/tickets/tickets.tsx',
@@ -36,7 +47,8 @@ describe('starters', () => {
     const manifest = JSON.parse(files['manifest.json']!)
     expect(manifest.server.entry).toBe('server/index.ts')
     expect(manifest.adds.tab).toEqual({ route: '/' })
-    expect(files['ui/main.tsx']).toContain('renderApp(routes)')
+    expect(files['ui/main.tsx']).toContain('renderApp(routes, { errorPage: ErrorPage })')
+    expect(files['ui/pages/tickets/tickets.tsx']).toContain('<Heading size="md">Roadmap</Heading>')
     expect(files['ui/router/paths.ts']).toContain("Ticket = '/tickets/:id',")
     expect(files['ui/router/routes.tsx']).toContain("(await import('../pages/ticket/ticket')).TicketPage")
     expect(files['ui/pages/tickets/components/ticket-list.tsx']).toContain('buildPath(Path.Ticket, { id: ticket.id })')
@@ -54,6 +66,8 @@ describe('starters', () => {
     expect(files['server/services/ticket-summaries.js']).toContain('this.request = request')
     expect(files['server/routes/get-ticket-summary.js']).not.toContain('AppRoute')
     expect(files).not.toHaveProperty('shared/ticket-summary.ts')
+    expect(files['server/stores/note-store.js']).toContain('this.storage = storage')
+    expect(files['ui/tab/index.html']).toContain('<h1>Roadmap</h1>')
     expect(JSON.parse(files['package.json']!).dependencies).toEqual({ '@blacksmith/apps-sdk': '^0.1.0' })
   })
 
@@ -63,7 +77,8 @@ describe('starters', () => {
     expect(files['AGENTS.md']).toContain('# Roadmap: a Blacksmith Studio app')
     expect(files['AGENTS.md']).toContain('@blacksmith/apps-react/README.md')
     expect(files['AGENTS.md']).toContain('One of each per file')
-    expect(files['AGENTS.md']).toContain('about 300 lines')
+    expect(files['AGENTS.md']).toContain('about 200 lines')
+    expect(files['AGENTS.md']).toContain('stores/')
     expect(files['AGENTS.md']).toContain('blacksmith-apps add page <name>')
     expect(files['AGENTS.md']).toContain('{ "route": "/" }')
     expect(files['.gitignore']).toBe('node_modules/\n')

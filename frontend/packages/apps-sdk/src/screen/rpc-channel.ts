@@ -1,5 +1,6 @@
 import { rpcMessageOf, rpcNotice, type RpcMessage } from '../protocol/rpc.js'
 import { StudioRefused } from './studio-refused.js'
+import { postToStudio } from './post-to-studio.js'
 
 /** The two windows the bridge runs between: the screen's own, and Studio's page around it. */
 export interface BridgeWindows {
@@ -47,7 +48,7 @@ export class RpcChannel {
   }
 
   private post(message: RpcMessage) {
-    this.windows.parent.postMessage(message, '*')
+    postToStudio(this.windows.parent, message)
   }
 
   private readonly receive = (event: Event) => {

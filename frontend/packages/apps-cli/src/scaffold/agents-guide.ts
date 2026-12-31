@@ -1,3 +1,5 @@
+import { serverLayout } from './server-layout.js'
+
 /** Which starter an app came from, which decides how its screens are written. */
 export type StarterKind = 'react' | 'plain'
 
@@ -14,7 +16,7 @@ const SCREENS: Record<StarterKind, { files: string; places: string; how: string;
     layout: `shared/                 types and rules both sides use, one per file, defined once
 ui/
   index.html            loads main.tsx
-  main.tsx              renderApp(routes), nothing else
+  main.tsx              renderApp(routes, { errorPage }), nothing else
   router/
     paths.ts            the Path enum: every page's path
     routes.tsx          the routes, from the enum, each page loaded when it opens
@@ -23,22 +25,19 @@ ui/
       <page>.tsx        composes the page's components, no logic
       components/       the page's own components, one per file
       hooks/            the page's logic
+    error/error.tsx     what a page that throws shows instead; renderApp(routes, { errorPage: ErrorPage })
   components/           components more than one page uses, one per file
   hooks/                logic more than one page uses: form state, filtering
   api/                  one hook per call: to the app's own backend (studio.server) or Studio's (useStudio())
     query-keys.ts       every query's key, in one place
   utils/                small pure helpers: formatting, sorting
-server/
-  index.ts              wiring only: new AppServer({ routes, tools, onEvent }).listen()
-  routes/               one route per file: { method, path, run }; index.ts lists them
-  tools/                one agent tool per file; index.ts lists them
-  events/               one handler per event the app listens to
-  services/             the app's rules, one class per file; the only code that reads or writes storage
-  utils/                small pure helpers`,
+${serverLayout('ts')}`,
     rules: `- Call Studio only through \`useStudio()\` and its typed hooks, never with \`fetch\`.
 - UI comes from \`@blacksmith/apps-ui\` only (and its \`/editors\` and \`/files\` entries): Studio's kit and the layout
   primitives \`Box\`, \`VStack\`, \`HStack\`, \`Grid\`. No raw HTML elements for text or layout, and no other UI library.
-- \`renderApp(routes)\` already wraps the app in React Query, the kit's theme and its router: don't wrap it again.
+- \`renderApp(routes)\` already wraps the app in React Query, the kit's theme, its router and an error boundary:
+  don't wrap it again. A page that throws shows \`ui/pages/error/\`'s page, and Studio is told, so the person can ask
+  you to fix it. Restyle that page there; never catch an error only to hide it.
 - Add a page with \`blacksmith-apps add page <name>\` (\`--path /notes/:id\` for one with parameters): it writes the
   page and puts its path and route in \`ui/router/\`.
 - A path comes from the \`Path\` enum, never written out: \`buildPath(Path.Ticket, { id })\` fills in its parameters.
@@ -57,13 +56,7 @@ ui/
   views/                one piece of the screen per file
   api/                  one function per call to the app's backend or Studio's
   utils/                small pure helpers
-server/
-  index.js              wiring only: new AppServer({ routes, tools, onEvent }).listen()
-  routes/               one route per file: { method, path, run }; index.js lists them
-  tools/                one agent tool per file; index.js lists them
-  events/               one handler per event the app listens to
-  services/             the app's rules, one class per file; the only code that reads or writes storage
-  utils/                small pure helpers`,
+${serverLayout('js')}`,
     rules: `- Call Studio only through the connected \`StudioScreen\` and its typed calls (\`studio.getTickets()\`), never
   with \`fetch\`.
 - This app is plain HTML and JavaScript: keep it so, with no framework.`,
@@ -111,10 +104,11 @@ ${screens.how}
 
 - One of each per file: one component, hook, route, tool, event handler or class. Name the file after it, in
   kebab-case: \`note-list.tsx\` holds \`NoteList\`.
-- Each layer does one job. On the server, routes and tools read the request and answer it; the rules are in
-  \`services/\`. A route never reads storage itself.
+- Each layer does one job, as the layout above says: a route never reads storage itself, and a service never builds
+  a storage key.
 - Defined once: a shape or rule both sides need lives in \`shared/\`; a helper used in two places moves to \`utils/\`.
-- Keep files short: past about 300 lines, split the file by what its parts do.
+- Keep files short: past about 200 lines, split the file by what its parts do. A function past about 40 lines is
+  doing more than one thing: give each its own.
 ${screens.rules}
 - Run \`blacksmith-apps check\` after every change: it checks the app as Studio would on upload.
 - A new upload needs a new \`version\` in \`manifest.json\`.

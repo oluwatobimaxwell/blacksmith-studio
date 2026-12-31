@@ -191,6 +191,10 @@ Everything but the editors and file viewers. An app carries only what it imports
 - `ChatCardNotice`: Above a chat card that needs the reader, or did: a soft pill with a dot, "Needs your input".
 - `ChatCardRow`: A row of a chat card: flush to its edges, a hairline above it.
 - `ChatCardStatus`: How a chat card stands, at its header's end: a dot and a few words, in sentence case.
+- `ChatIcon`: A chat card's or line's icon, at its size.
+- `ChatStep`: A step an agent took, in a chat: one quiet line beside its words, not a card.
+- `ChatStepAction`: An action at a chat step's end: a small quiet word that shows on hover.
+- `ChatStepIcon`: The slot at the start of a chat line: its icon, or a loader while it works.
 - `CoachMark`: A card pinned to something on the page, with the page still live underneath it.
 - `CodeViewer`
 - `CodeViewerHeader`: The bar over a file: its name at the left, its controls at the right.
@@ -211,6 +215,7 @@ Everything but the editors and file viewers. An app carries only what it imports
 - `DropOverlay`: Laid over an element while something is dragged onto it.
 - `EmptyState`
 - `EmptyStateIcon`: The picture on an empty state: one icon, large, on a soft round tile.
+- `ErrorDetails`: An error, shown to whoever has to fix it: its words in a quiet code box with a way to copy them, and where it was thrown a click away.
 - `FeatureCard`: Comparison/feature card.
 - `FileDropPanel`: A dashed panel to drop files on, or to choose them with its button.
 - `FileDropZone`: An area files can be dropped onto, wherever they land inside it.

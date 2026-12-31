@@ -8,6 +8,7 @@ import { bridgeTransport } from './bridge-transport.js'
 import { RpcChannel, type BridgeWindows } from './rpc-channel.js'
 import { loadPickScript } from './load-pick-script.js'
 import { OverlayWatch } from './overlay-watch.js'
+import { screenErrorOf } from '../protocol/app-screen-error.js'
 import { ServerCalls } from './server-calls.js'
 
 // Its typed calls (`getTickets` and the rest) are given to each screen in its constructor.
@@ -81,6 +82,11 @@ export class StudioScreen<State = unknown> {
   saveRoute(route: string) {
     if (!this.capabilities.studio.route) return Promise.resolve({})
     return this.channel.request<object>(BridgeMethod.SaveRoute, { route })
+  }
+
+  /** Tells Studio of an error the screen's boundary caught and shows a page for, so its developer can ask for a fix. */
+  reportError(error: unknown) {
+    this.channel.notify(BridgeMethod.Error, screenErrorOf(error, true))
   }
 
   /** In a card's picker: hands back what was picked, a title for its chip and the text the agent reads. */
