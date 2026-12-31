@@ -13,11 +13,12 @@ export interface IdentityMetadataProps {
 export function IdentityMetadata({ organization }: IdentityMetadataProps) {
   return (
     <DescriptionList
+      size="sm"
       items={[
         {
           label: 'Slug',
           value: (
-            <Text fontSize="13px" color="ink" fontFamily="mono">
+            <Text fontSize="14px" color="ink">
               {organization.slug}
             </Text>
           ),
@@ -25,7 +26,7 @@ export function IdentityMetadata({ organization }: IdentityMetadataProps) {
         {
           label: 'Created',
           value: (
-            <Text fontSize="13px" color="ink">
+            <Text fontSize="14px" color="ink">
               {organization.created_at
                 ? new Date(organization.created_at).toLocaleDateString(undefined, {
                     month: 'long',

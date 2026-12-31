@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import type { RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import { FirstSectionRedirect } from '@/shared/components/first-section-redirect'
 import { Path } from '@/router/paths'
 import OrgLegacyRedirect from './org-legacy-redirect'
@@ -13,7 +13,6 @@ const BillingSection = lazy(() => import('./sections/billing-section'))
 const BudgetsSection = lazy(() => import('./sections/budgets-section'))
 const TeamProjectDetailPage = lazy(() => import('./team-project-detail/team-project-detail'))
 const ConnectorsSection = lazy(() => import('./sections/connectors-section'))
-const DangerSection = lazy(() => import('./sections/danger-section'))
 const GeneralSection = lazy(() => import('./sections/general-section'))
 const PermissionsSection = lazy(() => import('./sections/permissions-section'))
 const SandboxesSection = lazy(() => import('./sections/sandboxes-section'))
@@ -74,14 +73,8 @@ export const orgRoutes: RouteObject[] = [
         ),
       },
       { path: 'permissions', element: <PermissionsSection /> },
-      {
-        path: 'danger',
-        element: (
-          <OrgSectionGate slug="settings-danger">
-            <DangerSection />
-          </OrgSectionGate>
-        ),
-      },
+      // Archiving sits at the foot of General now; an old link to the danger zone lands there.
+      { path: 'danger', element: <Navigate to="../general" replace /> },
       {
         path: 'billing',
         element: (

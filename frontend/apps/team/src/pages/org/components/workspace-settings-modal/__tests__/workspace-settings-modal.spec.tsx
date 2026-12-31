@@ -35,8 +35,8 @@ function render() {
 }
 
 describe('the workspace settings modal', () => {
-  it("should open over the page with the workspace's sections in its rail and the danger zone at its foot", async () => {
-    signInAs('can_manage_org_settings', 'can_manage_managers', 'can_manage_org_danger')
+  it("should open over the page with the workspace's sections under their headings, and no danger zone", async () => {
+    signInAs('can_manage_org_settings', 'can_manage_managers', 'can_manage_org_danger', 'can_manage_machines')
     render()
 
     const dialog = await screen.findByRole('dialog')
@@ -48,10 +48,11 @@ describe('the workspace settings modal', () => {
     )
     expect(within(dialog).queryByRole('link', { name: 'Infrastructure' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('link', { name: 'Managers' })).not.toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Danger zone' })).toHaveAttribute(
-      'href',
-      `/${WORKSPACE}/settings/danger`,
-    )
+    // The workspace and its people, then what its agents work with; archiving is at the foot of General.
+    expect(within(dialog).getByText('Workspace', { selector: 'p, span, div' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Agents')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Sandboxes' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Danger zone' })).not.toBeInTheDocument()
     expect(within(dialog).getByText('General body')).toBeInTheDocument()
   })
 

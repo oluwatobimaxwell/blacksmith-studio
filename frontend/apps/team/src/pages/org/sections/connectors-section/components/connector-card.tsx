@@ -12,25 +12,23 @@ interface Props {
   actions: ConnectorActions
 }
 
-/** One connected service: its logo, how it signs in and its tools on, whether it is on for the workspace, its menu,
+/** One connected service: its logo, its name and how it signs in, whether it is on for the workspace, its menu,
  *  and its tools folded underneath. */
 export function ConnectorCard({ connector, actions }: Props) {
   return (
-    <Surface tone="paper" size="xs" p={0} borderRadius="xl" overflow="hidden">
+    <Surface tone="paper" size="xs" p={0} borderRadius="lg" overflow="hidden">
       <Flex align="center" gap="md" px="md" py="md">
         <ConnectorLogo catalogueKey={connector.catalogue_key} />
         <Flex direction="column" flex={1} minW={0} gap="2px">
           <Flex align="center" gap="xs" wrap="wrap">
-            <Text fontSize="14px" fontWeight={600}>
+            {/* Its address on hover: told apart by name and sign-in, not by a line of URL. */}
+            <Text fontSize="14px" fontWeight={500} title={connector.url}>
               {connector.name}
             </Text>
             {!connector.is_enabled && <ConnectorOffBadge />}
           </Flex>
-          <Text fontSize="12.5px" color="ink.muted" noOfLines={1}>
+          <Text fontSize="13px" color="ink.muted" noOfLines={1}>
             {connectorSignIn(connector)}
-          </Text>
-          <Text variant="mono" fontSize="11.5px" color="ink.faint" noOfLines={1}>
-            {connector.url}
           </Text>
         </Flex>
         <Switch

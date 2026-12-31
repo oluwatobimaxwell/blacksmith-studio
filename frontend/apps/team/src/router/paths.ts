@@ -91,7 +91,6 @@ export enum Path {
   OrgMembers = '/:workspaceId/settings/members',
   OrgMemberDetail = '/:workspaceId/settings/members/:memberId',
   // What people do on its projects: the built-in roles and its own.
-  OrgSettingsDanger = '/:workspaceId/settings/danger',
   // Remote MCP servers the workspace's agents can call; each project turns them on for itself.
   OrgSettingsConnectors = '/:workspaceId/settings/connectors',
   // The machines its agents work in, shared by all its projects: how full, and freeing one.

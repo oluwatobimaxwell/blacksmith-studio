@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Box, type BoxProps } from '@chakra-ui/react'
 import { Flex } from '../../atoms'
 import { SplitScreen } from '../../layouts/split-screen'
@@ -91,8 +91,12 @@ export function SplitModal({
   isFullScreen = false,
   onToggleFullScreen,
 }: SplitModalProps) {
+  // Opening focus goes to the page, not the first row of the menu, whose ring would read as a selection.
+  const contentRef = useRef<HTMLDivElement>(null)
+  const content = { ref: contentRef, tabIndex: -1, _focus: { outline: 'none' } }
   return (
     <ModalShell
+      initialFocusRef={contentRef}
       isOpen={isOpen}
       onClose={onClose}
       maxW={maxW ?? SIZE_TO_MAX_W[size]}
@@ -127,14 +131,14 @@ export function SplitModal({
                   rightBg="surface.canvas"
                   persistWidthKey={split.persistWidthKey}
                 >
-                  <Box flex={1} h="full" position="relative" overflowY="auto" bg={contentBg}>
+                  <Box flex={1} h="full" position="relative" overflowY="auto" bg={contentBg} {...content}>
                     {children}
                   </Box>
                 </SplitScreen>
                 {!split.isOpen && split.closed}
               </>
             ) : (
-              <Box flex={1} position="relative" overflowY="auto" bg={contentBg}>
+              <Box flex={1} position="relative" overflowY="auto" bg={contentBg} {...content}>
                 {children}
               </Box>
             )}

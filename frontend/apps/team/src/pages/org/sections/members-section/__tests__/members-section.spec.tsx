@@ -149,14 +149,16 @@ describe('the Members page', () => {
 
   it("should not offer the disciplines to someone who doesn't run the settings", async () => {
     mockMembers({ all: [member({})] })
-    render()
+    const { user } = render()
 
     await screen.findByText('Ada Okoro')
     expect(screen.getByRole('button', { name: 'Invite' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Manage' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More ways to manage members' }))
+    expect(await screen.findByRole('menuitem', { name: 'Invite from CSV' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Manage disciplines' })).not.toBeInTheDocument()
   })
 
-  it('should open the disciplines in a drawer from the Manage menu', async () => {
+  it('should open the disciplines in a drawer from the menu beside Invite', async () => {
     mockMembers({ all: [member({})] })
     server.use(
       http.get(`${API}/api/organizations/:orgId/capabilities/`, () =>
@@ -170,7 +172,7 @@ describe('the Members page', () => {
     )
     const { user } = render()
 
-    await user.click(await screen.findByRole('button', { name: 'Manage' }))
+    await user.click(await screen.findByRole('button', { name: 'More ways to manage members' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Manage disciplines' }))
 
     const drawer = await screen.findByRole('dialog', { name: /Disciplines/ })

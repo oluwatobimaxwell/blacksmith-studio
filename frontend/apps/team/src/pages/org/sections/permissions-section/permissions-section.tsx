@@ -18,7 +18,7 @@ export default function PermissionsSection() {
   return (
     <SettingsSectionPage
       title="Permissions"
-      description="Everything your role can do in this workspace, which is what the menus show you."
+      description="What your role lets you do in this workspace."
       isLoading={caps.isLoading}
       loadingState={
         <Flex direction="column" gap="md">

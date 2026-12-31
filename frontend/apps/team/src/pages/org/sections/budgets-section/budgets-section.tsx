@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import type { CreditBudget } from '@blacksmith/api'
 import { Button, SettingsSectionPage } from '@blacksmith/ui-kit'
 import { BudgetFormModal, BudgetsList, useBillingConfig, useBudgetsSection } from '@blacksmith/common/settings/billing'
@@ -16,7 +17,7 @@ export default function BudgetsSection() {
       description={BUDGETS_DESCRIPTION}
       isLoading={budgets.isLoading}
       actions={
-        <Button variant="secondary" size="sm" onClick={section.openNew}>
+        <Button variant="primary" size="sm" leftIcon={<Plus size={14} aria-hidden />} onClick={section.openNew}>
           New budget
         </Button>
       }

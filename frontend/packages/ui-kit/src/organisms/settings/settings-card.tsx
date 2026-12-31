@@ -71,12 +71,12 @@ export function SettingsCard({
             )}
             <VStack align="flex-start" spacing="xs" minW={0}>
               {title && (
-                <Text fontSize="15px" fontWeight={isOnPage ? 500 : 600} color={isOnPage && isDanger ? 'danger' : 'ink'}>
+                <Text fontSize="14px" fontWeight={500} color={isDanger ? 'danger' : 'ink'}>
                   {title}
                 </Text>
               )}
               {description && (
-                <Text fontSize="13px" color="ink.muted" lineHeight="1.55">
+                <Text fontSize="14px" color="ink.muted" lineHeight="1.5">
                   {description}
                 </Text>
               )}
@@ -102,9 +102,9 @@ export function SettingsCard({
           {...(isOnPage
             ? { pt: 'md' }
             : {
+                // A hairline, not a tinted strip: the red title and border already say it cannot be undone.
                 borderTop: '1px solid',
                 borderColor: isDanger ? 'danger.line' : 'border.subtle',
-                bg: isDanger ? 'danger.soft' : 'surface.canvas',
               })}
         >
           {footer}

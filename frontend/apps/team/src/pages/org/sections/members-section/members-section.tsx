@@ -42,7 +42,7 @@ export default function MembersSection() {
   return (
     <SettingsSectionPage
       title="Members"
-      description="Everyone in this workspace, their role, their discipline, and what they are working on."
+      description="Everyone in the workspace, their role, and what they are working on."
       actions={surface.inviteButton}
     >
       <Flex direction="column" gap="md">
