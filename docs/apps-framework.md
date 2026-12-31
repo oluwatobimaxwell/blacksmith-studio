@@ -240,6 +240,13 @@ One file, versioned with the app. Illustrative:
   person) and Studio's theme as CSS variables (colours, fonts, light or dark), and sends a change whenever the theme
   changes. The UI kit is published as a package, but the variables are the contract. *(MCP Apps `hostContext` and
   `host-context-changed`, VS Code `--vscode-*` variables, Forge `view.theme.enable()`.)*
+- **An app's overlays dim the whole window.** A frame cannot draw outside itself, so while a screen has a drawer or
+  dialog open the SDK tells Studio (`studio/notifications/overlay`, with the overlay's colour and backdrop filter), and
+  Studio lays the same shade over its own page around the frame, and lifts the frame over the bars it draws on it, so
+  those dim under the app's own shade. A click on that shade, or Escape anywhere in Studio,
+  sends `studio/notifications/overlay-dismiss`, and the SDK presses Escape on the screen's top dialog. The kit's
+  drawers and dialogs need nothing; an app's own overlay is marked with `data-studio-overlay`. Studio offers it as
+  `studio.overlay` in `ui/initialize`, and draws only a colour and a filter of blurs and tones, never a URL.
 - **A tab keeps its place.** An app's frame, once its tab is shown in a chat, stays loaded while the tab is open, hidden
   behind whichever tab is shown, so going to another tab and back finds it as it was. For when it does load again (the
   chat reopened, the page reloaded), a screen saves its view with `studio/state/set` (`{"state": …}`, JSON of up to

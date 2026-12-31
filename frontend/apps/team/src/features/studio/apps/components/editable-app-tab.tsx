@@ -7,6 +7,8 @@ import type { AppTabEditing } from '../hooks/use-app-tab-editing'
 import { useEditableAppTab } from '../hooks/use-editable-app-tab'
 import type { AppIdentity } from '../utils/app-identity'
 import { AppCodeView } from './app-code-view'
+import { AppDetailsDrawer } from './app-details-drawer'
+import { fullScreenBox } from '../utils/full-screen-box'
 import { AppDock } from './app-dock'
 import { AppScreen, type AppScreenFrame } from './app-screen'
 
@@ -24,7 +26,7 @@ interface Props {
 export function EditableAppTab({ screen, screenKey, identity, editing, work }: Props) {
   const tab = useEditableAppTab(editing, screen?.src ?? '')
   return (
-    <Box position="relative" flex={1} minH={0} display="flex" flexDirection="column">
+    <Box {...fullScreenBox(tab.fullScreen.isOpen)} flex={1} minH={0} display="flex" flexDirection="column">
       <Box display={tab.view === 'preview' ? 'flex' : 'none'} flex={1} minH={0} flexDirection="column">
         <ScreenFrame widthPx={screenWidthPx(tab.viewport)}>
           <AppScreen key={screenKey} frame={screen} app={identity} picking={tab.frame} />
@@ -39,6 +41,7 @@ export function EditableAppTab({ screen, screenKey, identity, editing, work }: P
         />
       )}
       <AppDock tab={tab} />
+      <AppDetailsDrawer work={work} appId={editing.appId} isOpen={tab.details.isOpen} onClose={tab.details.close} />
     </Box>
   )
 }

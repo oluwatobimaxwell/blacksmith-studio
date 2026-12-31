@@ -25,6 +25,8 @@ export interface HostCapabilities {
     /** Studio's script for picking an element on the screen, to load: offered only where the person can edit the
      *  app, so they can pick an element to ask the agent about. */
     pick?: string
+    /** Whether Studio dims its page around the screen while one of the screen's overlays is open. */
+    overlay?: boolean
   }
 }
 

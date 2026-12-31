@@ -54,6 +54,8 @@ const capabilitiesOf = (served: BridgeTools['answers'], pickScript: string | und
     route: Boolean(served[BridgeMethod.SaveRoute]),
     card: Boolean(served[BridgeMethod.PickCard]),
     ...(pickScript ? { pick: pickScript } : {}),
+    // Every frame dims Studio's window while its screen has an overlay open.
+    overlay: true,
   },
 })
 

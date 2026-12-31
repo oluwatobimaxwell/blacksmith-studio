@@ -7,6 +7,7 @@ import type { ToolResult } from '../protocol/tool-result.js'
 import { bridgeTransport } from './bridge-transport.js'
 import { RpcChannel, type BridgeWindows } from './rpc-channel.js'
 import { loadPickScript } from './load-pick-script.js'
+import { OverlayWatch } from './overlay-watch.js'
 import { ServerCalls } from './server-calls.js'
 
 // Its typed calls (`getTickets` and the rest) are given to each screen in its constructor.
@@ -18,10 +19,10 @@ export interface StudioScreen<State = unknown> extends StudioCalls {}
  *  answers with a failure throws `StudioError`. */
 export class StudioScreen<State = unknown> {
   private current: HostContext
-
   private constructor(
     private readonly channel: RpcChannel,
     started: HostInitialized,
+    private readonly overlays: OverlayWatch | null,
   ) {
     this.current = started.hostContext
     this.capabilities = started.hostCapabilities
@@ -48,7 +49,8 @@ export class StudioScreen<State = unknown> {
     })
     channel.notify(BridgeMethod.Initialized)
     loadPickScript(globalThis.document, started.hostCapabilities.studio.pick)
-    return new StudioScreen<State>(channel, started)
+    const overlays = OverlayWatch.forScreen(globalThis.document, channel, started.hostCapabilities.studio.overlay)
+    return new StudioScreen<State>(channel, started, overlays)
   }
 
   get context(): HostContext {
@@ -87,6 +89,7 @@ export class StudioScreen<State = unknown> {
   }
 
   close() {
+    this.overlays?.stop()
     this.channel.close()
   }
 }

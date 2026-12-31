@@ -18,9 +18,16 @@ import { useSavedFlash } from './use-saved-flash'
  * chat's Studio apps (`app`, its id, read from `source`) is written into the app's folder in the machine and saved as
  * the app's newest. Each file keeps its own draft, so moving between files keeps the edits. When the machine's copy moved on since the file was opened, nothing
  * is written: the draft holds that copy's sha256, the file's next read brings the copy, and the person keeps theirs or
- * takes the machine's.
+ * takes the machine's. A form over a file, such as an app's details over its manifest, saves its own text and leaves the
+ * code editor unloaded (`preloadEditor` off).
  */
-export function useFileEditing(work: StudioBranch, source: CodebaseSource, path: string | null, app = '') {
+export function useFileEditing(
+  work: StudioBranch,
+  source: CodebaseSource,
+  path: string | null,
+  app = '',
+  { preloadEditor = true } = {},
+) {
   const { project } = useCurrentProject()
   const projectId = project?.id ?? ''
   const canChat = useCodeCommentsContext() !== null
@@ -71,15 +78,16 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
 
   // Fetched while the file is read, so opening the editor does not wait on it.
   useEffect(() => {
-    if (canEdit) preloadSourceEditor()
-  }, [canEdit])
+    if (canEdit && preloadEditor) preloadSourceEditor()
+  }, [canEdit, preloadEditor])
 
-  const save = (openedSha?: string) => {
-    if (!path || !key || !draft) return
+  const save = (openedSha?: string, text = draft?.text) => {
+    if (!path || !key || !draft || text === undefined) return
+    if (text !== draft.text) update(key, { text })
     mutation.mutate(
-      { path, content: draft.text, opened_sha: openedSha ?? draft.openedSha, app: app || null },
+      { path, content: text, opened_sha: openedSha ?? draft.openedSha, app: app || null },
       {
-        onSuccess: ({ save_id }) => setPending({ saveId: save_id, key, text: draft.text }),
+        onSuccess: ({ save_id }) => setPending({ saveId: save_id, key, text }),
         onError: (error) => toast({ intent: 'danger', title: 'Not saved', description: error.message }),
       },
     )
@@ -112,6 +120,8 @@ export function useFileEditing(work: StudioBranch, source: CodebaseSource, path:
     start,
     change: (text: string) => key && update(key, { text }),
     save: () => save(),
+    /** Save `text` in the draft's place, which the draft then holds: for a form over the file. */
+    saveText: (text: string) => save(undefined, text),
     cancel: drop,
     /** Write this draft over the machine's copy, the one shown beside it. */
     keepMine: () => theirs && save(theirs.sha),

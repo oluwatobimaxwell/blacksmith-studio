@@ -26,6 +26,9 @@ export const RpcErrorCode = {
   Failed: -32000,
 } as const
 
+/** A notice, which wants no answer. */
+export const rpcNotice = (method: string, params: unknown = {}): RpcMessage => ({ jsonrpc: '2.0', method, params })
+
 /** A request's answer. */
 export const rpcResult = (id: RpcMessage['id'], result: unknown): RpcMessage => ({ jsonrpc: '2.0', id, result })
 

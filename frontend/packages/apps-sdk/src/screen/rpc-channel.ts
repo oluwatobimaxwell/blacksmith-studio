@@ -1,4 +1,4 @@
-import { rpcMessageOf, type RpcMessage } from '../protocol/rpc.js'
+import { rpcMessageOf, rpcNotice, type RpcMessage } from '../protocol/rpc.js'
 import { StudioRefused } from './studio-refused.js'
 
 /** The two windows the bridge runs between: the screen's own, and Studio's page around it. */
@@ -29,7 +29,7 @@ export class RpcChannel {
   }
 
   notify(method: string, params: unknown = {}) {
-    this.post({ jsonrpc: '2.0', method, params })
+    this.post(rpcNotice(method, params))
   }
 
   /** Calls `listener` with each notification of `method`; the function it gives stops that. */
