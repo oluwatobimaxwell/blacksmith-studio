@@ -21,12 +21,12 @@ COPY --from=frontend tsconfig.base.json ./
 RUN yarn workspace @blacksmith/apps-cli build \
     && chmod +x packages/apps-cli/dist/cli.js \
     && find packages -path '*/__tests__' -prune -exec rm -rf {} +
-# Apps never need the test tools, nor echarts, which the kit does not use. The kit's editors (Monaco, BlockNote),
-# file viewers (the office renderers) and charts stay: apps import them from `@blacksmith/apps-ui`, its `/editors`
+# Apps never need the test tools. The kit's editors (Monaco, BlockNote), file viewers (the office renderers, with
+# the charts the slides' one draws by) and charts stay: apps import them from `@blacksmith/apps-ui`, its `/editors`
 # and `/files`. Then a new app must still bundle and typecheck here, so a removal that an app does need fails this
 # build.
 RUN cd node_modules \
-    && rm -rf vitest @vitest jsdom @testing-library prettier turbo turbo-* echarts zrender \
+    && rm -rf vitest @vitest jsdom @testing-library prettier turbo turbo-* \
     && cd .. && mkdir smoke && cd smoke \
     && node ../packages/apps-cli/dist/cli.js init . --id smoke.check --name Smoke > /dev/null \
     && node ../packages/apps-cli/dist/cli.js bundle . --out /tmp/smoke.zip > /dev/null \
