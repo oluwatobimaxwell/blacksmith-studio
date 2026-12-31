@@ -17,8 +17,8 @@ interface Props {
   isFaded?: boolean
 }
 
-/** One option on a question card, as a flush row: its label and two lines of what it means. Opening it, on hover,
- *  shows it whole with its preview. */
+/** One option of a question, a flush row of its card while open and a rounded one on a step's rail once answered: its
+ *  label and two lines of what it means. Opening it, on hover, shows it whole with its preview. */
 export function OptionRow({ option, control, isPickable, isLit, isFaded = false }: Props) {
   const detail = useDisclosure()
   return (

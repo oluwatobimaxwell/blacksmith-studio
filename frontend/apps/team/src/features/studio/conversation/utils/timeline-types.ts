@@ -60,7 +60,8 @@ export type TurnBlock =
   | { type: 'interrupted'; id: string }
   | WorkBlock
   | { type: 'pull-request'; id: string; run: TaskRun }
-  | { type: 'outcome'; id: string; run: TaskRun }
+  /** How a run ended short; `isCarriedOn` when a later run picked it up, so the request goes on. */
+  | { type: 'outcome'; id: string; run: TaskRun; isCarriedOn: boolean }
   /** The test cases the QA engineer wrote, for the developer to run. */
   | { type: 'qa-checklist'; id: string; run: TaskRun }
   /** Questions the teammate asked the developer in one call, which its reply waits on; `ref` is the call. */

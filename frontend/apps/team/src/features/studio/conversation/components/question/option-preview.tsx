@@ -8,5 +8,5 @@ interface Props {
 
 /** An option's preview, code or a mockup, in a monospace box as Claude Code shows it. */
 export const OptionPreview = memo(function OptionPreview({ preview, maxH }: Props) {
-  return <CodeViewer code={preview} language={toCodeViewerLanguage('')} label="Preview" maxH={maxH} />
+  return <CodeViewer code={preview} language={toCodeViewerLanguage('')} label="Preview" maxH={maxH} borderRadius="md" />
 })

@@ -27,14 +27,18 @@ describe('OutcomeLine', () => {
 
   it('should offer to add credits to someone who holds the wallet', () => {
     billing.canManageBilling = true
-    render(<OutcomeLine run={run('a', { state: 'failed', message: OUT, blocked_action: 'top_up' })} />)
+    render(
+      <OutcomeLine run={run('a', { state: 'failed', message: OUT, blocked_action: 'top_up' })} isCarriedOn={false} />,
+    )
 
     expect(screen.getByRole('link', { name: 'Add credits' })).toHaveAttribute('href', '/w/1/billing')
     expect(screen.getByText(OUT)).toBeInTheDocument()
   })
 
   it('should tell everyone else who to ask', () => {
-    render(<OutcomeLine run={run('a', { state: 'failed', message: OUT, blocked_action: 'top_up' })} />)
+    render(
+      <OutcomeLine run={run('a', { state: 'failed', message: OUT, blocked_action: 'top_up' })} isCarriedOn={false} />,
+    )
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getByText(`${OUT} Ask an owner, admin, or billing manager to raise it.`)).toBeInTheDocument()
@@ -42,14 +46,19 @@ describe('OutcomeLine', () => {
 
   it('should offer nothing for a failure billing did not cause', () => {
     billing.canManageBilling = true
-    render(<OutcomeLine run={run('a', { state: 'failed', message: 'The run stopped before it finished.' })} />)
+    render(
+      <OutcomeLine
+        run={run('a', { state: 'failed', message: 'The run stopped before it finished.' })}
+        isCarriedOn={false}
+      />,
+    )
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getByText('The run stopped before it finished.')).toBeInTheDocument()
   })
 
   it('should say how the turn ended when it left no message of its own', () => {
-    render(<OutcomeLine run={run('a', { state: 'failed', message: '' })} />)
+    render(<OutcomeLine run={run('a', { state: 'failed', message: '' })} isCarriedOn={false} />)
 
     expect(screen.getByText('This turn did not finish.')).toBeInTheDocument()
   })

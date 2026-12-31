@@ -18,7 +18,7 @@ import { personBrief, type PersonKey } from './people'
 /** One step of a turn, as the backend writes it: a tool's line, something said, or a question as JSON. */
 export interface StepSpec {
   line: string
-  kind?: 'step' | 'said' | 'ask' | 'permit' | 'connector' | 'preview' | 'artefact' | 'security'
+  kind?: 'step' | 'said' | 'ask' | 'permit' | 'connector' | 'preview' | 'artefact' | 'security' | 'app' | 'answer'
   /** The tool call a command's output is kept under. */
   ref?: string
 }
@@ -37,6 +37,10 @@ export interface TurnSpec {
   kind?: TaskRun['kind']
   /** Who did it, when not the ticket's teammate. */
   agent?: AgentSlugEnum
+  /** What the run said of how it ended, such as why it stopped. */
+  ended?: string
+  /** The turn before it that it carries on, by its place in the chat, after that one's session stopped responding. */
+  continues?: number
 }
 
 export interface TicketChatSpec {
@@ -111,13 +115,15 @@ function turnRun(spec: TicketChatSpec, turn: TurnSpec, index: number): TaskRun {
     branch: spec.branch,
     commit_sha: isLive ? '' : 'a41c9e2',
     pr_number: turn.kind === 'pull_request' ? (spec.pr?.number ?? null) : null,
-    message: turn.kind === 'pull_request' ? `Opened pull request #${spec.pr?.number ?? ''}` : turn.asked,
+    message:
+      turn.ended ?? (turn.kind === 'pull_request' ? `Opened pull request #${spec.pr?.number ?? ''}` : turn.asked),
     summary: '',
     blocked_action: '',
     started_at: at(turn.at),
     ended_at: isLive ? null : at(turn.at, turn.steps.length),
     end_asked_at: null,
     stop_reason: '' as TaskRun['stop_reason'],
+    continues: turn.continues === undefined ? null : `run-${spec.taskId}-${turn.continues + 1}`,
     created_at: at(turn.at),
     steps: turn.steps.map((step, seq) => ({
       seq: seq + 1,

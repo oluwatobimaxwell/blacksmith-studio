@@ -1,6 +1,6 @@
 import { memo } from 'react'
-import { ArrowRight, Bot } from 'lucide-react'
-import { ChatCard, ChatCardAction, ChatCardRow, ChatCardStatus, Text } from '@blacksmith/ui-kit'
+import { Bot } from 'lucide-react'
+import { ChatStep, ChatStepAction, Text } from '@blacksmith/ui-kit'
 import type { PanelSelection } from '../../../side-panel/hooks/use-side-panel'
 import { subAgentLastWords, subAgentStatus, subAgentTitle } from '../../utils/sub-agent-state'
 import { SUB_AGENT_STATUS_BADGE } from '../../utils/sub-agent-status-badge'
@@ -12,33 +12,33 @@ interface Props {
   onSelect: (selection: PanelSelection) => void
 }
 
-/** A stage agent's part in the chat, as one card: who Flow asked and what, how it stands, and what it last said. Its
- *  whole transcript opens in the panel. */
+/** A stage agent's part in the chat, as one line: who Flow asked and how it stands; opened, what it was asked and what
+ *  it last said. Its whole transcript opens in the panel. */
 export const SubAgentCard = memo(function SubAgentCard({ item, isSelected, onSelect }: Props) {
   const lastWords = subAgentLastWords(item)
   return (
-    <ChatCard
+    <ChatStep
       icon={Bot}
-      title={subAgentTitle(item)}
-      description={item.flow.asked}
-      status={<ChatCardStatus {...SUB_AGENT_STATUS_BADGE[subAgentStatus(item)]} />}
-      borderColor={isSelected ? 'border.strong' : undefined}
-      footer={
-        <ChatCardAction
-          onClick={() => onSelect({ type: 'sub-agent', id: item.id, item })}
-          rightIcon={<ArrowRight size={12} aria-hidden />}
-        >
-          Open transcript
-        </ChatCardAction>
+      title={
+        <Text as="span" color={isSelected ? 'ink' : 'inherit'}>
+          {subAgentTitle(item)}
+        </Text>
+      }
+      standing={SUB_AGENT_STATUS_BADGE[subAgentStatus(item)]}
+      actions={
+        <ChatStepAction onClick={() => onSelect({ type: 'sub-agent', id: item.id, item })}>Transcript</ChatStepAction>
       }
     >
-      {lastWords && (
-        <ChatCardRow>
-          <Text fontSize="13px" color="ink.muted" noOfLines={3}>
-            {lastWords}
-          </Text>
-        </ChatCardRow>
+      {item.flow.asked && (
+        <Text fontSize="12.5px" color="ink.muted">
+          {item.flow.asked}
+        </Text>
       )}
-    </ChatCard>
+      {lastWords && (
+        <Text fontSize="12.5px" color="ink" noOfLines={3}>
+          {lastWords}
+        </Text>
+      )}
+    </ChatStep>
   )
 })

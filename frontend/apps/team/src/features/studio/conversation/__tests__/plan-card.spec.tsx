@@ -29,6 +29,7 @@ function renderCard({ openRefs = ['p-1'], answers = {} as Record<string, Questio
     answer,
     skip,
     isSending: () => false,
+    isJustAnswered: () => false,
     errorMessage: null,
   }
   render(

@@ -6214,6 +6214,10 @@ export type TaskRun = {
     readonly ended_at: string | null;
     readonly end_asked_at: string | null;
     readonly stop_reason: StopReasonEnum;
+    /**
+     * The run this one carries on from, after that one's session stopped responding.
+     */
+    readonly continues: string | null;
     readonly created_at: string;
     /**
      * What this run has done so far, oldest first. Empty on a run that

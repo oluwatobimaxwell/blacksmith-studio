@@ -54,6 +54,7 @@ function renderCard(
     answer,
     skip,
     isSending: () => false,
+    isJustAnswered: () => false,
     errorMessage: null,
   }
   render(

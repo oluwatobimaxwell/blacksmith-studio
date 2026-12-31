@@ -26,7 +26,7 @@ export {
   type AskedOption,
   type AskedQuestion,
 } from './asked-question'
-export { parseQuestionAnswer, questionAnswerText, type QuestionAnswer } from './question-answer'
+export { parseQuestionAnswer, questionAnswerOf, questionAnswerText, type QuestionAnswer } from './question-answer'
 export { parsePresentedPlan, type PresentedPlan } from './presented-plan'
 export { parsePlanningStep } from './planning-step'
 export { parseServerCommandAsk, type ServerCommandAsk } from './server-command-ask'

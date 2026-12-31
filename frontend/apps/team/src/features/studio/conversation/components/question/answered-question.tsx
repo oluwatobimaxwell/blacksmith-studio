@@ -1,5 +1,5 @@
 import type { AskedItem } from '@blacksmith/common'
-import { ChatCardRow, Flex, Text } from '@blacksmith/ui-kit'
+import { Flex, Text } from '@blacksmith/ui-kit'
 import { answeredLabels } from '../../utils/answered-labels'
 import { ChoiceMark } from './choice-mark'
 import { OptionRow } from './option-row'
@@ -15,7 +15,7 @@ interface Props {
 export function AnsweredQuestion({ item, answer, notes }: Props) {
   const { chosen, own } = answeredLabels(item, answer)
   return (
-    <Flex direction="column">
+    <Flex direction="column" gap="2px">
       {item.options.map((option) => {
         const isChosen = chosen.includes(option.label)
         return (
@@ -30,20 +30,18 @@ export function AnsweredQuestion({ item, answer, notes }: Props) {
         )
       })}
       {(own || notes) && (
-        <ChatCardRow>
-          <Flex direction="column" gap="2px">
-            {own && (
-              <Text fontSize="12.5px" color="ink">
-                You answered: {own}
-              </Text>
-            )}
-            {notes && (
-              <Text fontSize="12.5px" color="ink.muted">
-                Note: {notes}
-              </Text>
-            )}
-          </Flex>
-        </ChatCardRow>
+        <Flex direction="column" gap="2px" pt="xs">
+          {own && (
+            <Text fontSize="12.5px" color="ink">
+              You answered: {own}
+            </Text>
+          )}
+          {notes && (
+            <Text fontSize="12.5px" color="ink.muted">
+              Note: {notes}
+            </Text>
+          )}
+        </Flex>
       )}
     </Flex>
   )

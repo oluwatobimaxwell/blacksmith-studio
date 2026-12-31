@@ -14,6 +14,8 @@ import { TurnSegmentsView } from './turn-segments-view'
 interface Props {
   turn: TurnItem
   person: StudioPerson
+  /** It carries on the reply before it: no name of its own, drawn close under that one. */
+  isContinued: boolean
   prUrl: string | null
   /** Why the session asked for has not started, or null. */
   waiting: RunWaiting | null
@@ -26,7 +28,15 @@ interface Props {
  * the tool calls between as compact lines, and what it came to. Only the
  * latest part of a run is where the session is now.
  */
-export const AgentTurn = memo(function AgentTurn({ turn, person, prUrl, waiting, selectedId, onSelect }: Props) {
+export const AgentTurn = memo(function AgentTurn({
+  turn,
+  person,
+  isContinued,
+  prUrl,
+  waiting,
+  selectedId,
+  onSelect,
+}: Props) {
   const isSetup = turn.isLatest && (turn.status === 'queued' || turn.status === 'setting-up')
   const isWorking = turn.isLatest && turn.status === 'replying'
   const last = turn.blocks[turn.blocks.length - 1]
@@ -36,21 +46,23 @@ export const AgentTurn = memo(function AgentTurn({ turn, person, prUrl, waiting,
   const isAtIt = isWorking || (turn.isLatest && turn.status === 'setting-up')
 
   return (
-    <Flex as="article" direction="column" gap="sm" minW={0}>
-      <Flex align="center" gap="sm" title={timeOfDay(turn.at)}>
-        <WorkingAvatar
-          name={person.name}
-          src={agentMarkSrc(person.avatarUrl ?? undefined, isAtIt)}
-          size="xs"
-          isWorking={isAtIt}
-        />
-        <Text fontSize="12.5px" fontWeight={600} color="ink">
-          {person.name}
-        </Text>
-        <Text fontSize="11.5px" color="ink.faint">
-          {timeOfDay(turn.at)}
-        </Text>
-      </Flex>
+    <Flex as="article" direction="column" gap="sm" minW={0} mt={isContinued ? '-8px' : undefined}>
+      {!isContinued && (
+        <Flex align="center" gap="sm" title={timeOfDay(turn.at)}>
+          <WorkingAvatar
+            name={person.name}
+            src={agentMarkSrc(person.avatarUrl ?? undefined, isAtIt)}
+            size="xs"
+            isWorking={isAtIt}
+          />
+          <Text fontSize="12.5px" fontWeight={600} color="ink">
+            {person.name}
+          </Text>
+          <Text fontSize="11.5px" color="ink.faint">
+            {timeOfDay(turn.at)}
+          </Text>
+        </Flex>
+      )}
       <Flex direction="column" gap="md" minW={0}>
         {isSetup && (turn.status === 'queued' && waiting ? <WaitingCard waiting={waiting} /> : <SetupLine />)}
         <TurnSegmentsView

@@ -1,5 +1,5 @@
 import { HStack } from '@chakra-ui/react'
-import { OrbitLoader, Text } from '@blacksmith/ui-kit'
+import { ChatStepIcon, Text } from '@blacksmith/ui-kit'
 import { FoldToggle } from '../../screen/components/layout/fold-toggle'
 
 interface Props {
@@ -24,8 +24,8 @@ export function ToolLinesFold({ label, isOpen, onToggle, isLive = false }: Props
       color="ink.faint"
       _hover={{ color: 'ink.muted' }}
       label={
-        <HStack as="span" spacing="xs" minW={0}>
-          {isLive && <OrbitLoader size="sm" />}
+        <HStack as="span" spacing="sm" minW={0}>
+          {isLive && <ChatStepIcon isLive />}
           <Text as="span" fontSize="13px" color="inherit" noOfLines={1} textAlign="left">
             {label}
           </Text>

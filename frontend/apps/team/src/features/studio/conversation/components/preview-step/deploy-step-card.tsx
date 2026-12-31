@@ -1,11 +1,11 @@
 import { MonitorSmartphone, Rocket } from 'lucide-react'
-import { ChatCard, ChatCardAction, ChatCardNotice, ChatCardRow, ChatCardStatus, Flex, Text } from '@blacksmith/ui-kit'
+import { ChatCard, ChatCardNotice, ChatCardRow, ChatStep, ChatStepAction, Text } from '@blacksmith/ui-kit'
 import { StageStepper, deployStageLabel, deployStages } from '@blacksmith/common/environments'
-import { BranchLabel } from '@blacksmith/common/deploy-row'
 import { shortSha } from '@blacksmith/common/previews'
 import { useDeployStep } from '../../hooks/use-deploy-step'
 import { deployAnswerTail } from '../../utils/deploy-answer-tail'
 import { deployStepBadge } from '../../utils/deploy-step-badge'
+import { deployStepTitle } from '../../utils/deploy-step-title'
 import { DeployFailure } from './deploy-failure'
 import { SiteAddress } from './site-address'
 import { StepPending } from './step-pending'
@@ -19,8 +19,9 @@ interface Props {
   isWaiting: boolean
 }
 
-/** A deploy the teammate started or watched: its branch and commit, its stages as they pass, then where it is live
- *  (the stages put away) or where and why it failed. Kept live by the project's channel. */
+/** A deploy the teammate started or watched, as a line: its branch and commit and how it stands; opened, its stages
+ *  as they pass, then where it is live or where and why it failed, which opens by itself. Only the first deploy, which
+ *  waits on the developer, is a card. Kept live by the project's channel. */
 export function DeployStepCard({ chat, deploymentId, at, answer, isWaiting }: Props) {
   const deployment = useDeployStep({
     projectId: chat.projectId,
@@ -29,74 +30,61 @@ export function DeployStepCard({ chat, deploymentId, at, answer, isWaiting }: Pr
     deploymentId,
     at,
   })
-  const badge = deployStepBadge(deployment)
-  const isAsking = !deployment && isWaiting
-  const isFailed = deployment?.state === 'failed'
-  const stages = deployment && deployment.state !== 'succeeded' ? deployStages(deployment) : null
-  const url = deployment?.state === 'succeeded' ? deployment.url || deployment.addresses[0]?.url || '' : ''
-  const branch = deployment?.branch || chat.branch
-
-  return (
-    <ChatCard
-      icon={Rocket}
-      title={
-        <Flex align="center" gap="sm" minW={0}>
-          <BranchLabel branch={branch || 'this branch'} />
-          {deployment?.commit_sha && (
-            <Text as="span" fontFamily="mono" fontSize="12px" color="ink.faint" flexShrink={0}>
-              {shortSha(deployment.commit_sha)}
-            </Text>
-          )}
-        </Flex>
-      }
-      status={!isAsking && <ChatCardStatus {...badge} />}
-      description={deployment?.commit_message}
-      notice={isAsking && <ChatCardNotice label="Needs your input" />}
-      isWide={isFailed}
-      footer={
-        isFailed && chat.openGoLive && <ChatCardAction onClick={chat.openGoLive}>See the whole log</ChatCardAction>
-      }
-    >
-      {isAsking && (
+  if (!deployment && isWaiting) {
+    return (
+      <ChatCard icon={Rocket} title="First deploy" notice={<ChatCardNotice label="Needs your input" />}>
         <ChatCardRow>
           <StepPending text="Waiting for you to confirm the first deploy." />
         </ChatCardRow>
+      </ChatCard>
+    )
+  }
+  const isFailed = deployment?.state === 'failed'
+  const stages = deployment && deployment.state !== 'succeeded' ? deployStages(deployment) : null
+  const url = deployment?.state === 'succeeded' ? deployment.url || deployment.addresses[0]?.url || '' : ''
+  const badge = deployStepBadge(deployment)
+
+  return (
+    <ChatStep
+      // Open while it runs and when it fails, folded once it is live.
+      key={deployment?.state}
+      icon={Rocket}
+      title={deployStepTitle(deployment, deployment?.branch || chat.branch)}
+      detail={deployment?.commit_sha && shortSha(deployment.commit_sha)}
+      standing={badge}
+      isOpenAtFirst={isFailed || badge.isWorking}
+      actions={[
+        url && chat.openPreviews && (
+          <ChatStepAction
+            key="previews"
+            onClick={chat.openPreviews}
+            leftIcon={<MonitorSmartphone size={12} aria-hidden />}
+          >
+            Open in Previews
+          </ChatStepAction>
+        ),
+        isFailed && chat.openGoLive && (
+          <ChatStepAction key="log" onClick={chat.openGoLive}>
+            Whole log
+          </ChatStepAction>
+        ),
+      ]}
+    >
+      {deployment?.commit_message && (
+        <Text fontSize="12.5px" color="ink.muted">
+          {deployment.commit_message}
+        </Text>
       )}
-      {!deployment && !isWaiting && answer && (
-        <ChatCardRow>
-          <Text fontSize="13px" color="ink.muted" lineHeight="1.6">
-            {answer}
-          </Text>
-        </ChatCardRow>
+      {!deployment && answer && (
+        <Text fontSize="12.5px" color="ink.muted" lineHeight="1.6">
+          {answer}
+        </Text>
       )}
-      {stages && (
-        <ChatCardRow>
-          <StageStepper stages={stages} direction="across" />
-        </ChatCardRow>
-      )}
+      {stages && <StageStepper stages={stages} direction="across" />}
       {isFailed && (
-        <ChatCardRow>
-          <DeployFailure
-            where={deployStageLabel(deployment)}
-            error={deployment.error}
-            tail={deployAnswerTail(answer)}
-          />
-        </ChatCardRow>
+        <DeployFailure where={deployStageLabel(deployment)} error={deployment.error} tail={deployAnswerTail(answer)} />
       )}
-      {url && (
-        <ChatCardRow direction="row" align="center" justify="space-between" gap="md">
-          <SiteAddress url={url} />
-          {chat.openPreviews && (
-            <ChatCardAction
-              onClick={chat.openPreviews}
-              leftIcon={<MonitorSmartphone size={12} aria-hidden />}
-              flexShrink={0}
-            >
-              Open in Previews
-            </ChatCardAction>
-          )}
-        </ChatCardRow>
-      )}
-    </ChatCard>
+      {url && <SiteAddress url={url} />}
+    </ChatStep>
   )
 }

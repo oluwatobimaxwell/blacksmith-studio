@@ -1,12 +1,12 @@
 import { Box, Flex, HStack, SimpleGrid, VStack } from '@chakra-ui/react'
 import { Skeleton } from '@blacksmith/ui-kit'
-import { artifactMotion } from '../../../utils/artifact-motion'
+import { enterMotion } from '@/shared/utils/enter-motion'
 
 /** A page on its way, drawn as a web page's outline: its bar of links, a headline over a line and a button, and a row
  *  of cards, until its HTML arrives from storage. */
 export function PageLoading() {
   return (
-    <Box flex={1} bg="white" aria-busy aria-label="Loading the page" animation={artifactMotion.appearLate}>
+    <Box flex={1} bg="white" aria-busy aria-label="Loading the page" animation={enterMotion.appearLate}>
       <Flex justify="space-between" align="center" px="xl" py="md" borderBottomWidth="1px" borderColor="gray.100">
         <Skeleton h="18px" w="96px" borderRadius="md" />
         <HStack spacing="lg">

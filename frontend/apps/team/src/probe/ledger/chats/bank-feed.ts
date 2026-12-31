@@ -58,7 +58,7 @@ export function bankFeedSpec(taskId: string): TicketChatSpec {
             kind: 'said',
             line: 'The feed is wired up and each payment carries a reference. Before I write the matching, one decision is yours.',
           },
-          { kind: 'ask', line: JSON.stringify(QUESTION) },
+          { kind: 'ask', line: JSON.stringify(QUESTION), ref: 'call-ask-match' },
         ],
       },
     ],

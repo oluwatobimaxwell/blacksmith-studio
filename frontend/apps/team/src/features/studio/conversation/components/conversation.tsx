@@ -5,6 +5,7 @@ import { useScrollToLatest } from '@/shared/components/activity-log'
 import { ENTRY_LOOK } from '../utils/entry-look'
 import { latestSignature } from '../utils/latest-signature'
 import { sentSignature } from '../utils/sent-signature'
+import { continuesTurn } from '../utils/continues-turn'
 import { useKeepPlaceAbove } from '../hooks/use-keep-place-above'
 import { PAGE_WIDTH } from '../../screen/utils/page-width'
 import { type RunWaiting } from '../utils/run-waiting'
@@ -63,11 +64,12 @@ export function Conversation({
       <Flex direction="column" gap="lg" w="full" maxW={PAGE_WIDTH} mx="auto" py="lg">
         {older?.hasOlder && <LoadOlderButton isFetching={older.isFetching} onClick={older.onLoad} />}
         {header}
-        {items.map((item) => (
+        {items.map((item, index) => (
           // Marked so the reader's place can be kept by it when earlier messages land above.
           <Flex key={item.id} data-entry-id={item.id} {...ENTRY_LOOK}>
             <TimelineEntry
               item={item}
+              isContinued={continuesTurn(items, index)}
               cast={cast}
               currentUserId={currentUserId}
               prUrl={prUrl}

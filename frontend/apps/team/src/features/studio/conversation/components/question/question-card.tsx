@@ -3,6 +3,7 @@ import type { AskedQuestion } from '@blacksmith/common'
 import { AnsweredQuestionCard } from './answered-question-card'
 import { OpenQuestionCard } from './open-question-card'
 import { useQuestions } from './questions-context'
+import { SettlesIn } from '../settles-in'
 
 interface Props {
   /** The `AskUserQuestion` call it is. */
@@ -15,5 +16,9 @@ interface Props {
 export const QuestionCard = memo(function QuestionCard({ questionRef, question }: Props) {
   const questions = useQuestions()
   if (questions.isOpen(questionRef)) return <OpenQuestionCard questionRef={questionRef} question={question} />
-  return <AnsweredQuestionCard question={question} answer={questions.answers[questionRef] ?? null} />
+  return (
+    <SettlesIn isFresh={questions.isJustAnswered(questionRef)}>
+      <AnsweredQuestionCard question={question} answer={questions.answers[questionRef] ?? null} />
+    </SettlesIn>
+  )
 })

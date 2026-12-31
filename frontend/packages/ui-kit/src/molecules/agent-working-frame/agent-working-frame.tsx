@@ -33,7 +33,7 @@ export function AgentWorkingFrame({ name, avatar, isWaiting = false, onStop, con
       <Box
         position="absolute"
         inset={0}
-        border="2px solid"
+        border="4px solid"
         borderColor={AGENT_ACCENT}
         pointerEvents="none"
         zIndex={2}
@@ -46,19 +46,19 @@ export function AgentWorkingFrame({ name, avatar, isWaiting = false, onStop, con
         zIndex={2}
         bg={AGENT_ACCENT}
         color={ON_AGENT_ACCENT}
-        borderBottomRadius="md"
-        pl="xs"
-        pr="2px"
-        py="2px"
-        spacing="xs"
+        borderBottomRadius="lg"
+        pl="sm"
+        pr="4px"
+        py="4px"
+        spacing="sm"
         role="status"
       >
-        <WorkingAvatar name={name} src={avatar} size="2xs" isWorking={!isWaiting} />
-        {!isWaiting && <OrbitLoader size="xs" color={ON_AGENT_ACCENT} />}
-        <Text variant="body" fontSize="xs" color={ON_AGENT_ACCENT} whiteSpace="nowrap">
+        <WorkingAvatar name={name} src={avatar} size="xs" isWorking={!isWaiting} />
+        {!isWaiting && <OrbitLoader size="sm" color={ON_AGENT_ACCENT} />}
+        <Text variant="body" fontSize="sm" fontWeight="medium" color={ON_AGENT_ACCENT} whiteSpace="nowrap">
           {isWaiting ? 'Waiting to start' : `Following ${name}`}
         </Text>
-        <Button size="xs" variant="subtle" color={ON_AGENT_ACCENT} onClick={confirmStopOn ? asking.onOpen : onStop}>
+        <Button size="sm" variant="subtle" color={ON_AGENT_ACCENT} onClick={confirmStopOn ? asking.onOpen : onStop}>
           Stop
         </Button>
       </HStack>
