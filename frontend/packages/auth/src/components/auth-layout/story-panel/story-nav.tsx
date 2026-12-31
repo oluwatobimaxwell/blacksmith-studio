@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Flex, IconButton } from '@ui-kit/atoms'
 import { PageDots } from '@ui-kit/molecules'
-import { nudge } from './utils/nudge'
+import { nudge } from './nudge'
 
-interface ShowcaseNavProps {
+interface StoryNavProps {
   count: number
   index: number
   onPrev: () => void
@@ -16,7 +16,7 @@ interface ShowcaseNavProps {
 }
 
 /** Back, where you are, and on: the panel’s scenes or stories, a dot each. */
-export function ShowcaseNav({
+export function StoryNav({
   count,
   index,
   onPrev,
@@ -24,7 +24,7 @@ export function ShowcaseNav({
   onSelect,
   progressMs,
   itemLabel = 'screenshot',
-}: ShowcaseNavProps) {
+}: StoryNavProps) {
   if (count < 2) return null
   return (
     <Flex align="center" gap="sm">

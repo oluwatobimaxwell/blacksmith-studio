@@ -71,7 +71,7 @@ export default function RegisterPage({
           <TextField
             label="Email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="you@company.com"
             autoComplete="email"
             size="md"
             error={errors.email?.message}

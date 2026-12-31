@@ -41,13 +41,11 @@ export default function ForgotPasswordPage({
       ) : (
         <Flex as="form" onSubmit={onSubmit} direction="column" align="stretch" gap="md" noValidate>
           <TextField
-            label="Email address"
+            label="Email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="you@company.com"
             autoComplete="email"
             size="md"
-            isRequired
-            reserveMessageSpace
             error={errors.email?.message}
             {...register('email')}
           />

@@ -1,21 +1,22 @@
 import type { ReactNode } from 'react'
-import { Alert, Button, Flex, PasswordField, TextField } from '@ui-kit/atoms'
-import { AuthLink } from '../../components/auth-link'
-import { useAuthContext } from '../../components/auth-provider'
+import { Alert, Flex } from '@ui-kit/atoms'
+import { useBrand } from '@ui-kit/molecules'
 import { AuthScreen } from '../../components/auth-screen'
 import { AuthSwitchAction } from '../../components/auth-switch-action'
 import { SocialSignIn } from '../../components/social-sign-in'
 import { AuthPath } from '../../paths'
 import type { SignedUpHandler } from '../../types'
+import { EmailStep } from './components/email-step'
+import { PasswordStep } from './components/password-step'
 import { useLoginPage } from './hooks/use-login-page'
 
 export interface LoginPageProps {
   /** When false, the "Don't have an account? Sign up" action is
    *  hidden — the host app didn't mount the /register route. */
   allowSignUp?: boolean
-  /** Override the page heading. */
+  /** Override the page heading. Left out, "Sign in to <product>". */
   title?: ReactNode
-  /** Override the subheading below the title. */
+  /** A line under the heading; none unless given. */
   subtitle?: ReactNode
   /** Called when a social button on this page creates a new account
    *  (a returning user's sign-in does not call this). */
@@ -23,59 +24,41 @@ export interface LoginPageProps {
 }
 
 /**
- * Signing in: the quick ways first, GitHub then Google, then email and
- * password under them. The panel beside it is what is waiting inside.
+ * Signing in: the quick ways first, GitHub as the page's one white button,
+ * then email in two steps, the address and then its password, which then
+ * has the page to itself.
  */
-export default function LoginPage({
-  allowSignUp = true,
-  title = 'Welcome back',
-  subtitle = 'Sign in to pick up where you left off.',
-  onSignedUp,
-}: LoginPageProps) {
-  const { register, errors, onSubmit, login, buildAuthTo, onSocialSuccess } = useLoginPage(onSignedUp)
-  const { isSignUpInviteOnly } = useAuthContext()
+export default function LoginPage({ allowSignUp = true, title, subtitle, onSignedUp }: LoginPageProps) {
+  const page = useLoginPage(onSignedUp)
+  const { product } = useBrand()
+  const isPasswordStep = page.step === 'password'
 
   return (
     <AuthScreen
       action={
-        allowSignUp && !isSignUpInviteOnly ? (
-          <AuthSwitchAction prompt="New here?" to={buildAuthTo(AuthPath.Register)} label="Create an account" />
+        allowSignUp && !page.isSignUpInviteOnly ? (
+          <AuthSwitchAction prompt="New here?" to={page.buildAuthTo(AuthPath.Register)} label="Create an account" />
         ) : undefined
       }
-      title={title}
+      title={title ?? `Sign in to ${product}`}
       subtitle={subtitle}
     >
       <Flex direction="column" align="stretch" gap="lg">
-        <SocialSignIn onSuccess={onSocialSuccess} />
+        {!isPasswordStep && <SocialSignIn onSuccess={page.onSocialSuccess} isFirstMain />}
 
-        <Flex as="form" onSubmit={onSubmit} direction="column" align="stretch" gap="md" noValidate>
-          {login.isError && <Alert intent="danger">{login.error.message}</Alert>}
-          <TextField
-            label="Email"
-            type="email"
-            placeholder="you@example.com"
-            autoComplete="email"
-            size="md"
-            autoFocus
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <Flex direction="column" align="stretch" gap="sm">
-            <PasswordField
-              label="Password"
-              placeholder="Your password"
-              autoComplete="current-password"
-              size="md"
-              error={errors.password?.message}
-              {...register('password')}
+        <Flex as="form" onSubmit={page.onSubmit} direction="column" align="stretch" gap="md" noValidate>
+          {page.login.isError && <Alert intent="danger">{page.login.error.message}</Alert>}
+          {isPasswordStep ? (
+            <PasswordStep
+              register={page.register}
+              email={page.email}
+              error={page.errors.password?.message}
+              isPending={page.login.isPending}
+              onChangeEmail={page.changeEmail}
             />
-            <AuthLink to={AuthPath.ForgotPassword} alignSelf="flex-end">
-              Forgot your password?
-            </AuthLink>
-          </Flex>
-          <Button type="submit" variant="primary" size="md" w="full" isLoading={login.isPending}>
-            Sign in
-          </Button>
+          ) : (
+            <EmailStep register={page.register} error={page.errors.email?.message} isMain={!page.hasQuickWays} />
+          )}
         </Flex>
       </Flex>
     </AuthScreen>

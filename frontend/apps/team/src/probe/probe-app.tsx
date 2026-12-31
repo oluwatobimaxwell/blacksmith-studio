@@ -15,17 +15,28 @@ import { conversationLinks } from '@/shared/conversation-links'
 import { WORKSPACE_APP } from '@/shared/utils/workspace-app'
 import { BRAND_PRODUCT } from '@/shared/brand'
 import { fakeAuthAdapter } from './fake-auth-adapter'
+import { signedOutAuthAdapter } from './signed-out-auth-adapter'
 import { forcedColorMode, type ColorMode as ProbeMode } from '@ui-kit/theme'
 import { ledgerViewer, type PersonKey } from './ledger/people'
 import { PROBE_ROUTES } from './probe-routes'
 
 /** The app as it runs, signed in as one of Ledger's team, on one page, in one colour mode, against Ledger's data. */
-export function ProbeApp({ path, mode, viewer }: { path: string; mode: ProbeMode; viewer: PersonKey }) {
+export function ProbeApp({
+  path,
+  mode,
+  viewer,
+  isSignedOut,
+}: {
+  path: string
+  mode: ProbeMode
+  viewer: PersonKey
+  isSignedOut: boolean
+}) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } }),
   )
   const [router] = useState(() => createMemoryRouter([...PROBE_ROUTES, ...routes], { initialEntries: [path] }))
-  const [adapter] = useState(() => fakeAuthAdapter(ledgerViewer(viewer)))
+  const [adapter] = useState(() => (isSignedOut ? signedOutAuthAdapter() : fakeAuthAdapter(ledgerViewer(viewer))))
   return (
     <ChakraProvider theme={theme} colorModeManager={forcedColorMode(mode)}>
       <BrandProvider product={BRAND_PRODUCT} mark={StudioMark}>

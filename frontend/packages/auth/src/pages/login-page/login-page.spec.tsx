@@ -5,7 +5,7 @@ import LoginPage from './login-page'
 import { createMockAdapter, defaultUser } from '../../__tests__/mock-adapter'
 
 describe('LoginPage', () => {
-  it('should call adapter.signInWithEmail with form values on submit', async () => {
+  it('should ask for the email, then its password, and sign in with both', async () => {
     const adapter = createMockAdapter()
     const { user } = render(
       <AuthProvider adapter={adapter}>
@@ -13,11 +13,31 @@ describe('LoginPage', () => {
       </AuthProvider>,
     )
 
+    expect(screen.queryByLabelText(/^password$/i)).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/^email$/i), 'jane@example.com')
+    await user.click(screen.getByRole('button', { name: /^continue with email$/i }))
+
+    expect(await screen.findByText('jane@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue with github/i })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/^password$/i), 'pw12345678')
     await user.click(screen.getByRole('button', { name: /^sign in$/i }))
 
     await waitFor(() => expect(adapter.signInWithEmail).toHaveBeenCalledWith('jane@example.com', 'pw12345678'))
+  })
+
+  it('should go back to the email step to give another address', async () => {
+    const { user } = render(
+      <AuthProvider adapter={createMockAdapter()}>
+        <LoginPage />
+      </AuthProvider>,
+    )
+
+    await user.type(screen.getByLabelText(/^email$/i), 'jane@example.com')
+    await user.click(screen.getByRole('button', { name: /^continue with email$/i }))
+    await user.click(await screen.findByRole('button', { name: /^change$/i }))
+
+    expect(screen.getByLabelText(/^email$/i)).toHaveValue('jane@example.com')
+    expect(screen.queryByLabelText(/^password$/i)).not.toBeInTheDocument()
   })
 
   it('should offer only email where the sign-in has no social providers', async () => {
@@ -27,12 +47,12 @@ describe('LoginPage', () => {
       </AuthProvider>,
     )
 
-    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /continue with/i })).not.toBeInTheDocument()
-    expect(screen.queryByText(/or with email/i)).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^continue with email$/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue with (github|google)/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^or$/i)).not.toBeInTheDocument()
   })
 
-  it('should show validation errors when submitting empty form', async () => {
+  it('should not move on without a valid email', async () => {
     const adapter = createMockAdapter()
     const { user } = render(
       <AuthProvider adapter={adapter}>
@@ -40,9 +60,10 @@ describe('LoginPage', () => {
       </AuthProvider>,
     )
 
-    await user.click(screen.getByRole('button', { name: /^sign in$/i }))
+    await user.click(screen.getByRole('button', { name: /^continue with email$/i }))
 
     await waitFor(() => expect(screen.getByText(/email is required/i)).toBeInTheDocument())
+    expect(screen.queryByLabelText(/^password$/i)).not.toBeInTheDocument()
     expect(adapter.signInWithEmail).not.toHaveBeenCalled()
   })
 
