@@ -1,5 +1,5 @@
 import { Flex, LiveDot, Text } from '@blacksmith/ui-kit'
-import type { StandingTone } from '@/shared/utils/health-glow'
+import type { StandingTone } from '@/shared/utils/standing-tone'
 
 /** One fact in a hero's line of chips, with its dot when it has a tone. */
 export interface HeadlinePart {

@@ -36,7 +36,7 @@ function renderOverview() {
 }
 
 describe("a team workspace's overview", () => {
-  it("should show a team's work and infrastructure, what needs someone first, and nothing about levels", async () => {
+  it('should show what needs someone first, then every project as a card, and nothing about levels', async () => {
     const sprint = {
       id: 's4',
       name: 'Sprint 4',
@@ -80,9 +80,7 @@ describe("a team workspace's overview", () => {
     signInAs('can_manage_members', 'can_manage_team_projects')
     renderOverview()
 
-    expect(await screen.findByText('1 environment down')).toBeInTheDocument()
-    expect(screen.getByText('1 sprint off track')).toBeInTheDocument()
-    const needs = screen.getByRole('region', { name: 'Needs you' })
+    const needs = await screen.findByRole('region', { name: 'Needs you' })
     expect(within(needs).getByText('Payments · Production: The newest deploy failed')).toBeInTheDocument()
     expect(within(needs).getByText('Atlas · Sprint 4 is off track')).toBeInTheDocument()
     expect(within(needs).getByRole('link', { name: /Atlas · Sprint 4/ })).toHaveAttribute(
@@ -94,34 +92,35 @@ describe("a team workspace's overview", () => {
       'href',
       `/${WORKSPACE}/projects/p1`,
     )
-    expect(within(projects).getByText(/^Sprint 4/)).toBeInTheDocument()
-    expect(screen.getByText('Ready to merge')).toBeInTheDocument()
+    expect(within(projects).getByRole('link', { name: /Payments.*Production: Failed/ })).toBeInTheDocument()
+    expect(within(projects).getByRole('link', { name: /Atlas.*Sprint 4/ })).toBeInTheDocument()
     expect(screen.queryByText('Your team')).not.toBeInTheDocument()
     expect(screen.queryByText(/level/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Last 30 days' })).not.toBeInTheDocument()
   })
 
-  it('should say nothing needs anyone when the work is clear', async () => {
+  it('should leave out what needs you when nothing does, and find a project by its name', async () => {
     server.use(
       http.get(`${API}/api/organizations/:org/work-overview/`, () =>
         HttpResponse.json({
-          projects: [
-            {
-              id: 'p1',
-              name: 'Payments',
-              last_activity: null,
-              sprint: null,
-              environments: [],
-              pull_requests: { approved: 0, changes: 0, review: 0, draft: 0 },
-            },
-          ],
+          projects: ['Payments', 'Atlas'].map((name, at) => ({
+            id: `p${at}`,
+            name,
+            last_activity: null,
+            sprint: null,
+            environments: [],
+            pull_requests: { approved: 0, changes: 0, review: 0, draft: 0 },
+          })),
         }),
       ),
     )
     signInAs()
-    renderOverview()
+    const { user } = renderOverview()
 
-    expect(await screen.findByText('Nothing needs you right now')).toBeInTheDocument()
-    expect(screen.getByText('All clear')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Atlas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('Search for a project'), 'pay')
+    expect(screen.getByRole('link', { name: /^Payments/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Atlas/ })).not.toBeInTheDocument()
   })
 })

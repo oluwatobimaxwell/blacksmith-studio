@@ -6,6 +6,7 @@ import { useCurrentWorkspace } from '@blacksmith/common/hooks'
 import { BRAND_NAME } from '@/shared/brand'
 import { useRouteFlag } from '@/shared/hooks/use-route-flag'
 import { WorkspaceAccountSwitcher } from '../components/account-switcher'
+import { TopBarFrame } from '../components/top-bar-frame'
 import { GithubDisconnectedBanner } from './components/github-disconnected-banner'
 import { YourProjectsNav } from './components/your-projects-nav'
 import { useWorkspaceNav } from './hooks/use-workspace-nav'
@@ -15,7 +16,8 @@ import { useWorkspaceNav } from './hooks/use-workspace-nav'
 const SIDEBAR_COLLAPSED_KEY = 'project-sidebar:collapsed'
 
 /**
- * Chrome for the workspace outside any one project: its overview,
+ * Chrome for the workspace outside any one project: its overview (under a top bar in place of the sidebar, as a route
+ * with `hasTopBar` asks),
  * projects, people, settings and billing, and the ceremonies before a
  * project is ready. The same sidebar a project has, so moving between
  * the two keeps it where it was: the workspace at its head, its own
@@ -32,9 +34,18 @@ export function WorkspaceOrgLayout() {
   const notifications = useNotificationsDrawer()
   const { workspace } = useCurrentWorkspace()
   const hideRail = useRouteFlag('hideRail')
+  const hasTopBar = useRouteFlag('hasTopBar')
 
   if (hideRail) {
     return <RouteOutlet />
+  }
+  // The overview lists every project itself, so the sidebar of them would only repeat it.
+  if (hasTopBar) {
+    return (
+      <TopBarFrame banner={<GithubDisconnectedBanner />}>
+        <RouteOutlet />
+      </TopBarFrame>
+    )
   }
 
   return (

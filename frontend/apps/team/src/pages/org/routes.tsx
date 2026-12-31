@@ -30,7 +30,8 @@ const OverviewSection = lazy(() => import('./sections/overview-section'))
  * Settings are tabs on each other, each with an address of its own.
  */
 export const orgRoutes: RouteObject[] = [
-  { path: Path.Overview, element: <OverviewSection /> },
+  // Under a top bar, with no sidebar: the page lists the projects the sidebar would.
+  { path: Path.Overview, element: <OverviewSection />, handle: { hasTopBar: true } },
   {
     // A modal of their own, over the page they were opened from.
     path: Path.OrgSettings,

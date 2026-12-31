@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { format } from 'date-fns'
 import type { WorkProject } from '@blacksmith/api'
 import { useAuth } from '@blacksmith/auth'
 import { attentionByUrgency, type AttentionItem } from '@blacksmith/common/org/overview'
@@ -10,15 +9,11 @@ import { useCreateProject } from '@/shared/hooks/use-create-project'
 import { greetingFor } from '@blacksmith/common/utils'
 import { getFirstName } from '@/shared/utils'
 import { useOrgContext } from '../../../components/org-context'
-import { workHeadline, workNeeds, workTotals, type WorkHeadline, type WorkLinks, type WorkTotals } from '../utils'
+import { workNeeds, type WorkLinks } from '../utils'
 import { useWorkspaceAttention } from './use-workspace-attention'
 
 export interface WorkHome {
-  /** "Wednesday, 25 November". */
-  today: string
   greeting: string
-  headline: WorkHeadline
-  totals: WorkTotals
   /** What waits on someone, worst first: the work's and, for whoever runs it, the workspace's own. */
   needs: AttentionItem[]
   projects: WorkProject[]
@@ -30,7 +25,7 @@ export interface WorkHome {
   newProjectHref: string | null
 }
 
-/** The workspace's home: its work and infrastructure, added up, what needs someone, and every project shown. */
+/** The workspace's home: the greeting, what needs someone, and every project shown. */
 export function useWorkHome(): WorkHome {
   const { workspaceId } = useOrgContext()
   const { user } = useAuth()
@@ -54,12 +49,8 @@ export function useWorkHome(): WorkHome {
 
   return useMemo(() => {
     const projects = data?.projects ?? []
-    const totals = workTotals(projects)
     return {
-      today: format(new Date(), 'EEEE, d MMMM'),
       greeting: greetingFor(firstName),
-      headline: workHeadline(totals),
-      totals,
       needs: attentionByUrgency([...workNeeds(projects, links, canManage), ...alerts]),
       projects,
       links,
