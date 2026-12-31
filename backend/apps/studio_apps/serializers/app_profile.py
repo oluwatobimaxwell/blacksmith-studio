@@ -8,6 +8,7 @@ from rest_framework import serializers
 from apps.studio_apps.models import AppVersion
 from apps.studio_apps.serializers.app_screenshot import AppScreenshotSerializer
 from apps.studio_apps.services.app_hosting import AppHosting
+from apps.studio_apps.sources.app_icon_keeper import AppIconKeeper
 
 __all__ = ['AppProfileSerializer']
 
@@ -30,7 +31,10 @@ class AppProfileSerializer(serializers.Serializer):
     terms = serializers.CharField(source='declared.profile.terms', read_only=True)
 
     def get_logo_url(self, obj: AppVersion) -> str:
-        """Its logo on its own origin; '' when it has none."""
+        """Its logo on its own origin; '' when it has none. A dev install's is the icon Studio keeps from the app's
+        latest save, which shows while no machine runs it, as the rest of its files, fetched from that machine, do not."""
+        if obj.app.is_in_development:
+            return AppIconKeeper.url_of(obj.app)
         return self._image_url(obj, obj.declared.profile.logo)
 
     def get_author_logo_url(self, obj: AppVersion) -> str:

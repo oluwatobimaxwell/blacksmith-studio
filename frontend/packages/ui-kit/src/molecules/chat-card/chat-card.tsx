@@ -1,10 +1,11 @@
-import type { ComponentType, ReactNode } from 'react'
+import { isValidElement, type ComponentType, type ReactElement, type ReactNode } from 'react'
 import { Box, Flex, type FlexProps } from '@chakra-ui/react'
 import { Text } from '../../atoms/text'
 
 export interface ChatCardProps extends Omit<FlexProps, 'title'> {
-  /** What kind of card it is, before the title. */
-  icon?: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
+  /** What kind of card it is, before the title: an icon drawn at the card's size, or an element drawn as it is, such
+   *  as an app's own logo. */
+  icon?: ComponentType<{ size?: number; 'aria-hidden'?: boolean }> | ReactElement
   /** The header's words: what the card is about. */
   title?: ReactNode
   /** At the header's end: how it stands, usually a `ChatCardStatus`. */
@@ -58,7 +59,7 @@ export function ChatCard({
             <Flex align="flex-start" gap="sm" minH="22px">
               {Icon && (
                 <Box color="ink.faint" display="inline-flex" flexShrink={0} pt="4px">
-                  <Icon size={13} aria-hidden />
+                  {isValidElement(Icon) ? Icon : <Icon size={13} aria-hidden />}
                 </Box>
               )}
               {title && (

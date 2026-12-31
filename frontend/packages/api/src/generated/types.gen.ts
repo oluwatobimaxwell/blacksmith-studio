@@ -4040,6 +4040,10 @@ export type SessionAppAdded = {
 export type SessionApp = {
     id: string;
     name: string;
+    /**
+     * Its icon as Studio keeps it; '' for one with none.
+     */
+    readonly logo_url: string;
 };
 
 /**
@@ -16956,7 +16960,14 @@ export type BranchFileSaveRequest = {
     path: string;
     content: string;
     /**
-     * The sha256 of the file as it was opened, or as the person chose to write over.
+     * How `content` holds the file: as it is, or base64 for an image's bytes.
+     *
+     * * `utf-8` - UTF-8
+     * * `base64` - Base64
+     */
+    encoding?: EncodingEnum;
+    /**
+     * The sha256 of the file as it was opened, or as the person chose to write over; '' for a file the person adds, written only while there is none.
      */
     opened_sha: string;
     /**
@@ -20064,6 +20075,10 @@ export type ChatCodebase = {
     kind: ChatCodebaseKindEnum;
     name: string;
     on_chat: boolean;
+    /**
+     * The app's icon as Studio keeps it; '' for the repository and an app with none.
+     */
+    logo_url: string;
 };
 
 /**
@@ -20139,6 +20154,10 @@ export type AppBuild = {
     readonly name: string;
     readonly made_in: AppBuildMadeIn;
     readonly has_code: boolean;
+    /**
+     * Its icon as Studio keeps it from its latest save; '' for one with none.
+     */
+    readonly logo_url: string;
     readonly created_at: string;
 };
 

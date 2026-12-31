@@ -53,6 +53,17 @@ class FileSavesTests(TestCase):
     def _sent(self) -> dict:
         return self.sent.publish.call_args.kwargs
 
+    def test_should_write_an_image_s_bytes(self) -> None:
+        box = FakeBox(FileSave('saved'))
+
+        with patch.object(SandboxService, 'attach', return_value=box):
+            FileSaves().save(
+                self.task, save_id='s1', path='src/icon.png', content='iVBORw0K', opened_sha='',
+                requester=project_owner(self.task), encoding='base64',
+            )
+
+        self.assertEqual(box.saved, [('src/icon.png', b'\x89PNG\r\n', '')])
+
     def test_should_write_the_file_and_bring_only_it_up_to_date(self) -> None:
         box = FakeBox(FileSave('saved'))
 
@@ -125,6 +136,23 @@ class SaveBranchFileEndpointTests(TestCase):
         self.assertEqual(kwargs['content'], 'a = 2\n')
         self.assertEqual(kwargs['task_id'], str(self.task.pk))
         self.assertTrue(kwargs['user_id'])
+
+    def test_should_queue_an_image_added_as_base64(self) -> None:
+        body = {'path': 'ui/icon.png', 'content': 'iVBORw0K', 'encoding': 'base64', 'opened_sha': ''}
+
+        with patch('apps.sandboxes.tasks.save_file.apply_async') as save:
+            answer = self.client.post(self.url, body, format='json')
+
+        self.assertEqual(answer.status_code, 202, answer.content)
+        kwargs = save.call_args.kwargs['kwargs']
+        self.assertEqual((kwargs['encoding'], kwargs['opened_sha']), ('base64', ''))
+
+    def test_should_refuse_content_that_is_not_base64(self) -> None:
+        with patch('apps.sandboxes.tasks.save_file.apply_async') as save:
+            answer = self.client.post(self.url, {**self.body, 'encoding': 'base64', 'content': 'not base64!'}, format='json')
+
+        self.assertEqual(answer.status_code, 400)
+        save.assert_not_called()
 
     def test_should_refuse_without_a_running_machine(self) -> None:
         self.machine.state = SandboxState.FINISHED

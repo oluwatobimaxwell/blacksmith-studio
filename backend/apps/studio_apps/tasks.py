@@ -186,3 +186,16 @@ def send_app_email(self, email_id: str) -> None:
             AppEmailDelivery().fail(email_id, str(error) or type(error).__name__)
             return
         raise self.retry(countdown=60 * (self.request.retries + 1)) from error
+
+
+@shared_task(name='studio_apps.keep_app_icon', queue='codebase', soft_time_limit=60, time_limit=90)
+def keep_app_icon(*, source_id: str) -> dict:
+    """The icon of an app's save kept by Studio, while that save is still the app's latest."""
+    from apps.studio_apps.models import AppSource
+    from apps.studio_apps.sources.app_icon_keeper import AppIconKeeper
+    from apps.studio_apps.sources.app_source_history import AppSourceHistory
+
+    source = AppSource.objects.select_related('app').filter(pk=source_id).first()
+    if source is None or AppSourceHistory.latest(source.app) != source:
+        return {'ok': False, 'reason': 'not_latest'}
+    return {'ok': True, 'key': AppIconKeeper().keep(source)}

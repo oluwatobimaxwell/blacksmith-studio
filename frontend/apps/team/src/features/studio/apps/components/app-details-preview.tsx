@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { VStack } from '@chakra-ui/react'
 import { Text } from '@blacksmith/ui-kit'
 import { LauncherMenuRow } from '../../screen/components/pane/launcher/launcher-menu-row'
-import { outsideAppIcon } from '../utils/app-icon'
 
 interface Props {
-  icon: string
+  /** Its logo or glyph, as the launcher draws it. */
+  icon: ReactNode
   label: string
   hint: string
   section: string
@@ -17,7 +18,7 @@ export function AppDetailsPreview({ icon, label, hint, section }: Props) {
     <VStack align="stretch" spacing="xs" p="xs" borderRadius="lg" bg="surface.subtle">
       <LauncherMenuRow
         as="div"
-        icon={outsideAppIcon(icon)}
+        icon={icon}
         label={label || 'Untitled'}
         end={
           <Text as="span" fontSize="13px" color="ink.muted">

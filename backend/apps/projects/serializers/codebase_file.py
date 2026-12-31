@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.projects.models.enums.file_encoding import FileEncoding
+
 __all__ = [
     'CodebaseDirListingSerializer',
     'CodebaseFileContentSerializer',
@@ -32,7 +34,7 @@ class CodebaseFileContentSerializer(serializers.Serializer):
     size_bytes = serializers.IntegerField(min_value=0)
     lines = serializers.IntegerField(min_value=0)
     #: `utf-8` for text; `base64` for an image, whose bytes `content` holds.
-    encoding = serializers.ChoiceField(choices=['utf-8', 'base64'])
+    encoding = serializers.ChoiceField(choices=FileEncoding.choices)
     #: The image's type, for an image; null for text.
     media_type = serializers.CharField(allow_null=True)
     #: The bytes' sha256, for text: what a save names as the version it was edited from.

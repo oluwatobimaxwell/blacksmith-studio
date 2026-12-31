@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from apps.projects.models.enums.file_encoding import FileEncoding
 from apps.projects.services.codebase_file_service import CodebaseFileService, CodebaseReadError
 from services.developer.container.file_save import FAILED, REFUSED, SAVED
 
@@ -31,9 +32,11 @@ class FileSaves:
     # ── asked by the endpoint ────────────────────────────────────────
 
     @staticmethod
-    def refusal(task: Any, path: str, content: str, *, user: Any = None, app_id: Any = None) -> str:
+    def refusal(
+        task: Any, path: str, content: str, *, user: Any = None, app_id: Any = None, encoding: str = FileEncoding.UTF8
+    ) -> str:
         """Why the save cannot be queued, or ''. Paths go by the rule every read of the branch goes by; a file of a
-        Studio app, `app_id`, by who may change the app too."""
+        Studio app, `app_id`, by who may change the app too. `content` is the file as `encoding` holds it."""
         if app_id is not None:
             from apps.studio_apps.builds.app_file_target import AppFileTarget
 
@@ -50,7 +53,11 @@ class FileSaves:
             parts = ()
         if not parts or CodebaseFileService.hides(parts, is_dir=False):
             return 'This file cannot be edited here.'
-        if len(content.encode('utf-8')) > LARGEST:
+        try:
+            data = FileEncoding(encoding).bytes_of(content)
+        except ValueError as error:
+            return str(error)
+        if len(data) > LARGEST:
             return 'This file is too big to save here.'
         if BranchSync.machine(task) is None:
             return 'Start the machine to edit files.'
@@ -59,7 +66,16 @@ class FileSaves:
     # ── on the worker ────────────────────────────────────────────────
 
     def save(
-        self, task: Any, *, save_id: str, path: str, content: str, opened_sha: str, requester: Any, app: Any = None
+        self,
+        task: Any,
+        *,
+        save_id: str,
+        path: str,
+        content: str,
+        opened_sha: str,
+        requester: Any,
+        app: Any = None,
+        encoding: str = FileEncoding.UTF8,
     ) -> str:
         """Write the file into the repository's tree, or into the folder of the Studio app `app`, or find why not,
         and send the outcome, with the sandbox held until it is sent. REFUSED once `requester`, who asked for it, may
@@ -84,7 +100,13 @@ class FileSaves:
             return held
         try:
             return self._write(
-                task, target, held, save_id=save_id, path=path, data=content.encode('utf-8'), opened_sha=opened_sha
+                task,
+                target,
+                held,
+                save_id=save_id,
+                path=path,
+                data=FileEncoding(encoding).bytes_of(content),
+                opened_sha=opened_sha,
             )
         finally:
             target.let_go()

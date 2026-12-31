@@ -3,5 +3,12 @@
  * Import from `@blacksmith/common/codebase-explorer`.
  */
 export * from './components'
-export { carriesCodePath, languageForPath, readCodePathDrag, startCodePathDrag, type DraggedCodePath } from './utils'
+export {
+  carriesCodePath,
+  imageDataUrl,
+  languageForPath,
+  readCodePathDrag,
+  startCodePathDrag,
+  type DraggedCodePath,
+} from './utils'
 export type { CodebaseSource } from '../queries/projects'

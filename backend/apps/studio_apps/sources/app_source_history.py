@@ -54,6 +54,7 @@ class AppSourceHistory:
         # Once committed: within a caller's transaction that rolls back, an archive removed would leave its save
         # with nothing to download.
         transaction.on_commit(lambda: self._trim(app))
+        self._keep_icon(saved)
         return saved
 
     @classmethod
@@ -77,7 +78,15 @@ class AppSourceHistory:
                 commit=source.commit,
             )
         self._trim(source.app)
+        self._keep_icon(restored)
         return restored
+
+    @staticmethod
+    def _keep_icon(source: AppSource) -> None:
+        """The save's icon kept by Studio once the save is committed, off the request: it reads the save's archive."""
+        from apps.studio_apps.tasks import keep_app_icon
+
+        transaction.on_commit(lambda: keep_app_icon.delay(source_id=str(source.pk)))
 
     def read_url(self, source: AppSource) -> str:
         """A signed link to the archive, for a chat's sandbox to unpack."""

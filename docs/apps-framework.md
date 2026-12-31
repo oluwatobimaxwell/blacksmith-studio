@@ -128,6 +128,16 @@ One file, versioned with the app. Illustrative:
   fits it whole). Images are files of the bundle under `ui/`, served on the app's own
   origin; links are `https://` only. Studio adds what it knows itself: when each version was uploaded and by whom, who
   added the app here, its size, and whether it is reviewed.
+- **Its icon (`logo`):** a square image, drawn wherever the app is: its tab, Studio's menu, the tabs kept while apps
+  load, its loading screen, its page in Apps and its row among the apps being built, and in a chat its card, its row
+  in the chat's Apps and Add menu, and the Code tab's codebase switcher; without one, the glyph `group.icon` names. While an app is built in a
+  chat, its App details drawer (the gear on its floating bar) uploads one: a square PNG, JPEG or WebP, 64 pixels
+  across at least and 256 KB at most, refused otherwise, saved as `ui/icon.png` (at most 512 pixels across) on the
+  chat's machine with `logo` pointing at it, to go out with the app's next version.
+  Each time an app's save is stored, Studio keeps the icon its `logo` names as a file of its own in Studio's storage
+  (`App.logo_key`, named by its sha256), and a dev install's icon is served from there, at `/_icon/<name>` on its own
+  origin, so it shows while no machine runs the app; its other files still come from the machine. A logo that does
+  not load falls back to the glyph.
 - **`studioApi`:** the dated API version the app is built for. Studio refuses an app whose version it no longer
   supports. *(VS Code `engines`, Shopify dated versions.)*
 

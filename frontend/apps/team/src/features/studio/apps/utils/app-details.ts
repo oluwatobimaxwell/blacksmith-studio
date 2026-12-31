@@ -16,8 +16,11 @@ export const APP_SECTION_OPTIONS = LAUNCHER_SECTIONS.map((section) => ({ value: 
 
 /** Where the details are kept, in the app's folder. */
 export const APP_MANIFEST = 'manifest.json'
+/** Where an icon uploaded from the details is kept, in the app's folder: under `ui/`, as the manifest's `logo` must be. */
+export const APP_ICON_PATH = 'ui/icon.png'
 
 type Manifest = Record<string, unknown> & {
+  logo?: unknown
   group?: Record<string, unknown>
   links?: Record<string, unknown>
 }
@@ -35,9 +38,15 @@ export function manifestOf(source: string | undefined): Manifest | null {
   }
 }
 
-/** What the drawer says of the app and cannot change: its id and version, and the icon its menu line draws. */
+/** What the drawer says of the app besides its details: its id and version, the glyph its menu line draws, and its own
+ *  logo, a path in the app's folder, '' where it has none. */
 export function appFactsOf(manifest: Manifest) {
-  return { id: text(manifest.id), version: text(manifest.version), icon: text(manifest.group?.icon) }
+  return {
+    id: text(manifest.id),
+    version: text(manifest.version),
+    icon: text(manifest.group?.icon),
+    logo: text(manifest.logo),
+  }
 }
 
 /** The details a manifest gives, '' for any it leaves out. */
@@ -56,9 +65,10 @@ export function appDetailsOf(manifest: Manifest): AppDetails {
   }
 }
 
-/** The manifest's text with `details` written in, the rest kept in its order: a detail left empty is left out, and
- *  so are `links` once none is given. Two-space JSON with a final newline, as `blacksmith-apps init` writes it. */
-export function manifestWithDetails(manifest: Manifest, details: AppDetails): string {
+/** The manifest's text with `details` written in, and its `logo` as `logo`, a path in the app's folder, the rest kept
+ *  in its order: a detail left empty is left out, and so are `links` once none is given, and `logo` once it is ''.
+ *  Two-space JSON with a final newline, as `blacksmith-apps init` writes it. */
+export function manifestWithDetails(manifest: Manifest, details: AppDetails, logo = text(manifest.logo)): string {
   const { name, description, label, hint, section, website, support } = details
   const links = Object.fromEntries(
     Object.entries({ ...manifest.links, website, support }).filter(([, value]) => value !== ''),
@@ -69,6 +79,7 @@ export function manifestWithDetails(manifest: Manifest, details: AppDetails): st
     description: description || undefined,
     group: { ...manifest.group, label, hint, section },
     links: Object.keys(links).length ? links : undefined,
+    logo: logo || undefined,
   }
   return `${JSON.stringify(next, null, 2)}\n`
 }

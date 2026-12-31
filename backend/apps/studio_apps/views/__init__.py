@@ -7,6 +7,7 @@ from .app_hosting import AppHostingView
 from .app_installation_detail import AppInstallationDetailView
 from .app_installation_list import AppInstallationListView
 from .app_publish_view import AppPublishView
+from .app_icon_file import AppIconFileView
 from .app_screen_file import AppScreenFileView
 from .app_source_download import AppSourceDownloadView
 from .app_build_chat_view import AppBuildChatView
@@ -26,6 +27,7 @@ __all__ = [
     'AppInstallationDetailView',
     'AppInstallationListView',
     'AppPublishView',
+    'AppIconFileView',
     'AppScreenFileView',
     'AppSourceDownloadView',
     'AppBuildChatView',

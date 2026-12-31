@@ -16,6 +16,8 @@ import logging
 
 from celery import shared_task
 
+from apps.projects.models.enums.file_encoding import FileEncoding
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -289,6 +291,7 @@ def save_file(
     path: str,
     content: str,
     opened_sha: str,
+    encoding: str = FileEncoding.UTF8,
     user_id: str = '',
     app_id: str = '',
     task_id: str = '',
@@ -309,7 +312,14 @@ def save_file(
         return {'ok': False, 'reason': 'no_task'}
     requester = get_user_model().objects.filter(pk=user_id, is_active=True).first() if user_id else None
     outcome = FileSaves().save(
-        subject, save_id=save_id, path=path, content=content, opened_sha=opened_sha, requester=requester, app=app
+        subject,
+        save_id=save_id,
+        path=path,
+        content=content,
+        opened_sha=opened_sha,
+        requester=requester,
+        app=app,
+        encoding=encoding,
     )
     return {'ok': True, 'outcome': outcome}
 

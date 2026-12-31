@@ -6,6 +6,8 @@ from rest_framework import serializers
 
 from apps.sprints.models import ProjectSession, TaskRun
 from apps.sprints.utils.enums import ProjectSessionKind
+from apps.studio_apps.models import App
+from apps.studio_apps.sources.app_icon_keeper import AppIconKeeper
 
 __all__ = [
     'PostSessionMessageInputSerializer', 'ProjectSessionSerializer', 'SessionAppPickSerializer', 'SessionProjectSerializer', 'SessionTeammateSerializer',
@@ -34,6 +36,11 @@ class SessionAppSerializer(serializers.Serializer):
 
     id = serializers.UUIDField()
     name = serializers.CharField()
+    #: Its icon as Studio keeps it; '' for one with none.
+    logo_url = serializers.SerializerMethodField()
+
+    def get_logo_url(self, obj: App) -> str:
+        return AppIconKeeper.url_of(obj)
 
 
 class ProjectSessionSerializer(serializers.ModelSerializer):

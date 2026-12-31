@@ -47,6 +47,14 @@ describe('app details', () => {
     expect(JSON.parse(manifestWithDetails(bare, appDetailsOf(bare)))).not.toHaveProperty('links')
   })
 
+  it('should point the logo at the icon saved, and leave it out once taken away', () => {
+    const details = appDetailsOf(MANIFEST)
+    expect(JSON.parse(manifestWithDetails(MANIFEST, details, 'ui/icon.png')).logo).toBe('ui/icon.png')
+    const withLogo = { ...MANIFEST, logo: 'ui/logo.png' }
+    expect(JSON.parse(manifestWithDetails(withLogo, details)).logo).toBe('ui/logo.png')
+    expect(JSON.parse(manifestWithDetails(withLogo, details, ''))).not.toHaveProperty('logo')
+  })
+
   it('should read only an object as a manifest', () => {
     expect(manifestOf('{"name": "Desk"}')).toEqual({ name: 'Desk' })
     expect(manifestOf('[1]')).toBeNull()

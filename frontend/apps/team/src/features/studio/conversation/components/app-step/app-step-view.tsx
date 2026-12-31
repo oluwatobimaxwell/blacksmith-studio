@@ -5,6 +5,7 @@ import type { AppStepView as AppStep } from '../../hooks/use-app-step'
 import type { TurnItem, WorkBlock } from '../../utils/timeline-types'
 import { PublishAppButton } from '@/features/app-builder'
 import { ToolLines } from '../tool-lines'
+import { appLogoOr } from '../../../apps/utils/app-icon'
 
 interface Props {
   app: AppStep
@@ -22,7 +23,7 @@ export function AppStepView({ app, turn, work, isLive, selectedId, onSelect }: P
   const hasActions = Boolean(app.showCode || app.open || app.publish)
   return (
     <ChatCard
-      icon={Puzzle}
+      icon={appLogoOr(app.logoUrl, <Puzzle size={13} aria-hidden />)}
       title={app.name}
       status={app.status && <ChatCardStatus {...app.status} />}
       description={

@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { omit } from 'lodash-es'
 import { useCodebaseFile, type CodebaseSource } from '@blacksmith/common/queries/projects'
 import { preloadSourceEditor, useToast } from '@blacksmith/ui-kit'
-import { useSaveChatFile } from '@/api/hooks/chat'
-import { useLiveBranchSync, useLiveFileSave } from '@/api/ws-v2'
+import { useLiveBranchSync } from '@/api/ws-v2'
 import { useCurrentProject, useStableCallback } from '@/shared/hooks'
 import { useCodeCommentsContext } from '../components/code-comments/code-comments-context'
 import type { StudioBranch } from '../../utils/studio-branch'
 import { draftKey } from '../utils/draft-key'
-import { FILE_SAVE_REFUSAL, SAVE_ANSWER_MS } from '../utils/file-save-copy'
+import { FILE_SAVE_REFUSAL } from '../utils/file-save-copy'
 import { type FileDraft } from '../utils/file-drafts'
+import { useMachineFileWrite } from './use-machine-file-write'
 import { useSavedFlash } from './use-saved-flash'
 
 /**
@@ -33,42 +33,17 @@ export function useFileEditing(
   const canChat = useCodeCommentsContext() !== null
   const machine = useLiveBranchSync(projectId, work.target)
   const { data: file, refetch } = useCodebaseFile(source, path)
-  const mutation = useSaveChatFile(work.target)
+  const writer = useMachineFileWrite(work.target)
   const key = path ? draftKey(path, app) : null
   const toast = useToast()
   const [drafts, setDrafts] = useState<Record<string, FileDraft>>({})
-  const [pending, setPending] = useState<{ saveId: string; key: string; text: string } | null>(null)
+  const [savingKey, setSavingKey] = useState<string | null>(null)
   const { savedKey, flash } = useSavedFlash()
-  const outcome = useLiveFileSave(projectId, work.target, pending?.saveId ?? null)
 
   const update = (at: string, change: Partial<FileDraft>) =>
     setDrafts((all) => (all[at] ? { ...all, [at]: { ...all[at], ...change } } : all))
   const refuse = (reason: keyof typeof FILE_SAVE_REFUSAL) =>
     toast({ intent: 'danger', title: 'Not saved', description: FILE_SAVE_REFUSAL[reason] })
-
-  useEffect(() => {
-    if (!outcome || !pending) return
-    setPending(null)
-    if (outcome.outcome === 'saved') {
-      update(pending.key, { original: pending.text, openedSha: outcome.sha, conflictSha: undefined })
-      flash(pending.key)
-    } else if (outcome.outcome === 'changed') {
-      update(pending.key, { conflictSha: outcome.theirs_sha })
-    } else {
-      refuse(outcome.outcome)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outcome])
-
-  useEffect(() => {
-    if (!pending) return
-    const timer = setTimeout(() => {
-      setPending(null)
-      refuse('unanswered')
-    }, SAVE_ANSWER_MS)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending])
 
   const draft = key ? drafts[key] : undefined
   const isText = file?.encoding === 'utf-8' && Boolean(file.sha) && file.path === path
@@ -81,16 +56,27 @@ export function useFileEditing(
     if (canEdit && preloadEditor) preloadSourceEditor()
   }, [canEdit, preloadEditor])
 
-  const save = (openedSha?: string, text = draft?.text) => {
+  const save = async (openedSha?: string, text = draft?.text) => {
     if (!path || !key || !draft || text === undefined) return
     if (text !== draft.text) update(key, { text })
-    mutation.mutate(
-      { path, content: text, opened_sha: openedSha ?? draft.openedSha, app: app || null },
-      {
-        onSuccess: ({ save_id }) => setPending({ saveId: save_id, key, text }),
-        onError: (error) => toast({ intent: 'danger', title: 'Not saved', description: error.message }),
-      },
-    )
+    setSavingKey(key)
+    const written = await writer.write({
+      path,
+      content: text,
+      opened_sha: openedSha ?? draft.openedSha,
+      app: app || null,
+    })
+    setSavingKey(null)
+    if (written.outcome === 'saved') {
+      update(key, { original: text, openedSha: written.sha, conflictSha: undefined })
+      flash(key)
+    } else if (written.outcome === 'changed') {
+      update(key, { conflictSha: written.theirsSha })
+    } else if (written.outcome === 'not_sent') {
+      toast({ intent: 'danger', title: 'Not saved', description: written.message })
+    } else {
+      refuse(written.outcome)
+    }
   }
 
   const drop = () => key && setDrafts((all) => omit(all, key))
@@ -113,18 +99,18 @@ export function useFileEditing(
      *  read, null until; and reading the file again, for when that copy is slow to come. */
     conflict: draft?.conflictSha ? { theirs: theirs?.content ?? null, readAgain: () => void refetch() } : undefined,
     isDirty: Boolean(draft && draft.text !== draft.original),
-    isSaving: mutation.isPending || (key !== null && pending?.key === key),
+    isSaving: key !== null && savingKey === key,
     /** The open file was saved a moment ago. */
     justSaved: key !== null && savedKey === key,
     /** Open the editor, at `line` when the edit started from one. */
     start,
     change: (text: string) => key && update(key, { text }),
-    save: () => save(),
+    save: () => void save(),
     /** Save `text` in the draft's place, which the draft then holds: for a form over the file. */
-    saveText: (text: string) => save(undefined, text),
+    saveText: (text: string) => void save(undefined, text),
     cancel: drop,
     /** Write this draft over the machine's copy, the one shown beside it. */
-    keepMine: () => theirs && save(theirs.sha),
+    keepMine: () => theirs && void save(theirs.sha),
     /** Drop the draft for the machine's copy, which the file shows once its tree is read again. */
     takeTheirs: drop,
     /** Back to the editor with the draft kept, when no other copy can be shown: the next save checks the file as any

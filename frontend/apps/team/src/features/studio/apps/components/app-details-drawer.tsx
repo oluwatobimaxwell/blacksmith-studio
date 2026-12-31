@@ -12,17 +12,15 @@ interface Props {
   onClose: () => void
 }
 
-/** An app's details, from its floating bar: what it is, its line in Studio's menu and its links, saved into its
- *  manifest on the chat's machine, to go out with the app's next version. */
+/** An app's details, from its floating bar: its icon, what it is, its line in Studio's menu and its links, saved into
+ *  its manifest on the chat's machine, to go out with the app's next version. */
 export function AppDetailsDrawer({ work, appId, isOpen, onClose }: Props) {
   const drawer = useAppDetailsDrawer(work, appId, isOpen, onClose)
-  const { facts } = drawer
   return (
     <DrawerPanel
       isOpen={isOpen}
       onClose={drawer.close}
       title="App details"
-      subtitle={facts ? `${facts.id} · ${facts.version}` : undefined}
       size="sm"
       footer={
         <HStack justify="space-between" spacing="sm" w="full">

@@ -56,10 +56,18 @@ class AppDevInstalls:
         texts = BundleSkills().texts(
             manifest, Bundle(manifest=raw, files={path: skills.get(path, '').encode() for path in files})
         )
+        own = App.own_of(manifest.id, organization.pk)
         with transaction.atomic():
             app, _ = App.objects.update_or_create(
                 key=App.dev_key(manifest.id, organization.pk, user.pk),
-                defaults={'name': manifest.name, 'publisher': organization, 'developer': user, 'dev_chat': key.session},
+                defaults={
+                    'name': manifest.name,
+                    'publisher': organization,
+                    'developer': user,
+                    'dev_chat': key.session,
+                    # Its icon is the one Studio keeps for the app it is built from.
+                    'logo_key': own.logo_key if own is not None else '',
+                },
             )
             version = app.versions.first() or AppVersion(app=app, uploaded_by=user)
             version.version, version.manifest, version.skills = manifest.version, raw, texts
@@ -128,9 +136,7 @@ class AppDevInstalls:
 
         if viewer is None or viewer.pk != version.app.developer_id:
             return None
-        source = App.objects.filter(
-            key=version.manifest.get('id', ''), publisher_id=version.app.publisher_id, developer__isnull=True
-        ).first()
+        source = App.own_of(version.manifest.get('id', ''), version.app.publisher_id)
         return source if source is not None and AppSourceAccess.refusal(viewer, source) is None else None
 
     @staticmethod

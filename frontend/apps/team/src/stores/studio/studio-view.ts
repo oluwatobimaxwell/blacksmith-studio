@@ -75,10 +75,12 @@ export interface AppTabView {
   route: string
 }
 
-/** An outside app's tab as last listed: what it is called, and its icon by the name the app gave it. */
+/** An outside app's tab as last listed: what it is called, its icon by the name the app gave it, and its own logo,
+ *  where it has one; none in names kept before apps had logos. */
 export interface AppTabName {
   label: string
   icon: string
+  logoUrl?: string
 }
 
 /** A chat shown as the studio first shows it. */

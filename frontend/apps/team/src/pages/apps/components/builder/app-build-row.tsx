@@ -17,7 +17,7 @@ interface Props {
 export function AppBuildRow({ workspaceId, build, onOpen, isOpening }: Props) {
   return (
     <HStack spacing="sm" py="sm">
-      <AppMark icon={<Hammer size={16} aria-hidden />} />
+      <AppMark icon={<Hammer size={16} aria-hidden />} logoUrl={build.logo_url} />
       <VStack align="stretch" spacing="0" flex={1} minW={0}>
         <Text fontSize="14px" fontWeight={500} noOfLines={1}>
           {build.name}
