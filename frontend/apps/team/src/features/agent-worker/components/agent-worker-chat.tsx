@@ -35,6 +35,7 @@ export function AgentWorkerChat({ projectId, worker, prUrl = null, quickActions,
       controls={worker.controls}
       currentUserId={worker.currentUserId}
       waiting={worker.waiting}
+      machines={worker.machines}
       selectedId={worker.panel.selection?.id ?? null}
       onSelect={worker.panel.open}
       quickActions={quickActions ?? worker.quickActions}

@@ -2,7 +2,7 @@ import { Center, VStack } from '@chakra-ui/react'
 import { Progress, Skeleton, Text } from '@blacksmith/ui-kit'
 import { AppMark } from '@/shared/components/app-mark'
 import { enterMotion } from '@/shared/utils/enter-motion'
-import { useTakesLong } from '../hooks/use-takes-long'
+import { useHeldFor } from '@/shared/hooks/use-held-for'
 import type { AppIdentity } from '../utils/app-identity'
 
 /** When a screen that has not come up yet says why it may be slow. */
@@ -17,7 +17,7 @@ interface Props {
  *  if it runs long, a quiet word on why. It waits a beat before showing, so a screen that loads at once never flashes
  *  it. */
 export function AppFrameSkeleton({ app = null }: Props) {
-  const isSlow = useTakesLong(SLOW_MS)
+  const isSlow = useHeldFor(true, SLOW_MS)
   return (
     <Center
       w="full"
