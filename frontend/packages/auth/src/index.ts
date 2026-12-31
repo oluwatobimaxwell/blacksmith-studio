@@ -13,6 +13,7 @@ export type { AuthProps } from './components/auth'
 export { AuthGuard } from './components/auth-guard'
 export { AuthLayout } from './components/auth-layout/auth-layout'
 export type { PanelStory } from './components/auth-layout/panel-story'
+export type { AuthTestimonial } from './components/auth-quote'
 
 // Hooks
 export { useAuth } from './hooks/use-auth'
