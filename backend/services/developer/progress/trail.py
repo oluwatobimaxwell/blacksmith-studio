@@ -107,6 +107,9 @@ FLOW = 'flow'
 TESTING = 'testing'
 #: GitHub refused the developer's access: the card to reconnect it, kept as the call's JSON (`tool`).
 GITHUB = 'github'
+#: The agent's task list as it stood after a change, kept as `{"tasks": [{id, subject, active_form, status}]}`: the
+#: checklist the chat keeps over its composer while the turn works.
+TODO = 'todo'
 #: What the developer might send next, as Claude Code predicted it after a reply: the message itself.
 SUGGESTION = 'suggestion'
 

@@ -71,8 +71,11 @@ class ProgressLine:
         the line for."""
         if event.get('kind') != 'tool':
             return ''
+        from services.claude_code.server.card_tools import TASK_TOOLS
+
         name = event.get('name') or ''
-        if name == TOOL_SEARCH:
+        # The task list is shown whole, as its own checklist: its calls are never lines.
+        if name == TOOL_SEARCH or name in TASK_TOOLS:
             return ''
         if name == SKILL_TOOL:
             return cls._skill(event.get('summary') or '')

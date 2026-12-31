@@ -11,7 +11,11 @@ export interface MachineNotice {
 /** What the chat should know before it sends: that Studio's connection is down, or that its sandbox is paused,
  *  failed to start, or was lost; nothing while all is well. Studio's connection comes first, as nothing else is
  *  current without it. */
-export function machineNotice(isOffline: boolean, machine: SandboxMachine | null, teammateName: string): MachineNotice | null {
+export function machineNotice(
+  isOffline: boolean,
+  machine: SandboxMachine | null,
+  teammateName: string,
+): MachineNotice | null {
   if (isOffline)
     return {
       icon: CloudOff,

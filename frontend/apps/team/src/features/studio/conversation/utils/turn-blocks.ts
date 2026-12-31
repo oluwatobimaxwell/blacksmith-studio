@@ -6,6 +6,8 @@ import {
   GITHUB_STEP_KIND,
   parseFlowStep,
   TESTING_STEP_KIND,
+  TODO_STEP_KIND,
+  parseTodoStep,
   parseTestingStep,
   connectorCallText,
   parseArtifactStep,
@@ -27,6 +29,7 @@ import { isSkillText, skillUsedIn } from './skill-step'
 import { isInterruptText } from './interrupt-step'
 import { withArtifactStep } from './artifact-blocks'
 import { withAppStep } from './app-blocks'
+import { withTodoStep } from './todo-blocks'
 
 /** A call to a connector as the conversation shows it: the service and the tool in words, and what it was about as
  *  its target. */
@@ -154,6 +157,10 @@ export function withStep(blocks: readonly TurnBlock[], runId: string, step: Work
     const testing = readPayload(step, parseTestingStep)
     const id = `${runId}:${step.seq}`
     return testing ? [...blocks, { type: 'testing', id, runId, ref: step.ref ?? '', step: testing }] : [...blocks]
+  }
+  if (step.kind === TODO_STEP_KIND) {
+    const todo = readPayload(step, parseTodoStep)
+    return todo ? withTodoStep(blocks, { type: 'todo', id: `${runId}:${step.seq}`, ...todo }) : [...blocks]
   }
   if (step.kind === GITHUB_STEP_KIND) return [...blocks, { type: 'github', id: `${runId}:${step.seq}` }]
   if (step.kind === APP_STEP_KIND) {

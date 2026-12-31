@@ -12,6 +12,9 @@ __all__ = [
     'PREVIEW_TOOLS',
     'RUN_ON_SERVER_TOOL',
     'SECURITY_TOOLS',
+    'TASK_CREATE',
+    'TASK_TOOLS',
+    'TASK_UPDATE',
     'TESTING_TOOLS',
     'app_tool_of',
     'artifact_tool_of',
@@ -28,6 +31,11 @@ ASK_TOOL = 'AskUserQuestion'
 PLAN_TOOL = 'ExitPlanMode'
 #: A command for the project's server: shown to the developer as a card they allow or decline.
 RUN_ON_SERVER_TOOL = 'run_on_server'
+#: The agent's list of its turn's work, with Claude Code's own tools: a new task, whose result names the number it
+#: was given; a task changed, by that number; and the two that read the list. Shown as one checklist, never as calls.
+TASK_CREATE = 'TaskCreate'
+TASK_UPDATE = 'TaskUpdate'
+TASK_TOOLS = (TASK_CREATE, TASK_UPDATE, 'TaskList', 'TaskGet')
 #: Getting the work showing in Previews: each drawn as a card of its own, with what it answered.
 PREVIEW_TOOLS = ('deploy_branch', 'watch_deploy', 'server_health', 'check_preview')
 #: Writing the project's artifacts: each drawn as a card of the artifact, with what it answered (the new one's id).

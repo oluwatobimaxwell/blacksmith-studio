@@ -18,7 +18,7 @@ import { personBrief, type PersonKey } from './people'
 /** One step of a turn, as the backend writes it: a tool's line, something said, or a question as JSON. */
 export interface StepSpec {
   line: string
-  kind?: 'step' | 'said' | 'ask' | 'permit' | 'connector' | 'preview' | 'artefact' | 'security' | 'app' | 'answer'
+  kind?: 'step' | 'said' | 'ask' | 'permit' | 'connector' | 'preview' | 'artefact' | 'security' | 'app' | 'answer' | 'todo'
   /** The tool call a command's output is kept under. */
   ref?: string
 }

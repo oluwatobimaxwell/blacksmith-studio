@@ -26,6 +26,7 @@ export type TurnSegment =
   | { type: 'interrupted'; block: Extract<TurnBlock, { type: 'interrupted' }> }
   | { type: 'proposal'; block: Extract<TurnBlock, { type: 'proposal' }> }
   | { type: 'tool-card'; block: Extract<TurnBlock, { type: 'card' }> }
+  | { type: 'todo'; block: Extract<TurnBlock, { type: 'todo' }> }
 
 /** The blocks in order, with consecutive cards gathered into one list and each test case's calls into one card. */
 export function turnSegments(blocks: readonly TurnBlock[]): TurnSegment[] {
@@ -52,6 +53,7 @@ export function turnSegments(blocks: readonly TurnBlock[]): TurnSegment[] {
     else if (block.type === 'interrupted') segments.push({ type: 'interrupted', block })
     else if (block.type === 'proposal') segments.push({ type: 'proposal', block })
     else if (block.type === 'card') segments.push({ type: 'tool-card', block })
+    else if (block.type === 'todo') segments.push({ type: 'todo', block })
     else if (last?.type === 'cards') last.blocks.push(block)
     else segments.push({ type: 'cards', id: block.id, blocks: [block] })
   }

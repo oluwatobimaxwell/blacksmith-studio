@@ -59,6 +59,7 @@ export {
   type FlowStepTool,
 } from './flow-step'
 export { GITHUB_STEP_KIND, GITHUB_STEP_TEXT } from './github-step'
+export { parseTodoStep, TODO_STEP_KIND, type TodoStatus, type TodoTask } from './todo-step'
 export {
   TESTING_STEP_KIND,
   TESTING_STEP_TOOLS,

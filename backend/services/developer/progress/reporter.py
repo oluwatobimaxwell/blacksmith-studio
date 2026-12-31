@@ -55,6 +55,7 @@ from services.developer.progress.trail import (
     STEP,
     SUGGESTION,
     TESTING,
+    TODO,
     WorkTrail,
 )
 
@@ -63,7 +64,7 @@ __all__ = ['WorkProgress']
 #: A tool call drawn as a card, by the key its event carries it under: kept whole, as the trail's kind of step.
 CARDS = {
     'ask': ASK, 'plan': PLAN, 'permit': PERMIT, 'preview': PREVIEW, 'artefact': ARTIFACT, 'security': SECURITY, 'app': APP,
-    'flow': FLOW, 'github': GITHUB, 'testing': TESTING,
+    'flow': FLOW, 'github': GITHUB, 'testing': TESTING, 'todo': TODO,
 }
 
 #: The runner's event for a question of the agent's, settled.

@@ -23,7 +23,8 @@ import asyncio
 import logging
 from typing import Any, Callable
 
-from services.claude_code.server.command_outputs import CommandOutputs
+from services.claude_code.server.event_shaping import EventShaping
+from services.claude_code.server.task_board import TaskBoard
 from services.claude_code.server.config import config
 from services.claude_code.server.events import HEARTBEAT, READY, REPLY_END, RESULT, TEXT, USAGE, WORKING, AgentEvent
 from services.claude_code.server.held_suggestion import HeldSuggestion
@@ -49,6 +50,8 @@ class PersistentSession:
         self._emit = emit
         self._last = ''
         self._suggestion = HeldSuggestion(emit)
+        #: The agent's task list, kept across the session's replies, as the CLI keeps it.
+        self._tasks = TaskBoard()
 
     async def run(self) -> Outcome:
         from claude_agent_sdk import ClaudeSDKClient
@@ -129,11 +132,11 @@ class PersistentSession:
         drain.cancel()
 
     async def _drain(self, messages: SessionMessages, usage: RunningUsage, said: list[str]) -> None:
-        outputs = CommandOutputs()
+        shaping = EventShaping(self._tasks)
         async for message in messages.reply():
             if usage.add(message):
                 self._emit(AgentEvent(USAGE, usage=usage.entries()))
-            for event in map(outputs.shape, AgentEvent.of(message)):
+            for event in shaping.of(message):
                 self._emit(event)
                 if event.kind == TEXT:
                     said.append(event.detail['text'])

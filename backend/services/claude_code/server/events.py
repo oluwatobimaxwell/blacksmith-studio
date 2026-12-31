@@ -230,13 +230,18 @@ class AgentEvent:
         to allow on the server, `preview` for a step of getting the work showing in Previews, with the tool named, and
         `artifact` for an artifact written or changed, `security` for findings muted or given a fix ticket, `app` for
         a Studio app made or its tab opened, `flow` for a ticket's intent or spec written or the ticket moved, `testing`
-        for test cases written, the preview tried or a case marked, and `github` for the card to reconnect GitHub."""
-        from services.claude_code.server.card_tools import ASK_TOOL, GITHUB_RECONNECT_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, app_tool_of, artifact_tool_of, flow_tool_of, preview_tool_of, security_tool_of, testing_tool_of
+        for test cases written, the preview tried or a case marked, `github` for the card to reconnect GitHub, and `task`
+        for a change to the agent's task list."""
+        from services.claude_code.server.card_tools import ASK_TOOL, GITHUB_RECONNECT_TOOL, PLAN_TOOL, RUN_ON_SERVER_TOOL, TASK_TOOLS, app_tool_of, artifact_tool_of, flow_tool_of, preview_tool_of, security_tool_of, testing_tool_of
         from services.claude_code.server.testing_card import TestingCard
 
         name = getattr(block, 'name', None) or ''
         if not isinstance(payload, dict):
             return {}
+        if name in TASK_TOOLS:
+            # What the call changes of the agent's task list; `TaskBoard` keeps the whole list from these.
+            fields = {'task_id': 'taskId', 'subject': 'subject', 'active_form': 'activeForm', 'status': 'status'}
+            return {'task': {'tool': name, **{ours: str(payload.get(its) or '') for ours, its in fields.items()}}}
         if name == ASK_TOOL:
             return {'ask': payload}
         if name == PLAN_TOOL:

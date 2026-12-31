@@ -181,6 +181,16 @@ class WorkProgressTests(SimpleTestCase):
             trail.push.call_args.args, (11, 'reading `api/views.py`'),
         )
 
+    def test_should_keep_the_agents_task_list_as_a_todo_step(self) -> None:
+        progress, trail = self._progress()
+        tasks = {'tasks': [{'id': '1', 'subject': 'Run the tests', 'active_form': '', 'status': 'in_progress'}]}
+
+        with mock.patch.object(WorkProgress, '_publish'):
+            progress.step({'kind': 'tool', 'id': 'tu-1', 'name': 'TaskUpdate', 'todo': tasks})
+
+        self.assertEqual(trail.push.call_args.args, (11, json.dumps(tasks)))
+        self.assertEqual(trail.push.call_args.kwargs['kind'], 'todo')
+
     def test_should_pass_the_agents_own_lines_through(self) -> None:
         progress, trail = self._progress()
 

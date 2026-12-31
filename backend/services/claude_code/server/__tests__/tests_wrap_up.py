@@ -53,7 +53,7 @@ class WrapUpTests(SimpleTestCase):
 
         calls: list = []
 
-        async def consume(stream, sinks, mode, on_turn_end=None):
+        async def consume(stream, sinks, mode, tasks=None, on_turn_end=None):
             calls.append(stream)
             return first if len(calls) == 1 else after
 

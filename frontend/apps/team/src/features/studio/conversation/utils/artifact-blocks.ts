@@ -1,5 +1,6 @@
 import type { ArtifactStep } from '@blacksmith/common'
 import type { TurnBlock } from './timeline-types'
+import { withReplacedBlock } from './with-replaced-block'
 
 type ArtifactBlock = Extract<TurnBlock, { type: 'artifact' }>
 
@@ -7,10 +8,7 @@ type ArtifactBlock = Extract<TurnBlock, { type: 'artifact' }>
  *  moves its card onto the latest call, where it first showed. A new one is known by its id only once it has
  *  answered, so it is never matched. */
 export function withArtifactStep(blocks: readonly TurnBlock[], block: ArtifactBlock): TurnBlock[] {
-  const same = (each: TurnBlock) => each.type === 'artifact' && isSameArtifact(each.step, block.step)
-  const at = blocks.findIndex(same)
-  if (at < 0) return [...blocks, block]
-  return blocks.map((each, index) => (index === at ? { ...block, id: each.id } : each))
+  return withReplacedBlock(blocks, block, (each) => each.type === 'artifact' && isSameArtifact(each.step, block.step))
 }
 
 function isSameArtifact(was: ArtifactStep, now: ArtifactStep): boolean {

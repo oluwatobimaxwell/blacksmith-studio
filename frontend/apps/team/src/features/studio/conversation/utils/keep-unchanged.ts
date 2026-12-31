@@ -89,6 +89,7 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
   if (a.type === 'interrupted') return true
   if (a.type === 'planning' && b.type === 'planning') return a.isOn === b.isOn
   if (a.type === 'suggestion' && b.type === 'suggestion') return a.text === b.text
+  if (a.type === 'todo' && b.type === 'todo') return a.list === b.list && sameData(a.tasks, b.tasks)
   if (a.type === 'skill' && b.type === 'skill') return a.name === b.name && a.drawsCases === b.drawsCases
   // Read afresh from the step at each rebuild: the same while what they hold reads the same.
   if (a.type === 'question' && b.type === 'question') return a.ref === b.ref && sameData(a.question, b.question)

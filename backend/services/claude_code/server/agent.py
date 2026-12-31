@@ -10,7 +10,8 @@ from typing import Any, Protocol
 from services.claude_code.server.app_tools import AppTools
 from services.claude_code.server.command_guard import CommandGuard
 from services.claude_code.server.command_log import CommandLog
-from services.claude_code.server.command_outputs import CommandOutputs
+from services.claude_code.server.event_shaping import EventShaping
+from services.claude_code.server.task_board import TaskBoard
 from services.claude_code.server.app_servers import AppServers
 from services.claude_code.server.connector_servers import ConnectorServers
 from services.claude_code.server.tagged_sink import TaggedSink
@@ -269,12 +270,14 @@ class ClaudeCodeAgent:
         """The run's outcome, carried on for the answer it owes when it ran out of steps first (`WrapUp`)."""
         from claude_agent_sdk import query
 
-        outcome = await cls._consume(stream, sinks, mode, on_turn_end=on_turn_end)
+        # One task list for the run and its wrap-up, which carries the same session on.
+        tasks = TaskBoard()
+        outcome = await cls._consume(stream, sinks, mode, tasks, on_turn_end=on_turn_end)
         if on_turn_end is not None or not WrapUp.is_owed(outcome, options):
             return outcome
         logger.info('run asked for its answer after the %s ceiling', mode.name)
         after = await cls._consume(
-            query(prompt=WrapUp.PROMPT, options=WrapUp.options(options, outcome.session_id)), sinks, mode,
+            query(prompt=WrapUp.PROMPT, options=WrapUp.options(options, outcome.session_id)), sinks, mode, tasks,
         )
         return outcome.then(after)
 
@@ -319,7 +322,7 @@ class ClaudeCodeAgent:
 
     @staticmethod
     async def _consume(
-        stream: Any, sinks: list[EventSink], mode: RunMode,
+        stream: Any, sinks: list[EventSink], mode: RunMode, tasks: TaskBoard | None = None,
         on_turn_end: Any = None,
     ) -> Outcome:
         """Drain the run, emitting as it goes, and keep the answer —
@@ -337,7 +340,7 @@ class ClaudeCodeAgent:
 
         said: list[str] = []
         so_far = RunningUsage()
-        outputs = CommandOutputs()
+        shaping = EventShaping(tasks or TaskBoard())
         final: str | None = None
         structured: Any = None
         usage: list = []
@@ -349,7 +352,7 @@ class ClaudeCodeAgent:
                 if so_far.add(message):
                     for sink in sinks:
                         sink.emit(AgentEvent(USAGE, usage=so_far.entries()))
-                for event in map(outputs.shape, AgentEvent.of(message)):
+                for event in shaping.of(message):
                     for sink in sinks:
                         sink.emit(event)
                     if event.kind == TEXT:

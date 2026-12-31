@@ -20,6 +20,8 @@ import type { StudioBranch } from '../../utils/studio-branch'
 import { GithubReconnectBanner } from '../../composer/components/github-reconnect-banner'
 import { MachineNoticeCard } from '../../composer/components/machine-notice-card'
 import { useMachineNotice } from '../../composer/hooks/use-machine-notice'
+import { useWorkingTodo } from '../../composer/hooks/use-working-todo'
+import { TaskListNotice } from '../../composer/components/task-list-notice'
 import type { SandboxMachine } from '@blacksmith/api'
 import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
 import { PlanningMarker } from '../../composer/components/planning-marker'
@@ -88,6 +90,7 @@ export function StudioChat({
 }: Props) {
   const questions = useStudioQuestions({ target, items, canAnswer: !composer.isDisabled })
   const machineNotice = useMachineNotice(machines, cast.teammate.name)
+  const workingTodo = useWorkingTodo(items)
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
   const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
   const suggestion = useStudioSuggestion(items)
@@ -140,6 +143,7 @@ export function StudioChat({
               aboveComposer={
                 <>
                   {!waiting && <MachineNoticeCard notice={machineNotice} />}
+                  <TaskListNotice tasks={workingTodo} />
                   {!composer.isDisabled && <GithubReconnectBanner teammateName={cast.teammate.name} />}
                   <BrowserNoticesOffer isWorking={controls.isReplying} teammateName={cast.teammate.name} />
                   <TicketChoiceCard choice={composer.ticketChoice} />
