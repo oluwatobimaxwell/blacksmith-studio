@@ -1,4 +1,4 @@
-"""`ProjectSandboxes` — the sandboxes running for a project, and how full the workspace's machines are."""
+"""`ProjectSandboxes` — the sandboxes running for a project or a whole workspace, and how full its machines are."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.db.models import Prefetch, Q
 
+from apps.ai.utils.agent_identity import agent_name_or
 from apps.projects.access import ProjectAccess
 from apps.sandboxes.enums import LIVE_SANDBOX_STATES
 from apps.sandboxes.models import Sandbox, SandboxOperation
@@ -30,8 +31,16 @@ class ProjectSandboxes:
     def snapshot(
         self, *, user: 'CustomUser', project: 'Project', scope: str = SandboxScope.PROJECT,
     ) -> dict[str, Any]:
+        return self._snapshot(user, project.organization_id, self._where(user, project, scope))
+
+    def workspace(self, *, user: 'CustomUser', organization_id: Any) -> dict[str, Any]:
+        """Every sandbox of the workspace's projects the reader can open, for its settings."""
+        reachable = ProjectAccess.projects_for(user).filter(organization_id=organization_id)
+        return self._snapshot(user, organization_id, Q(project__in=reachable.values('pk')))
+
+    def _snapshot(self, user: 'CustomUser', organization_id: Any, where: Q) -> dict[str, Any]:
         records = list(
-            Sandbox.objects.filter(self._where(user, project, scope), state__in=LIVE_SANDBOX_STATES)
+            Sandbox.objects.filter(where, state__in=LIVE_SANDBOX_STATES)
             .select_related('project', 'task', 'task__assignee_user', 'session', 'session__user')
             .prefetch_related(Prefetch(
                 'operations',
@@ -42,11 +51,15 @@ class ProjectSandboxes:
         )
         runs = self._live_runs(records)
         say = SandboxSay(user)
+        in_use = Sandbox.objects.filter(
+            project__organization_id=organization_id, state__in=LIVE_SANDBOX_STATES,
+        ).count()
+        limit = SandboxCapacity().limit()
         return {
-            'in_use': Sandbox.objects.filter(
-                project__organization_id=project.organization_id, state__in=LIVE_SANDBOX_STATES,
-            ).count(),
-            'limit': SandboxCapacity().limit(),
+            'in_use': in_use,
+            'limit': limit,
+            'allowance': SandboxCapacity.allowance(),
+            'is_full': limit is not None and in_use >= limit,
             'sandboxes': [self._row(record, runs.get(self._subject_key(record)), say) for record in records],
         }
 
@@ -63,6 +76,7 @@ class ProjectSandboxes:
     def _row(cls, record: Sandbox, run: TaskRun | None, say: SandboxSay) -> dict[str, Any]:
         lease = SandboxSay.lease(record)
         refusal = say.refusal(record, run)
+        agent_slug = run.agent_slug if SandboxSay.is_turn(run) else ''
         return {
             'id': record.pk,
             'name': record.container_name,
@@ -73,7 +87,8 @@ class ProjectSandboxes:
             'busy_with': lease.kind if lease is not None else None,
             'busy_since': lease.created_at if lease is not None else None,
             **cls._holder(record),
-            'agent_slug': run.agent_slug if SandboxSay.is_turn(run) else '',
+            'agent_slug': agent_slug,
+            'agent_name': agent_name_or(agent_slug, 'The agent') if agent_slug else '',
             'last_used_at': record.last_used_at,
             'can_free': not refusal,
             'free_refusal': refusal,

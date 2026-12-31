@@ -8,7 +8,7 @@ export {
   getArchetypeLabel,
   getSpecializationLabel,
 } from './project-labels'
-export { PRIVACY_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL, websiteUrl } from './website'
+export { PRIVACY_URL, SELF_HOST_URL, SUPPORT_URL, TERMS_URL, WEBSITE_URL, websiteUrl } from './website'
 export { relativeTime } from './relative-time'
 export { formatTaskDateTime, formatTaskDue, formatTaskRelative, type TaskDueLabel } from './task-format'
 export {

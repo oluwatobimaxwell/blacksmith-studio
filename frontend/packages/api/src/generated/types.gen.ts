@@ -14830,6 +14830,21 @@ export type TasksProjectsSandboxesListResponses = {
 
 export type TasksProjectsSandboxesListResponse = TasksProjectsSandboxesListResponses[keyof TasksProjectsSandboxesListResponses];
 
+export type TasksWorkspacesSandboxesListData = {
+    body?: never;
+    path: {
+        org_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/workspaces/{org_id}/sandboxes';
+};
+
+export type TasksWorkspacesSandboxesListResponses = {
+    200: ProjectSandboxes;
+};
+
+export type TasksWorkspacesSandboxesListResponse = TasksWorkspacesSandboxesListResponses[keyof TasksWorkspacesSandboxesListResponses];
+
 export type TasksProjectsSandboxesFreeData = {
     body?: SandboxFreeInputRequest;
     path: {
@@ -19086,6 +19101,7 @@ export type ProjectSandbox = {
     holder_title: string;
     owner_name: string;
     agent_slug: string;
+    agent_name: string;
     last_used_at: string;
     can_free: boolean;
     free_refusal: string;
@@ -19097,6 +19113,14 @@ export type ProjectSandbox = {
 export type ProjectSandboxes = {
     in_use: number;
     limit: number | null;
+    /**
+     * The most one workspace may have; `limit` is lower when the server runs fewer.
+     */
+    allowance: number;
+    /**
+     * Every machine it may have is in use: a new turn waits until one is freed.
+     */
+    is_full: boolean;
     sandboxes: Array<ProjectSandbox>;
 };
 

@@ -16,6 +16,7 @@ export const sandbox = (over: Partial<ProjectSandbox> = {}): ProjectSandbox => (
   holder_title: 'Agreements app',
   owner_name: 'Ada',
   agent_slug: '',
+  agent_name: '',
   last_used_at: new Date().toISOString(),
   can_free: true,
   free_refusal: '',

@@ -11,12 +11,9 @@ let sandboxes: ProjectSandbox[] = []
 vi.mock('@/api/hooks/project-sandboxes', () => ({
   useProjectSandboxes: (_projectId: string, scope: string) => {
     scopes.push(scope)
-    return { data: { in_use: 4, limit: 4, sandboxes }, isLoading: false }
+    return { data: { in_use: 4, limit: 4, allowance: 4, is_full: true, sandboxes }, isLoading: false }
   },
   useFreeSandbox: () => ({ mutate, isPending: false, variables: undefined }),
-}))
-vi.mock('@/api/hooks/ai', () => ({
-  useTeammates: () => ({ data: [{ kind: 'agent', id: 'agent:maya', name: 'Maya' }] }),
 }))
 
 const freedWith = () => mutate.mock.calls[0]?.[0]
@@ -35,7 +32,7 @@ describe('SandboxesDrawer', () => {
   })
 
   it('should ask before stopping the turn of an agent working in it', async () => {
-    sandboxes = [sandbox({ is_busy: true, agent_slug: 'maya', busy_with: 'implement' })]
+    sandboxes = [sandbox({ is_busy: true, agent_slug: 'maya', agent_name: 'Maya', busy_with: 'implement' })]
     const { user } = render(<SandboxesDrawer projectId="p1" isOpen onClose={vi.fn()} />)
 
     await user.click(screen.getByRole('button', { name: 'Stop and free' }))
@@ -71,6 +68,6 @@ describe('SandboxesDrawer', () => {
     sandboxes = []
     render(<SandboxesDrawer projectId="p1" isOpen onClose={vi.fn()} />)
 
-    expect(screen.getByText('No sandbox is running in this project')).toBeInTheDocument()
+    expect(screen.getByText('No sandbox is running in this project.')).toBeInTheDocument()
   })
 })

@@ -16,6 +16,7 @@ const ConnectorsSection = lazy(() => import('./sections/connectors-section'))
 const DangerSection = lazy(() => import('./sections/danger-section'))
 const GeneralSection = lazy(() => import('./sections/general-section'))
 const PermissionsSection = lazy(() => import('./sections/permissions-section'))
+const SandboxesSection = lazy(() => import('./sections/sandboxes-section'))
 const MemberDetailSection = lazy(() => import('./sections/member-detail-section'))
 const MembersSection = lazy(() => import('./sections/members-section'))
 const OverviewSection = lazy(() => import('./sections/overview-section'))
@@ -60,6 +61,14 @@ export const orgRoutes: RouteObject[] = [
         element: (
           <OrgSectionGate slug="settings-connectors">
             <ConnectorsSection />
+          </OrgSectionGate>
+        ),
+      },
+      {
+        path: 'sandboxes',
+        element: (
+          <OrgSectionGate slug="settings-sandboxes">
+            <SandboxesSection />
           </OrgSectionGate>
         ),
       },

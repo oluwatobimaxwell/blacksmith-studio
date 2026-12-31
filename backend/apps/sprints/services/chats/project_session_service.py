@@ -17,6 +17,7 @@ from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 from apps.sprints.services.checks.design_note_service import DesignNoteService
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.chats.hand_over_events import HandOverEvents
+from apps.sprints.services.chats.session_list_events import SessionListEvents
 from apps.ai.utils.chat_title import chat_title
 
 from apps.sprints.services.chats.origin_chat import OriginChat
@@ -169,7 +170,7 @@ class ProjectSessionService:
     def _create(project, user, kind: str, origin=None, draft: SessionDraft | None = None) -> ProjectSession:
         draft = draft or SessionDraft()
         made = {'pk': draft.id} if draft.id else {}
-        return ProjectSession.objects.create(
+        session = ProjectSession.objects.create(
             project=project,
             user=user,
             kind=kind,
@@ -178,6 +179,8 @@ class ProjectSessionService:
             base_branch=draft.base_branch.strip(),
             **made,
         )
+        SessionListEvents.changed(session)
+        return session
 
     def delete(self, session: ProjectSession) -> None:
         """Out of the history, with its session ended, its sandbox taken away and the key its apps' `dev` ran with
@@ -189,6 +192,7 @@ class ProjectSessionService:
         AppDevInstalls.chat_deleted(session)
         session.deleted_at = timezone.now()
         session.save(update_fields=['deleted_at', 'updated_at'])
+        SessionListEvents.changed(session)
         transaction.on_commit(lambda: discard_task_sandboxes.delay(session_id=str(session.pk)))
 
     def _end(self, session: ProjectSession) -> None:
@@ -240,6 +244,7 @@ class ProjectSessionService:
         if not session.title:
             session.title = chat_title(text)
         session.save(update_fields=['title', 'updated_at'])
+        SessionListEvents.changed(session)
         TaskMessageAttachment.objects.bulk_create(
             [
                 *TaskMessageService.attachments(message, uploads),

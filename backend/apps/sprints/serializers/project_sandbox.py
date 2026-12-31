@@ -27,6 +27,7 @@ class ProjectSandboxSerializer(serializers.Serializer):
     owner_name = serializers.CharField(allow_blank=True)
     #: The agent whose turn runs in it; '' when no turn does.
     agent_slug = serializers.CharField(allow_blank=True)
+    agent_name = serializers.CharField(allow_blank=True)
     last_used_at = serializers.DateTimeField()
     #: Whether the reader may free it now, and why not when they may not.
     can_free = serializers.BooleanField()

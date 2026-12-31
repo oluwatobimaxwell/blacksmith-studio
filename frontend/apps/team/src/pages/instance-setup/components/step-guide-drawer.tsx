@@ -1,7 +1,7 @@
 import { Box, VStack } from '@chakra-ui/react'
 import { DrawerPanel, Flex, Text } from '@blacksmith/ui-kit'
 import type { StepGuide } from '../utils'
-import { ExternalLinkButton } from './external-link-button'
+import { ExternalLinkButton } from '@/shared/components/external-link-button'
 
 interface Props {
   guide: StepGuide

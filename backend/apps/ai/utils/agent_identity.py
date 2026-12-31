@@ -12,11 +12,17 @@ from apps.ai.team_duties import TeamDuties
 if TYPE_CHECKING:
     from apps.ai.framework.persona import AgentPersona
 
-__all__ = ['agent_display_label', 'agent_display_name', 'duty_holder_name', 'persona_for']
+__all__ = ['agent_display_label', 'agent_display_name', 'agent_name_or', 'duty_holder_name', 'persona_for']
 
 
 def persona_for(slug: str) -> 'AgentPersona':
     return agent_registry.get(slug).persona
+
+
+def agent_name_or(slug: str, fallback: str) -> str:
+    """The persona's name for a slug, or `fallback` when no agent has it."""
+    agent = agent_registry.find(slug)
+    return agent.persona.name if agent is not None else fallback
 
 
 def agent_display_name(role_key: str) -> str:

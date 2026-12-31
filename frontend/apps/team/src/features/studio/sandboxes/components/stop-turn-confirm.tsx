@@ -1,6 +1,6 @@
 import { ConfirmModal, Text } from '@blacksmith/ui-kit'
 import { VStack } from '@chakra-ui/react'
-import type { SandboxEntry } from '../hooks/use-sandboxes-drawer'
+import type { SandboxEntry } from '../utils'
 
 interface Props {
   entry: SandboxEntry | null
@@ -11,7 +11,7 @@ interface Props {
 
 /** Before freeing a sandbox an agent works in: what stopping its turn does, and what it keeps. */
 export function StopTurnConfirm({ entry, isStopping, onStop, onKeep }: Props) {
-  const who = entry?.agent ?? 'The agent'
+  const who = entry?.sandbox.agent_name || 'The agent'
   return (
     <ConfirmModal
       isOpen={entry !== null}

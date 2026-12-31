@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Teammate } from '@blacksmith/api'
-import { agentName, lockedWords, machinesInUse, noSandboxWords, sandboxLine, sandboxTitle } from '../utils'
+import { lockedWords, machinesInUse, noSandboxWords, sandboxLine, sandboxTitle } from '../utils'
 import { sandbox } from './sandbox-fixture'
 
 describe('sandbox words', () => {
@@ -20,13 +19,6 @@ describe('sandbox words', () => {
   it('should count the workspace’s machines against its limit', () => {
     expect(machinesInUse(3, 4)).toBe('3 of 4 machines in use across this workspace')
     expect(machinesInUse(1, null)).toBe('1 machine in use across this workspace')
-  })
-
-  it('should name an agent from its slug', () => {
-    const team = [{ kind: 'agent', id: 'agent:maya', name: 'Maya' }] as Teammate[]
-    expect(agentName(team, 'maya')).toBe('Maya')
-    expect(agentName(team, 'ravi')).toBe('The agent')
-    expect(agentName(team, '')).toBeNull()
   })
 
   it('should say why there is none to free', () => {

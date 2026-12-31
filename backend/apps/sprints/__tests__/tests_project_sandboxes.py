@@ -21,7 +21,9 @@ FREE_TASK = 'apps.sandboxes.tasks.free_sandbox'
 STOP = 'apps.sprints.services.runs.task_run_service.TaskRunService.stop'
 
 
-class ProjectSandboxesTests(APITestCase):
+class SandboxesCase(APITestCase):
+    """A project with an owner and a member, each with a chat, and ways to give them sandboxes and turns."""
+
     def setUp(self) -> None:
         self.project = seed_starter_project()
         self.owner = self.project.user
@@ -67,6 +69,7 @@ class ProjectSandboxesTests(APITestCase):
         with self.captureOnCommitCallbacks(execute=True):
             return self.client.post(f'{self.url}/{record.pk}/free', body, format='json')
 
+class ProjectSandboxesTests(SandboxesCase):
     def test_lists_the_sandboxes_up_with_what_they_run_for(self) -> None:
         mine = self.sandbox(session=self.owners_chat)
         self.sandbox(session=self.members_chat, state=SandboxState.SUSPENDED)
@@ -160,3 +163,38 @@ class ProjectSandboxesTests(APITestCase):
         stranger = CustomUser.objects.create_user(email='x@example.com', password='hunter22')
         self.client.force_authenticate(stranger)
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class WorkspaceSandboxesTests(SandboxesCase):
+    """The workspace's settings list: every project's sandboxes, its count and whether it is full."""
+
+    def workspace(self, user):
+        self.client.force_authenticate(user)
+        return self.client.get(f'/api/tasks/workspaces/{self.project.organization_id}/sandboxes')
+
+    def test_lists_every_projects_sandboxes_with_who_works_in_them(self) -> None:
+        other = self.other_project('Billing')
+        here = self.sandbox(session=self.owners_chat)
+        there = self.sandbox(session=self.chat(self.owner, 'Refunds', project=other))
+        self.turn(self.owners_chat)
+        answer = self.workspace(self.owner)
+        self.assertEqual(answer.status_code, 200, answer.data)
+        rows = {row['id']: row for row in answer.data['sandboxes']}
+        self.assertEqual(set(rows), {str(here.pk), str(there.pk)})
+        self.assertEqual(rows[str(there.pk)]['project_name'], 'Billing')
+        self.assertTrue(rows[str(here.pk)]['agent_name'])
+        self.assertEqual(rows[str(there.pk)]['agent_name'], '')
+        self.assertEqual(answer.data['in_use'], 2)
+
+    def test_says_when_every_machine_it_may_have_is_in_use(self) -> None:
+        self.sandbox(session=self.owners_chat)
+        self.sandbox(session=self.members_chat)
+        with mock.patch('apps.sprints.flow.services.sandbox_capacity.SandboxCapacity.limit', return_value=2):
+            full = self.workspace(self.owner).data
+        with mock.patch('apps.sprints.flow.services.sandbox_capacity.SandboxCapacity.limit', return_value=3):
+            room = self.workspace(self.owner).data
+        self.assertEqual((full['is_full'], full['limit']), (True, 2))
+        self.assertFalse(room['is_full'])
+
+    def test_is_refused_to_someone_who_does_not_manage_the_machines(self) -> None:
+        self.assertEqual(self.workspace(self.member).status_code, 403)

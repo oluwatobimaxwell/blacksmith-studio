@@ -1,7 +1,13 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from apps.sprints.views import ActiveRunsView, ProjectSandboxesView, SandboxFreeView, TaskViewSet
+from apps.sprints.views import (
+    ActiveRunsView,
+    ProjectSandboxesView,
+    SandboxFreeView,
+    TaskViewSet,
+    WorkspaceSandboxesView,
+)
 
 router = DefaultRouter()
 router.register('', TaskViewSet, basename='task')
@@ -21,5 +27,6 @@ urlpatterns = [
         SandboxFreeView.as_view(),
         name='task-project-sandbox-free',
     ),
+    path('workspaces/<uuid:org_id>/sandboxes', WorkspaceSandboxesView.as_view(), name='task-workspace-sandboxes'),
     path('', include(router.urls)),
 ]

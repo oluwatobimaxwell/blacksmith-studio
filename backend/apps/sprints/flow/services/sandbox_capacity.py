@@ -24,8 +24,13 @@ class SandboxCapacity:
         if known is None:
             known = self._ask()
             cache.set(self.CACHE_KEY, known, self.SECONDS)
-        allowance = settings.WORKSPACE_MAX_SANDBOXES
+        allowance = self.allowance()
         return allowance if known == self.UNKNOWN else min(known, allowance)
+
+    @staticmethod
+    def allowance() -> int:
+        """The most one workspace may have, whatever the server runs."""
+        return settings.WORKSPACE_MAX_SANDBOXES
 
     def _ask(self) -> int:
         # Lazy: the developer services load the GitHub ones, which load the sprint services this is part of.

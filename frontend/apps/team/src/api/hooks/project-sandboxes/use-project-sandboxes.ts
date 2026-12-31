@@ -1,17 +1,16 @@
 import { tasksProjectsSandboxesListOptions, useApiQuery, type TasksProjectsSandboxesListData } from '@blacksmith/api'
+import { useCurrentWorkspace } from '@blacksmith/common/hooks'
+import { useReadAgainOn } from '@blacksmith/common/queries'
+import { ChannelKind, EventType } from '@blacksmith/common/realtime'
 
 /** Which of the workspace's sandboxes to list: the project's, its other projects', or all of them. */
 export type SandboxScope = NonNullable<NonNullable<TasksProjectsSandboxesListData['query']>['scope']>
 
-/** How often an open list of sandboxes asks again: a turn stopping or a machine being put down takes a few seconds. */
-const EVERY_MS = 4000
-
 /** The sandboxes up or coming up in `scope`, seen from the project, and how many of the workspace's machines are in
- *  use: read while `isOpen`, and asked again every few seconds then, so a machine freed is seen to go. */
+ *  use: read while `isOpen`, and again whenever the workspace's channel says one of them changed. */
 export function useProjectSandboxes(projectId: string | undefined, scope: SandboxScope, isOpen: boolean) {
-  return useApiQuery({
-    ...tasksProjectsSandboxesListOptions({ path: { project_id: projectId ?? '' }, query: { scope } }),
-    enabled: Boolean(projectId) && isOpen,
-    refetchInterval: isOpen ? EVERY_MS : false,
-  })
+  const options = tasksProjectsSandboxesListOptions({ path: { project_id: projectId ?? '' }, query: { scope } })
+  const { workspaceId = '' } = useCurrentWorkspace()
+  useReadAgainOn(ChannelKind.Workspace, isOpen ? workspaceId : '', EventType.WorkspaceSandboxes, options.queryKey)
+  return useApiQuery({ ...options, enabled: Boolean(projectId) && isOpen })
 }
