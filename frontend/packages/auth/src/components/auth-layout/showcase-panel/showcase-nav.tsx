@@ -11,15 +11,25 @@ interface ShowcaseNavProps {
   onSelect: (index: number) => void
   /** How long the current scene stays, which its dot fills across; none while it is held. */
   progressMs?: number
+  /** What each dot stands for, in the buttons' and dots' labels. */
+  itemLabel?: string
 }
 
-/** Back, where you are, and on: the panel’s scenes, a dot each. */
-export function ShowcaseNav({ count, index, onPrev, onNext, onSelect, progressMs }: ShowcaseNavProps) {
+/** Back, where you are, and on: the panel’s scenes or stories, a dot each. */
+export function ShowcaseNav({
+  count,
+  index,
+  onPrev,
+  onNext,
+  onSelect,
+  progressMs,
+  itemLabel = 'screenshot',
+}: ShowcaseNavProps) {
   if (count < 2) return null
   return (
     <Flex align="center" gap="sm">
       <IconButton
-        aria-label="Previous screenshot"
+        aria-label={`Previous ${itemLabel}`}
         icon={<ChevronLeft size={16} />}
         variant="ghost"
         size="xs"
@@ -27,9 +37,9 @@ export function ShowcaseNav({ count, index, onPrev, onNext, onSelect, progressMs
         onClick={onPrev}
         sx={nudge('-2px')}
       />
-      <PageDots count={count} currentIndex={index} onSelect={onSelect} itemLabel="screenshot" progressMs={progressMs} />
+      <PageDots count={count} currentIndex={index} onSelect={onSelect} itemLabel={itemLabel} progressMs={progressMs} />
       <IconButton
-        aria-label="Next screenshot"
+        aria-label={`Next ${itemLabel}`}
         icon={<ChevronRight size={16} />}
         variant="ghost"
         size="xs"
