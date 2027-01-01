@@ -4,6 +4,8 @@ stages its agents run with no one there.
 A limit left empty is worked out from the team, as `FlowLimits` does.
 """
 
+from typing import ClassVar
+
 from django.conf import settings
 from django.db import models
 
@@ -31,6 +33,8 @@ class FlowSettings(BaseModel):
     advance_on_approval = models.BooleanField(default=True)
     #: Of `AUTOMATIC_STAGES`, those switched on: none by default, each spending AI credit with no one watching.
     automatic_stages = models.JSONField(default=list, blank=True)
+    #: The stages that run by themselves on every project, whatever `automatic_stages` says.
+    ALWAYS_AUTOMATIC: ClassVar[frozenset[str]] = frozenset({TaskStatus.REVIEW})
     switched_at = models.DateTimeField(null=True, blank=True)
     switched_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -41,7 +45,9 @@ class FlowSettings(BaseModel):
     )
 
     def is_automatic(self, stage: str) -> bool:
-        return stage in (self.automatic_stages or [])
+        """Whether `stage` runs with no one there: one switched on, or Review, whose reviewer reviews every pull
+        request."""
+        return stage in self.ALWAYS_AUTOMATIC or stage in (self.automatic_stages or [])
 
     def __str__(self) -> str:
         return f'Flow settings for {self.project_id}'

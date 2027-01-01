@@ -186,3 +186,29 @@ def flow_auto_pull_all() -> int:
     from apps.sprints.flow.services.flow_auto_pull import FlowAutoPull
 
     return FlowAutoPull.wake_all()
+
+
+#: How long a review asked for in a busy chat waits before asking again, and how often: about half an hour in all.
+REVIEW_IN_CHAT_RETRY_SECONDS = 30
+REVIEW_IN_CHAT_MAX_RETRIES = 60
+
+
+@shared_task(bind=True, name='sprints.review_in_chat', max_retries=REVIEW_IN_CHAT_MAX_RETRIES)
+def review_in_chat(self, task_id: str) -> str:
+    """Ask the reviewer in the ticket's chat (`ReviewInChat`), again while another agent's turn is under way there."""
+    from celery.exceptions import MaxRetriesExceededError
+
+    from apps.sprints.models import Task
+    from apps.sprints.models.enums.review_ask_outcome import ReviewAskOutcome
+    from apps.sprints.services.chats.review_in_chat import ReviewInChat
+
+    task = Task.objects.select_related('sprint__project').filter(pk=task_id).first()
+    if task is None:
+        return ReviewAskOutcome.NOWHERE
+    outcome = ReviewInChat().ask(task)
+    if outcome == ReviewAskOutcome.BUSY:
+        try:
+            raise self.retry(countdown=REVIEW_IN_CHAT_RETRY_SECONDS)
+        except MaxRetriesExceededError:
+            logger.warning('review in chat: ticket %s chat stayed busy, the reviewer was never asked', task_id)
+    return outcome

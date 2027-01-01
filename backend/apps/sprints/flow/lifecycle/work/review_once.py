@@ -13,6 +13,8 @@ class ReviewOnce:
     SECONDS = 10 * 60
 
     @classmethod
-    def claim(cls, pr: PullRequest) -> bool:
-        """Whether this is the first ask to review the pull request at its head, within `SECONDS`."""
-        return cache.add(f'flow:review:{pr.project_id}:{pr.pr_number}:{pr.head_sha}', 1, cls.SECONDS)
+    def claim(cls, pr: PullRequest, *, holder: str) -> bool:
+        """Whether `holder` (a ticket) has the review of the pull request at its head, within `SECONDS`: the first to
+        ask takes it, and asks again as it gets it, as a run waiting out a busy chat does."""
+        key = f'flow:review:{pr.project_id}:{pr.pr_number}:{pr.head_sha}'
+        return cache.add(key, holder, cls.SECONDS) or cache.get(key) == holder
