@@ -345,7 +345,9 @@ class TaskRunService:
             if run.task_id:
                 self.start(actor=ActorContext(user=subject.assignee_user), task=subject)
             else:
-                self.queue(subject, TaskRunKind.TURN, agent_slug=run.agent_slug)
+                from apps.sprints.flow.lifecycle.work.stage_conversation import StageConversation
+
+                StageConversation.queue_turn(subject, self, run.agent_slug)
         except Exception:
             logger.warning('runs: could not start a session for the messages left on %s', subject.pk, exc_info=True)
 

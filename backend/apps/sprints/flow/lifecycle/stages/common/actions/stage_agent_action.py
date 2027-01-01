@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from apps.sprints.flow.lifecycle.actions.action_refused import ActionRefused
 from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
-from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
+from apps.sprints.flow.lifecycle.actions.base_action import DONE_STATES, BaseAction
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
 from apps.sprints.flow.lifecycle.work.ticket_workspace import UNBLOCK, TicketWorkspace
-from apps.sprints.models import TaskStatus
+from apps.sprints.models import TaskRun, TaskStatus
 from apps.sprints.models.enums.flow_action_kind import FlowActionKind
 
 
@@ -27,6 +27,13 @@ class StageAgentAction(BaseAction):
     MOST_ROUNDS = 3
     #: Where the owner of a ticket handed back for an agent that stopped looks first.
     LOOK = 'Its chat shows how far it got and where it stopped.'
+    #: Said at the end of every brief: a person may talk with the agent while it works (`StageConversation`).
+    TALK = (
+        'A person may write to you in this chat while you work. Answer them and do what they ask. Asked to pause, '
+        'stop where you are, say where you stopped, and wait for their next message. Asked to carry on, pick up where '
+        'you left off. Asked to move the ticket on, finish what you are doing and move it, or say why its stage will '
+        'not let it go yet.'
+    )
     #: The stage whose owner's part the agent does, and the agent's name in the messages.
     stage: str
     who: str
@@ -53,10 +60,28 @@ class StageAgentAction(BaseAction):
         agent = self.agent_slug()
         if (waiting := TicketChats.make_room(step.task, agent, self.who)) is not None:
             return waiting
-        brief = self.brief(step, round_=self._round(step))
+        brief = f'{self.brief(step, round_=self._round(step))}\n\n{self.TALK}'
         return ActionResult(
             chat=TicketWorkspace().ask(step.task, agent, brief, role=self.who, asked=self.summary), waiting=True
         )
+
+    def replied(self, step: FlowStep, turn: TaskRun) -> ActionResult | None:
+        """Its agent finished a reply: while a person talks with it, its part waits for them rather than ending."""
+        return None if self._waits_for_person(step, turn) else super().replied(step, turn)
+
+    def turn_ended(self, step: FlowStep, turn: TaskRun) -> ActionResult:
+        """Its session closed: while a person talks with its agent, its part goes on waiting in the chat, for the next
+        turn their message starts there (`StageConversation.queue_turn`)."""
+        if turn.state in DONE_STATES and self._waits_for_person(step, turn):
+            return ActionResult(chat=turn.session, waiting=True)
+        return super().turn_ended(step, turn)
+
+    def _waits_for_person(self, step: FlowStep, turn: TaskRun) -> bool:
+        """A person has written to the agent since its brief, and the ticket still waits in the stage."""
+        from apps.sprints.flow.lifecycle.work.stage_conversation import StageConversation
+
+        talking = turn.session_id is not None and StageConversation.is_talking(turn.session_id, self.who)
+        return talking and self._settled(step) is None
 
     def agent_done(self, step: FlowStep) -> str:
         if (settled := self._settled(step)) is not None:

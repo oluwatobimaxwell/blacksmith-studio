@@ -11,6 +11,7 @@ export function newTurn(run: TaskRun, position: number, at?: string | null): Tur
     ...turnStateOf(run),
     at: at || run.started_at || run.created_at,
     blocks: [],
+    stagePart: run.stage_part,
     isLatest: true,
   }
 }

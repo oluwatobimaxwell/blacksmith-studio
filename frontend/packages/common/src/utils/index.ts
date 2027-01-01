@@ -118,6 +118,7 @@ export {
   TASK_STATUS_META,
   TASK_STATUS_ORDER,
   FLOW_STAGE_ORDER,
+  nextFlowStage,
   pickableStatuses,
   type SprintProgress,
   type ReviewResultMeta,
