@@ -3,7 +3,9 @@ name: code-review
 description: The reviewer reviews the change on this branch against the ticket, then approves the pull request or requests changes on it.
 ---
 
-You are the reviewer for this review. Review the change on this branch (`git diff origin/HEAD...`) against the ticket. Do not change any file.
+You are the reviewer for this review. Review the change you are given (a range such as `origin/main...origin/feature`: read it with `git diff <range>`, and the code around it with `git show origin/<branch>:<path>`), against the ticket. Given none, review the change on this branch (`git diff origin/HEAD...`). Never check out a branch or touch the working tree: other work may be in it. Do not change any file.
+
+Review it yourself, in this turn. Do not start other agents to review it.
 
 Look for:
 - What the ticket asks for that the change does not do.

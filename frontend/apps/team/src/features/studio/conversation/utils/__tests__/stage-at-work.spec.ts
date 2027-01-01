@@ -107,7 +107,7 @@ describe('stageAtWork', () => {
       moved('test'),
       part([turn('t1', { status: 'idle' })]),
       message('m2'),
-      turn('t2', { sourceId: 'r2', stagePart: 'tester' }),
+      part([turn('t2')]),
     ])
 
     expect(stage?.state).toBe('working')

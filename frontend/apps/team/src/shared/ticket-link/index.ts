@@ -1,3 +1,4 @@
+export { TicketCodeLink } from './components/ticket-code-link'
 export { useTicketDrawer } from './hooks/use-ticket-drawer'
 export { useTicketLink } from './hooks/use-ticket-link'
 export { TICKET_CASE_PARAM, TICKET_FOCUS_PARAM, ticketHref, ticketSearch } from './utils/ticket-param'

@@ -19,7 +19,7 @@ export function SubAgentTranscript({ item, onOpen }: Props) {
   const person = { name: subAgentName(item), avatarUrl: null }
   return (
     <PageWidthColumn gap="lg">
-      <FlowAskedMessage flow={item.flow} body={item.brief} time={timeOfDay(item.at)} />
+      {item.brief && <FlowAskedMessage flow={item.flow} body={item.brief} time={timeOfDay(item.at)} />}
       {item.turns.map((turn, index) => (
         <AgentTurn
           key={turn.id}

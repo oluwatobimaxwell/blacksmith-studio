@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -28,6 +29,26 @@ const stage = (over: Partial<StageAtWork> = {}): StageAtWork => ({
 })
 
 describe('StageWorkNotice', () => {
+  it('should open the ticket over the page from its code', async () => {
+    render(
+      <>
+        <StageWorkNotice stage={stage()} send={vi.fn()} onContinue={vi.fn()} onSelect={vi.fn()} />
+        <Address />
+      </>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open BACKLOG-010' }))
+
+    expect(screen.getByLabelText('Address').textContent).toContain('ticket=t1')
+  })
+
+  it('should show only the code while the ticket is not known', () => {
+    render(<StageWorkNotice stage={stage({ taskId: '' })} send={vi.fn()} onContinue={vi.fn()} onSelect={vi.fn()} />)
+
+    expect(screen.getByText('BACKLOG-010')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open BACKLOG-010' })).toBeNull()
+  })
+
   it('should show who works which stage and what it has done, and ask it to pause or move on', async () => {
     const send = vi.fn()
     render(<StageWorkNotice stage={stage()} send={send} onContinue={vi.fn()} onSelect={vi.fn()} />)
@@ -81,3 +102,7 @@ describe('StageWorkNotice', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
+
+function Address() {
+  return <output aria-label="Address">{useLocation().search}</output>
+}

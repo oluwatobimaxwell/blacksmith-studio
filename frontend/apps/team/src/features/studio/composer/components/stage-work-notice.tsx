@@ -1,6 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import { Button, Text } from '@blacksmith/ui-kit'
 import { ArrowRight, Bot } from 'lucide-react'
+import { TicketCodeLink } from '@/shared/ticket-link'
 import { nextFlowStage } from '@/shared/utils'
 import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
 import { TodoTaskList } from '../../conversation/components/todo-list/todo-task-list'
@@ -33,7 +34,7 @@ export function StageWorkNotice({ stage, send, onContinue, isContinuing = false,
       icon={Bot}
       isLive={stage.state === 'working'}
       title={`${subAgentTitle(item)}${STAGE_CONTROL[stage.state].standing}`}
-      detail={stage.taskCode}
+      detail={stage.taskCode && <TicketCodeLink taskId={stage.taskId} code={stage.taskCode} />}
       footer={
         <>
           {send && (

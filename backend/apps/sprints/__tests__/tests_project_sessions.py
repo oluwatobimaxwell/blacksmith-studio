@@ -20,7 +20,9 @@ from apps.sandboxes.services.git_gate import GitGrants
 from apps.deployments.services import DeploySetups, DeployTargets
 from apps.projects.models import ProjectMembership
 
-from apps.sprints.models import ProjectSession, TaskMessage, TaskRun
+from apps.sprints.models import ProjectSession, Task, TaskMessage, TaskRun, TaskRunState, TaskStatus
+from apps.sprints.services.__tests__._factories import seed_sprint
+from apps.sprints.services.runs.stage_turn import StageTurn
 from apps.sprints.services.chats.project_session_service import ProjectSessionService
 from apps.sprints.services.task_work.session_prompt import SessionPrompt
 from apps.sprints.services.task_work.steps.session_work import SessionWork
@@ -327,6 +329,21 @@ class SessionToolsTests(APITestCase):
 
         self.assertEqual(status, 409)
         self.assertIn("ticket's chat", text)
+
+    def test_should_work_on_the_ticket_a_stage_turn_in_the_chat_was_asked_about(self) -> None:
+        sprint = seed_sprint(self.project)
+        ticket = Task.objects.create(sprint=sprint, code='TST-1', title='Ticket', status=TaskStatus.REVIEW)
+        session = ProjectSession.objects.get(project=self.project)
+        TaskRun.objects.create(
+            session=session, agent_slug='lars', state=TaskRunState.RUNNING,
+            flow=StageTurn.reviewer(ticket, 'lars'),
+        )
+
+        status, text = self.ask('post_review', summary='Fine.', findings=[])
+
+        # Past the ticket check, to the ticket's own answer: it has no pull request.
+        self.assertEqual(status, 409)
+        self.assertIn('No pull request is linked', text)
 
     def test_should_show_variables_without_a_secrets_value(self) -> None:
         staging = DeployTargets.of(DeploySetups.of(self.project), 'staging') or DeployTargets.create(DeploySetups.of(self.project), name='Staging', kind='staging')

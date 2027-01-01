@@ -45,6 +45,20 @@ class AgentToolContext:
 
         return TaskRunService.live_run_for(self.subject)
 
+    @cached_property
+    def ticket(self):
+        """The ticket the tools work on: the computer's own, or in a chat the one the stage turn under way was asked
+        about (the reviewer reviewing a ticket in its chat). None in a chat with no stage turn under way."""
+        if self.task is not None:
+            return self.task
+        from apps.sprints.models import Task
+        from apps.sprints.services.runs.stage_turn import StageTurn
+
+        stage = StageTurn.of(self.turn)
+        if stage is None or not stage.task_id:
+            return None
+        return Task.objects.filter(pk=stage.task_id, sprint__project=self.project).first()
+
     @property
     def agent_slug(self) -> str:
         """The agent taking the turn under way, which on a Flow ticket may be a stage agent, not the chat's own; with

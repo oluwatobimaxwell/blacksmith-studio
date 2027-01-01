@@ -25,7 +25,7 @@ class SessionContext:
             holds=HeldCapabilities.of(grant.actor, grant.project),
             agent_name=AgentPersonas.name,
             review_header=AgentPersonas.review_header,
-            task=grant.task,
+            task=grant.ticket,
             session=grant.session,
             agent_slug=grant.agent_slug,
             turn=grant.turn,
