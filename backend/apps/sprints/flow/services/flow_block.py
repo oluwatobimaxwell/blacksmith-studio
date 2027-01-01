@@ -45,14 +45,14 @@ class FlowBlock:
         return task
 
     @transaction.atomic
-    def unblock(self, *, actor: ActorContext, task: Task) -> Task:
-        """Cleared, and on an automatic stage its agent's part started again when an agent had handed it back or its
-        run failed (`StageRestart`)."""
+    def unblock(self, *, actor: ActorContext, task: Task, note: str = '') -> Task:
+        """Cleared, and on an automatic stage its agent's part picked up again where it stopped when an agent had
+        handed it back or its run failed (`StageRestart`), with `note` for that agent."""
         from apps.sprints.flow.lifecycle.actions.stage_restart import StageRestart
 
         handed_back = bool(task.blocked_by_agent_slug)
         task = self._set(actor, task, '')
-        transaction.on_commit(lambda: StageRestart().run(task, handed_back=handed_back), robust=True)
+        transaction.on_commit(lambda: StageRestart().run(task, handed_back=handed_back, note=note), robust=True)
         return task
 
     @staticmethod

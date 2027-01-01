@@ -16,6 +16,7 @@ const stage = (over: Partial<StageAtWork> = {}): StageAtWork => ({
     runId: 'r1',
     turns: [],
   },
+  taskId: 't1',
   taskCode: 'BACKLOG-010',
   state: 'working',
   summary: 'Read 18 files, ran 65 commands',
@@ -27,7 +28,7 @@ const stage = (over: Partial<StageAtWork> = {}): StageAtWork => ({
 describe('StageWorkNotice', () => {
   it('should show who works which stage and what it has done, and ask it to pause or move on', async () => {
     const send = vi.fn()
-    render(<StageWorkNotice stage={stage()} send={send} onSelect={vi.fn()} />)
+    render(<StageWorkNotice stage={stage()} send={send} onContinue={vi.fn()} onSelect={vi.fn()} />)
 
     expect(screen.getByText('Tester · Test')).toBeInTheDocument()
     expect(screen.getByText('BACKLOG-010')).toBeInTheDocument()
@@ -41,7 +42,7 @@ describe('StageWorkNotice', () => {
 
   it('should offer to carry on once the agent waits for the person', async () => {
     const send = vi.fn()
-    render(<StageWorkNotice stage={stage({ state: 'waiting' })} send={send} onSelect={vi.fn()} />)
+    render(<StageWorkNotice stage={stage({ state: 'waiting' })} send={send} onContinue={vi.fn()} onSelect={vi.fn()} />)
 
     expect(screen.getByText(/waiting for you/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Resume/ }))
@@ -49,9 +50,22 @@ describe('StageWorkNotice', () => {
     expect(send).toHaveBeenCalledWith(STAGE_MESSAGES.resume)
   })
 
+  it('should pick a stopped part up again where it stopped, saying why it stopped', async () => {
+    const onContinue = vi.fn()
+    const stopped = stage({ state: 'stopped', now: 'The tester stopped before every test case was run.' })
+    render(<StageWorkNotice stage={stopped} send={vi.fn()} onContinue={onContinue} onSelect={vi.fn()} />)
+
+    expect(screen.getByText(/stopped$/)).toBeInTheDocument()
+    expect(screen.getByText('The tester stopped before every test case was run.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Move to/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    expect(onContinue).toHaveBeenCalled()
+  })
+
   it('should open the stage agent transcript', async () => {
     const onSelect = vi.fn()
-    render(<StageWorkNotice stage={stage()} send={null} onSelect={onSelect} />)
+    render(<StageWorkNotice stage={stage()} send={null} onContinue={vi.fn()} onSelect={onSelect} />)
 
     expect(screen.queryByRole('button', { name: /Pause/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Transcript' }))
@@ -60,7 +74,7 @@ describe('StageWorkNotice', () => {
   })
 
   it('should show nothing with no stage agent at work', () => {
-    render(<StageWorkNotice stage={null} send={vi.fn()} onSelect={vi.fn()} />)
+    render(<StageWorkNotice stage={null} send={vi.fn()} onContinue={vi.fn()} onSelect={vi.fn()} />)
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })

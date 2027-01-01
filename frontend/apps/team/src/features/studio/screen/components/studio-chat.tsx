@@ -24,6 +24,7 @@ import { useWorkingTodo } from '../../composer/hooks/use-working-todo'
 import { TaskListNotice } from '../../composer/components/task-list-notice'
 import { StageWorkNotice } from '../../composer/components/stage-work-notice'
 import { useStageAtWork } from '../../composer/hooks/use-stage-at-work'
+import { useStageContinue } from '../../composer/hooks/use-stage-continue'
 import { subAgentName } from '../../conversation/utils/sub-agent-state'
 import type { SandboxMachine } from '@blacksmith/api'
 import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
@@ -95,6 +96,7 @@ export function StudioChat({
   const machineNotice = useMachineNotice(machines, cast.teammate.name)
   const workingTodo = useWorkingTodo(items)
   const stageWork = useStageAtWork(items)
+  const stageContinue = useStageContinue(stageWork?.taskId ?? '')
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
   const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
   const suggestion = useStudioSuggestion(items)
@@ -151,6 +153,8 @@ export function StudioChat({
                   <StageWorkNotice
                     stage={stageWork}
                     send={composer.isDisabled ? null : composer.sendMessage}
+                    onContinue={stageContinue.proceed}
+                    isContinuing={stageContinue.isContinuing}
                     onSelect={onSelect}
                   />
                   <TaskListNotice tasks={workingTodo} />

@@ -20871,6 +20871,10 @@ export type FlowTicketMove = {
      */
     readonly by_name: string;
     readonly runs: Array<FlowActionRun>;
+    /**
+     * Why the stage's agent stopped, while its part may be picked up again; else empty.
+     */
+    readonly stopped: string;
 };
 
 export type FlowChatMovesData = {

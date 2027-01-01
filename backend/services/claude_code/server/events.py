@@ -120,6 +120,8 @@ class AgentEvent:
         return cls(
             RESULT,
             text=ProviderError.for_person(text) if isinstance(text, str) else None,
+            #: The provider refused the reply, in a way trying again may get past.
+            refused=isinstance(text, str) and ProviderError.passes(text),
             structured=getattr(message, 'structured_output', None),
             failed=bool(getattr(message, 'is_error', False)),
             turns=getattr(message, 'num_turns', None),

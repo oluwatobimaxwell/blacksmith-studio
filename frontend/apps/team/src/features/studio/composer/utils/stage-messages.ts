@@ -9,8 +9,14 @@ export const STAGE_MESSAGES = {
   next: (stage: string) => `Wrap up what you are doing and move the ticket to ${flowStageName(stage)}.`,
 }
 
-/** The box's first control as the agent stands: pause it at work, or have it carry on once it waits. */
-export const STAGE_CONTROL: Record<StageAtWork['state'], { label: string; icon: LucideIcon; message: string }> = {
-  working: { label: 'Pause', icon: Pause, message: STAGE_MESSAGES.pause },
-  waiting: { label: 'Resume', icon: Play, message: STAGE_MESSAGES.resume },
+/** The box's first control as the agent stands, and what its title adds: pause it at work, have it carry on once it
+ *  waits, or once it stopped, pick its part up again where it stopped, which is no message (`message: null`) but Flow
+ *  starting it again. */
+export const STAGE_CONTROL: Record<
+  StageAtWork['state'],
+  { label: string; icon: LucideIcon; message: string | null; standing: string }
+> = {
+  working: { label: 'Pause', icon: Pause, message: STAGE_MESSAGES.pause, standing: '' },
+  waiting: { label: 'Resume', icon: Play, message: STAGE_MESSAGES.resume, standing: ' · waiting for you' },
+  stopped: { label: 'Continue', icon: Play, message: null, standing: ' · stopped' },
 }

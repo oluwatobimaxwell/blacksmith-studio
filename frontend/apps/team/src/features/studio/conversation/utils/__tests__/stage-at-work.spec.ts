@@ -30,7 +30,7 @@ const part = (turns: TurnItem[]): SubAgentItem => ({
   turns,
 })
 
-const moved = (to: string, running = true): TimelineItem => ({
+const moved = (to: string, running = true, runs?: object[], stopped = ''): TimelineItem => ({
   type: 'flow-move',
   id: `move:${to}`,
   move: {
@@ -41,7 +41,8 @@ const moved = (to: string, running = true): TimelineItem => ({
     to_status: to,
     at: '2027-01-01T07:13:00Z',
     by_name: '',
-    runs: [{ status: running ? 'running' : 'done', chat_id: 'c1' }],
+    stopped,
+    runs: runs ?? [{ action: 'RunTestAgent', status: running ? 'running' : 'done', chat_id: 'c1' }],
   } as unknown as FlowTicketMove,
 })
 
@@ -70,6 +71,28 @@ describe('stageAtWork', () => {
     ])
 
     expect(stage).toMatchObject({ state: 'waiting', now: 'Paused after the popover tests.' })
+  })
+
+  it('should show the part stopped, with why, once the server says it may be picked up again', () => {
+    const why = 'The AI service kept failing while the tester worked, so it stopped.'
+    const stage = stageAtWork([
+      moved('test', false, [{ action: 'RunTestAgent', status: 'done', chat_id: 'c1' }], why),
+      part([turn('t1', { status: 'idle' })]),
+    ])
+
+    expect(stage).toMatchObject({ state: 'stopped', now: why, taskId: 't1' })
+  })
+
+  it('should show the part at work again once it is picked up where it stopped', () => {
+    const stage = stageAtWork([
+      moved('test', false, [
+        { action: 'RunTestAgent', status: 'failed', chat_id: 'c1', message: 'It stopped.' },
+        { action: 'RunTestAgent', status: 'queued', chat_id: null },
+      ]),
+      part([turn('t1', { status: 'idle' })]),
+    ])
+
+    expect(stage?.state).toBe('working')
   })
 
   it("should count the stage agent's answers to the person as its work", () => {

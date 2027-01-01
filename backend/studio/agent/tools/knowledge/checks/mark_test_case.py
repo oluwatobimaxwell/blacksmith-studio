@@ -25,7 +25,8 @@ class MarkTestCaseTool(StudioTool):
     name: ClassVar[str] = 'mark_test_case'
     description: ClassVar[str] = (
         "Mark one test case on this ticket's or chat's QA checklist passed or failed, once you have run it yourself. "
-        'On a Flow ticket only its tester, in its own turn, marks its cases. '
+        'On a Flow ticket its tester marks its cases in its own turn, and you may mark them in a turn a person\'s own '
+        'message started, when they ask you to or you ran the cases for them. '
         '`note` says what you saw: for a failure, what went wrong, as the teammate who fixes it reads it. '
         '`screenshots` are ids `use_preview` answered with, kept as evidence. Read the case ids with '
         '`read_test_cases`. Once every case passes, the ticket moves on by itself when its review and CI pass.'
@@ -58,10 +59,11 @@ class MarkTestCaseTool(StudioTool):
         ticket = case.task or case.ticket
         try:
             with transaction.atomic():
-                # A Flow ticket's case decides whether it moves on, so only its tester's own turn marks it.
+                # A Flow ticket's case decides whether it moves on: its tester's own turn marks it, or a turn a
+                # person's own message started, at their word.
                 if ticket is not None and FlowMode.applies(ticket.sprint.project):
                     FlowEntry.lock(ticket)
-                    if (refused := StageGrant.refusal(ctx.turn, FlowRole.TESTER, ticket)) is not None:
+                    if (refused := StageGrant.at_persons_word(ctx.turn, FlowRole.TESTER, ticket)) is not None:
                         return ToolResult.refused('forbidden', refused)
                 case = checklist.mark(
                     case,

@@ -38,6 +38,14 @@ class ProviderErrorTests(SimpleTestCase):
             with self.subTest(refusal=refusal), self.assertLogs(LOGGER):
                 self.assertEqual(ProviderError.for_person(refusal), sentence)
 
+    def test_should_mark_a_refusal_trying_again_may_get_past(self) -> None:
+        with self.assertLogs(LOGGER, 'WARNING'):
+            [busy] = AgentEvent.of(SdkMessageFakes.result('API Error: 529 {"type":"overloaded_error"}'))
+            [picture] = AgentEvent.of(SdkMessageFakes.result(PICTURE_REFUSAL))
+        [said] = AgentEvent.of(SdkMessageFakes.result('Done: every case passed.'))
+
+        self.assertEqual([busy.detail['refused'], picture.detail['refused'], said.detail['refused']], [True, False, False])
+
     def test_should_leave_what_the_agent_said_as_it_is(self) -> None:
         said = 'The API error came from a missing header, fixed in views.py.'
 

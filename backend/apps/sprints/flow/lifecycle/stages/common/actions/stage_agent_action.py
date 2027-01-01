@@ -7,6 +7,8 @@ nothing waits on a run that ended. Each stage's action names its stage, its agen
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 from apps.sprints.flow.lifecycle.actions.action_refused import ActionRefused
 from apps.sprints.flow.lifecycle.actions.action_result import ActionResult
 from apps.sprints.flow.lifecycle.actions.base_action import DONE_STATES, BaseAction
@@ -34,6 +36,13 @@ class StageAgentAction(BaseAction):
         'you left off. Asked to move the ticket on, finish what you are doing and move it, or say why its stage will '
         'not let it go yet.'
     )
+    #: Its brief when its part is picked up again where it stopped (`FlowActionRun.resumes`).
+    RESUME = (
+        'Carry on with your part on this ticket from where you stopped: you were cut off before you finished. Look '
+        'back at what you did in this chat, keep what is done, and do only what is left.'
+    )
+    #: What the owner is told when the model's provider kept refusing, past the session's own tries again.
+    REFUSED = 'The AI service kept failing while the {who} worked, so it stopped.'
     #: The stage whose owner's part the agent does, and the agent's name in the messages.
     stage: str
     who: str
@@ -52,6 +61,11 @@ class StageAgentAction(BaseAction):
         """What the person reads when the ticket left the stage forward."""
         return f'The ticket moved on to {step.task.get_status_display()}.'
 
+    def progress(self, step: FlowStep) -> str:
+        """How far the agent's part has got, in a sentence for it as it carries on; '' when nothing is kept on the
+        ticket to tell."""
+        return ''
+
     def unfinished(self, step: FlowStep) -> str:
         """Why the run failed when the agent stopped with the ticket still in the stage and its part not done."""
         raise NotImplementedError
@@ -60,14 +74,28 @@ class StageAgentAction(BaseAction):
         agent = self.agent_slug()
         if (waiting := TicketChats.make_room(step.task, agent, self.who)) is not None:
             return waiting
-        brief = f'{self.brief(step, round_=self._round(step))}\n\n{self.TALK}'
+        asked = self._resumed(step) if step.resumes else self.brief(step, round_=self._round(step))
+        brief = f'{asked}\n\n{self.TALK}'
         return ActionResult(
             chat=TicketWorkspace().ask(step.task, agent, brief, role=self.who, asked=self.summary), waiting=True
         )
 
     def replied(self, step: FlowStep, turn: TaskRun) -> ActionResult | None:
-        """Its agent finished a reply: while a person talks with it, its part waits for them rather than ending."""
+        """Its agent finished a reply: while a person talks with it, its part waits for them rather than ending. A
+        reply the model's provider still refused, after the session asked again, goes back to its owner saying so."""
+        if turn.reply_refused and self._settled(step) is None:
+            self._give_back(step, self.REFUSED.format(who=self.who))
         return None if self._waits_for_person(step, turn) else super().replied(step, turn)
+
+    def _give_back(self, step: FlowStep, why: str) -> NoReturn:
+        """The ticket goes back to its owner with `why`, and the part fails with it."""
+        TicketWorkspace.hand_back(step.task, self.agent_slug(), f'{why} {self.LOOK} {UNBLOCK}')
+        raise ActionRefused(why)
+
+    def _resumed(self, step: FlowStep) -> str:
+        """The brief of a part picked up again: carry on, how far it had got, and what happened meanwhile."""
+        meanwhile = f'Meanwhile: {step.resume_note.strip()}' if step.resume_note.strip() else ''
+        return ' '.join(part for part in (self.RESUME, self.progress(step), meanwhile) if part)
 
     def turn_ended(self, step: FlowStep, turn: TaskRun) -> ActionResult:
         """Its session closed: while a person talks with its agent, its part goes on waiting in the chat, for the next
@@ -86,9 +114,7 @@ class StageAgentAction(BaseAction):
     def agent_done(self, step: FlowStep) -> str:
         if (settled := self._settled(step)) is not None:
             return settled
-        why = self.unfinished(step)
-        TicketWorkspace.hand_back(step.task, self.agent_slug(), f'{why} {self.LOOK} {UNBLOCK}')
-        raise ActionRefused(why)
+        self._give_back(step, self.unfinished(step))
 
     def ticket_changed(self, step: FlowStep) -> ActionResult | None:
         settled = self._settled(step)
@@ -108,4 +134,4 @@ class StageAgentAction(BaseAction):
 
     def _round(self, step: FlowStep) -> int:
         """Which time the agent is asked about this ticket in this stage, this one counted."""
-        return step.task.flow_action_runs.filter(action=type(self).__name__).count()
+        return step.task.flow_action_runs.filter(action=type(self).__name__, resumes=False).count()

@@ -17,6 +17,7 @@ const ITEM: SubAgentItem = {
 
 const WORKING: StageAtWork = {
   item: ITEM,
+  taskId: 'probe-ticket',
   taskCode: 'BACKLOG-010',
   state: 'working',
   summary: 'Prepared the workspace, read 18 files, ran 65 commands, changed 24 files',
@@ -50,15 +51,24 @@ const WAITING: StageAtWork = {
   todo: null,
 }
 
-/** The Flow stage box over a chat's composer, for checking its design: at work (no state), or stopped to wait for
- *  the person (`?state=waiting`). */
+const STOPPED: StageAtWork = {
+  ...WORKING,
+  state: 'stopped',
+  now: 'The AI service kept failing while the tester worked, so it stopped.',
+  todo: null,
+}
+
+const STATES: Record<string, StageAtWork> = { waiting: WAITING, stopped: STOPPED }
+
+/** The Flow stage box over a chat's composer, for checking its design: at work (no state), stopped to wait for the
+ *  person (`?state=waiting`), or stopped before it finished (`?state=stopped`). */
 export function StageWorkStatesRoute() {
   const [params] = useSearchParams()
-  const stage = params.get('state') === 'waiting' ? WAITING : WORKING
+  const stage = STATES[params.get('state') ?? ''] ?? WORKING
   return (
     <Box minH="100vh" bg="surface.canvas" display="flex" alignItems="flex-end" justifyContent="center" pb="xl">
       <VStack w="full" maxW="720px" spacing="sm" align="center">
-        <StageWorkNotice stage={stage} send={() => undefined} onSelect={() => undefined} />
+        <StageWorkNotice stage={stage} send={() => undefined} onContinue={() => undefined} onSelect={() => undefined} />
         <Box w="full" borderWidth="1px" borderColor="border.subtle" borderRadius="xl" px="md" py="md" minH="96px">
           <Text fontSize="sm" color="ink.faint">
             Message Tester

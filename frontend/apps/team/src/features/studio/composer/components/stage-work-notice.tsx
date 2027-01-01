@@ -14,13 +14,16 @@ interface Props {
   stage: StageAtWork | null
   /** Sends the stage's agent a message; null while the chat cannot take one. */
   send: ((text: string) => void) | null
+  /** Picks a stopped part up again where it stopped. */
+  onContinue: () => void
+  isContinuing?: boolean
   onSelect: (selection: PanelSelection) => void
 }
 
 /** A Flow stage's agent over the composer while it works the ticket: who is on which stage, what it has done and is on
  *  now, and its task list. Its controls are messages to it, which it answers like any other: pause, carry on, or wrap
  *  up and move the ticket on. Nothing when no stage's agent is at work in the chat. */
-export function StageWorkNotice({ stage, send, onSelect }: Props) {
+export function StageWorkNotice({ stage, send, onContinue, isContinuing = false, onSelect }: Props) {
   if (!stage) return null
   const { item } = stage
   const next = nextFlowStage(item.flow.stage)
@@ -29,7 +32,7 @@ export function StageWorkNotice({ stage, send, onSelect }: Props) {
     <ComposerNotice
       icon={Bot}
       isLive={stage.state === 'working'}
-      title={`${subAgentTitle(item)}${stage.state === 'waiting' ? ' · waiting for you' : ''}`}
+      title={`${subAgentTitle(item)}${STAGE_CONTROL[stage.state].standing}`}
       detail={stage.taskCode}
       footer={
         <>
@@ -39,11 +42,12 @@ export function StageWorkNotice({ stage, send, onSelect }: Props) {
                 size="sm"
                 variant="secondary"
                 leftIcon={<control.icon size={13} aria-hidden />}
-                onClick={() => send(control.message)}
+                isLoading={isContinuing}
+                onClick={() => (control.message ? send(control.message) : onContinue())}
               >
                 {control.label}
               </Button>
-              {next && (
+              {next && stage.state !== 'stopped' && (
                 <Button
                   size="sm"
                   variant="subtle"

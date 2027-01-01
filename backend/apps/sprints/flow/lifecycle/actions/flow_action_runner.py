@@ -8,6 +8,7 @@ queued, and fails what a worker that died left running."""
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import timedelta
 
 from django.db import transaction
@@ -57,10 +58,12 @@ class FlowActionRunner:
         # Robust: a failure here is logged, and the move's other after-commit work still runs.
         transaction.on_commit(lambda: self._committed(step, runs, moment), robust=True)
 
-    def queue_again(self, run: FlowActionRun, action: BaseAction) -> None:
+    def queue_again(self, run: FlowActionRun, action: BaseAction, *, note: str = '') -> None:
         """`action`, the run's, queued once more for the same step, as a failed run tried again or a stage started
-        again does. Inside the caller's transaction, if it has one; sent to a worker once it commits."""
-        self.queue([type(action)], FlowStep.of_run(run), moment=run.moment)
+        again does: picked up where it stopped, with `note` for its agent. Inside the caller's transaction, if it has
+        one; sent to a worker once it commits."""
+        step = replace(FlowStep.of_run(run), resumes=True, resume_note=note)
+        self.queue([type(action)], step, moment=run.moment)
 
     def _committed(self, step: FlowStep, runs: list[FlowActionRun], moment: str) -> None:
         self.live.stepped(step, runs, moment=moment)
