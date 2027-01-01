@@ -51,7 +51,7 @@ describe('the workspace settings modal', () => {
     // The workspace and its people, then what its agents work with; archiving is at the foot of General.
     expect(within(dialog).getByText('Workspace', { selector: 'p, span, div' })).toBeInTheDocument()
     expect(within(dialog).getByText('Agents')).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Sandboxes' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Agent computers' })).toBeInTheDocument()
     expect(within(dialog).queryByRole('link', { name: 'Danger zone' })).not.toBeInTheDocument()
     expect(within(dialog).getByText('General body')).toBeInTheDocument()
   })

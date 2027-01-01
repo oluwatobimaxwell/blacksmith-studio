@@ -21,13 +21,13 @@ export function MachineSection({ machines, rebuild }: Props) {
   const latest = footer.latest
   const copy = latest ? machineCopy(latest) : null
   return (
-    <DetailSection id="machine" label="Machine" summary={copy ? <MachineState copy={copy} /> : 'None yet'}>
+    <DetailSection id="machine" label="Agent computer" summary={copy ? <MachineState copy={copy} /> : 'None yet'}>
       <DetailRows>
         {latest && copy ? (
           <DetailRow
             icon={<Server size={15} />}
             isMono
-            label="Machine details"
+            label="Agent computer details"
             onClick={footer.open}
             meta={<MachineState copy={copy} />}
           >
@@ -35,7 +35,7 @@ export function MachineSection({ machines, rebuild }: Props) {
           </DetailRow>
         ) : (
           <DetailRow icon={<Server size={15} />} isMuted>
-            No machine yet
+            No agent computer yet
           </DetailRow>
         )}
       </DetailRows>

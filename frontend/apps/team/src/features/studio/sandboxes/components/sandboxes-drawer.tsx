@@ -2,7 +2,8 @@ import { DrawerPanel, SegmentedControl, Skeleton, Text } from '@blacksmith/ui-ki
 import { VStack } from '@chakra-ui/react'
 import type { SandboxScope } from '@/api/hooks/project-sandboxes'
 import { useSandboxesDrawer } from '../hooks/use-sandboxes-drawer'
-import { SANDBOX_SCOPES } from '../utils'
+import { AGENT_COMPUTERS_ABOUT, SANDBOX_SCOPES } from '../utils'
+import { ComputerDesk } from './computer-desk'
 import { MachineRows } from './machine-rows'
 import { StopTurnConfirm } from './stop-turn-confirm'
 
@@ -10,41 +11,47 @@ interface Props {
   projectId: string
   isOpen: boolean
   onClose: () => void
+  /** Opened for a turn waiting for an agent computer, rather than from the sidebar. */
+  isForWaitingTurn?: boolean
 }
 
 /** The sandboxes of the chat's project, of the workspace's other projects, or of all of them, from a chat waiting for
  *  a machine, as rows: what each runs and freeing one for whoever may, then those free and those this server holds
  *  back, with why said once. */
-export function SandboxesDrawer({ projectId, isOpen, onClose }: Props) {
-  const drawer = useSandboxesDrawer(projectId, isOpen)
+export function SandboxesDrawer({ projectId, isOpen, onClose, isForWaitingTurn = false }: Props) {
+  const drawer = useSandboxesDrawer(projectId, isOpen, isForWaitingTurn)
   return (
     <>
-      <DrawerPanel isOpen={isOpen} onClose={onClose} title="Sandboxes" subtitle={drawer.summary} size="sm">
-        <VStack align="stretch" spacing="md">
-          <SegmentedControl<SandboxScope>
-            options={SANDBOX_SCOPES}
-            value={drawer.scope}
-            onChange={drawer.onScope}
-            size="sm"
-            isFullWidth
-            ariaLabel="Whose sandboxes"
-          />
-          {drawer.isLoading ? (
-            <Skeleton h="120px" borderRadius="md" />
+      <DrawerPanel isOpen={isOpen} onClose={onClose} title="Agent computers" subtitle={AGENT_COMPUTERS_ABOUT} size="sm">
+        <VStack align="stretch" spacing="lg">
+          {drawer.desk ? (
+            <ComputerDesk computers={drawer.desk.computers} headline={drawer.desk.headline} />
           ) : (
-            <VStack align="stretch" spacing="xs">
-              {drawer.entries.length === 0 && (
-                <Text fontSize="14px" color="ink.muted">
-                  <Text as="span" color="ink">
-                    {drawer.empty.title}.
-                  </Text>{' '}
-                  {drawer.empty.description}
-                </Text>
-              )}
-              <MachineRows items={drawer.items} freeingId={drawer.freeingId} onFree={drawer.onFree} />
-            </VStack>
+            <Skeleton h="180px" borderRadius="xl" />
           )}
-          <Text fontSize="14px" color="ink.faint">
+          <VStack align="stretch" spacing="sm">
+            <SegmentedControl<SandboxScope>
+              options={SANDBOX_SCOPES}
+              value={drawer.scope}
+              onChange={drawer.onScope}
+              size="sm"
+              isFullWidth
+              ariaLabel="Whose agent computers"
+            />
+            {drawer.isLoading ? (
+              <Skeleton h="96px" borderRadius="md" />
+            ) : drawer.items.length === 0 ? (
+              <Text fontSize="14px" color="ink.muted" pt="xs">
+                <Text as="span" color="ink">
+                  {drawer.empty.title}.
+                </Text>{' '}
+                {drawer.empty.description}
+              </Text>
+            ) : (
+              <MachineRows items={drawer.items} freeingId={drawer.freeingId} onFree={drawer.onFree} />
+            )}
+          </VStack>
+          <Text fontSize="13px" color="ink.faint">
             {drawer.note}
           </Text>
         </VStack>

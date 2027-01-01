@@ -123,7 +123,7 @@ export const ORG_SECTIONS: OrgSection[] = [
   {
     // The machines its agents work in: for those who manage the workspace's machines.
     slug: 'settings-sandboxes',
-    label: 'Sandboxes',
+    label: 'Agent computers',
     icon: Server,
     path: Path.OrgSettingsSandboxes,
     group: SETTINGS_GROUP,

@@ -1,5 +1,5 @@
 import { Alert, Flex, SegmentedControl, SettingsSectionPage } from '@blacksmith/ui-kit'
-import { StopTurnConfirm } from '@/features/studio/sandboxes'
+import { AGENT_COMPUTERS_ABOUT, StopTurnConfirm } from '@/features/studio/sandboxes'
 import { useOrgContext } from '../../components/org-context'
 import { SandboxMachines } from './components'
 import { useSandboxesSection } from './hooks'
@@ -12,12 +12,12 @@ export default function SandboxesSection() {
   const section = useSandboxesSection(workspaceId)
   return (
     <SettingsSectionPage
-      title="Sandboxes"
-      description="The machines your agents work in, shared by every project in the workspace."
+      title="Agent computers"
+      description={AGENT_COMPUTERS_ABOUT}
       isLoading={section.isLoading}
       actions={
         <SegmentedControl<MachineView>
-          ariaLabel="Show the machines as"
+          ariaLabel="Show the agent computers as"
           size="sm"
           isFullWidth={false}
           options={MACHINE_VIEW_OPTIONS}

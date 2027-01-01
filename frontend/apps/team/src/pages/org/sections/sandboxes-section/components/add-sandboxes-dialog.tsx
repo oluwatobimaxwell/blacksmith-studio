@@ -19,7 +19,7 @@ export function AddSandboxesDialog({ isOpen, onClose, allowance }: Props) {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="More sandboxes"
+      title="More agent computers"
       description={`A workspace runs up to ${allowance} at once.`}
       size="md"
       footer={
@@ -36,7 +36,7 @@ export function AddSandboxesDialog({ isOpen, onClose, allowance }: Props) {
       <VStack align="stretch" spacing="lg">
         <SandboxWay
           title="Host Studio yourself"
-          body="Set the limit yourself. A bigger machine runs more: about one sandbox for every 7 GB of memory."
+          body="Set the limit yourself. A bigger machine runs more: about one agent computer for every 7 GB of memory."
         >
           <Box>
             <SettingLine name="WORKSPACE_MAX_SANDBOXES" meaning="Most per workspace" value={allowance} />

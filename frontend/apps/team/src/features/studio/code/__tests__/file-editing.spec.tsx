@@ -138,7 +138,7 @@ describe('Editing a file in the studio', () => {
       </CodeCommentsContext.Provider>,
     )
 
-    expect(await screen.findByText(/changed on the machine while you were editing/)).toBeInTheDocument()
+    expect(await screen.findByText(/changed on the agent computer while you were editing/)).toBeInTheDocument()
     expect(screen.getByTestId('theirs')).toHaveTextContent('x = 3')
     expect(screen.getByTestId('mine')).toHaveTextContent('x = 2')
     await userEvent.click(screen.getByRole('button', { name: 'Keep mine' }))
@@ -169,7 +169,7 @@ describe('Editing a file in the studio', () => {
       </CodeCommentsContext.Provider>,
     )
 
-    expect(await screen.findByText(/changed on the machine while you were editing/)).toBeInTheDocument()
+    expect(await screen.findByText(/changed on the agent computer while you were editing/)).toBeInTheDocument()
     expect(screen.queryByTestId('theirs')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Keep mine' })).toBeDisabled()
   })
@@ -233,7 +233,7 @@ describe('Editing a file in the studio', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Read again' }))
 
     expect(refetch).toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: "Use the machine's" })).toBeDisabled()
+    expect(screen.getByRole('button', { name: "Use the agent computer's" })).toBeDisabled()
     expect(screen.getByText(/Your changes are kept/)).toBeInTheDocument()
   })
 
@@ -260,7 +260,7 @@ describe('Editing a file in the studio', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Back to editing' }))
 
-    expect(screen.queryByText(/changed on the machine while you were editing/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/changed on the agent computer while you were editing/)).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Source' })).toHaveValue('x = 2\n')
   })
 
@@ -289,7 +289,7 @@ describe('Editing a file in the studio', () => {
       </CodeCommentsContext.Provider>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: "Use the machine's" }))
+    await userEvent.click(await screen.findByRole('button', { name: "Use the agent computer's" }))
 
     expect(screen.queryByTestId('mine')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()

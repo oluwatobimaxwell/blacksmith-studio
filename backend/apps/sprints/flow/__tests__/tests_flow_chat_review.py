@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.github.models import PullRequest, ReviewResult, ReviewRound
 from apps.github.services.code_review import ReviewDispatch, ReviewPlan
+from apps.projects.models import Project, ProjectMode
 from apps.sprints.flow.__tests__._flow_tester_case import FlowTesterCase
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
@@ -25,6 +26,12 @@ from apps.sprints.tasks import review_in_chat
 from apps.sprints.utils.enums import TaskRunKind
 
 HEAD = 'a' * 40
+
+
+IN_CHAT = {ProjectMode.APPRENTICESHIP: 'chat', ProjectMode.PROFESSIONAL: 'chat'}
+ON_WORKER = {ProjectMode.APPRENTICESHIP: 'worker', ProjectMode.PROFESSIONAL: 'worker'}
+#: As Experience has it: a learner's project on the worker, a team's in the chat.
+BY_MODE = {ProjectMode.APPRENTICESHIP: 'worker', ProjectMode.PROFESSIONAL: 'chat'}
 
 
 class _ChatReviewCase(FlowTesterCase):
@@ -77,6 +84,11 @@ class _ChatReviewCase(FlowTesterCase):
         self.move(task, TaskStatus.REVIEW)
         return task
 
+    def as_mode(self, mode: str) -> None:
+        """The project in `mode`, without the save that makes a workplace's projects professional."""
+        Project.objects.filter(pk=self.project.pk).update(mode=mode)
+        self.project.mode = mode
+
     def actions_run(self, task) -> list[str]:
         return list(task.flow_action_runs.order_by('created_at').values_list('action', flat=True))
 
@@ -86,7 +98,7 @@ class _ChatReviewCase(FlowTesterCase):
 
 
 class FlowChatReviewTests(_ChatReviewCase):
-    @override_settings(CODE_REVIEW_RUNS_IN='chat')
+    @override_settings(CODE_REVIEW_RUNS_IN=IN_CHAT)
     def test_should_ask_the_reviewer_in_the_tickets_chat_as_it_enters_review(self) -> None:
         task = self.in_review()
 
@@ -101,7 +113,23 @@ class FlowChatReviewTests(_ChatReviewCase):
         self.assertNotIn(QueueReview.__name__, self.actions_run(task))
         self.worker.assert_not_called()
 
-    @override_settings(CODE_REVIEW_RUNS_IN='worker')
+    @override_settings(CODE_REVIEW_RUNS_IN=BY_MODE)
+    def test_should_review_a_teams_project_in_the_tickets_chat(self) -> None:
+        self.as_mode(ProjectMode.PROFESSIONAL)
+        task = self.in_review()
+
+        self.assertEqual(self.reviewer_turns(task).count(), 1)
+        self.worker.assert_not_called()
+
+    @override_settings(CODE_REVIEW_RUNS_IN=BY_MODE)
+    def test_should_review_a_learners_project_on_the_worker(self) -> None:
+        self.as_mode(ProjectMode.APPRENTICESHIP)
+        task = self.in_review()
+
+        self.assertFalse(self.reviewer_turns(task).exists())
+        self.worker.assert_called_once_with(task_id=str(task.pk))
+
+    @override_settings(CODE_REVIEW_RUNS_IN=ON_WORKER)
     def test_should_queue_the_review_on_the_worker_where_it_reads_there(self) -> None:
         task = self.in_review()
 
@@ -140,7 +168,7 @@ class FlowChatReviewTests(_ChatReviewCase):
 class ChatReviewOutsideFlowTests(_ChatReviewCase):
     """`ReviewDispatch` outside a Flow move: a person or the chat's agent asking for a review."""
 
-    @override_settings(CODE_REVIEW_RUNS_IN='chat')
+    @override_settings(CODE_REVIEW_RUNS_IN=IN_CHAT)
     def test_should_ask_the_reviewer_in_the_owners_chat_once_per_commit(self) -> None:
         task = self.ticket(TaskStatus.REVIEW)
         self.with_pr(task)
@@ -153,8 +181,7 @@ class ChatReviewOutsideFlowTests(_ChatReviewCase):
         self.assertFalse(self.last_message(task).flow)
         self.worker.assert_not_called()
 
-    @override_settings(CODE_REVIEW_RUNS_IN='chat')
-    @override_settings(CODE_REVIEW_RUNS_IN='chat')
+    @override_settings(CODE_REVIEW_RUNS_IN=IN_CHAT)
     def test_should_wait_for_the_agent_at_work_in_the_chat_before_asking_the_reviewer(self) -> None:
         task = self.ticket(TaskStatus.REVIEW)
         self.with_pr(task)

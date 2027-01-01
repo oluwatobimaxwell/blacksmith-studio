@@ -31,11 +31,11 @@ export function studioStatus({ task, run, names }: Input): StudioStatus {
     const name = run.kind === 'qa' ? names.qa : names.teammate
     // Asked for and not started: nothing is working yet, and saying so in green would say it was.
     if (run.state === 'queued') {
-      return { text: run.kind in DOING ? `${name} is waiting to start` : 'Waiting for a machine', tone: 'waiting' }
+      return { text: run.kind in DOING ? `${name} is waiting to start` : 'Waiting for an agent computer', tone: 'waiting' }
     }
     if (run.kind in DOING) return { text: `${name} ${DOING[run.kind]}`, tone: 'working' }
     if (isEnding(run)) return { text: 'Ending the session and saving the work', tone: 'working' }
-    if (isSettingUp(run)) return { text: 'Setting up the sandbox', tone: 'working' }
+    if (isSettingUp(run)) return { text: 'Setting up the agent computer', tone: 'working' }
     return isReplying(run)
       ? { text: `${name} is working`, tone: 'working' }
       : { text: `${name} is ready`, tone: 'ready' }

@@ -12,7 +12,7 @@ export function sandboxHeld(data: ProjectSandboxes): number {
 }
 
 const FREEING_WORDS =
-  'Freeing a sandbox keeps its work for its chat or ticket, and gives its machine to the turn waiting longest.'
+  'Freeing an agent computer keeps its work for its chat or ticket, and gives it to the turn waiting longest.'
 
 /** Under a list of sandboxes, once: where the limit comes from, and what freeing one does. */
 export function sandboxNote(data: ProjectSandboxes | undefined): string {

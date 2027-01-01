@@ -28,19 +28,19 @@ export function machineNotice(
     case 'archived':
       return {
         icon: Moon,
-        title: `${teammateName}'s sandbox is paused`,
+        title: `${teammateName}'s computer is paused`,
         text: 'It was put away with its work to free room. Your next message wakes it, which takes a few seconds.',
       }
     case 'failed':
       return {
         icon: ServerCrash,
-        title: `${teammateName}'s sandbox couldn't start`,
+        title: `${teammateName}'s computer couldn't start`,
         text: `${machine.message || 'Something went wrong while it was starting.'} Your next message tries again.`,
       }
     case 'lost':
       return {
         icon: ServerOff,
-        title: `${teammateName}'s sandbox stopped`,
+        title: `${teammateName}'s computer stopped`,
         text: 'It went away before its work was done. Anything already pushed is safe, and your next message starts a new one.',
       }
     default:

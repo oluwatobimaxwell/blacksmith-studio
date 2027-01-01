@@ -132,10 +132,11 @@ APP_BACKENDS_ENABLED = flag('APP_BACKENDS_ENABLED', default=True)
 # The mode a new project starts in: Flow, the way projects are moving to. Test baseline: sprints, which most of the
 # suite was written against; Flow tests put their project on Flow themselves.
 PROJECT_DELIVERY_MODE = 'sprint' if running_tests() else 'flow'
-# Where the code reviewer reads a pull request (`ReviewRunsIn`): in the ticket's own chat, beside the work and in its
-# sandbox, or on the codebase worker with a checkout of its own. Test baseline: the worker, which the review suite was
-# written against; chat review tests ask for the chat themselves.
-CODE_REVIEW_RUNS_IN = 'worker' if running_tests() else 'chat'
+# Where the code reviewer reads a pull request (`ReviewRunsIn`), by the project's mode (`ProjectMode`): in the ticket's
+# own chat, beside the work and in its sandbox, or on the codebase worker with a checkout of its own. Test baseline: the
+# worker, which the review suite was written against; chat review tests ask for the chat themselves.
+_REVIEW_PLACE = 'worker' if running_tests() else 'chat'
+CODE_REVIEW_RUNS_IN = {'apprenticeship': _REVIEW_PLACE, 'professional': _REVIEW_PLACE}
 # How many sandboxes one workspace may have at once, for now one number
 # for every workspace. Flow's Build limit never goes above it.
 WORKSPACE_MAX_SANDBOXES = number('WORKSPACE_MAX_SANDBOXES', 4)

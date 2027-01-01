@@ -7,9 +7,10 @@ from unittest import mock
 from rest_framework.test import APIClient
 
 from apps.projects.models import DeliveryMode
-from apps.sprints.models import TaskStatus
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowBoardLive
+from apps.sprints.flow.services.flow_stages import FlowStages
+from apps.sprints.models import BOARD_STATUSES, TaskStatus
 from apps.sprints.services.__tests__._factories import seed_user
 
 
@@ -57,6 +58,16 @@ class FlowBoardApiTests(FlowCase):
         row = self.client.get('/api/tasks/', {'sprint_id': str(self.board.pk)}).data['results'][0]
 
         self.assertEqual((row['blocked_reason'], row['expedite']), ('Waiting on the key', True))
+
+    def test_should_list_a_ticket_on_every_stage_of_the_board(self) -> None:
+        for stage in FlowStages.FLOW_ONLY:
+            self.ticket(stage)
+
+        rows = self.client.get('/api/tasks/', {'sprint_id': str(self.board.pk), 'on_flow_board': 'true'}).data
+        self.assertEqual(sorted(row['status'] for row in rows['results']), sorted(FlowStages.FLOW_ONLY))
+
+    def test_should_keep_every_stage_on_the_board_list_sent_live(self) -> None:
+        self.assertLessEqual(set(FlowStages.FLOW_ONLY), set(BOARD_STATUSES))
 
     def test_should_send_the_board_on_the_sprint_channel(self) -> None:
         with mock.patch('apps.realtime_v2.RealtimeBus.sprint') as sprint:

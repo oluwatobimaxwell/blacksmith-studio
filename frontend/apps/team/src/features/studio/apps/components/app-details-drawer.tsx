@@ -47,7 +47,7 @@ export function AppDetailsDrawer({ work, appId, isOpen, onClose }: Props) {
       {drawer.conflict && (
         <Alert intent="warning" mb="lg">
           <HStack justify="space-between" w="full" spacing="sm">
-            <Text fontSize="14px">The manifest changed on the machine since you opened it.</Text>
+            <Text fontSize="14px">The manifest changed on the agent computer since you opened it.</Text>
             <HStack spacing="xs">
               <Button size="xs" variant="subtle" onClick={drawer.conflict.takeTheirs}>
                 Use theirs

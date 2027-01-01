@@ -52,7 +52,7 @@ describe('MachineSection', () => {
   it('should show the latest machine and how it stands', () => {
     render(<MachineSection machines={[ENDED, WORKING]} />)
 
-    const machine = screen.getByRole('button', { name: 'Machine details' })
+    const machine = screen.getByRole('button', { name: 'Agent computer details' })
     expect(within(machine).getByText('bsx-3f2a9c1e')).toBeInTheDocument()
     expect(within(machine).getByText('Working')).toBeInTheDocument()
   })
@@ -60,13 +60,13 @@ describe('MachineSection', () => {
   it('should say when no machine has started', () => {
     render(<MachineSection machines={[]} />)
 
-    expect(screen.getByText('No machine yet')).toBeInTheDocument()
+    expect(screen.getByText('No agent computer yet')).toBeInTheDocument()
   })
 
   it('should open the machine in a dialog', async () => {
     render(<MachineSection machines={[WORKING]} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Machine details' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Agent computer details' }))
 
     expect(within(await screen.findByRole('dialog')).getByText('aarch64')).toBeInTheDocument()
   })

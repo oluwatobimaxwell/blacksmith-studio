@@ -7,21 +7,29 @@ export const SANDBOX_SCOPES: { value: SandboxScope; label: string }[] = [
   { value: 'workspace', label: 'Workspace' },
 ]
 
-/** What an empty list says: why the project has none to free, or that the other projects have none. */
-export function noSandboxWords(scope: SandboxScope, inUse: number): { title: string; description: string } {
+/** What an empty list says: why the project has none to free, or that the other projects have none. `isWaiting`: the
+ *  drawer was opened for a turn waiting for one, which is told when it starts, or how to ask again. */
+export function noSandboxWords(
+  scope: SandboxScope,
+  inUse: number,
+  isWaiting: boolean,
+): { title: string; description: string } {
   if (scope === 'others') {
     return {
-      title: 'No other project has a sandbox running',
+      title: 'No other project has an agent computer running',
       description: 'Only the projects of this workspace you can open are listed.',
     }
   }
-  const title = scope === 'project' ? 'No sandbox is running in this project' : 'No sandbox is running'
+  const title = scope === 'project' ? 'No agent computer is running in this project' : 'No agent computer is running'
   if (inUse > 0) {
-    const machines = inUse === 1 ? 'The machine in use belongs' : `The ${inUse} machines in use belong`
-    return { title, description: `${machines} to projects you can't open. The turn starts once one is free.` }
+    const whose = inUse === 1 ? 'The agent computer in use belongs' : `The ${inUse} agent computers in use belong`
+    const then = isWaiting ? ' The turn starts once one is free.' : ''
+    return { title, description: `${whose} to projects you can't open.${then}` }
   }
   return {
     title,
-    description: 'No machine is in use, so the turn is not waiting for room. Try again on it to ask for one now.',
+    description: isWaiting
+      ? 'None is in use, so the turn is not waiting for room. Try again on it to ask for one now.'
+      : "None of this workspace's agent computers is in use.",
   }
 }

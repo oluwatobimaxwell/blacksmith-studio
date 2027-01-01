@@ -14,7 +14,7 @@ export function searchPlace(scope: CodebaseSearch['scope'], branch: string): { b
   if (scope === 'default_branch') return { branch: '', text: 'the default branch, until this ticket has one' }
   if (scope === 'machine')
     return branch
-      ? { branch, text: ' on the machine, with what is not pushed' }
-      : { branch: '', text: 'the machine, with what is not pushed' }
+      ? { branch, text: ' on the agent computer, with what is not pushed' }
+      : { branch: '', text: 'the agent computer, with what is not pushed' }
   return { branch, text: '' }
 }

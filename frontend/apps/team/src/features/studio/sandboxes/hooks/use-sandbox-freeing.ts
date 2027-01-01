@@ -19,11 +19,11 @@ export function useSandboxFreeing() {
           setToStop(null)
           toast({
             intent: 'success',
-            title: answer.outcome === 'stopping' ? 'Stopping the turn' : 'Freeing the sandbox',
+            title: answer.outcome === 'stopping' ? 'Stopping the turn' : 'Freeing the agent computer',
             description:
               answer.outcome === 'stopping'
-                ? 'What it changed is pushed first. Its machine then goes to the turn waiting longest.'
-                : 'Its work is kept for its chat or ticket. Its machine goes to the turn waiting longest.',
+                ? 'What it changed is pushed first. Its computer then goes to the turn waiting longest.'
+                : 'Its work is kept for its chat or ticket. The computer goes to the turn waiting longest.',
           })
         },
         onError: (error) =>

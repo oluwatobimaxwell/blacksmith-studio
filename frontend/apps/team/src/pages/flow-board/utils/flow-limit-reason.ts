@@ -5,5 +5,5 @@ import { teamShare } from '@/features/flow'
 export function flowLimitReason(limit: FlowLimit): string {
   const set = limit.fixed ? `Fixed at ${limit.wanted} in the project's settings.` : `${teamShare(limit)}.`
   if (limit.sandboxes === null) return set
-  return `${set} Held to ${limit.sandboxes}, the sandboxes this workspace may run at once.`
+  return `${set} Held to ${limit.sandboxes}, the agent computers this workspace may run at once.`
 }

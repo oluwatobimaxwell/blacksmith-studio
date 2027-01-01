@@ -93,7 +93,7 @@ export function useFileEditing(
     /** The person may edit here, and the file is text. */
     canEdit,
     /** Editing needs a running machine; '' when there is one. */
-    needsMachine: machine?.sandbox_id ? '' : 'Start the machine to edit files.',
+    needsMachine: machine?.sandbox_id ? '' : 'Start the agent computer to edit files.',
     draft,
     /** The machine's copy, when a save found it had moved on: its text once a newer copy than the one opened has been
      *  read, null until; and reading the file again, for when that copy is slow to come. */

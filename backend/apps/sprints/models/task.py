@@ -112,6 +112,7 @@ BOARD_STATUSES: tuple[str, ...] = (
     TaskStatus.PLAN,
     TaskStatus.SPECS,
     TaskStatus.BUILD,
+    TaskStatus.REVIEW,
     TaskStatus.TEST,
     TaskStatus.DEPLOY,
     TaskStatus.MAINTAIN,

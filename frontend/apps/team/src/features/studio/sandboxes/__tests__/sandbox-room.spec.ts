@@ -31,7 +31,9 @@ describe('sandbox room', () => {
   })
 
   it('should say what freeing does under the limit, and alone before the list is read', () => {
-    expect(sandboxNote(room({ limit: 2 }))).toMatch(/^This server runs 2 at once.* Freeing a sandbox keeps its work/)
-    expect(sandboxNote(undefined)).toMatch(/^Freeing a sandbox keeps its work/)
+    expect(sandboxNote(room({ limit: 2 }))).toMatch(
+      /^This server runs 2 at once.* Freeing an agent computer keeps its work/,
+    )
+    expect(sandboxNote(undefined)).toMatch(/^Freeing an agent computer keeps its work/)
   })
 })

@@ -63,6 +63,13 @@ describe('stageAtWork', () => {
     expect(stage!.now).not.toBe('')
   })
 
+  it('should name the move that asked it, and say when its turn has not started', () => {
+    const queued = stageAtWork([moved('test'), part([turn('t1', { status: 'queued' })])])
+
+    expect(queued).toMatchObject({ moveId: 'move-test', isQueued: true })
+    expect(stageAtWork([moved('test'), part([turn('t1')])])!.isQueued).toBe(false)
+  })
+
   it('should wait for the person once the agent stopped with its stage still open', () => {
     const said = { type: 'prose', id: 'p1', text: 'Paused after the popover tests.', isTyping: false }
     const stage = stageAtWork([

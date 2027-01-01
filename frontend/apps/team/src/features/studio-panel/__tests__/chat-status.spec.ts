@@ -21,7 +21,7 @@ describe('chatStatus', () => {
   })
   it('should say a turn waits for a machine, not that it works', () => {
     expect(chatStatus(withRun({ state: 'queued', phase: 'preparing', kind: 'session', end_asked_at: null }))).toEqual({
-      text: 'Waiting for a machine',
+      text: 'Waiting for an agent computer',
       tone: 'waiting',
     })
     expect(chatStatus(withRun({ state: 'queued', phase: 'preparing', kind: 'qa', end_asked_at: null }))).toEqual({

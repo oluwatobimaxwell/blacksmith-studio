@@ -19,7 +19,7 @@ export function useSandboxRebuild(target: ChatTarget, onDone?: () => void) {
         },
         onError: (error) => {
           confirm.onClose()
-          toast({ intent: 'danger', title: 'Could not rebuild the sandbox', description: error.message })
+          toast({ intent: 'danger', title: 'Could not rebuild the agent computer', description: error.message })
         },
       }),
   }

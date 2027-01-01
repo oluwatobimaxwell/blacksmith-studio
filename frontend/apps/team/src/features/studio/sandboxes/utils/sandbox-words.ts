@@ -29,7 +29,13 @@ function sandboxDoing(sandbox: ProjectSandbox, agentName: string | null): string
 /** How full the workspace's machines are, for the drawer's head. */
 export function machinesInUse(inUse: number, limit: number | null | undefined): string {
   const count = limit ? `${inUse} of ${limit}` : `${inUse}`
-  return `${count} machine${(limit ?? inUse) === 1 ? '' : 's'} in use across this workspace`
+  return `${count} agent computer${(limit ?? inUse) === 1 ? '' : 's'} in use across this workspace`
+}
+
+/** How many of the workspace's machines are in use, in short beside the sidebar's account: "2/5", or "2" with no
+ *  limit. */
+export function machinesInUseShort(inUse: number, limit: number | null | undefined): string {
+  return limit ? `${inUse}/${limit}` : `${inUse}`
 }
 
 /** In place of freeing, for a reader who may not: work that is not a turn frees itself, and anything else is not
@@ -37,3 +43,6 @@ export function machinesInUse(inUse: number, limit: number | null | undefined): 
 export function lockedWords(sandbox: ProjectSandbox): string {
   return sandbox.is_busy && !sandbox.agent_slug ? 'Frees itself' : 'Not yours'
 }
+
+/** What agent computers are, in a line under their name. */
+export const AGENT_COMPUTERS_ABOUT = 'The computers your agents work in, shared by every project in the workspace.'

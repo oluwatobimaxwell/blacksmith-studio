@@ -20,7 +20,7 @@ export function branchSyncCopy(sync: BranchSync | null): BranchSyncCopy | null {
   const unanswered = state.fetched ? '' : " (GitHub didn't answer)"
   if (!state.on_github) return { text: 'Not on GitHub yet', tone: 'warning', canSync: true }
   if (state.ahead && state.behind) {
-    return { text: `The machine and GitHub have both moved on${unanswered}`, tone: 'warning', canSync: false }
+    return { text: `The agent computer and GitHub have both moved on${unanswered}`, tone: 'warning', canSync: false }
   }
   const parts = [
     state.uncommitted ? `${pluralize('file', state.uncommitted, true)} not committed` : '',

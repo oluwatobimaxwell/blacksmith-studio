@@ -20,7 +20,7 @@ class QueueReview(BaseAction):
     def applies(self, step: FlowStep) -> bool:
         from apps.github.services.code_review.runners import ReviewRunners
 
-        return not ReviewRunners.in_chat()
+        return not ReviewRunners.in_chat(step.task)
 
     def run(self, step: FlowStep) -> ActionResult:
         from apps.github.services.code_review import ReviewDispatch

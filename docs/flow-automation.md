@@ -45,12 +45,15 @@ the studio agent, not a pipeline.
 
 ## The reviewer
 
-- Where it reads is `CODE_REVIEW_RUNS_IN` (`ReviewRunsIn`, chosen by `ReviewRunners` behind `ReviewDispatch`):
-  - `chat`, Studio's default: a turn in the ticket's own chat, reading the change in that chat's sandbox. On Flow it is
+- Where it reads is `CODE_REVIEW_RUNS_IN`, a `ReviewRunsIn` for each `ProjectMode`, chosen for the ticket's project by
+  `ReviewRunners` behind `ReviewDispatch`. One backend serves a learner's project and a team's, so the place is the
+  project's. Studio reviews every project in the chat; Experience reviews a learner's (apprenticeship) on the worker and
+  a team's (professional) in the chat:
+  - `chat`: a turn in the ticket's own chat, reading the change in that chat's sandbox. On Flow it is
     Review's stage agent (`RunReviewAgent`, briefed by `ReviewerBrief`), with the stage box, rounds and Continue.
     Outside Flow, a job (`review_in_chat`) asks it, through `ReviewInChat`, in the chat working the ticket's pull
     request, else the owner's chat on it, once any other agent's turn there has ended.
-  - `worker`, Experience's: the pass on the codebase worker (`QueueReview`, `run_task_pr_review`), with a checkout or a
+  - `worker`: the pass on the codebase worker (`QueueReview`, `run_task_pr_review`), with a checkout or a
     sandbox of its own.
 - It reads the change as pushed (`origin/<base>...origin/<head>`), never checking a branch out in the chat's tree.
 - In the chat it reviews by the `code-review` skill and ends with `post_review`, which records the round, moves the

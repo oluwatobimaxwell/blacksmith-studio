@@ -17,7 +17,7 @@ export function WaitingCard({ waiting }: Props) {
       <ChatCard
         role="status"
         icon={Clock}
-        title="Waiting for a machine"
+        title="Waiting for an agent computer"
         status={<ChatCardStatus label={`Since ${timeOfDay(waiting.since)}`} intent="warning" />}
         description={waiting.reason}
         footer={
@@ -38,7 +38,7 @@ export function WaitingCard({ waiting }: Props) {
           </>
         }
       />
-      {sandboxes.isOpen && <SandboxesDrawer projectId={waiting.projectId} isOpen onClose={sandboxes.onClose} />}
+      {sandboxes.isOpen && <SandboxesDrawer projectId={waiting.projectId} isOpen onClose={sandboxes.onClose} isForWaitingTurn />}
     </>
   )
 }
