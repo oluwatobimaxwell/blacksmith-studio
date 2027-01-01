@@ -19,6 +19,7 @@ from apps.sprints.flow.lifecycle.stages.on_review.review_entry import ReviewEntr
 from apps.sprints.flow.lifecycle.stages.on_review.rules.has_something_to_review import HasSomethingToReview
 from apps.sprints.models import FlowSettings, TaskRun, TaskStatus
 from apps.sprints.models.enums import ReviewAskOutcome
+from apps.sprints.models.run_phase import RunPhase
 from apps.sprints.models.task_run import TaskRunState
 from apps.sprints.services.chats.review_in_chat import ReviewInChat
 from apps.sprints.services.runs.task_run_service import TaskRunService
@@ -107,6 +108,7 @@ class FlowChatReviewTests(_ChatReviewCase):
         self.assertIn('Review pull request #9', message.body)
         self.assertIn('git diff origin/main...origin/ldg-9', message.body)
         self.assertIn('without checking out any branch', message.body)
+        self.assertIn('`blacksmith:code-review` skill, giving it `origin/main...origin/ldg-9` to review', message.body)
         self.assertIn('`post_review`', message.body)
         self.assertEqual(message.flow['role'], 'reviewer')
         self.assertIn(RunReviewAgent.__name__, self.actions_run(task))
@@ -195,6 +197,26 @@ class ChatReviewOutsideFlowTests(_ChatReviewCase):
         TaskRunService().mark(at_work, TaskRunState.SUCCEEDED)
         self.assertEqual(ReviewInChat().ask(task), ReviewAskOutcome.ASKED)
         self.assertEqual(self.reviewer_turns(task).count(), 1)
+
+    @override_settings(CODE_REVIEW_RUNS_IN=IN_CHAT)
+    def test_should_ask_the_reviewer_again_while_its_session_waits_between_replies(self) -> None:
+        task = self.ticket(TaskStatus.REVIEW)
+        self.with_pr(task)
+        self.assertEqual(ReviewInChat().ask(task), ReviewAskOutcome.ASKED)
+        reviewing = self.reviewer_turns(task).get()
+        TaskRunService().mark(reviewing, TaskRunState.RUNNING)
+
+        # Mid-reply: it is at it already.
+        TaskRun.objects.filter(pk=reviewing.pk).update(phase=RunPhase.WRITING)
+        sent = self.last_message(task).pk
+        self.assertEqual(ReviewInChat().ask(task), ReviewAskOutcome.ASKED)
+        self.assertEqual(self.last_message(task).pk, sent)
+
+        # Between replies, after a new push: the open session reads the ask next.
+        TaskRun.objects.filter(pk=reviewing.pk).update(phase=RunPhase.READY)
+        self.assertEqual(ReviewInChat().ask(task), ReviewAskOutcome.ASKED)
+        self.assertNotEqual(self.last_message(task).pk, sent)
+        self.assertIn('Review pull request #9', self.last_brief(task))
 
     def test_should_ask_no_one_for_a_ticket_with_no_chat_and_no_owner(self) -> None:
         task = self.ticket(TaskStatus.REVIEW)

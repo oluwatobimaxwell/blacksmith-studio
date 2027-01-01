@@ -5,12 +5,12 @@ import { stepSaid } from './fold-label'
 import { lastIndex } from './last-index'
 import { latestPart } from './latest-stage-part'
 import { subAgentLastWords, subAgentStatus, type SubAgentStatus } from './sub-agent-state'
-import type { SubAgentItem, TimelineItem, ToolStep, TurnItem } from './timeline-types'
+import type { SubAgentItem, TimelineItem, ToolStep } from './timeline-types'
 import { todoOverComposer } from './working-todo'
 
 /** A Flow stage's agent at work in the chat, or waiting on the person with its stage still open. */
 export interface StageAtWork {
-  /** Its part, with its answers to the person since folded in. */
+  /** Its latest part: what Flow asked it, or its answer to the person carrying that on (`withSubAgents`). */
   item: SubAgentItem
   /** The move that asked it, its own id; '' when the chat has not shown it. */
   moveId: string
@@ -36,16 +36,10 @@ export interface StageAtWork {
 export function stageAtWork(items: readonly TimelineItem[]): StageAtWork | null {
   const part = latestPart(items)
   if (!part) return null
-  const { at, item: found, folded } = part
-  const { stage, role } = found.flow
+  const { at, item, folded } = part
+  const { stage } = item.flow
   const after = items.slice(at + 1)
   if (after.some((item) => item.type === 'flow-move' && item.move.to_status !== stage)) return null
-  // Its answers to the person come after their messages, outside its part: the turns that play the same part. Build's
-  // teammate part is its turns already.
-  const answers = folded
-    ? after.filter((item): item is TurnItem => item.type === 'turn' && item.stagePart === role)
-    : []
-  const item = answers.length ? { ...found, turns: [...found.turns, ...answers] } : found
   const move = latestMoveTo(items, stage)
   const status = subAgentStatus(item)
   // The stage's latest agent part, to tell it at work or waiting: a part picked up again joins the same move, after the
@@ -64,7 +58,7 @@ export function stageAtWork(items: readonly TimelineItem[]): StageAtWork | null 
     state,
     summary: toolSummary(steps),
     now: {
-      working: () => latestLine(steps) || found.flow.asked,
+      working: () => latestLine(steps) || item.flow.asked,
       waiting: () => subAgentLastWords(item),
       stopped: () => move?.stopped ?? '',
     }[state](),

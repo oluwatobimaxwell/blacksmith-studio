@@ -51,18 +51,20 @@ class ReviewInChat:
 
     @staticmethod
     def _busy(chat: ProjectSession, reviewer: str) -> ReviewAskOutcome | None:
-        """`ASKED` when the reviewer's own turn is in the chat already, `BUSY` while another's is (`TicketChats`'s
-        rule, which asks one only waiting between replies to end); None when the chat is free. Told apart by the part
-        a turn plays, not its agent: in Studio one agent plays every part."""
+        """None when the chat is free, or the reviewer's own turn there is only waiting between replies, which reads
+        this ask next (a new push asked about again); `ASKED` while that turn is mid-reply; `BUSY` while another's is
+        (`TicketChats`'s rule, which asks one only waiting between replies to end). Told apart by the part a turn
+        plays, not its agent: in Studio one agent plays every part."""
         from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
         from apps.sprints.services.runs.task_run_service import TaskRunService
 
         turn = TaskRunService().live_run_for(chat)
         if turn is None:
             return None
+        if TicketChats.reads_next(turn, reviewer, FlowRole.REVIEWER):
+            return None
         if StageTurn.part_of(turn) == FlowRole.REVIEWER:
             return ReviewAskOutcome.ASKED
-        TicketChats.reads_next(turn, reviewer, FlowRole.REVIEWER)
         return ReviewAskOutcome.BUSY
 
     @staticmethod

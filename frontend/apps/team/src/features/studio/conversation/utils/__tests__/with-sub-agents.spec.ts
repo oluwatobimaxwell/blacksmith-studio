@@ -70,6 +70,32 @@ describe('withSubAgents', () => {
 
     expect(items.map((each) => each.type)).toEqual(['sub-agent', 'message', 'turn'])
   })
+
+  it('should carry the part on, under the message, when its agent answers the person', () => {
+    const items = withSubAgents([
+      message('m1', { flow, runId: 'r1' }),
+      turn('t1', 'r1', { stagePart: 'tester' }),
+      message('m2'),
+      turn('t2', 'r1', { stagePart: 'tester' }),
+      turn('t3', 'r1', { stagePart: 'tester' }),
+    ])
+
+    expect(items.map((each) => each.type)).toEqual(['sub-agent', 'message', 'sub-agent'])
+    const carried = items[2] as SubAgentItem
+    expect(carried.flow).toEqual(flow)
+    expect(carried.brief).toBe('')
+    expect(carried.turns.map((each) => each.id)).toEqual(['t2', 't3'])
+  })
+
+  it("should leave the chat's own agent answering the person in the chat", () => {
+    const items = withSubAgents([
+      message('m1', { flow, runId: 'r1' }),
+      message('m2'),
+      turn('t2', 'r2', { stagePart: '' }),
+    ])
+
+    expect(items.map((each) => each.type)).toEqual(['sub-agent', 'message', 'turn'])
+  })
 })
 
 describe('subAgentStatus', () => {
