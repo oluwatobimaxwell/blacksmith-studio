@@ -43,7 +43,7 @@ class PostReviewTool(StudioTool):
         from services.developer import ProjectSandboxDev
         from services.developer.review.findings import FindingsResponse
 
-        task = ctx.task
+        task = ctx.ticket
         if not task.github_pr_number:
             return ToolResult.said('No pull request is linked to this ticket, so the review stays in the chat.', 409)
         findings = FindingsResponse.model_validate(args.model_dump())

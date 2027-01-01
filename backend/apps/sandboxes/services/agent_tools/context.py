@@ -46,11 +46,11 @@ class AgentToolContext:
         return TaskRunService.live_run_for(self.subject)
 
     @cached_property
-    def ticket(self):
-        """The ticket the tools work on: the computer's own, or in a chat the one the stage turn under way was asked
-        about (the reviewer reviewing a ticket in its chat). None in a chat with no stage turn under way."""
+    def asked_ticket(self):
+        """In a chat, the ticket the stage turn under way was asked about (the reviewer reviewing it there); None on a
+        ticket's own computer, or with no stage turn under way."""
         if self.task is not None:
-            return self.task
+            return None
         from apps.sprints.models import Task
         from apps.sprints.services.runs.stage_turn import StageTurn
 
