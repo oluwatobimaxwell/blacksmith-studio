@@ -69,7 +69,7 @@ describe('AnsweredAppStep', () => {
 
     expect(screen.getByText('Savings')).toBeInTheDocument()
     expect(screen.getByText('Made')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Show code' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Code' }))
     expect(page.openAppCode).toHaveBeenCalledWith('app-1')
   })
 
@@ -87,7 +87,7 @@ describe('AnsweredAppStep', () => {
 
     expect(screen.getByText('Not made')).toBeInTheDocument()
     expect(screen.getByText('An app already has that id. Choose another.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Show code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Code' })).not.toBeInTheDocument()
   })
 
   it('should say nothing was made when the run ended before the call answered', () => {
@@ -107,7 +107,7 @@ describe('AnsweredAppStep', () => {
     card(turnOf([MADE, MADE]))
 
     expect(screen.getByText('Made')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Show code' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Code' })).toBeInTheDocument()
     delete answers['tu-1']
     delete answers['tu-2']
   })

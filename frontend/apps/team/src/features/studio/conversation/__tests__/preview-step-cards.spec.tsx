@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { render } from '@blacksmith/test-utils'
@@ -37,22 +38,29 @@ function deploy(over: Partial<Deployment>) {
   }
 }
 
+/** Opens the step line on screen, as a reader clicks it to see its detail. */
+async function openStep() {
+  await userEvent.click(screen.getByRole('button', { expanded: false }))
+}
+
 describe('DeployStepCard', () => {
   it('should show the branch deploying, stage by stage', () => {
     deploy({})
     render(<DeployStepCard chat={chat} deploymentId="" at={null} answer="" isWaiting />)
 
     expect(screen.getByText('Deploying')).toBeInTheDocument()
-    expect(screen.getByText('feat/pay')).toBeInTheDocument()
-    expect(screen.getByText('abcdef1')).toBeInTheDocument()
+    expect(screen.getByText(/feat\/pay/)).toBeInTheDocument()
+    expect(screen.getByText(/abcdef1/)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Deploy stages' })).toBeInTheDocument()
   })
 
-  it('should show where a live deploy serves and open it in Previews', () => {
+  it('should show where a live deploy serves and open it in Previews', async () => {
     deploy({ state: 'succeeded', stage: 'live', url: 'https://feat-pay.preview.example.com' })
     render(<DeployStepCard chat={chat} deploymentId="" at={null} answer="" isWaiting={false} />)
 
     expect(screen.getByText('Live')).toBeInTheDocument()
+    // Folded once live: where it serves is a click away.
+    await openStep()
     expect(screen.getByText('feat-pay.preview.example.com')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open in Previews/ })).toBeInTheDocument()
   })
@@ -83,7 +91,7 @@ describe('DeployStepCard', () => {
 })
 
 describe('ServerHealthCard', () => {
-  it('should list each server with its problems marked', () => {
+  it('should list each server with its problems marked', async () => {
     render(
       <ServerHealthCard
         answer={'Box one (runs Feature): online, runner 1.4.0\n  2 CPUs, load 0.3\n  problem: disk almost full'}
@@ -91,6 +99,7 @@ describe('ServerHealthCard', () => {
       />,
     )
 
+    await openStep()
     expect(screen.getByText('Box one')).toBeInTheDocument()
     expect(screen.getByText('disk almost full')).toBeInTheDocument()
     expect(screen.getByText('1 problem')).toBeInTheDocument()
@@ -98,7 +107,7 @@ describe('ServerHealthCard', () => {
 })
 
 describe('PreviewCheckCard', () => {
-  it('should name the header that refuses the frame', () => {
+  it('should name the header that refuses the frame', async () => {
     render(
       <PreviewCheckCard
         answer="https://a.example.com answered 200. It refuses to be shown in the studio (x). The headers that refuse it: x-frame-options: DENY."
@@ -107,6 +116,7 @@ describe('PreviewCheckCard', () => {
     )
 
     expect(screen.getByText('Refuses the frame')).toBeInTheDocument()
+    await openStep()
     expect(screen.getByText('x-frame-options: DENY')).toBeInTheDocument()
   })
 })

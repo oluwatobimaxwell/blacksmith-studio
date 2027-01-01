@@ -69,10 +69,12 @@ describe('PlanCard', () => {
     expect(skip).toHaveBeenCalledWith('p-1')
   })
 
-  it('should show how the plan was decided once it is settled', () => {
+  it('should show how the plan was decided once it is settled', async () => {
     renderCard({ openRefs: [], answers: { 'p-1': decided({ note: 'Smaller steps' }) } })
 
     expect(screen.getByText('Sent back')).toBeInTheDocument()
+    // What was asked is in the plan's fold.
+    await userEvent.click(screen.getByRole('button', { name: /The plan/ }))
     expect(screen.getByText('You asked: Smaller steps')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve and build' })).not.toBeInTheDocument()
   })

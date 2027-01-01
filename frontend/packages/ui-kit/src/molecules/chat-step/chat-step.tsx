@@ -1,5 +1,5 @@
 import { Children, useState, type ReactNode } from 'react'
-import { Box, Flex } from '@chakra-ui/react'
+import { Box, Flex, VisuallyHidden } from '@chakra-ui/react'
 import { ChevronRight } from 'lucide-react'
 import { ChatStepIcon } from './chat-step-icon'
 import type { ChatIconType } from '../chat-card/chat-icon'
@@ -67,6 +67,8 @@ export function ChatStep({
           transition="color 120ms ease"
         >
           <ChatStepIcon icon={Icon} isLive={isLive} />
+          {/* The loader says it works to the eye only: its words, such as "Building", for a screen reader. */}
+          {standing?.isWorking && <VisuallyHidden>{standing.label}</VisuallyHidden>}
           <Text as="span" fontSize="13px" color="inherit" noOfLines={1} minW={0}>
             {title}
             {detail && (
