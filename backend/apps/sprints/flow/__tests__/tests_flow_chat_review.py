@@ -81,7 +81,8 @@ class _ChatReviewCase(FlowTesterCase):
         return list(task.flow_action_runs.order_by('created_at').values_list('action', flat=True))
 
     def reviewer_turns(self, task):
-        return TaskRun.objects.filter(session__tickets__task=task, agent_slug=self.reviewer)
+        """The turns playing the reviewer's part: by part, as in Studio one agent plays every part."""
+        return TaskRun.objects.filter(session__tickets__task=task, flow__role='reviewer')
 
 
 class FlowChatReviewTests(_ChatReviewCase):
@@ -158,7 +159,8 @@ class ChatReviewOutsideFlowTests(_ChatReviewCase):
         task = self.ticket(TaskStatus.REVIEW)
         self.with_pr(task)
         chat = ReviewInChat.chat(task)
-        at_work = TaskRunService().queue(chat, TaskRunKind.TURN, agent_slug=chat.agent_slug)
+        # The chat's own turn, played by the reviewer's agent, as Studio's one agent plays every part.
+        at_work = TaskRunService().queue(chat, TaskRunKind.TURN, agent_slug=self.reviewer)
 
         self.assertEqual(ReviewInChat().ask(task), ReviewAskOutcome.BUSY)
         self.assertFalse(self.reviewer_turns(task).exists())

@@ -34,6 +34,12 @@ class StageTurn:
         """What a turn keeps when Flow hands the ticket to its teammate to build: no Flow message, only the brief."""
         return {'stage': task.status, 'agent': agent_slug, 'role': FlowRole.TEAMMATE, 'task': str(task.pk)}
 
+    @staticmethod
+    def reviewer(task: Task, agent_slug: str) -> dict[str, Any]:
+        """What a turn keeps when the reviewer is asked to review the ticket's pull request in its chat outside a Flow
+        move: no Flow message, only the ask, so the turn is still told apart from the chat's own agent's."""
+        return {'stage': task.status, 'agent': agent_slug, 'role': FlowRole.REVIEWER, 'task': str(task.pk)}
+
     @classmethod
     def of(cls, turn: TaskRun | None) -> StageTurn | None:
         """The turn as Flow asked it, or None for a turn a person started (or no turn)."""

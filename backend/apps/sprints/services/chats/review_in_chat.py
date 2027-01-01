@@ -9,8 +9,10 @@ from __future__ import annotations
 import logging
 
 from apps.sprints.models import ProjectSession, Task
+from apps.sprints.models.enums.flow_role import FlowRole
 from apps.sprints.models.enums.review_ask_outcome import ReviewAskOutcome
 from apps.sprints.services.chats.reviewer_ask import ReviewerAsk
+from apps.sprints.services.runs.stage_turn import StageTurn
 from utils.refusal import Refusal
 
 __all__ = ['ReviewInChat']
@@ -40,6 +42,7 @@ class ReviewInChat:
                 ticket=task,
                 hands_over=False,
                 agent_slug=reviewer,
+                turn=StageTurn.reviewer(task, reviewer),
             )
         except Refusal as refused:
             logger.warning('review in chat: chat %s refused the reviewer for ticket %s: %s', chat.pk, task.pk, refused)
@@ -49,16 +52,17 @@ class ReviewInChat:
     @staticmethod
     def _busy(chat: ProjectSession, reviewer: str) -> ReviewAskOutcome | None:
         """`ASKED` when the reviewer's own turn is in the chat already, `BUSY` while another's is (`TicketChats`'s
-        rule, which asks one only waiting between replies to end); None when the chat is free."""
+        rule, which asks one only waiting between replies to end); None when the chat is free. Told apart by the part
+        a turn plays, not its agent: in Studio one agent plays every part."""
         from apps.sprints.flow.lifecycle.work.ticket_chats import TicketChats
         from apps.sprints.services.runs.task_run_service import TaskRunService
 
         turn = TaskRunService().live_run_for(chat)
         if turn is None:
             return None
-        if turn.agent_slug == reviewer:
+        if StageTurn.part_of(turn) == FlowRole.REVIEWER:
             return ReviewAskOutcome.ASKED
-        TicketChats.reads_next(turn, reviewer)
+        TicketChats.reads_next(turn, reviewer, FlowRole.REVIEWER)
         return ReviewAskOutcome.BUSY
 
     @staticmethod
