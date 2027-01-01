@@ -22,6 +22,7 @@ function movesOf(number: number, steps: Step[]): FlowTicketMove[] {
       to_status: to,
       at,
       by_name: by,
+      stopped: '',
       runs: did.map(({ summary, message = '', isRunning = false }, place): FlowActionRun => ({
         id: `run-${number}-${to}-${place}`,
         task_id: taskId,

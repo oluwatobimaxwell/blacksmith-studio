@@ -34,10 +34,27 @@ class ProviderError:
         (re.compile(r'\b5\d\d\b|overloaded', re.IGNORECASE), DOWN),
     )
 
+    #: The refusals trying again does nothing for: the picture stays broken, the setup stays wrong.
+    LASTING = (PICTURE, SETUP)
+
+    @classmethod
+    def passes(cls, text: str) -> bool:
+        """Whether the text is a refusal that trying again may get past: the provider busy or down."""
+        sentence = cls._sentence(text)
+        return sentence is not None and sentence not in cls.LASTING
+
     @classmethod
     def for_person(cls, text: str) -> str:
         """What the agent said, or the sentence for a refusal in its place, with the provider's words logged."""
-        if not cls.REFUSAL.match(text):
+        sentence = cls._sentence(text)
+        if sentence is None:
             return text
         logger.warning('The provider refused a reply: %s', text)
+        return sentence
+
+    @classmethod
+    def _sentence(cls, text: str) -> str | None:
+        """The sentence for the refusal the text is, or None when it is no refusal."""
+        if not cls.REFUSAL.match(text):
+            return None
         return next((sentence for words, sentence in cls.BY_WORDS if words.search(text)), cls.OTHER)

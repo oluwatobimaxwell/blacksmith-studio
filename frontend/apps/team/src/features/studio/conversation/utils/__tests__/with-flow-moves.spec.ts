@@ -18,6 +18,7 @@ const move = (id: string, at: string) =>
     at,
     task_id: 't',
     task_code: 'T-1',
+    stopped: '',
     from_status: 'backlog',
     to_status: 'plan',
     by_name: '',

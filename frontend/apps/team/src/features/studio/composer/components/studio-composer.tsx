@@ -35,6 +35,8 @@ interface Props {
   isAnswering?: boolean
   /** What the developer might send next, predicted after the teammate's latest reply: Tab writes it in. */
   suggestion?: string
+  /** Who the box is addressed to, when not the chat's own agent, such as a Flow stage's agent at work. */
+  placeholder?: string
 }
 
 const ANSWERING_PLACEHOLDER = 'Answer above, or write your answer here'
@@ -56,12 +58,13 @@ export function StudioComposer({
   quickActions,
   isAnswering = false,
   suggestion = '',
+  placeholder,
 }: Props) {
   return (
     // Where a ticket dragged off a board, which the browser does not carry, is dropped too.
     <Box {...{ [PANEL_DROP_ATTRIBUTE]: '' }}>
       <ComposerBox
-        placeholder={isAnswering ? ANSWERING_PLACEHOLDER : composer.placeholder}
+        placeholder={isAnswering ? ANSWERING_PLACEHOLDER : (placeholder ?? composer.placeholder)}
         suggestion={isAnswering ? '' : suggestion}
         draftId={composer.draftId}
         onChange={composer.setDraft}

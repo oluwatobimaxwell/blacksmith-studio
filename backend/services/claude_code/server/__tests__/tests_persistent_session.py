@@ -65,6 +65,8 @@ class FakeClient:
         self.interrupts = 0
         self.modes: list[str] = []
         self.suggestion = ''
+        #: How many replies in a row the provider refuses, busy.
+        self.refusals = 0
         self._block = False
         self._query = FakeQuery()
         self._replies: list[asyncio.Task] = []
@@ -92,7 +94,11 @@ class FakeClient:
         ))
         while self._block:
             await asyncio.sleep(0.01)
-        self._query.put(ResultMessage())
+        if self.refusals:
+            self.refusals -= 1
+            self._query.put(ResultMessage(result='API Error: 529 {"type":"overloaded_error"}', is_error=True))
+        else:
+            self._query.put(ResultMessage())
         if self.suggestion:
             self._query.put({'type': 'prompt_suggestion', 'suggestion': self.suggestion})
 
@@ -166,6 +172,37 @@ class PersistentSessionTests(SimpleTestCase):
         self.assertEqual(client.queries, ['first', 'the login page', 'build it'])
         self.assertEqual(client.modes, ['plan', 'default'])
         self.assertEqual([event.detail['on'] for event in events if event.kind == 'planning'], [True, False])
+
+    @mock.patch.object(PersistentSession, 'RETRY_WAITS', (0.01, 0.01))
+    def test_should_ask_again_past_a_busy_provider_in_the_same_reply(self) -> None:
+        client = FakeClient()
+        client.refusals = 1
+
+        async def script(session):
+            await asyncio.sleep(0.2)
+            session.end()
+
+        with self.assertLogs('services.claude_code.server', 'WARNING'):
+            _, kinds, events = _run(script, client, idle=5)
+
+        self.assertEqual(client.queries, ['first', PersistentSession.CARRY_ON])
+        self.assertEqual(kinds.count(REPLY_END), 1)
+        self.assertEqual([event.detail['refused'] for event in events if event.kind == READY], [False])
+
+    @mock.patch.object(PersistentSession, 'RETRY_WAITS', (0.01, 0.01))
+    def test_should_say_the_reply_was_refused_once_the_provider_keeps_refusing(self) -> None:
+        client = FakeClient()
+        client.refusals = 5
+
+        async def script(session):
+            await asyncio.sleep(0.3)
+            session.end()
+
+        with self.assertLogs('services.claude_code.server', 'WARNING'):
+            _, _, events = _run(script, client, idle=5)
+
+        self.assertEqual(client.queries, ['first', PersistentSession.CARRY_ON, PersistentSession.CARRY_ON])
+        self.assertEqual([event.detail['refused'] for event in events if event.kind == READY], [True])
 
     def test_should_bill_each_reply_on_its_own(self) -> None:
         client = FakeClient()

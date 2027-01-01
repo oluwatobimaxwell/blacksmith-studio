@@ -354,6 +354,8 @@ class TaskRunSerializer(serializers.ModelSerializer):
 
     steps = serializers.SerializerMethodField()
     connectors = RunConnectorSerializer(many=True, read_only=True)
+    #: The Flow stage part the turn plays, such as `tester`; '' for the chat's own agent.
+    stage_part = serializers.SerializerMethodField()
 
     class Meta:
         model = TaskRun
@@ -361,9 +363,14 @@ class TaskRunSerializer(serializers.ModelSerializer):
             'id', 'chat', 'kind', 'state', 'phase', 'agent_slug', 'conversation',
             'branch', 'commit_sha', 'pr_number', 'message', 'summary', 'blocked_action',
             'started_at', 'ended_at', 'end_asked_at', 'stop_reason', 'created_at', 'steps', 'connectors',
-            'continues',
+            'continues', 'stage_part',
         ]
         read_only_fields = fields
+
+    def get_stage_part(self, run: TaskRun) -> str:
+        from apps.sprints.services.runs.stage_turn import StageTurn
+
+        return StageTurn.part_of(run)
 
     def get_steps(self, run: TaskRun) -> list:
         """What this run has done so far, oldest first. Empty on a run that

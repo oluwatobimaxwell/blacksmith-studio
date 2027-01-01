@@ -34,7 +34,7 @@ class MarkTestCaseToolTests(FlowTesterCase):
         self.assertTrue(said.is_ok)
         self.assertEqual(case.result, QaCaseResult.PASSED)
 
-    def test_should_refuse_a_turn_a_person_started(self) -> None:
+    def test_should_let_a_turn_a_person_started_mark_a_case_at_their_word(self) -> None:
         task = self.tested()
         turn = self.live_turn(task)
         TaskRun.objects.filter(pk=turn.pk).update(flow={})
@@ -42,8 +42,8 @@ class MarkTestCaseToolTests(FlowTesterCase):
 
         said, case = self.mark(task, turn)
 
-        self.assertEqual(said.reason, 'forbidden')
-        self.assertEqual(case.result, QaCaseResult.UNTESTED)
+        self.assertTrue(said.is_ok)
+        self.assertEqual(case.result, QaCaseResult.PASSED)
 
     def test_should_refuse_once_test_is_no_longer_automatic(self) -> None:
         task = self.tested()

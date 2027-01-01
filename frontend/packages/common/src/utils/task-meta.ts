@@ -37,6 +37,12 @@ export const TASK_STATUS_ORDER: TaskStatusEnum[] = [
 /** Flow's stages in the order work moves through them, Backlog to Done. Maintain sits apart from them. */
 export const FLOW_STAGE_ORDER = ['backlog', 'plan', 'specs', 'build', 'review', 'test', 'deploy', 'done'] as const
 
+/** The stage a Flow ticket goes to after this one, or null after the last, or for a stage outside the order. */
+export function nextFlowStage(stage: string): string | null {
+  const at = FLOW_STAGE_ORDER.indexOf(stage as (typeof FLOW_STAGE_ORDER)[number])
+  return at >= 0 && at < FLOW_STAGE_ORDER.length - 1 ? FLOW_STAGE_ORDER[at + 1]! : null
+}
+
 /** The statuses a person may pick by hand on a Flow project: its stages in order, then Maintain and Cancelled.
  *  Blocked is a flag on Flow, not a stage. */
 const FLOW_STATUS_ORDER: TaskStatusEnum[] = [...FLOW_STAGE_ORDER, 'maintain', 'cancelled']

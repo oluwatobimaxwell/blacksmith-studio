@@ -4,3 +4,8 @@ import { TASK_STATUS_META } from '@/shared/utils'
 export function flowStageLabel(stage: string): string | undefined {
   return TASK_STATUS_META[stage as keyof typeof TASK_STATUS_META]?.label
 }
+
+/** A stage's name to show, "Deploy", or the stage as it is for one no status names. */
+export function flowStageName(stage: string): string {
+  return flowStageLabel(stage) ?? stage
+}

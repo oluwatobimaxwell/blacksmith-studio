@@ -2,7 +2,7 @@
 tester, approve its intent or spec as the reviewer. Only the stage agent's own turn, asked by Flow for this ticket and
 this stage, while the stage is automatic and the ticket is still in it, and while Flow's run waits on that very turn.
 Read under the ticket's lock, so a stage switched to manual or a ticket moved on refuses the next call. A person acts
-through their own screens, never through this."""
+through their own screens, or at their word through a turn their own message started (`at_persons_word`)."""
 
 from __future__ import annotations
 
@@ -16,15 +16,25 @@ __all__ = ['StageGrant']
 
 
 class StageGrant:
-    @staticmethod
-    def refusal(turn: TaskRun | None, role: str, task: Task) -> str | None:
+    NOT_FLOW = 'The project no longer runs on Flow.'
+
+    @classmethod
+    def at_persons_word(cls, turn: TaskRun | None, role: str, task: Task) -> str | None:
+        """As `refusal`, but a turn a person's own message started may act too: the chat's own agent doing it at their
+        word (marking cases it ran for them, say). A turn Flow started, to report or to do a stage's part, may not."""
+        if turn is not None and not turn.flow:
+            return None if FlowMode.applies(task.sprint.project) else cls.NOT_FLOW
+        return cls.refusal(turn, role, task)
+
+    @classmethod
+    def refusal(cls, turn: TaskRun | None, role: str, task: Task) -> str | None:
         """Why `turn` may not act as `role` on `task`, in a sentence the agent reads, or None when it may. Call it
         inside the transaction that acts, after `FlowEntry.lock(task)`."""
         stage = StageTurn.of(turn)
         if stage is None or not stage.is_of(role, task):
             return f"Only Flow's {role}, in its own turn on this ticket, may do this. A person does it on the ticket."
         if not FlowMode.applies(task.sprint.project):
-            return 'The project no longer runs on Flow.'
+            return cls.NOT_FLOW
         settings = FlowSettings.objects.filter(project=task.sprint.project).first()
         if settings is None or not settings.is_automatic(task.status):
             return f'{task.get_status_display()} is not automatic any more: its owner does this part now.'

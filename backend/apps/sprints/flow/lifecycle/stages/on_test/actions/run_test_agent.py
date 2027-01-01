@@ -27,6 +27,16 @@ class RunTestAgent(StageAgentAction):
         progress = self._progress(step)
         return 'Every test case passed.' if progress.total and progress.passed == progress.total else None
 
+    def progress(self, step: FlowStep) -> str:
+        progress = self._progress(step)
+        if not progress.total:
+            return ''
+        left = progress.total - progress.passed - progress.failed
+        return (
+            f'So far {progress.passed} of {progress.total} test cases passed and {progress.failed} failed; {left} are '
+            'not run yet. Run only those, and any that failed once they are fixed.'
+        )
+
     def unfinished(self, step: FlowStep) -> str:
         if self._progress(step).failed:
             return 'The tester failed a test case but left the ticket in Test.'

@@ -27,7 +27,18 @@ class FlowTicketMoves:
             move = self._move_of(moves, run)
             if move is not None:
                 move.runs.append(run)
+        self._mark_stopped(tasks, moves)
         return moves
+
+    @staticmethod
+    def _mark_stopped(tasks: list[Task], moves: list[FlowTicketMove]) -> None:
+        """Each ticket's latest move into its stage now says why its agent stopped, if it did."""
+        from apps.sprints.flow.lifecycle.actions.stage_restart import StageRestart
+
+        for task in tasks:
+            into = [move for move in moves if move.task.pk == task.pk and move.to_status == task.status]
+            if into:
+                into[-1].stopped = StageRestart.why_stopped(task)
 
     @staticmethod
     def _events(tasks: list[Task]):

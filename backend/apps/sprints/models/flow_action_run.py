@@ -37,6 +37,11 @@ class FlowActionRun(BaseModel):
     #: Set while the chat's own agent is told how a stage agent's part ended: the status the run finishes with once it
     #: has replied. '' before then, and for every run no stage agent worked.
     report_status = models.CharField(max_length=10, choices=FlowActionRunStatus.choices, blank=True, default='')
+    #: A stage agent's part picked up again where it stopped, after it failed or was handed back: the same round, its
+    #: agent asked to carry on rather than start over.
+    resumes = models.BooleanField(default=False)
+    #: What the agent is told it should know as it carries on, such as what the chat's own agent did meanwhile.
+    resume_note = models.TextField(blank=True, default='')
 
     class Meta:
         ordering = ['created_at']

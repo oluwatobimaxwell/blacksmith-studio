@@ -25,6 +25,8 @@ class FlowActionRecord:
                 action=type(action).__name__,
                 kind=action.kind,
                 summary=action.summary,
+                resumes=step.resumes,
+                resume_note=step.resume_note,
             )
             for action in actions
         )

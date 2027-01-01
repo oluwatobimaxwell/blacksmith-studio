@@ -124,6 +124,8 @@ export interface TurnItem {
   /** When its first step happened, or when its run began for steps that were not timed. */
   at: string
   blocks: TurnBlock[]
+  /** On Flow, the stage part its run plays, such as `tester`; '' for the chat's own agent, absent where runs say none. */
+  stagePart?: string
   /** The last part of its run. A message sent in the middle of a turn splits
    *  it into parts; only the last is where the turn is now. */
   isLatest: boolean

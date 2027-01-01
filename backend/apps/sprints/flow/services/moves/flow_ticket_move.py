@@ -19,3 +19,6 @@ class FlowTicketMove:
     #: The person or agent that moved it; '' when Flow did, as after an approval.
     by_name: str
     runs: list[FlowActionRun] = field(default_factory=list)
+    #: On the move into the ticket's stage now, why its agent stopped while its part may be picked up again
+    #: (`StageRestart.why_stopped`); '' otherwise.
+    stopped: str = ''

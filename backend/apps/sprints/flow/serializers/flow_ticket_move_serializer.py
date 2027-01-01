@@ -18,6 +18,9 @@ class FlowTicketMoveSerializer(serializers.Serializer):
     at = serializers.DateTimeField(read_only=True)
     by_name = serializers.CharField(read_only=True, help_text='Who moved it; empty when Flow did.')
     runs = serializers.SerializerMethodField()
+    stopped = serializers.CharField(
+        read_only=True, help_text="Why the stage's agent stopped, while its part may be picked up again; else empty."
+    )
 
     @extend_schema_field(FlowActionRunSerializer(many=True))
     def get_runs(self, move) -> list[dict]:

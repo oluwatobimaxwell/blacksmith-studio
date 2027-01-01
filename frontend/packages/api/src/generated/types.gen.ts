@@ -6225,6 +6225,10 @@ export type TaskRun = {
      */
     readonly steps: Array<unknown>;
     readonly connectors: Array<RunConnector>;
+    /**
+     * The Flow stage part the turn plays, such as `tester`; '' for the chat's own agent.
+     */
+    readonly stage_part: string;
 };
 
 /**
@@ -20867,6 +20871,10 @@ export type FlowTicketMove = {
      */
     readonly by_name: string;
     readonly runs: Array<FlowActionRun>;
+    /**
+     * Why the stage's agent stopped, while its part may be picked up again; else empty.
+     */
+    readonly stopped: string;
 };
 
 export type FlowChatMovesData = {

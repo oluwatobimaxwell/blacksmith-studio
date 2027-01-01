@@ -345,7 +345,7 @@ class SandboxRunner(AgentRunner):
                 summary = (event.get('text') or '').strip()
                 continue
             if kind in REPLY_PHASES:
-                yield {'kind': 'phase', 'name': REPLY_PHASES[kind]}
+                yield {'kind': 'phase', 'name': REPLY_PHASES[kind], 'refused': bool(event.get('refused'))}
                 continue
             if kind == 'reply_end':
                 pushed = yield from self._land_reply(box, branch, since=pushed)

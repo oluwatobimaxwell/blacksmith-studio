@@ -165,7 +165,8 @@ class TurnStep:
                 if kind == 'phase':
                     moved = RunPhase.known(event.get('name') or '')
                     if moved:
-                        self._runs.mark(run, run.state, phase=moved)
+                        # Whether the model's provider still refused the reply, read by Flow as the reply ends.
+                        self._runs.mark(run, run.state, phase=moved, reply_refused=bool(event.get('refused')))
                     if moved == RunPhase.READY:
                         self._read_machine(run)
                 elif kind == 'pushed':

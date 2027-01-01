@@ -149,6 +149,9 @@ class TaskRun(BaseModel):
     end_asked_at = models.DateTimeField(null=True, blank=True)
     #: Why it was ended other than by its own work; blank otherwise.
     stop_reason = models.CharField(max_length=16, choices=RunStopReason.choices, blank=True, default='')
+    #: Its latest reply was refused by the model's provider (busy, down) rather than written by the agent: one that trying
+    #: again may get past. Set as each reply ends.
+    reply_refused = models.BooleanField(default=False)
     #: The connectors its session loaded when it started, each `{name, catalogue_key}`: what the agent can call now,
     #: whatever the project's settings have become since.
     connectors = models.JSONField(default=list, blank=True)

@@ -43,12 +43,20 @@ logger = logging.getLogger(__name__)
 
 
 class PersistentSession:
+    #: How long to wait before each ask to carry on, after the model's provider refused a reply in a way trying again
+    #: may get past (busy, down): one wait a try.
+    RETRY_WAITS = (5.0, 20.0)
+    #: The ask: the agent picks up where the refusal cut it off, in the same session.
+    CARRY_ON = 'The AI service failed in the middle of your reply. Carry on from where you were cut off.'
+
     def __init__(self, *, options: Any, prompt: Content, session: Session, emit: Callable[[AgentEvent], None]) -> None:
         self._options = options
         self._prompt = prompt
         self._session = session
         self._emit = emit
         self._last = ''
+        #: The latest reply was refused by the model's provider in a way trying again may get past.
+        self._refused = False
         self._suggestion = HeldSuggestion(emit)
         #: The agent's task list, kept across the session's replies, as the CLI keeps it.
         self._tasks = TaskBoard()
@@ -70,8 +78,10 @@ class PersistentSession:
         return Outcome(text=self._last, usage=[])
 
     async def _reply(self, client: Any, messages: SessionMessages, content: Content) -> None:
-        """One message in, the agent's work and reply out, and its bill."""
+        """One message in, the agent's work and reply out, and its bill. A reply the model's provider refused in a way
+        trying again may get past is asked to carry on, a few times, before it ends."""
         self._session.interrupted.clear()
+        self._refused = False
         self._suggestion.replying()
         self._emit(AgentEvent(WORKING))
         usage = RunningUsage()
@@ -79,7 +89,25 @@ class PersistentSession:
         is_planned, content = PlanCommand.split(content)
         if is_planned:
             await self._session.plan.enter(client, self._emit)
-        await client.query(TurnContent.prompt(content))
+        try:
+            await self._answer(client, messages, TurnContent.prompt(content), usage, said)
+            for wait in self.RETRY_WAITS:
+                if not self._refused or self._session.interrupted.is_set():
+                    break
+                logger.warning('session %s: the provider refused a reply; asking again in %ss', self._session.id, wait)
+                await asyncio.sleep(wait)
+                await self._answer(client, messages, self.CARRY_ON, usage, said)
+        finally:
+            await self._session.plan.leave()
+        self._last = '\n'.join(said) or self._last
+        self._emit(AgentEvent(REPLY_END, usage=usage.entries(), text=self._last))
+        self._suggestion.ended()
+
+    async def _answer(
+        self, client: Any, messages: SessionMessages, prompt: Any, usage: RunningUsage, said: list[str]
+    ) -> None:
+        """One ask of the reply, its work drained until its result."""
+        await client.query(prompt)
         drain = asyncio.create_task(self._drain(messages, usage, said))
         beside = [
             asyncio.create_task(self._stop_when_interrupted(client)),
@@ -90,10 +118,6 @@ class PersistentSession:
         finally:
             for task in beside:
                 task.cancel()
-            await self._session.plan.leave()
-        self._last = '\n'.join(said) or self._last
-        self._emit(AgentEvent(REPLY_END, usage=usage.entries(), text=self._last))
-        self._suggestion.ended()
 
     async def _settled(self, client: Any, drain: 'asyncio.Task[None]') -> None:
         """The reply, done, run past its time, cut short, or failed. One that fails other than with the agent's own
@@ -140,8 +164,11 @@ class PersistentSession:
                 self._emit(event)
                 if event.kind == TEXT:
                     said.append(event.detail['text'])
-                elif event.kind == RESULT and event.detail.get('text'):
-                    said[:] = [event.detail['text']]
+                elif event.kind == RESULT:
+                    # Asked again past a busy or failing provider, and said once the reply ends if it still refused.
+                    self._refused = bool(event.detail.get('refused'))
+                    if event.detail.get('text'):
+                        said[:] = [event.detail['text']]
 
     async def _stop_when_interrupted(self, client: Any) -> None:
         await self._session.interrupted.wait()
@@ -154,7 +181,7 @@ class PersistentSession:
         when the session should end."""
         waiting = self._session.waiting()
         if not waiting:
-            self._emit(AgentEvent(READY))
+            self._emit(AgentEvent(READY, refused=self._refused))
             waiting = await self._wait()
         if not waiting or CLOSE in waiting:
             return None

@@ -12,6 +12,7 @@ from django.db.models.functions import JSONObject
 
 from apps.uploads.enums import UploadPurpose
 
+from apps.sprints.flow.lifecycle.work.stage_conversation import StageConversation
 from apps.sprints.models import ProjectSession, Task, TaskMessage, TaskMessageAttachment, TaskRun
 from apps.sprints.utils.enums import ProjectSessionKind, TaskRunKind
 from apps.sprints.services.checks.design_note_service import DesignNoteService
@@ -256,7 +257,11 @@ class ProjectSessionService:
         asked = turn if turn is not None else StageTurn.record(flow, ticket)
         live = self._runs.live_run_for(session)
         if live is None:
-            self._runs.queue(session, TaskRunKind.TURN, agent_slug=agent_slug or session.agent_slug, flow=asked)
+            if agent_slug or asked:
+                self._runs.queue(session, TaskRunKind.TURN, agent_slug=agent_slug or session.agent_slug, flow=asked)
+            else:
+                # A person's own message: for a Flow stage's agent when one waits on them in this chat.
+                StageConversation.queue_turn(session, self._runs, session.agent_slug)
         elif asked:
             # The open session reads it: what Flow asks of the turn is this now (`TicketChats.make_room`).
             TaskRun.objects.filter(pk=live.pk).update(flow=asked)

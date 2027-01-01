@@ -22,6 +22,10 @@ import { MachineNoticeCard } from '../../composer/components/machine-notice-card
 import { useMachineNotice } from '../../composer/hooks/use-machine-notice'
 import { useWorkingTodo } from '../../composer/hooks/use-working-todo'
 import { TaskListNotice } from '../../composer/components/task-list-notice'
+import { StageWorkNotice } from '../../composer/components/stage-work-notice'
+import { useStageAtWork } from '../../composer/hooks/use-stage-at-work'
+import { useStageContinue } from '../../composer/hooks/use-stage-continue'
+import { subAgentName } from '../../conversation/utils/sub-agent-state'
 import type { SandboxMachine } from '@blacksmith/api'
 import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
 import { PlanningMarker } from '../../composer/components/planning-marker'
@@ -91,6 +95,8 @@ export function StudioChat({
   const questions = useStudioQuestions({ target, items, canAnswer: !composer.isDisabled })
   const machineNotice = useMachineNotice(machines, cast.teammate.name)
   const workingTodo = useWorkingTodo(items)
+  const stageWork = useStageAtWork(items)
+  const stageContinue = useStageContinue(stageWork?.taskId ?? '')
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
   const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
   const suggestion = useStudioSuggestion(items)
@@ -105,6 +111,7 @@ export function StudioChat({
       quickActions={quickActions}
       isAnswering={questions.openRefs.length > 0}
       suggestion={suggestion}
+      placeholder={stageWork ? `Message ${subAgentName(stageWork.item)}` : undefined}
     />
   )
 
@@ -143,6 +150,13 @@ export function StudioChat({
               aboveComposer={
                 <>
                   {!waiting && <MachineNoticeCard notice={machineNotice} />}
+                  <StageWorkNotice
+                    stage={stageWork}
+                    send={composer.isDisabled ? null : composer.sendMessage}
+                    onContinue={stageContinue.proceed}
+                    isContinuing={stageContinue.isContinuing}
+                    onSelect={onSelect}
+                  />
                   <TaskListNotice tasks={workingTodo} />
                   {!composer.isDisabled && <GithubReconnectBanner teammateName={cast.teammate.name} />}
                   <BrowserNoticesOffer isWorking={controls.isReplying} teammateName={cast.teammate.name} />
