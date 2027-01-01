@@ -31,8 +31,8 @@ export function BillingActionRow({ icon, label, hint, value, isUnset = false, ar
       end={
         value && (
           <Text
-            fontSize="12.5px"
-            fontFamily={isUnset ? undefined : 'mono'}
+            fontSize="13px"
+            sx={{ fontVariantNumeric: 'tabular-nums' }}
             color={isUnset ? 'ink.faint' : 'ink.subtle'}
             whiteSpace="nowrap"
           >

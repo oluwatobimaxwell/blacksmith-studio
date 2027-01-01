@@ -3,6 +3,7 @@ import type { PresentedPlan } from '@blacksmith/common'
 import { useQuestions } from '../question/questions-context'
 import { DecidedPlanCard } from './decided-plan-card'
 import { OpenPlanCard } from './open-plan-card'
+import { SettlesIn } from '../settles-in'
 
 interface Props {
   /** The `ExitPlanMode` call it is. */
@@ -15,5 +16,9 @@ interface Props {
 export const PlanCard = memo(function PlanCard({ planRef, plan }: Props) {
   const questions = useQuestions()
   if (questions.isOpen(planRef)) return <OpenPlanCard planRef={planRef} plan={plan} />
-  return <DecidedPlanCard plan={plan} decision={questions.answers[planRef] ?? null} />
+  return (
+    <SettlesIn isFresh={questions.isJustAnswered(planRef)}>
+      <DecidedPlanCard plan={plan} decision={questions.answers[planRef] ?? null} />
+    </SettlesIn>
+  )
 })

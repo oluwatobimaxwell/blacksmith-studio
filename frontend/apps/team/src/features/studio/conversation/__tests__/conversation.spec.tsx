@@ -204,7 +204,7 @@ describe('Conversation', () => {
   it('should show the pull request a run opened', () => {
     show({ runs: [run('p', { kind: 'pull_request', pr_number: 5, steps: [{ seq: 1, line: 'reading `a.py`' }] })] })
 
-    expect(screen.getByText(/Maya opened pull request #5/)).toBeInTheDocument()
+    expect(screen.getByText(/Opened pull request #5/)).toBeInTheDocument()
   })
 
   it('should show the QA engineer’s turn as hers, ending on the test cases', () => {

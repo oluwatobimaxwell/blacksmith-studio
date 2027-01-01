@@ -42,7 +42,8 @@ export function OpenQuestionCard({ questionRef, question }: Props) {
           </ChatCardAction>
           <SendPill
             label={carousel.isLast ? 'Submit answers' : 'Next'}
-            isDisabled={!canAdvance || isSending}
+            isDisabled={!canAdvance}
+            isSending={isSending}
             onSend={advance}
           />
         </Flex>

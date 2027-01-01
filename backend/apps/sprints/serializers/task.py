@@ -361,6 +361,7 @@ class TaskRunSerializer(serializers.ModelSerializer):
             'id', 'chat', 'kind', 'state', 'phase', 'agent_slug', 'conversation',
             'branch', 'commit_sha', 'pr_number', 'message', 'summary', 'blocked_action',
             'started_at', 'ended_at', 'end_asked_at', 'stop_reason', 'created_at', 'steps', 'connectors',
+            'continues',
         ]
         read_only_fields = fields
 

@@ -1,6 +1,6 @@
 import { Center, HStack, VStack } from '@chakra-ui/react'
 import { Spinner, Text } from '@blacksmith/ui-kit'
-import { artifactMotion } from '../../../utils/artifact-motion'
+import { enterMotion } from '@/shared/utils/enter-motion'
 import type { WhiteboardTipState } from '../hooks/use-whiteboard-tip'
 import { WhiteboardTipLine } from './whiteboard-tip-line'
 
@@ -10,7 +10,7 @@ export function WhiteboardEmpty({ tip }: { tip: WhiteboardTipState }) {
   const { Example } = tip.tip
   return (
     <Center position="absolute" inset={0} pb="96px" pointerEvents="none">
-      <VStack spacing="lg" animation={artifactMotion.rise}>
+      <VStack spacing="lg" animation={enterMotion.rise}>
         <Example />
         {tip.isAsked ? (
           <HStack spacing="xs" color="ink.muted">

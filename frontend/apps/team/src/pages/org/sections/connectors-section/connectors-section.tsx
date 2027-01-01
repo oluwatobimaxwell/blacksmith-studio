@@ -13,7 +13,7 @@ export default function ConnectorsSection() {
   return (
     <SettingsSectionPage
       title="Connectors"
-      description="Outside services your agents can use in their chats, through MCP. Agents never see a connector's address or credential, and only the tools you turn on."
+      description="Outside services your agents can use, through MCP. They only get the tools you turn on, never the key."
       actions={
         <Button variant="primary" size="sm" leftIcon={<Plus size={14} aria-hidden />} onClick={section.flow.open}>
           Add connector
@@ -33,7 +33,7 @@ export default function ConnectorsSection() {
         )}
         <ConnectorsGroup
           title={section.connected.length > 0 ? 'Add a service' : 'Connect your first service'}
-          description="Pick one and paste its key: its address and sign-in are filled in. Then turn it on in the projects that need it."
+          description="Pick one and paste its key. Then turn it on in the projects that need it."
         >
           <ServiceGrid entries={section.toAdd} onPick={section.flow.pick} onPickCustom={section.flow.pickCustom} />
         </ConnectorsGroup>

@@ -58,7 +58,10 @@ export class DevScreens {
   /** Where Vite keeps the dependencies it bundles for the screens: a folder of the machine's own, one per app folder,
    *  as the app's `node_modules` may be a link into a shared install no one may write to. */
   static async cacheDirOf(dir: string): Promise<string> {
-    const digest = createHash('sha256').update(await realpath(dir)).digest('hex').slice(0, 16)
+    const digest = createHash('sha256')
+      .update(await realpath(dir))
+      .digest('hex')
+      .slice(0, 16)
     return join(tmpdir(), 'blacksmith-apps-vite', digest)
   }
 

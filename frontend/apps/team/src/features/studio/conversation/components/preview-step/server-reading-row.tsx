@@ -1,12 +1,12 @@
 import { CircleAlert } from 'lucide-react'
-import { ChatCardRow, Flex, LiveDot, Text } from '@blacksmith/ui-kit'
+import { Flex, LiveDot, Text } from '@blacksmith/ui-kit'
 import type { ServerReading } from '../../utils/server-readings'
 import { serverReadingTone } from '../../utils/server-reading-tone'
 
 /** One server, as a row of its card: how it stands, what deploys there, its usage, and each problem marked. */
 export function ServerReadingRow({ reading }: { reading: ServerReading }) {
   return (
-    <ChatCardRow gap="4px">
+    <Flex direction="column" gap="4px" py="2px">
       <Flex align="center" gap="sm" minW={0}>
         <LiveDot intent={serverReadingTone(reading)} size="sm" />
         <Text as="span" fontSize="13px" color="ink" noOfLines={1} minW={0}>
@@ -34,6 +34,6 @@ export function ServerReadingRow({ reading }: { reading: ServerReading }) {
           </Text>
         </Flex>
       ))}
-    </ChatCardRow>
+    </Flex>
   )
 }

@@ -1,6 +1,7 @@
 import type { TaskReviewRound } from '@blacksmith/api'
 import { changedFile } from '../changed-file'
 import { buildTicketChat, type TicketChatSpec } from '../ticket-chat'
+import { todo } from '../todo-list'
 
 const WEBHOOKS = `@@ -0,0 +1,24 @@
 +import json
@@ -147,12 +148,22 @@ export function stripeLinkSpec(taskId: string): TicketChatSpec {
         state: 'succeeded',
         pushed: ['payments/webhooks.py', 'payments/stripe_links.py', 'payments/views.py', 'payments/urls.py'],
         steps: [
+          todo([
+            ['Make the Checkout link for an invoice', 'in_progress'],
+            ['Mark the invoice paid from the webhook', 'pending'],
+            ['Test both', 'pending'],
+          ]),
           { line: 'reading `invoices/models.py`' },
           { line: 'writing `payments/stripe_links.py`' },
           { line: 'writing `payments/webhooks.py`' },
           { line: 'editing `payments/views.py`' },
           { line: 'editing `payments/urls.py`' },
           { line: 'running `pytest payments -q`', ref: 'call-pytest-1' },
+          todo([
+            ['Make the Checkout link for an invoice', 'completed'],
+            ['Mark the invoice paid from the webhook', 'completed'],
+            ['Test both', 'completed'],
+          ]),
           {
             kind: 'said',
             line: 'The pay link and the webhook are in, with tests. Pull request #214 is open and in review.',
@@ -168,14 +179,38 @@ export function stripeLinkSpec(taskId: string): TicketChatSpec {
             kind: 'said',
             line: 'The reviewer is right on both counts. I will check the Stripe signature before reading the event, and keep each event id so a retry is skipped. The extra sessions are worth fixing too, so I will reuse an open one.',
           },
+          todo([
+            ['Check the Stripe signature before reading the event', 'in_progress', 'Checking the Stripe signature'],
+            ['Skip an event already handled', 'pending'],
+            ['Reuse an open Checkout session', 'pending'],
+            ['Run the payments tests', 'pending'],
+          ]),
           { line: 'reading `payments/webhooks.py`' },
           { line: 'searching for `STRIPE_WEBHOOK_SECRET`' },
           { line: 'editing `ledger/settings/base.py`' },
           { line: 'editing `payments/webhooks.py`' },
+          todo([
+            ['Check the Stripe signature before reading the event', 'completed'],
+            ['Skip an event already handled', 'in_progress', 'Keeping each event id'],
+            ['Reuse an open Checkout session', 'pending'],
+            ['Run the payments tests', 'pending'],
+          ]),
           { line: 'writing `payments/models.py`' },
           { line: 'running `python manage.py makemigrations payments`', ref: 'call-migrate' },
+          todo([
+            ['Check the Stripe signature before reading the event', 'completed'],
+            ['Skip an event already handled', 'completed'],
+            ['Reuse an open Checkout session', 'in_progress', 'Reusing an open Checkout session'],
+            ['Run the payments tests', 'pending'],
+          ]),
           { line: 'editing `payments/stripe_links.py`' },
           { line: 'editing `payments/tests/test_webhooks.py`' },
+          todo([
+            ['Check the Stripe signature before reading the event', 'completed'],
+            ['Skip an event already handled', 'completed'],
+            ['Reuse an open Checkout session', 'completed'],
+            ['Run the payments tests', 'in_progress', 'Running the payments tests'],
+          ]),
           { line: 'running `pytest payments -q`', ref: 'call-pytest-2' },
         ],
       },

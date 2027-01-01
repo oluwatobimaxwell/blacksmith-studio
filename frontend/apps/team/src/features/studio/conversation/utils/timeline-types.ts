@@ -1,5 +1,6 @@
 import type { FlowAsked, FlowTicketMove, TaskRun } from '@blacksmith/api'
 import type {
+  TodoTask,
   AppStepTool,
   ArtifactStep,
   AskedQuestion,
@@ -60,7 +61,8 @@ export type TurnBlock =
   | { type: 'interrupted'; id: string }
   | WorkBlock
   | { type: 'pull-request'; id: string; run: TaskRun }
-  | { type: 'outcome'; id: string; run: TaskRun }
+  /** How a run ended short; `isCarriedOn` when a later run picked it up, so the request goes on. */
+  | { type: 'outcome'; id: string; run: TaskRun; isCarriedOn: boolean }
   /** The test cases the QA engineer wrote, for the developer to run. */
   | { type: 'qa-checklist'; id: string; run: TaskRun }
   /** Questions the teammate asked the developer in one call, which its reply waits on; `ref` is the call. */
@@ -93,6 +95,9 @@ export type TurnBlock =
   | { type: 'flow'; id: string; runId: string; ref: string; step: FlowStep }
   /** Test cases written, the preview tried or a case marked: its tool call, kept under `ref` with what it answered. */
   | { type: 'testing'; id: string; runId: string; ref: string; step: TestingStep }
+  /** The agent's task list for the turn, drawn where it first wrote it, as it stands after its latest change. */
+  /** The agent's task list as it last stood; `list` counts the lists a session made, a new one once all were done. */
+  | { type: 'todo'; id: string; list: number; tasks: TodoTask[] }
   /** GitHub refused the developer's access: the card to reconnect it, where the teammate asked. */
   | { type: 'github'; id: string }
   /** Work on one of the chat's Studio apps, drawn as the app's card: making it, opening its tab, and the steps in its

@@ -10,7 +10,8 @@ import { AppCodeView } from './app-code-view'
 import { AppDetailsDrawer } from './app-details-drawer'
 import { fullScreenBox } from '../utils/full-screen-box'
 import { AppDock } from './app-dock'
-import { AppScreen, type AppScreenFrame } from './app-screen'
+import type { AppScreenFrame } from '../utils/app-screen-frame'
+import { AppScreen } from './app-screen'
 
 interface Props {
   screen: AppScreenFrame | null
@@ -29,7 +30,7 @@ export function EditableAppTab({ screen, screenKey, identity, editing, work }: P
     <Box {...fullScreenBox(tab.fullScreen.isOpen)} flex={1} minH={0} display="flex" flexDirection="column">
       <Box display={tab.view === 'preview' ? 'flex' : 'none'} flex={1} minH={0} flexDirection="column">
         <ScreenFrame widthPx={screenWidthPx(tab.viewport)}>
-          <AppScreen key={screenKey} frame={screen} app={identity} picking={tab.frame} />
+          <AppScreen key={screenKey} frame={screen} app={identity} picking={tab.frame} onAskFix={tab.askFix} />
         </ScreenFrame>
       </Box>
       {tab.view === 'code' && <AppCodeView work={work} appId={editing.appId} tab={editing} />}

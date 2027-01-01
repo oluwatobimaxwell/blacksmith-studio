@@ -1,12 +1,10 @@
-import { ChatCardRow, Text } from '@blacksmith/ui-kit'
+import { Text } from '@blacksmith/ui-kit'
 
-/** Why a testing tool could not do what it was asked, in its own row of the card. */
+/** Why a testing tool could not do what it was asked, under its step. */
 export function TestingRefusal({ text }: { text: string }) {
   return (
-    <ChatCardRow>
-      <Text fontSize="13px" color="warning">
-        {text}
-      </Text>
-    </ChatCardRow>
+    <Text fontSize="12.5px" color="warning">
+      {text}
+    </Text>
   )
 }

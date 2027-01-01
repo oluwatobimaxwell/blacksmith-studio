@@ -1,6 +1,8 @@
+import { isTurnAtWork } from '../utils/is-turn-at-work'
 import { turnSegments } from '../utils/turn-segments'
 import { type TurnItem } from '../utils/timeline-types'
 import type { PanelSelection } from '../../side-panel/hooks/use-side-panel'
+import { TodoChecklist } from './todo-list/todo-checklist'
 import { QaChecklistCard } from '../../qa/components/qa/qa-checklist-card'
 import { TestCasesCard } from './test-cases-card'
 import { InterruptedLine } from './interrupted-line'
@@ -104,6 +106,10 @@ export function TurnSegmentsView({ turn, liveId, teammateName, prUrl, selectedId
                 mark={segment.mark}
                 isRunLive={turn.isLive}
               />
+            )
+          case 'todo':
+            return (
+              <TodoChecklist key={segment.block.id} tasks={segment.block.tasks} isTurnAtWork={isTurnAtWork(turn)} />
             )
           case 'github':
             return <GithubReconnectCard key={segment.block.id} teammateName={teammateName} />

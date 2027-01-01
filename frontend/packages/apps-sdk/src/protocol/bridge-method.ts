@@ -19,4 +19,7 @@ export const BridgeMethod = {
   Overlay: 'studio/notifications/overlay',
   /** Studio's notice that the person clicked or pressed Escape on that shade, to close the overlay. */
   DismissOverlay: 'studio/notifications/overlay-dismiss',
+  /** The screen's notice of an error it hit: shown on its own error page, or one that took it down, which Studio then
+   *  shows in its place. Either way Studio can offer its developer a fix. */
+  Error: 'studio/notifications/error',
 } as const

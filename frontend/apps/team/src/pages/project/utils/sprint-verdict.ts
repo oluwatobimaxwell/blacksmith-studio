@@ -2,7 +2,7 @@ import { differenceInCalendarDays, parseISO, startOfDay } from 'date-fns'
 import pluralize from 'pluralize'
 import type { Sprint, Task } from '@blacksmith/api'
 import type { SprintBurnup } from '@/shared/utils'
-import type { StandingTone } from '@/shared/utils/health-glow'
+import type { StandingTone } from '@/shared/utils/standing-tone'
 
 export type VerdictTone = StandingTone
 

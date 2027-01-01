@@ -6,6 +6,7 @@ import { subAgentName } from '../../conversation/utils/sub-agent-state'
 import type { SubAgentItem } from '../../conversation/utils/timeline-types'
 import { timeOfDay } from '../../utils/time-of-day'
 import type { PanelSelection } from '../hooks/use-side-panel'
+import { continuesTurn } from '../../conversation/utils/continues-turn'
 
 interface Props {
   item: SubAgentItem
@@ -19,11 +20,12 @@ export function SubAgentTranscript({ item, onOpen }: Props) {
   return (
     <PageWidthColumn gap="lg">
       <FlowAskedMessage flow={item.flow} body={item.brief} time={timeOfDay(item.at)} />
-      {item.turns.map((turn) => (
+      {item.turns.map((turn, index) => (
         <AgentTurn
           key={turn.id}
           turn={turn}
           person={person}
+          isContinued={continuesTurn(item.turns, index)}
           prUrl={null}
           waiting={null}
           selectedId={null}

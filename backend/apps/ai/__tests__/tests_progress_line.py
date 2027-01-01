@@ -26,6 +26,10 @@ class VerbTests(SimpleTestCase):
             'using the skill `create-pr`',
         )
 
+    def test_should_say_nothing_for_a_task_list_call(self) -> None:
+        """The list is shown whole, as its own checklist."""
+        self.assertEqual(ProgressLine.describe(tool('TaskList', '')), '')
+
     def test_should_say_reading_for_a_read(self) -> None:
         self.assertEqual(
             ProgressLine.describe(tool('Read', 'file_path=a.py')),

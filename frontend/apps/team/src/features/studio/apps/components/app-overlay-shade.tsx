@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import { Portal } from '@blacksmith/ui-kit'
 import type { AppOverlay } from '@blacksmith/apps-sdk/protocol'
-import { artifactMotion } from '@/features/docs/utils/artifact-motion'
+import { enterMotion } from '@/shared/utils/enter-motion'
 
 interface Props {
   /** Its colour and filter, and the clip path that leaves the frame out. */
@@ -21,7 +21,7 @@ export function AppOverlayShade({ shade, onDismiss }: Props) {
         inset={0}
         zIndex="overlay"
         bg={shade.background}
-        animation={artifactMotion.appear}
+        animation={enterMotion.appear}
         sx={{
           backdropFilter: filter,
           WebkitBackdropFilter: filter,

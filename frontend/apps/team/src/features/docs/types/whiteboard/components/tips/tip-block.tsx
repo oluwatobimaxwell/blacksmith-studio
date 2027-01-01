@@ -1,5 +1,5 @@
 import { Box, type BoxProps } from '@chakra-ui/react'
-import { artifactMotion } from '../../../../utils/artifact-motion'
+import { enterMotion } from '@/shared/utils/enter-motion'
 
 interface Props extends BoxProps {
   /** When it pops in, in the example's play, in milliseconds. */
@@ -10,7 +10,7 @@ interface Props extends BoxProps {
 export function TipBlock({ at = 0, ...rest }: Props) {
   return (
     <Box
-      animation={artifactMotion.popAt(at)}
+      animation={enterMotion.popAt(at)}
       sx={{ '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }}
       {...rest}
     />

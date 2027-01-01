@@ -19,6 +19,8 @@ export interface Outbox {
 
 interface Props {
   item: TimelineItem
+  /** A reply carrying on the one before it, drawn under its name. */
+  isContinued: boolean
   cast: StudioCast
   currentUserId: number | null
   prUrl: string | null
@@ -31,6 +33,7 @@ interface Props {
 /** One entry of the chat, drawn as what it is. */
 export const TimelineEntry = memo(function TimelineEntry({
   item,
+  isContinued,
   cast,
   currentUserId,
   prUrl,
@@ -51,6 +54,7 @@ export const TimelineEntry = memo(function TimelineEntry({
       <AgentTurn
         turn={item}
         person={person}
+        isContinued={isContinued}
         prUrl={prUrl}
         waiting={waiting}
         selectedId={selectedId}

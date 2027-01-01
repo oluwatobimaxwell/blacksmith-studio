@@ -49,7 +49,11 @@ export function BudgetRow({ budget, orgId, onEdit }: Props) {
         }
         subtitle={
           <Flex direction="column" gap="sm">
-            <Text fontSize="12.5px" fontFamily="mono" color={summary.isOver ? 'danger' : 'ink.muted'}>
+            <Text
+              fontSize="13px"
+              color={summary.isOver ? 'danger' : 'ink.muted'}
+              sx={{ fontVariantNumeric: 'tabular-nums' }}
+            >
               {summary.usage}
             </Text>
             <BudgetMeter ratio={summary.ratio} isOver={summary.isOver} />
@@ -57,7 +61,7 @@ export function BudgetRow({ budget, orgId, onEdit }: Props) {
               // Without this the meter looks like it is measuring the
               // total on the line above, which is the misreading the
               // whole split exists to avoid.
-              <Text fontSize="11.5px" color="ink.faint">
+              <Text fontSize="13px" color="ink.muted">
                 {summary.closest}
               </Text>
             )}

@@ -1,11 +1,12 @@
 import type { AgentProposal, BranchSync } from '@blacksmith/api'
-import { http, HttpResponse } from 'msw'
-import { LEDGER_CODEBASES } from '../ledger/codebases'
+import { delay, http, HttpResponse } from 'msw'
+import { DISPUTE_DESK_CODEBASE, LEDGER_CODEBASES } from '../ledger/codebases'
 import { LEDGER } from '../ledger/ids'
 import { CODEBASE_CHATS, CODEBASE_SESSIONS } from '../ledger/sessions/codebase'
 import { DEVOPS_CHATS, DEVOPS_COMMANDS, DEVOPS_SESSIONS } from '../ledger/sessions/devops'
 import { SECURITY_CHATS, SECURITY_SESSION } from '../ledger/sessions/security'
 import { PREVIEW_FIX_CHATS, PREVIEW_FIX_PROPOSALS, PREVIEW_FIX_SESSION } from '../ledger/sessions/preview-fix'
+import { APP_WORK_CHATS, APP_WORK_SESSION } from '../ledger/sessions/app-work'
 import {
   sessionTickets,
   sessionsWorking,
@@ -24,6 +25,7 @@ export const ALL_SESSIONS = [
   ...TICKET_CHAT_SESSIONS,
   ...CODEBASE_SESSIONS,
   PREVIEW_FIX_SESSION,
+  APP_WORK_SESSION,
   SECURITY_SESSION,
   ...DEVOPS_SESSIONS,
 ]
@@ -32,6 +34,7 @@ const sessions = () => ALL_SESSIONS.map((each) => activeScene()?.sessions?.find(
 export const CHATS = {
   ...CODEBASE_CHATS,
   ...PREVIEW_FIX_CHATS,
+  ...APP_WORK_CHATS,
   ...TICKET_SESSION_CHATS,
   ...DEVOPS_CHATS,
   ...SECURITY_CHATS,
@@ -57,6 +60,11 @@ export const ledgerProjectSessionHandlers = [
     const found = sessions().find((each) => each.id === params.id)
     return found ? HttpResponse.json(found) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
   }),
+  // Answering a question is taken after a moment, as the server takes it; its step never reaches the probe's chat.
+  http.post(api('/api/project-sessions/:id/questions/:questionId/answer/'), async () => {
+    await delay(700)
+    return new HttpResponse(null, { status: 204 })
+  }),
   http.get(api('/api/project-sessions/:id/server-commands/'), ({ params }) =>
     HttpResponse.json(DEVOPS_COMMANDS[String(params.id)] ?? []),
   ),
@@ -66,7 +74,11 @@ export const ledgerProjectSessionHandlers = [
   http.get(api('/api/project-sessions/:id/tickets/'), ({ params }) =>
     HttpResponse.json(sessionTickets(String(params.id))),
   ),
-  http.get(api('/api/project-sessions/:id/codebases/'), () => HttpResponse.json(LEDGER_CODEBASES)),
+  http.get(api('/api/project-sessions/:id/codebases/'), ({ params }) =>
+    HttpResponse.json(
+      params.id === APP_WORK_SESSION.id ? [...LEDGER_CODEBASES, DISPUTE_DESK_CODEBASE] : LEDGER_CODEBASES,
+    ),
+  ),
   http.get(api('/api/project-sessions/:id/usage/'), () => HttpResponse.json(SESSION_USAGE)),
   http.get(api('/api/project-sessions/:id/branch/sync/'), ({ params }) => {
     const branch = sessions().find((each) => each.id === params.id)?.branch ?? ''

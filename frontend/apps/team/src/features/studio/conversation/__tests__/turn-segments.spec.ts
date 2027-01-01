@@ -18,7 +18,7 @@ describe('turnSegments', () => {
     const segments = turnSegments([
       work('w1'),
       { type: 'pull-request', id: 'pr', run: run('p') },
-      { type: 'outcome', id: 'o', run: run('o') },
+      { type: 'outcome', id: 'o', run: run('o'), isCarriedOn: false },
     ])
 
     expect(segments).toEqual([

@@ -3,6 +3,8 @@ import { isMessageWaiting } from './is-message-waiting'
 import type { TimelineAtom } from './timeline-atoms'
 import type { TimelineItem, TurnBlock, TurnItem } from './timeline-types'
 import { newTurn } from './new-turn'
+import { settledWaiting } from './settled-waiting'
+import { carriedOnRuns } from './carried-on-runs'
 import { sentMessageOf } from './sent-message'
 import { withProposal, withStep } from './turn-blocks'
 
@@ -14,6 +16,7 @@ export function foldTimeline(atoms: readonly TimelineAtom[]): TimelineItem[] {
   const items: TimelineItem[] = []
   // Where the turn still being added to sits in `items`, or -1 when something was said since.
   let open = -1
+  const carriedOn = carriedOnRuns(atoms)
 
   const turnFor = (run: TaskRun, at: string | null | undefined): TurnItem => {
     const current = items[open]
@@ -48,10 +51,12 @@ export function foldTimeline(atoms: readonly TimelineAtom[]): TimelineItem[] {
     }
     const turn = turnFor(atom.run, atom.type === 'step' ? atom.step.at : null)
     const blocks =
-      atom.type === 'step' ? withStep(turn.blocks, atom.run.id, atom.step) : withEnding(turn.blocks, atom.run)
+      atom.type === 'step'
+        ? withStep(turn.blocks, atom.run.id, atom.step)
+        : withEnding(turn.blocks, atom.run, carriedOn.has(atom.run.id))
     items[open] = { ...turn, blocks }
   }
-  return markLatest(items)
+  return settledWaiting(markLatest(items))
 }
 
 /** Every part of a run but its last is where it was, not where it is. A part
@@ -69,7 +74,7 @@ export function markLatest(items: TimelineItem[]): TimelineItem[] {
 
 /** The blocks with what the run came to on the end: the pull request it opened,
  *  the test cases written, or how it stopped short. A turn that ended well needs no card: its reply says so. */
-function withEnding(blocks: readonly TurnBlock[], run: TaskRun): TurnBlock[] {
+function withEnding(blocks: readonly TurnBlock[], run: TaskRun, isCarriedOn: boolean): TurnBlock[] {
   if (run.kind === 'pull_request' && run.state === 'succeeded') {
     return [...blocks, { type: 'pull-request', id: `pr:${run.id}`, run }]
   }
@@ -77,5 +82,5 @@ function withEnding(blocks: readonly TurnBlock[], run: TaskRun): TurnBlock[] {
     return [...blocks, { type: 'qa-checklist', id: `qa:${run.id}`, run }]
   }
   if (run.state === 'succeeded' || run.state === 'no_change') return [...blocks]
-  return [...blocks, { type: 'outcome', id: `outcome:${run.id}`, run }]
+  return [...blocks, { type: 'outcome', id: `outcome:${run.id}`, run, isCarriedOn }]
 }

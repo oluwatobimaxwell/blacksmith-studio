@@ -8,6 +8,8 @@ import { isCancelledSignIn } from './utils/is-cancelled-sign-in'
 
 interface SocialSignInProps {
   onSuccess: (result: { user: AuthUser; isNewUser: boolean; provider: SocialProviderId }) => void
+  /** The first way in is the page's one white button, where nothing else on it is. */
+  isFirstMain?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ interface SocialSignInProps {
  * per call, so the error shown has to come from the same one they press.
  * Nothing at all where the sign-in offers none, as Studio's own accounts.
  */
-export function SocialSignIn({ onSuccess }: SocialSignInProps) {
+export function SocialSignIn({ onSuccess, isFirstMain }: SocialSignInProps) {
   const { signInWithSocial } = useAuth()
   const { adapter } = useAuthContext()
   const { error, isPending, variables } = signInWithSocial
@@ -27,10 +29,11 @@ export function SocialSignIn({ onSuccess }: SocialSignInProps) {
 
   return (
     <Flex direction="column" align="stretch" gap="sm">
-      {adapter.socialProviders.map((provider) => (
+      {adapter.socialProviders.map((provider, index) => (
         <SocialSignInButton
           key={provider}
           provider={provider}
+          isMain={isFirstMain && index === 0}
           isLoading={isPending && variables === provider}
           isDisabled={isPending && variables !== provider}
           onClick={() =>
@@ -41,7 +44,7 @@ export function SocialSignIn({ onSuccess }: SocialSignInProps) {
         />
       ))}
       {error && !isCancelledSignIn(error.code) && <Alert intent="danger">{error.message}</Alert>}
-      <OrDivider label="or with email" isPlain pt="xs" />
+      <OrDivider label="or" isPlain pt="xs" />
     </Flex>
   )
 }

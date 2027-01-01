@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Box } from '@chakra-ui/react'
-import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@blacksmith/common'
-import { ColorModeToggle, Container, Flex, Text } from '@ui-kit/atoms'
-import { BrandLockup, BrandName } from '@ui-kit/molecules'
-import { LegalLink } from '../legal-link'
+import { ColorModeToggle, Container, Flex } from '@ui-kit/atoms'
+import { BrandLockup } from '@ui-kit/molecules'
+import { AuthLegal } from './auth-legal'
 
 interface AuthFrameProps {
   /** The form column's content. */
@@ -13,10 +12,10 @@ interface AuthFrameProps {
 }
 
 /**
- * The auth pages' frame: the brand and colour toggle, the form column,
- * the legal footer, and the picture panel. Shared by the pages
- * (`AuthLayout`) and their loading skeleton, so the wait has the page's
- * shape.
+ * The auth pages' frame for an app that tells its own stories: the brand
+ * and colour toggle, the form column, the legal footer, and the picture
+ * panel the stories play in. Studio, which tells none, has
+ * `CentredAuthFrame`.
  *
  * The form sits on the left and the photographs on the right. Below `lg`
  * the picture goes entirely rather than stacking above the form: a
@@ -40,18 +39,7 @@ export function AuthFrame({ children, picture }: AuthFrameProps) {
           </Container>
         </Flex>
 
-        <Flex direction="column" align="center" gap="xs" py="sm">
-          {/* These three live on the marketing site, not in this app —
-              routed internally they resolved to nothing. */}
-          <Flex justify="center" gap="lg" fontSize="xs">
-            <LegalLink href={TERMS_URL}>Terms</LegalLink>
-            <LegalLink href={PRIVACY_URL}>Privacy</LegalLink>
-            <LegalLink href={SUPPORT_URL}>Support</LegalLink>
-          </Flex>
-          <Text fontSize="xs" color="ink.faint">
-            &copy; {new Date().getFullYear()} <BrandName />
-          </Text>
-        </Flex>
+        <AuthLegal />
       </Flex>
 
       {/* Picture panel (right) — hidden on mobile.

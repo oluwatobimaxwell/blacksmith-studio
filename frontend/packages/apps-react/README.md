@@ -7,9 +7,10 @@ each composer card, opens on the route its manifest names (`"tab": { "route": "/
 ```tsx
 // ui/main.tsx
 import { renderApp } from '@blacksmith/apps-react'
+import { ErrorPage } from './pages/error/error'
 import { routes } from './router/routes'
 
-renderApp(routes)
+renderApp(routes, { errorPage: ErrorPage })
 ```
 
 ```tsx
@@ -50,6 +51,9 @@ export function TicketsPage() {
 - `buildPath(Path.Ticket, { id })` fills in a path's parameters; a path is never written out by hand.
   `blacksmith-apps add page <name>` adds a page, its path and its route.
 - `renderApp(App)` still mounts one component, as apps made before pages do.
+- A page that throws while drawing or loading shows the error page in its place, with a way to try again, and Studio
+  is told, so whoever builds the app can ask the agent to fix it. `ScreenErrorPage` is the default; pass your own as
+  `errorPage` (it gets `{ error, retry }`). Don't catch an error only to hide it.
 - `useStudio()` is the screen's line to Studio: the typed calls (`studio.getTickets(...)`), the app's own backend
   (`studio.server.get('hello')`), tools, chat messages and its saved view, with a hook for each call.
 - A call that reads has a query hook, `studio.useGetTickets(args?, options?)`, typed by Studio's schema.

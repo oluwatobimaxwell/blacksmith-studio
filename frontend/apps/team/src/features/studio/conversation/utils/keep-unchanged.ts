@@ -89,6 +89,7 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
   if (a.type === 'interrupted') return true
   if (a.type === 'planning' && b.type === 'planning') return a.isOn === b.isOn
   if (a.type === 'suggestion' && b.type === 'suggestion') return a.text === b.text
+  if (a.type === 'todo' && b.type === 'todo') return a.list === b.list && sameData(a.tasks, b.tasks)
   if (a.type === 'skill' && b.type === 'skill') return a.name === b.name && a.drawsCases === b.drawsCases
   // Read afresh from the step at each rebuild: the same while what they hold reads the same.
   if (a.type === 'question' && b.type === 'question') return a.ref === b.ref && sameData(a.question, b.question)
@@ -97,6 +98,7 @@ function sameBlock(a: TurnBlock, b: TurnBlock): boolean {
   if (a.type === 'server-command' && b.type === 'server-command') return sameData(a.ask, b.ask)
   if (a.type === 'preview' && b.type === 'preview')
     return a.runId === b.runId && a.ref === b.ref && a.at === b.at && sameData(a.step, b.step)
+  if (a.type === 'outcome' && b.type === 'outcome') return a.isCarriedOn === b.isCarriedOn && sameRun(a.run, b.run)
   if ('run' in a && 'run' in b) return sameRun(a.run, b.run)
   return false
 }

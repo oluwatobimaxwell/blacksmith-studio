@@ -5,12 +5,14 @@ import { isMac } from '@blacksmith/common/shortcuts'
 
 interface Props {
   label: string
-  isDisabled: boolean
+  isDisabled?: boolean
+  /** On its way: a spinner in place of the keys, and no second press. */
+  isSending?: boolean
   onSend: () => void
 }
 
-/** Sends a question card's answer: a small pill with the keys that send it too. */
-export function SendPill({ label, isDisabled, onSend }: Props) {
+/** Sends a question card's answer: a small pill with the keys that send it too, and a spinner while it goes. */
+export function SendPill({ label, isDisabled = false, isSending = false, onSend }: Props) {
   return (
     <ChatCardAction
       variant="primary"
@@ -18,6 +20,9 @@ export function SendPill({ label, isDisabled, onSend }: Props) {
       pr="4px"
       aria-label={label}
       isDisabled={isDisabled}
+      isLoading={isSending}
+      loadingText={label}
+      spinnerPlacement="end"
       onClick={onSend}
       rightIcon={
         <HStack spacing="2px" aria-hidden>

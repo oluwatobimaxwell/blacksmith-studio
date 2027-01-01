@@ -1,4 +1,5 @@
 export { apiRequestOf, toolCallOf, type ApiRequest, type ToolCall } from './bridge-calls.js'
+export { appScreenErrorOf, screenErrorOf, type AppScreenError } from './app-screen-error.js'
 export { appOverlayOf, NO_OVERLAY, type AppOverlay } from './app-overlay.js'
 export { BRIDGE_PROTOCOL, BridgeMethod } from './bridge-method.js'
 export type { HostCapabilities, HostContext, HostInitialized } from './host-context.js'

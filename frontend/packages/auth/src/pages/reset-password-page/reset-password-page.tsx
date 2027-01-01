@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Alert, Button, Flex, TextField } from '@ui-kit/atoms'
+import { Alert, Button, Flex, PasswordField } from '@ui-kit/atoms'
 import { AuthScreen } from '../../components/auth-screen'
 import { AuthSwitchAction } from '../../components/auth-switch-action'
 import { AuthPath } from '../../paths'
@@ -32,25 +32,19 @@ export default function ResetPasswordPage({
       }
     >
       <Flex as="form" onSubmit={onSubmit} direction="column" align="stretch" gap="md" noValidate>
-        <TextField
+        <PasswordField
           label="New password"
-          type="password"
           placeholder="At least 8 characters"
           autoComplete="new-password"
           size="md"
-          isRequired
-          reserveMessageSpace
           error={errors.password?.message}
           {...register('password')}
         />
-        <TextField
+        <PasswordField
           label="Confirm new password"
-          type="password"
           placeholder="Re-enter the password"
           autoComplete="new-password"
           size="md"
-          isRequired
-          reserveMessageSpace
           error={errors.confirm?.message}
           {...register('confirm')}
         />

@@ -3,7 +3,7 @@ import { VStack, type StackProps } from '@chakra-ui/react'
 import { Heading, IconTile, Text } from '@blacksmith/ui-kit'
 import { artifactMark } from '@blacksmith/common/docs-screen'
 import type { ArtifactStartersState } from '../../hooks/use-artifact-starters'
-import { artifactMotion } from '../../utils/artifact-motion'
+import { enterMotion } from '@/shared/utils/enter-motion'
 import type { ArtifactStarter } from '../../utils/artifact-starter'
 import { ArtifactStarterChips } from './artifact-starter-chips'
 
@@ -23,7 +23,7 @@ interface Props extends Omit<StackProps, 'title'> {
 export function ArtifactEmptyState({ format, title, description, starters, state, action, ...rest }: Props) {
   const mark = artifactMark(format)
   return (
-    <VStack spacing="md" maxW="560px" mx="auto" textAlign="center" animation={artifactMotion.rise} {...rest}>
+    <VStack spacing="md" maxW="560px" mx="auto" textAlign="center" animation={enterMotion.rise} {...rest}>
       <IconTile icon={mark.icon} color={mark.color} size="lg" borderRadius="xl" />
       <VStack spacing="xs">
         <Heading size="md">{title}</Heading>

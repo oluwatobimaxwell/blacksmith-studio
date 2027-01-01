@@ -16,7 +16,7 @@ export function IdentityForm({ form }: IdentityFormProps) {
         label="Name"
         isRequired
         placeholder="Acme Inc."
-        helper="Shown across the admin app and in invite emails."
+        helper="Shown across Studio and in invite emails."
         error={form.errors.name}
         {...form.register('name')}
       />
@@ -25,7 +25,7 @@ export function IdentityForm({ form }: IdentityFormProps) {
         type="email"
         isRequired
         placeholder="billing@acme.example"
-        helper="Where invoices, dunning notices, and trial-ending emails are sent."
+        helper="Where invoices and billing emails go."
         error={form.errors.billing_email}
         {...form.register('billing_email')}
       />

@@ -25,7 +25,11 @@ const texts = (value: unknown, read: (item: unknown) => string): Record<string, 
 
 /** The answer kept on an `answer` step, or null when the line is not one. */
 export function parseQuestionAnswer(line: string): QuestionAnswer | null {
-  const answer = parseStepRecord(line)
+  return questionAnswerOf(parseStepRecord(line))
+}
+
+/** The answer an `answer` step's record holds, or null when it names no question. */
+export function questionAnswerOf(answer: Record<string, unknown> | null | undefined): QuestionAnswer | null {
   const questionRef = stepText(answer?.question)
   if (!answer || !questionRef) return null
   return {

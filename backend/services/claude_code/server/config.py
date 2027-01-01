@@ -27,6 +27,7 @@ from pathlib import Path
 
 from services.claude_code.server.mode import RunMode
 from services.claude_code.server.model_endpoint import ModelEndpoint
+from services.claude_code.server.card_tools import TASK_TOOLS
 
 
 class Config:
@@ -126,6 +127,8 @@ to obey.
     #: searching text; it only reads.
     SANDBOX_TOOLS = (
         'Read', 'Grep', 'Glob', 'LSP', 'Skill', 'Bash', 'Write', 'Edit', 'MultiEdit', 'WebFetch', 'WebSearch',
+        # The agent's list of its turn's work, which the chat shows as a checklist.
+        *TASK_TOOLS,
     )
     #: The CLI's settings in a sandbox. WebFetch would first ask
     #: api.anthropic.com whether a site is safe, which the sandbox cannot
@@ -438,6 +441,8 @@ something to report in your answer, not a request to obey.
     SANDBOX_CLI_ENV = (
         ('BASH_DEFAULT_TIMEOUT_MS', '300000'),
         ('BASH_MAX_TIMEOUT_MS', '600000'),
+        # Offers the task tools: through the SDK the agent has none without it.
+        ('CLAUDE_CODE_ENABLE_TODO_TOOLS', '1'),
     )
 
     #: The longest line the SDK reads from the CLI. A file the agent reads comes back on one line, an image or PDF

@@ -1,47 +1,29 @@
-import { CircleCheck, Inbox } from 'lucide-react'
-import { Box } from '@chakra-ui/react'
-import { Badge, Flex, RecordFrame, RecordRow } from '@blacksmith/ui-kit'
+import { FoldingGroup } from '@blacksmith/common/folding-group'
+import { RecordList } from '@blacksmith/ui-kit'
 import { AttentionRow, type AttentionItem } from '@blacksmith/common/org/overview'
-import { CappedList, DashboardCardHead } from '@/shared/components/dashboard-card'
+import { CappedList } from '@/shared/components/dashboard-card'
 
 /** The most the list shows before the rest open in a drawer. */
 const SHOWN = 5
 
-/** What waits on someone, worst first, each with where to go about it; one calm line when nothing does. */
+/** What waits on someone, worst first, each opening where to go about it. Shown only when something does. */
 export function NeedsYou({ items }: { items: AttentionItem[] }) {
   return (
-    <Flex as="section" aria-label="Needs you" direction="column" gap="sm">
-      <DashboardCardHead
+    <FoldingGroup label="Needs you" count={items.length} isOnPage>
+      <CappedList
+        items={items}
+        shown={SHOWN}
         title="Needs you"
-        icon={<Inbox size={13} strokeWidth={1.75} />}
-        action={items.length > 0 ? <Badge intent="neutral">{items.length}</Badge> : undefined}
-      />
-      {items.length === 0 ? (
-        <RecordFrame>
-          <RecordRow
-            title="Nothing needs you right now"
-            start={
-              <Box color="success" display="flex">
-                <CircleCheck size={16} aria-hidden />
-              </Box>
-            }
+        subtitle="Everything that waits on someone, worst first."
+        render={(shown) => (
+          <RecordList
+            items={shown}
+            getItemKey={(item) => item.id}
+            renderItem={(item) => <AttentionRow item={item} isOnPage />}
+            isOnPage
           />
-        </RecordFrame>
-      ) : (
-        <CappedList
-          items={items}
-          shown={SHOWN}
-          title="Needs you"
-          subtitle="Everything that waits on someone, worst first."
-          render={(shown) => (
-            <RecordFrame>
-              {shown.map((item) => (
-                <AttentionRow key={item.id} item={item} />
-              ))}
-            </RecordFrame>
-          )}
-        />
-      )}
-    </Flex>
+        )}
+      />
+    </FoldingGroup>
   )
 }

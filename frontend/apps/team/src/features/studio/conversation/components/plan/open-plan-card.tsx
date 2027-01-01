@@ -35,7 +35,8 @@ export function OpenPlanCard({ planRef, plan }: Props) {
             </ChatCardAction>
             <SendPill
               label="Send back"
-              isDisabled={!decision.canSendBack || decision.isSending}
+              isDisabled={!decision.canSendBack}
+              isSending={decision.isSending}
               onSend={decision.sendBack}
             />
           </Flex>
@@ -47,12 +48,14 @@ export function OpenPlanCard({ planRef, plan }: Props) {
             <ChatCardAction isDisabled={decision.isSending} onClick={decision.startSendingBack}>
               Keep planning
             </ChatCardAction>
-            <SendPill label="Approve and build" isDisabled={decision.isSending} onSend={decision.approve} />
+            <SendPill label="Approve and build" isSending={decision.isSending} onSend={decision.approve} />
           </Flex>
         )
       }
     >
-      <PlanText plan={plan.plan} />
+      <ChatCardRow>
+        <PlanText plan={plan.plan} />
+      </ChatCardRow>
       {decision.isSendingBack && (
         <ChatCardRow>
           <Textarea

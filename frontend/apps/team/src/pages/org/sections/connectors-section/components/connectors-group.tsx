@@ -13,11 +13,11 @@ export function ConnectorsGroup({ title, description, children }: Props) {
   return (
     <VStack align="stretch" spacing="sm">
       <VStack align="stretch" spacing="2px">
-        <Text variant="eyebrow" color="ink.faint">
+        <Text fontSize="14px" fontWeight={500}>
           {title}
         </Text>
         {description && (
-          <Text fontSize="12.5px" color="ink.muted">
+          <Text fontSize="14px" color="ink.muted">
             {description}
           </Text>
         )}

@@ -6,8 +6,8 @@ import { runOutcomeCopy } from '../utils/run-outcome-copy'
 import { RunNote } from './run-note'
 
 /** How a turn ended short, and the way past it when billing was what stopped it. */
-export function OutcomeLine({ run }: { run: TaskRun }) {
-  const copy = runOutcomeCopy(run.state)
+export function OutcomeLine({ run, isCarriedOn }: { run: TaskRun; isCarriedOn: boolean }) {
+  const copy = runOutcomeCopy(run.state, isCarriedOn)
   const blocked = useBillingBlock(run.blocked_action ?? '', run.message)
   return (
     <RunNote

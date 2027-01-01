@@ -1,43 +1,38 @@
 import { Box } from '@chakra-ui/react'
-import type { RefObject } from 'react'
-import type { AppBridgeHost } from '../utils/app-bridge-host'
+import type { AppScreenError } from '@blacksmith/apps-sdk/protocol'
+import { useScreenTroubles } from '../hooks/use-screen-troubles'
 import type { AppIdentity } from '../utils/app-identity'
-import { useFrameLoading } from '../hooks/use-frame-loading'
-import { AppFrame } from './app-frame'
-import { AppFrameSkeleton } from './app-frame-skeleton'
-
-/** The screen an app's frame shows. */
-export interface AppScreenFrame {
-  src: string
-  title: string
-  host: AppBridgeHost
-}
+import type { AppScreenFrame, AppScreenPicking } from '../utils/app-screen-frame'
+import { AppCrashed } from './app-crashed'
+import { AppErrorNote } from './app-error-note'
+import { LoadingAppFrame } from './loading-app-frame'
 
 interface Props {
   /** None yet while what it shows is still loading. */
   frame: AppScreenFrame | null
-  /** The app, for its placeholder; none for a plain one. */
+  /** The app, for its placeholder and its crash; none for a plain one. */
   app?: AppIdentity | null
-  /** The frame and its loading, for one who picks elements on the screen too. */
-  picking?: { ref: RefObject<HTMLIFrameElement | null>; onLoad: () => void }
+  picking?: AppScreenPicking
+  /** Asks the chat's agent to fix an error; only for someone who can edit the app. */
+  onAskFix?: (error: AppScreenError) => void
 }
 
-/** An app's screen over one placeholder that holds its place until the screen has faded in, both on the colour apps
- *  are given as `--canvas-bg` (`surface.canvas`), so an app that follows it fills its space with no edge. */
-export function AppScreen({ frame, app = null, picking }: Props) {
-  const loading = useFrameLoading()
-  const onLoad = () => {
-    loading.onLoad()
-    picking?.onLoad()
-  }
+/** An app's screen, on the colour apps are given as `--canvas-bg` (`surface.canvas`), so an app that follows it fills
+ *  its space with no edge: loading over its placeholder, or, once an error took it down, what happened in its place
+ *  with a way to start it again. When the app shows its own error page instead, its developer gets a note to ask for
+ *  a fix. */
+export function AppScreen({ frame, app = null, picking, onAskFix }: Props) {
+  const screen = useScreenTroubles()
   return (
     <Box position="relative" w="full" h="full" bg="surface.canvas">
-      {!loading.isSettled && (
-        <Box position="absolute" inset={0}>
-          <AppFrameSkeleton app={app} />
-        </Box>
+      {screen.crash ? (
+        <AppCrashed crash={screen.crash} app={app} onReload={screen.reload} onAskFix={onAskFix} />
+      ) : (
+        <LoadingAppFrame key={screen.attempt} frame={frame} app={app} picking={picking} onError={screen.onError} />
       )}
-      {frame && <AppFrame {...frame} isLoaded={loading.isLoaded} onLoad={onLoad} frameRef={picking?.ref} />}
+      {screen.shown && onAskFix && (
+        <AppErrorNote app={app} error={screen.shown} onAskFix={onAskFix} onDismiss={screen.dismiss} />
+      )}
     </Box>
   )
 }

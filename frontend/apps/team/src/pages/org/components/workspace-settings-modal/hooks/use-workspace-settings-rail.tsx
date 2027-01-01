@@ -17,6 +17,8 @@ export function useWorkspaceSettingsRail(): SettingsRailProps {
   return {
     entries,
     configurationLabel: 'Workspace',
+    // Seven rows under three headings: a filter over them would never earn its row.
+    showSearch: false,
     header: (
       <Flex direction="column" gap="xs" px="md" pt="xs" pb="sm">
         <Heading as="h2" size="md" lineHeight="1.1">

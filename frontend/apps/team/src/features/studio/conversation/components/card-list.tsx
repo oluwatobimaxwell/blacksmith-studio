@@ -17,11 +17,11 @@ export const CardList = memo(function CardList({ blocks, teammateName, prUrl }: 
     <>
       {blocks.map((block) =>
         block.type === 'pull-request' ? (
-          <PullRequestSummary key={block.id} run={block.run} teammateName={teammateName} prUrl={prUrl} />
+          <PullRequestSummary key={block.id} run={block.run} prUrl={prUrl} />
         ) : block.run.stop_reason ? (
           <SessionStoppedLine key={block.id} reason={block.run.stop_reason} teammateName={teammateName} />
         ) : (
-          <OutcomeLine key={block.id} run={block.run} />
+          <OutcomeLine key={block.id} run={block.run} isCarriedOn={block.isCarriedOn} />
         ),
       )}
     </>

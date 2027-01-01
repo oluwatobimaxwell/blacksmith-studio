@@ -1,8 +1,8 @@
 import { jsonFile } from './json-file.js'
 import { starterManifest } from './starter-manifest.js'
 import { starterPackage } from './starter-package.js'
-import { reactScreenFiles } from './react-screen-files.js'
-import { starterServerFiles } from './starter-server-files.js'
+import { routerFiles, STARTER_PAGES } from './pages/router-files.js'
+import { templateFiles } from './template-files.js'
 import { agentsGuide } from './agents-guide.js'
 import { STARTER_GITIGNORE } from './starter-gitignore.js'
 
@@ -42,8 +42,9 @@ export class ReactStarter {
         },
         include: ['ui', 'server', 'shared'],
       }),
-      ...reactScreenFiles(name),
-      ...starterServerFiles('ts'),
+      ...templateFiles('react-ui', name),
+      ...routerFiles(STARTER_PAGES),
+      ...templateFiles('server-ts', name),
       'AGENTS.md': agentsGuide(name, 'react'),
       '.gitignore': STARTER_GITIGNORE,
     }

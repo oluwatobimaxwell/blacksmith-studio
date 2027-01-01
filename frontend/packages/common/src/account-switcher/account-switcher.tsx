@@ -13,9 +13,11 @@ import {
 } from '@blacksmith/ui-kit'
 import { AccountIdentity } from './components/account-identity'
 import { AccountRow } from './components/account-row'
+import { AccountAvatarTrigger } from './components/account-avatar-trigger'
 import { AccountSwitcherTrigger } from './components/account-switcher-trigger'
 import { WorkspaceList } from './components/workspace-list'
 import type { AccountLinkGroup, AccountWorkspace, ColorModeChoice } from './types'
+import { switcherLayout } from './utils/switcher-layout'
 
 export interface AccountSwitcherProps {
   email: string
@@ -35,6 +37,8 @@ export interface AccountSwitcherProps {
   renderWorkspaceBadge?: (workspaceId: string) => ReactNode
   /** Forces the avatar-only trigger; otherwise follows the `NavRail`. */
   isCollapsed?: boolean
+  /** In a top bar's right corner: your picture as the trigger, the popup opening down, the workspaces to its left. */
+  isInTopBar?: boolean
 }
 
 /**
@@ -61,9 +65,11 @@ export function AccountSwitcher({
   onLogout,
   renderWorkspaceBadge,
   isCollapsed: isCollapsedProp,
+  isInTopBar = false,
 }: AccountSwitcherProps) {
   const { isCollapsed: railCollapsed } = useNavRailContext()
   const isCollapsed = isCollapsedProp ?? railCollapsed
+  const layout = switcherLayout({ isCollapsed, isInTopBar })
   const [isListOpen, setIsListOpen] = useState(false)
   const panel = useLayerStyle('menuPanel')
   // The workspace list stays open until the pointer settles on another
@@ -73,7 +79,7 @@ export function AccountSwitcher({
   const closeList = () => setIsListOpen(false)
 
   return (
-    <Popover placement={isCollapsed ? 'right-end' : 'top-start'} isLazy onClose={() => setIsListOpen(false)}>
+    <Popover placement={layout.placement} isLazy onClose={() => setIsListOpen(false)}>
       {({ onClose }) => {
         const run = (action: () => void) => () => {
           onClose()
@@ -82,11 +88,20 @@ export function AccountSwitcher({
         return (
           <>
             <PopoverTrigger>
-              <AccountSwitcherTrigger
-                workspace={workspace}
-                isCollapsed={isCollapsed}
-                badge={workspace ? renderWorkspaceBadge?.(workspace.id) : undefined}
-              />
+              {isInTopBar ? (
+                <AccountAvatarTrigger
+                  email={email}
+                  name={name}
+                  photoUrl={photoUrl}
+                  badge={workspace ? renderWorkspaceBadge?.(workspace.id) : undefined}
+                />
+              ) : (
+                <AccountSwitcherTrigger
+                  workspace={workspace}
+                  isCollapsed={isCollapsed}
+                  badge={workspace ? renderWorkspaceBadge?.(workspace.id) : undefined}
+                />
+              )}
             </PopoverTrigger>
             {/* Out of the sidebar, which clips what overflows it, so the workspace list beside the popup shows whole. */}
             <Portal>
@@ -123,7 +138,7 @@ export function AccountSwitcher({
                       <Box
                         position={{ base: 'static', md: 'absolute' }}
                         top={0}
-                        left="calc(100% + 8px)"
+                        {...layout.listSide}
                         w={{ base: 'full', md: '264px' }}
                         bg={{ md: 'surface.paper' }}
                         borderRadius={{ md: '18px' }}

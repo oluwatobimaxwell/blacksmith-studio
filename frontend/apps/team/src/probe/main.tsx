@@ -44,8 +44,10 @@ async function start() {
   setTokens({ access: 'probe', refresh: 'probe' })
   // The recorder starts a scene that plays with nobody acting, once it is recording.
   ;(window as unknown as { __scene: Scene | null }).__scene = activeScene()
-  const { path, mode, viewer } = probeParams()
-  createRoot(document.getElementById('root')!).render(<ProbeApp path={path} mode={mode} viewer={viewer} />)
+  const { path, mode, viewer, isSignedOut } = probeParams()
+  createRoot(document.getElementById('root')!).render(
+    <ProbeApp path={path} mode={mode} viewer={viewer} isSignedOut={isSignedOut} />,
+  )
 }
 
 void start()

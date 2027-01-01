@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   LayoutDashboard,
   Briefcase,
   Gauge,
@@ -23,6 +22,8 @@ export interface OrgSection {
   /** Where it is listed: the sidebar's Workspace group, the account menu's full-screen pages, or the settings modal's
    *  Settings (its people among them) or Billing. */
   group: string
+  /** The heading it sits under in the settings modal's menu: the workspace itself, or what its agents work with. */
+  railGroup?: string
   /** The capability the caller needs to see and reach this section.
    *  Undefined: open to everyone in the workspace. */
   capability?: OrgCapabilitySlug
@@ -34,6 +35,10 @@ export const WORKSPACE_GROUP = 'Workspace'
 export const SETTINGS_GROUP = 'Settings'
 /** Pages of the workspace reached from a project's sidebar, gated here by who may open them. */
 export const SIDEBAR_GROUP = 'Sidebar'
+/** The settings modal's menu headings for the settings: the workspace itself and its people, then what its agents
+ *  work with. Billing sits under its own. */
+export const WORKSPACE_RAIL_GROUP = 'Workspace'
+export const AGENTS_RAIL_GROUP = 'Agents'
 /** What it costs, in the account menu. */
 export const BILLING_GROUP = 'Billing'
 
@@ -77,13 +82,14 @@ export const ORG_SECTIONS: OrgSection[] = [
     capability: 'can_manage_apps',
   },
 
-  // ── Settings ─────────────────────────────────────────────────────
+  // ── Settings: the workspace and its people, then what its agents work with ──
   {
     slug: 'settings-general',
     label: 'General',
     icon: SlidersHorizontal,
     path: Path.OrgSettingsGeneral,
     group: SETTINGS_GROUP,
+    railGroup: WORKSPACE_RAIL_GROUP,
     capability: 'can_manage_org_settings',
   },
   {
@@ -92,7 +98,18 @@ export const ORG_SECTIONS: OrgSection[] = [
     icon: Users,
     path: Path.OrgMembers,
     group: SETTINGS_GROUP,
+    railGroup: WORKSPACE_RAIL_GROUP,
     capability: 'can_manage_members',
+  },
+  {
+    slug: 'permissions',
+    label: 'Permissions',
+    icon: KeyRound,
+    path: Path.OrgPermissions,
+    group: SETTINGS_GROUP,
+    railGroup: WORKSPACE_RAIL_GROUP,
+    // No `capability` — the summary tells the caller what they can
+    // and can't do here, so anyone can view.
   },
   {
     slug: 'settings-connectors',
@@ -100,6 +117,7 @@ export const ORG_SECTIONS: OrgSection[] = [
     icon: Plug,
     path: Path.OrgSettingsConnectors,
     group: SETTINGS_GROUP,
+    railGroup: AGENTS_RAIL_GROUP,
     capability: 'can_manage_org_settings',
   },
   {
@@ -109,16 +127,8 @@ export const ORG_SECTIONS: OrgSection[] = [
     icon: Server,
     path: Path.OrgSettingsSandboxes,
     group: SETTINGS_GROUP,
+    railGroup: AGENTS_RAIL_GROUP,
     capability: 'can_manage_machines',
-  },
-  {
-    slug: 'permissions',
-    label: 'Permissions',
-    icon: KeyRound,
-    path: Path.OrgPermissions,
-    group: SETTINGS_GROUP,
-    // No `capability` — the summary tells the caller what they can
-    // and can't do here, so anyone can view.
   },
 
   // ── Billing ──────────────────────────────────────────────────────
@@ -137,15 +147,5 @@ export const ORG_SECTIONS: OrgSection[] = [
     path: Path.OrgSettingsBudgets,
     group: BILLING_GROUP,
     capability: 'can_manage_billing',
-  },
-
-  // ── Danger zone, the last settings tab ──────────────────────────
-  {
-    slug: 'settings-danger',
-    label: 'Danger zone',
-    icon: AlertTriangle,
-    path: Path.OrgSettingsDanger,
-    group: SETTINGS_GROUP,
-    capability: 'can_manage_org_danger',
   },
 ]

@@ -54,6 +54,7 @@ function renderCard(
     answer,
     skip,
     isSending: () => false,
+    isJustAnswered: () => false,
     errorMessage: null,
   }
   render(
@@ -134,7 +135,7 @@ describe('QuestionCard', () => {
     expect(skip).toHaveBeenCalledWith('tu-1')
   })
 
-  it('should show what was chosen once answered, with nothing left to click', () => {
+  it('should show what was chosen once answered, with nothing left to click', async () => {
     renderCard(one, {
       openRefs: [],
       answers: {
@@ -149,7 +150,9 @@ describe('QuestionCard', () => {
       },
     })
 
-    expect(screen.getByText('Answered')).toBeInTheDocument()
+    // One line per question, saying what it was answered with; opened, the options and their note.
+    expect(screen.getByText('A new sidebar footer')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Place/ }))
     expect(screen.getByText('Note: Soon')).toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit answers' })).not.toBeInTheDocument()
@@ -163,6 +166,6 @@ describe('QuestionCard', () => {
       },
     })
 
-    expect(screen.getByText('Skipped')).toBeInTheDocument()
+    expect(screen.getAllByText('skipped').length).toBeGreaterThan(0)
   })
 })

@@ -1,4 +1,5 @@
 import { flowStageLabel } from './flow-stage-label'
+import { isTurnAtWork } from './is-turn-at-work'
 import type { SubAgentItem } from './timeline-types'
 
 export type SubAgentStatus = 'starting' | 'working' | 'done' | 'stopped'
@@ -7,7 +8,7 @@ export type SubAgentStatus = 'starting' | 'working' | 'done' | 'stopped'
 export function subAgentStatus(item: SubAgentItem): SubAgentStatus {
   const last = item.turns[item.turns.length - 1]
   if (!last) return 'starting'
-  if (last.isLatest && last.status !== 'idle') return 'working'
+  if (isTurnAtWork(last)) return 'working'
   return last.blocks.some((block) => block.type === 'outcome') ? 'stopped' : 'done'
 }
 

@@ -1,6 +1,6 @@
 import pluralize from 'pluralize'
-import { ArrowRight, ListChecks } from 'lucide-react'
-import { ChatCard, ChatCardAction, ChatCardRow, ChatCardStatus, Text } from '@blacksmith/ui-kit'
+import { ListChecks } from 'lucide-react'
+import { ChatStep, ChatStepAction, Text } from '@blacksmith/ui-kit'
 import type { TestingStep } from '@blacksmith/common'
 import type { TestingStepState } from '../../hooks/use-testing-step'
 import { TestingRefusal } from './testing-refusal'
@@ -10,31 +10,22 @@ interface Props {
   state: TestingStepState
 }
 
-/** The test cases the tester wrote, by title, with View to open them in their tab beside the chat. */
+/** The test cases the tester wrote, as a line with how many; opened, their titles. View opens them in their tab. */
 export function CasesWrittenCard({ step, state }: Props) {
   return (
-    <ChatCard
+    <ChatStep
       icon={ListChecks}
-      title="Test cases written"
-      status={state.status && <ChatCardStatus {...state.status} />}
-      description={pluralize('test case', step.titles.length, true)}
-      footer={
-        state.openTests &&
-        !state.refusal && (
-          <ChatCardAction onClick={state.openTests} rightIcon={<ArrowRight size={12} aria-hidden />}>
-            View
-          </ChatCardAction>
-        )
-      }
+      title="Wrote test cases"
+      detail={pluralize('test case', step.titles.length, true)}
+      standing={state.status}
+      actions={state.openTests && !state.refusal && <ChatStepAction onClick={state.openTests}>View</ChatStepAction>}
     >
-      <ChatCardRow>
-        {step.titles.map((title) => (
-          <Text key={title} fontSize="13px" noOfLines={1} title={title}>
-            {title}
-          </Text>
-        ))}
-      </ChatCardRow>
+      {step.titles.map((title) => (
+        <Text key={title} fontSize="12.5px" color="ink.muted" noOfLines={1} title={title}>
+          {title}
+        </Text>
+      ))}
       {state.refusal && <TestingRefusal text={state.refusal} />}
-    </ChatCard>
+    </ChatStep>
   )
 }

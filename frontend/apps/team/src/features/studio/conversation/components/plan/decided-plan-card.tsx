@@ -1,6 +1,6 @@
 import { ListChecks } from 'lucide-react'
 import type { PresentedPlan, QuestionAnswer } from '@blacksmith/common'
-import { ChatCard, ChatCardRow, ChatCardStatus, Text } from '@blacksmith/ui-kit'
+import { ChatStep, Text } from '@blacksmith/ui-kit'
 import { planDecisionStatus } from '../../utils/plan-decision-status'
 import { PlanText } from './plan-text'
 
@@ -10,24 +10,18 @@ interface Props {
   decision: QuestionAnswer | null
 }
 
-/** A plan the teammate presented, once it is settled: approved, sent back with what to change, or skipped. */
+/** A plan the teammate presented, once it is settled, as a line saying how: approved, sent back, or skipped; opened,
+ *  the plan and what you asked to change. */
 export function DecidedPlanCard({ plan, decision }: Props) {
   const status = planDecisionStatus(decision)
   return (
-    <ChatCard
-      icon={ListChecks}
-      title="Plan"
-      isWide
-      status={status && <ChatCardStatus label={status.label} intent={status.intent} />}
-    >
+    <ChatStep icon={ListChecks} title="The plan" standing={status}>
       <PlanText plan={plan.plan} />
       {decision?.note && (
-        <ChatCardRow>
-          <Text fontSize="12.5px" color="ink.muted">
-            You asked: {decision.note}
-          </Text>
-        </ChatCardRow>
+        <Text fontSize="12.5px" color="ink.muted">
+          You asked: {decision.note}
+        </Text>
       )}
-    </ChatCard>
+    </ChatStep>
   )
 }

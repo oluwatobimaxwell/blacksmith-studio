@@ -1,5 +1,6 @@
 import { Box } from '@chakra-ui/react'
 import { useRef, type RefObject } from 'react'
+import type { AppScreenError } from '@blacksmith/apps-sdk/protocol'
 import { useAppBridge } from '../hooks/use-app-bridge'
 import { useAppOverlay } from '../hooks/use-app-overlay'
 import type { AppBridgeHost } from '../utils/app-bridge-host'
@@ -17,6 +18,8 @@ interface Props {
   /** Whether it has loaded, so it fades in over its placeholder. */
   isLoaded: boolean
   onLoad: () => void
+  /** Who hears its crash, and an error its boundary caught. */
+  onError: (error: AppScreenError) => void
   /** The frame, for one who picks elements on the screen too; its own otherwise. */
   frameRef?: RefObject<HTMLIFrameElement | null>
 }
@@ -24,12 +27,12 @@ interface Props {
 /** An outside app's screen, in a sandboxed frame on its own origin, talking with Studio over the bridge, faded in once
  *  it has loaded; while it has a drawer or dialog open, the rest of Studio's window is dimmed in the same shade, and the
  *  frame rises over what Studio draws on it. */
-export function AppFrame({ src, title, host, isLoaded, onLoad, frameRef }: Props) {
+export function AppFrame({ src, title, host, isLoaded, onLoad, onError, frameRef }: Props) {
   const own = useRef<HTMLIFrameElement>(null)
   const frame = frameRef ?? own
   const origin = originOf(src)
   const shade = useAppOverlay(frame, origin)
-  useAppBridge(frame, origin, host, shade.onOverlay)
+  useAppBridge(frame, origin, host, { onOverlay: shade.onOverlay, onError })
   return (
     <>
       <Box

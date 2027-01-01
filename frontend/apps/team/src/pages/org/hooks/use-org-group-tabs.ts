@@ -8,6 +8,8 @@ export interface OrgGroupTab {
   label: string
   icon: LucideIcon
   href: string
+  /** Its heading in the settings modal's menu, when it has one. */
+  railGroup?: string
 }
 
 /** One group of the workspace's sections as links, as this person may see them and named as their workspace names
@@ -23,6 +25,7 @@ export function useOrgGroupTabs(group: string): OrgGroupTab[] {
           label: section.label,
           icon: section.icon,
           href: buildPath(section.path, { workspaceId }),
+          railGroup: section.railGroup,
         })),
     [sections, group, workspaceId],
   )

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
-import { ActionMenu, Button, useDisclosure, type ActionMenuItem } from '@blacksmith/ui-kit'
-import { ChevronDown, Plus, Upload, UserPlus, Users } from 'lucide-react'
+import { HStack } from '@chakra-ui/react'
+import { ActionMenu, Button, IconButton, useDisclosure, type ActionMenuItem } from '@blacksmith/ui-kit'
+import { MoreHorizontal, Upload, UserPlus } from 'lucide-react'
 import type { Enrollment } from '@blacksmith/api'
 import { usePlanNeededGuard } from '../../../billing/plan-needed'
 import { OrgMemberBulkInviteModal } from './org-member-bulk-invite-modal'
@@ -33,7 +34,7 @@ export interface OrgMembersSurface {
 
 /**
  * Composes the shared members surface — the list body plus a
- * single "Invite" ActionMenu (single-email + CSV) — around one
+ * white "Invite" button with a menu beside it (a CSV, and what the page adds) — around one
  * shared pair of modal disclosures. Callers drop `inviteButton`
  * into their page-header actions slot and render `body` in the
  * page content.
@@ -50,12 +51,8 @@ export function useOrgMembersSurface(
   const openInvite = plan.guard(inviteModal.onOpen)
   const openBulk = plan.guard(bulkModal.onOpen)
 
-  const items: ActionMenuItem[] = [
-    {
-      icon: <Plus size={14} aria-hidden />,
-      label: 'Invite a member',
-      onClick: openInvite,
-    },
+  // The page's one white button invites; the rest (a CSV of people, anything the page adds) waits in the menu beside it.
+  const menuItems: ActionMenuItem[] = [
     {
       icon: <Upload size={14} aria-hidden />,
       label: 'Invite from CSV',
@@ -65,20 +62,24 @@ export function useOrgMembersSurface(
   ]
 
   const inviteButton = (
-    <ActionMenu
-      placement="bottom-end"
-      trigger={
-        <Button
-          variant="subtle"
-          leftIcon={moreItems?.length ? <Users size={14} aria-hidden /> : <UserPlus size={14} aria-hidden />}
-          rightIcon={<ChevronDown size={14} aria-hidden />}
-        >
-          {moreItems?.length ? 'Manage' : 'Invite'}
-        </Button>
-      }
-      items={items}
-      listProps={{ minW: '220px' }}
-    />
+    <HStack spacing="xs">
+      <Button variant="primary" size="sm" leftIcon={<UserPlus size={14} aria-hidden />} onClick={openInvite}>
+        Invite
+      </Button>
+      <ActionMenu
+        placement="bottom-end"
+        trigger={
+          <IconButton
+            aria-label="More ways to manage members"
+            variant="subtle"
+            size="sm"
+            icon={<MoreHorizontal size={16} />}
+          />
+        }
+        items={menuItems}
+        listProps={{ minW: '220px' }}
+      />
+    </HStack>
   )
 
   const modals = (
