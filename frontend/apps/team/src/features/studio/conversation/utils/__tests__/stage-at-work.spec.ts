@@ -123,4 +123,27 @@ describe('stageAtWork', () => {
   it('should show nothing with no stage part in the chat', () => {
     expect(stageAtWork([turn('t1')])).toBeNull()
   })
+
+  it("should show Build's teammate at work from its own turns, though Flow sent it no brief", () => {
+    const building = moved('build', true, [{ action: 'StartTeammate', status: 'running', chat_id: 'c1' }])
+    const stage = stageAtWork([building, turn('t1', { stagePart: 'teammate' })])
+
+    expect(stage?.state).toBe('working')
+    expect(stage?.item.flow).toMatchObject({ stage: 'build', role: 'teammate' })
+    expect(stage?.item.turns.map((item) => item.id)).toEqual(['t1'])
+    expect(stage?.taskCode).toBe('BACKLOG-010')
+  })
+
+  it("should leave out Build's teammate once a later stage's agent is asked", () => {
+    const building = moved('build', true, [{ action: 'StartTeammate', status: 'running', chat_id: 'c1' }])
+    const stage = stageAtWork([building, turn('t0', { stagePart: 'teammate' }), moved('test'), part([turn('t1')])])
+
+    expect(stage?.item.flow.role).toBe('tester')
+  })
+
+  it("should show no box for the chat's own turns in Build", () => {
+    const building = moved('build', true, [{ action: 'StartTeammate', status: 'running', chat_id: 'c1' }])
+
+    expect(stageAtWork([building, turn('t1', { stagePart: '' })])).toBeNull()
+  })
 })

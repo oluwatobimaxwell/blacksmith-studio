@@ -2,6 +2,8 @@ import { FlowActionRunStatusEnum, type FlowTicketMove } from '@blacksmith/api'
 import type { TodoTask } from '@blacksmith/common'
 import { toolSummary } from '../../side-panel/utils/tool-summary'
 import { stepSaid } from './fold-label'
+import { lastIndex } from './last-index'
+import { latestPart } from './latest-stage-part'
 import { subAgentLastWords, subAgentStatus, type SubAgentStatus } from './sub-agent-state'
 import type { SubAgentItem, TimelineItem, ToolStep, TurnItem } from './timeline-types'
 import { todoOverComposer } from './working-todo'
@@ -27,14 +29,17 @@ export interface StageAtWork {
 /** The stage agent to keep over the composer: the chat's latest stage part, while its turn works or its stage is still
  *  open and waits on the person. Nothing once the ticket moved on, or with no stage part in the chat. */
 export function stageAtWork(items: readonly TimelineItem[]): StageAtWork | null {
-  const at = lastIndex(items, (item) => item.type === 'sub-agent')
-  if (at < 0) return null
-  const found = items[at] as SubAgentItem
+  const part = latestPart(items)
+  if (!part) return null
+  const { at, item: found, folded } = part
   const { stage, role } = found.flow
   const after = items.slice(at + 1)
   if (after.some((item) => item.type === 'flow-move' && item.move.to_status !== stage)) return null
-  // Its answers to the person come after their messages, outside its part: the turns that play the same part.
-  const answers = after.filter((item): item is TurnItem => item.type === 'turn' && item.stagePart === role)
+  // Its answers to the person come after their messages, outside its part: the turns that play the same part. Build's
+  // teammate part is its turns already.
+  const answers = folded
+    ? after.filter((item): item is TurnItem => item.type === 'turn' && item.stagePart === role)
+    : []
   const item = answers.length ? { ...found, turns: [...found.turns, ...answers] } : found
   const move = latestMoveTo(items, stage)
   const status = subAgentStatus(item)
@@ -68,17 +73,9 @@ function stateOf(status: SubAgentStatus, part: string | undefined, stopped: stri
   return stopped ? 'stopped' : null
 }
 
-function lastIndex(items: readonly TimelineItem[], test: (item: TimelineItem) => boolean): number {
-  for (let index = items.length - 1; index >= 0; index -= 1) if (test(items[index]!)) return index
-  return -1
-}
-
 function latestMoveTo(items: readonly TimelineItem[], stage: string): FlowTicketMove | null {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    const item = items[index]!
-    if (item.type === 'flow-move' && item.move.to_status === stage) return item.move
-  }
-  return null
+  const at = lastIndex(items, (item) => item.type === 'flow-move' && item.move.to_status === stage)
+  return at < 0 ? null : (items[at] as Extract<TimelineItem, { type: 'flow-move' }>).move
 }
 
 function latestLine(steps: readonly ToolStep[]): string {

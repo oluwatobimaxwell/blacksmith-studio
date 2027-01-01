@@ -43,6 +43,23 @@ the tools refuse what Flow would refuse, and say why.
 The reviewer reuses the code review's agent. The tester and the releaser are new: each is a goal and a few tools on
 the studio agent, not a pipeline.
 
+## The reviewer
+
+- Where it reads is `CODE_REVIEW_RUNS_IN` (`ReviewRunsIn`, chosen by `ReviewRunners` behind `ReviewDispatch`):
+  - `chat`, Studio's default: a turn in the ticket's own chat, reading the change in that chat's sandbox. On Flow it is
+    Review's stage agent (`RunReviewAgent`, briefed by `ReviewerBrief`), with the stage box, rounds and Continue.
+    Outside Flow, a job (`review_in_chat`) asks it, through `ReviewInChat`, in the chat working the ticket's pull
+    request, else the owner's chat on it, once any other agent's turn there has ended.
+  - `worker`, Experience's: the pass on the codebase worker (`QueueReview`, `run_task_pr_review`), with a checkout or a
+    sandbox of its own.
+- It reads the change as pushed (`origin/<base>...origin/<head>`), never checking a branch out in the chat's tree.
+- In the chat it reviews by the `code-review` skill and ends with `post_review`, which records the round, moves the
+  ticket on its verdict and tells the chat, as the worker's review does.
+- Review always runs by itself (`FlowSettings.ALWAYS_AUTOMATIC`). On Flow, one review per pull request head
+  (`ReviewOnce`, kept by the ticket that took it), and the plan and the linked pull request are checked first
+  (`ReviewEntry`).
+- Replies to a pull request's thread still run on the worker.
+
 ## When something fails
 
 The agent decides: fix what it can (rebase a conflict, rerun a flaky check once, ask the planner again), send the

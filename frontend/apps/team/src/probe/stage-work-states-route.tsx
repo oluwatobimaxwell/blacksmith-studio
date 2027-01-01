@@ -58,10 +58,21 @@ const STOPPED: StageAtWork = {
   todo: null,
 }
 
-const STATES: Record<string, StageAtWork> = { waiting: WAITING, stopped: STOPPED }
+const BUILDING: StageAtWork = {
+  ...WORKING,
+  item: {
+    ...ITEM,
+    id: 'teammate:probe',
+    flow: { stage: 'build', agent: '', role: 'teammate', asked: 'Build the ticket.' },
+  },
+  summary: 'Read 12 files, ran 9 commands, changed 6 files',
+  now: 'Editing src/components/drawer/Drawer.tsx',
+}
+
+const STATES: Record<string, StageAtWork> = { waiting: WAITING, stopped: STOPPED, build: BUILDING }
 
 /** The Flow stage box over a chat's composer, for checking its design: at work (no state), stopped to wait for the
- *  person (`?state=waiting`), or stopped before it finished (`?state=stopped`). */
+ *  person (`?state=waiting`), or stopped before it finished (`?state=stopped`); Build's teammate at work (`?state=build`). */
 export function StageWorkStatesRoute() {
   const [params] = useSearchParams()
   const stage = STATES[params.get('state') ?? ''] ?? WORKING

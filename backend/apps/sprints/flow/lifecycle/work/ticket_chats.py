@@ -45,24 +45,31 @@ class TicketChats:
         which reads the next message), else a run waiting out the session there. A chat session stays open between
         replies, for an hour, so another's that is only waiting is asked to end, which takes seconds. With no
         `agent_slug`, any open session is ended, for an action that queues a new turn itself."""
-        from apps.sprints.services.runs.stage_turn import StageTurn
-
-        from apps.sprints.models.run_phase import RunPhase
-        from apps.sprints.services.task_work.session_ending import SessionEnding
-
         turn = cls.live_turn(task)
-        if turn is None:
+        if turn is None or cls.reads_next(turn, agent_slug, role):
             return None
-        if turn.phase == RunPhase.READY:
-            if turn.agent_slug == agent_slug and StageTurn.part_of(turn) == StageTurn.part(role):
-                return None
-            SessionEnding().ask(turn)
         return ActionResult(
             chat=turn.session,
             waiting=True,
             waits_out=True,
             message='Waiting for the agent at work on the ticket to stop.',
         )
+
+    @staticmethod
+    def reads_next(turn: TaskRun, agent_slug: str | None, role: str = '') -> bool:
+        """Whether `agent_slug` as `role` may take its turn with `turn` open: one of the same agent playing the same part
+        between replies, which reads the next message. Else one only waiting between replies is asked to end, which
+        takes seconds, and the caller waits it out."""
+        from apps.sprints.models.run_phase import RunPhase
+        from apps.sprints.services.runs.stage_turn import StageTurn
+        from apps.sprints.services.task_work.session_ending import SessionEnding
+
+        if turn.phase != RunPhase.READY:
+            return False
+        if turn.agent_slug == agent_slug and StageTurn.part_of(turn) == StageTurn.part(role):
+            return True
+        SessionEnding().ask(turn)
+        return False
 
     @classmethod
     def wait_on_busy(cls, task: Task) -> ActionResult | None:

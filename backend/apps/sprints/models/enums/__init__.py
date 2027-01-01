@@ -9,6 +9,7 @@ from .flow_role import FlowRole
 from .flow_wait_reason import FlowWaitReason
 from .goal_state import GoalState
 from .raised_from import RaisedFrom
+from .review_ask_outcome import ReviewAskOutcome
 from .sandbox_scope import SandboxScope
 from .test_left import TestLeft
 
@@ -22,6 +23,7 @@ __all__ = [
     'FlowWaitReason',
     'GoalState',
     'RaisedFrom',
+    'ReviewAskOutcome',
     'SandboxScope',
     'TestLeft',
 ]
