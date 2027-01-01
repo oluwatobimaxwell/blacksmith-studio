@@ -25,7 +25,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-tickets.dark.webp">
-  <img alt="The studio: a chat with the agent beside the sprint's tickets" src="docs/images/studio-tickets.light.webp">
+  <img alt="The studio: a ticket's chat with the agent beside the project's work board" src="docs/images/studio-tickets.light.webp">
 </picture>
 
 ## What Studio is
@@ -44,34 +44,53 @@ You run it on your own servers, with your own model keys.
 
 - **One agent, every level of the work.** Planning, code, review, artifacts, infrastructure and security share one
   workspace, so the agent works with the whole picture rather than one file at a time.
+- **Work that moves on its own.** With Flow, tickets go from Backlog to Done through stages, each with its own agent to
+  plan, review, test and ship, while every ticket keeps a person who owns it.
 - **Any model provider.** DeepSeek, Anthropic's Claude or OpenAI. Studio defaults to DeepSeek for its low price and its
   reliability on long agent runs, and you can switch with one setting.
 - **Your servers, your data.** Self-hosted, with no telemetry and no licence check. Code, conversations and documents
   stay on your servers and in your own accounts, and you pay your model provider directly, with no markup.
-- **Built to extend.** Connect tools over MCP, give the agent new skills and tools, and build your own product on top
-  of Studio's apps.
+- **Built to extend.** Connect tools over MCP, give the agent new skills and tools, and have it build apps your team
+  uses inside Studio.
 
 ## What you can do
 
 ### Plan the work together
 
-Backlog, sprints and a board, with every ticket owned by a person. The agent drafts a sprint from a goal, splits and
-assigns tickets, and flags what is blocked.
+One board for the project's work, from Backlog through Plan, Specs, Build, Review, Test and Deploy to Done, with every
+ticket owned by a person. What waits on you sits at the top, and each stage has a limit, so the team finishes work
+before starting more. Prefer sprints? A project can plan in sprints instead.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sprint-board.dark.webp">
-  <img alt="The sprint board" src="docs/images/sprint-board.light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/work-board.dark.webp">
+  <img alt="The work board, with what waits on you above the stages" src="docs/images/work-board.light.webp">
+</picture>
+
+### Let the work move on its own
+
+Turn a stage automatic and Flow hands each ticket that enters it to that stage's agent. A planner writes the intent
+and the spec, a reviewer checks them and then the code, a tester runs the ticket's test cases on its preview, and a
+releaser merges it once everything passes. Each ticket shows where it is and what each stage left.
+
+While a stage's agent works, a box over the chat shows what it did, what it is on now and its task list. Pause it,
+tell it something, or move the ticket on. If it gets stuck or the model provider fails, the ticket goes back to its
+owner saying why, and Continue picks the work up where it stopped. More in [docs/flow-automation.md](docs/flow-automation.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-ticket.dark.webp">
+  <img alt="A ticket's stages, from Backlog to Done, beside what it does" src="docs/images/flow-ticket.light.webp">
 </picture>
 
 ### Hand tickets to the agent
 
 Open a ticket and talk to the agent in its chat. It works in a sandbox of its own: it reads the codebase, makes the
-change, runs the tests and pushes a branch, showing every step as it goes. Ask it to plan first, explain the code or
-list what is unclear, with commands like `/plan`, `/explain` and `/questions`.
+change, runs the tests and pushes a branch, showing every step as it goes and keeping a task list you can follow. Ask
+it to plan first, explain the code or list what is unclear, with commands like `/plan`, `/explain` and `/questions`.
+Each workspace sees its sandboxes as machines, and can free one that sits idle.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/codebase-studio.dark.webp">
-  <img alt="A session with the agent, its pull request and connectors" src="docs/images/codebase-studio.light.webp">
+  <img alt="A session with the agent, its task list, pull request and checks" src="docs/images/codebase-studio.light.webp">
 </picture>
 
 ### Review every line before it merges
@@ -107,6 +126,17 @@ change.
     </td>
   </tr>
 </table>
+
+### Build the apps your team needs
+
+Ask the agent for a tool, and it builds a Studio app: screens made with Studio's UI kit, and a backend if it needs one,
+with an SDK to read the project's data and send email in Studio's template. An app opens as a tab beside the
+chat, keeps its own icon, and goes to the whole workspace once you publish it. More in [docs/app-builder.md](docs/app-builder.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-apps.dark.webp">
+  <img alt="The project's apps" src="docs/images/studio-apps.light.webp">
+</picture>
 
 ### Run your infrastructure
 
@@ -155,6 +185,8 @@ Studio's agents run on the provider you choose. Set it once for the instance.
   instructions, one folder each, in `backend/services/claude_code/plugin/skills`.
 - **Agent tools.** The agent's tools are grouped by capability (planning, code, writing, infrastructure, security,
   GitHub) and register themselves, in `backend/studio/agent/tools`. A new tool is one class.
+- **Apps.** Screens and backends built on Studio's SDK and UI kit, made by the agent in a chat or from your terminal
+  with the apps CLI. See [docs/apps-framework.md](docs/apps-framework.md).
 - **Your own product on top.** Studio's backend loads extra Django apps and settings, and its image takes your code as
   an overlay at build time, so a product can build on Studio without forking it.
 
