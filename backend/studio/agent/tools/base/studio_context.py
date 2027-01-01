@@ -27,6 +27,9 @@ class StudioContext:
     review_header: Callable[[str], str] = field(default=lambda slug: '', repr=False)
     #: The ticket the chat is about, if any.
     task: Any = None
+    #: In a studio chat, the ticket the stage turn under way was asked about (the reviewer reviewing it there), if any.
+    #: The chat stays the subject: its checklist and branch are still the chat's.
+    asked_ticket: Any = None
     #: The studio chat (project session) the call comes from, if any.
     session: Any = None
     #: The plain chat the call comes from, if any.
@@ -47,6 +50,11 @@ class StudioContext:
     def subject(self) -> Any:
         """What the chat's work is about: its ticket, else its studio chat; None in a plain chat about neither."""
         return self.task if self.task is not None else self.session
+
+    @property
+    def ticket(self) -> Any:
+        """The ticket a ticket-only tool works on: the chat's own, else the one its stage turn was asked about."""
+        return self.task if self.task is not None else self.asked_ticket
 
     @property
     def what(self) -> str:

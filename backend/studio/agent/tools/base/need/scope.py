@@ -17,7 +17,7 @@ class Scope:
 
     @staticmethod
     def has_ticket(ctx: StudioContext) -> bool:
-        return ctx.task is not None
+        return ctx.ticket is not None
 
     @staticmethod
     def has_subject(ctx: StudioContext) -> bool:

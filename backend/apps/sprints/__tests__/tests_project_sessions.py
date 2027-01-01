@@ -330,20 +330,32 @@ class SessionToolsTests(APITestCase):
         self.assertEqual(status, 409)
         self.assertIn("ticket's chat", text)
 
-    def test_should_work_on_the_ticket_a_stage_turn_in_the_chat_was_asked_about(self) -> None:
-        sprint = seed_sprint(self.project)
-        ticket = Task.objects.create(sprint=sprint, code='TST-1', title='Ticket', status=TaskStatus.REVIEW)
-        session = ProjectSession.objects.get(project=self.project)
+    def stage_turn(self, role: str) -> Task:
+        """A stage turn under way in the chat, asked about a ticket in `role`'s part."""
+        ticket = Task.objects.create(sprint=seed_sprint(self.project), code='TST-1', title='Ticket', status=TaskStatus.REVIEW)
         TaskRun.objects.create(
-            session=session, agent_slug='lars', state=TaskRunState.RUNNING,
-            flow=StageTurn.reviewer(ticket, 'lars'),
+            session=ProjectSession.objects.get(project=self.project), agent_slug='lars', state=TaskRunState.RUNNING,
+            flow={**StageTurn.reviewer(ticket, 'lars'), 'role': role},
         )
+        return ticket
+
+    def test_should_work_on_the_ticket_a_stage_turn_in_the_chat_was_asked_about(self) -> None:
+        self.stage_turn('reviewer')
 
         status, text = self.ask('post_review', summary='Fine.', findings=[])
 
         # Past the ticket check, to the ticket's own answer: it has no pull request.
         self.assertEqual(status, 409)
         self.assertIn('No pull request is linked', text)
+
+    def test_should_save_a_stage_turns_test_cases_in_the_chat_it_runs_in(self) -> None:
+        self.stage_turn('tester')
+        case = {'kind': 'ticket', 'title': 'Opens', 'steps': 'Open it.', 'expected': 'It opens.', 'ticket': 'TST-1'}
+
+        status, text = self.ask('save_test_cases', cases=[case])
+
+        self.assertEqual(status, 200, text)
+        self.assertIn("Saved 1 test case to the chat's QA checklist", text)
 
     def test_should_show_variables_without_a_secrets_value(self) -> None:
         staging = DeployTargets.of(DeploySetups.of(self.project), 'staging') or DeployTargets.create(DeploySetups.of(self.project), name='Staging', kind='staging')
