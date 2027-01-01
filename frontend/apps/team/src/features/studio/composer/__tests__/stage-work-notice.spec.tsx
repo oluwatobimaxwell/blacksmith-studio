@@ -16,12 +16,14 @@ const stage = (over: Partial<StageAtWork> = {}): StageAtWork => ({
     runId: 'r1',
     turns: [],
   },
+  moveId: 'm1',
   taskId: 't1',
   taskCode: 'BACKLOG-010',
   state: 'working',
   summary: 'Read 18 files, ran 65 commands',
   now: 'Running npx vitest run',
   todo: null,
+  isQueued: false,
   ...over,
 })
 

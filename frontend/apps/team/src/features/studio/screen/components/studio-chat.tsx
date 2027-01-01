@@ -31,6 +31,9 @@ import { TicketChoiceCard } from '../../composer/components/ticket-choice-card'
 import { PlanningMarker } from '../../composer/components/planning-marker'
 import { StudioComposer } from '../../composer/components/studio-composer'
 import { ChatSurface } from '../../conversation/components/chat-surface'
+import { StageBoxContext } from '../../conversation/components/stage-box-context'
+import { WaitingCard } from '../../conversation/components/waiting-card'
+import { useStageBoxLines } from '../../conversation/hooks/use-stage-box-lines'
 import type { OlderMessages } from '../../conversation/components/conversation'
 import { ReviewingLine } from '../../review/components/reviewing-line'
 import { EmptyConversation } from '../../conversation/components/empty/empty-conversation'
@@ -97,6 +100,7 @@ export function StudioChat({
   const workingTodo = useWorkingTodo(items)
   const stageWork = useStageAtWork(items)
   const stageContinue = useStageContinue(stageWork?.taskId ?? '')
+  const stageLines = useStageBoxLines(stageWork)
   const serverCommands = useStudioServerCommands({ projectId, target, items, canAnswer: !composer.isDisabled })
   const agentProposals = useStudioAgentProposals({ projectId, target, canAnswer: !composer.isDisabled })
   const suggestion = useStudioSuggestion(items)
@@ -131,40 +135,46 @@ export function StudioChat({
       <ServerCommandsContext.Provider value={serverCommands}>
         <AgentProposalsContext.Provider value={agentProposals}>
           <PreviewStepsProvider projectId={projectId} target={target} work={work}>
-            <ChatSurface
-              items={items}
-              isLoading={isLoading}
-              older={older}
-              cast={cast}
-              currentUserId={currentUserId}
-              prUrl={prUrl}
-              waiting={waiting}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              outbox={composer.outbox}
-              onResend={composer.isDisabled ? null : composer.send}
-              header={header}
-              footer={<ReviewingLine projectId={projectId} work={work} isCard />}
-              empty={empty}
-              composer={input}
-              aboveComposer={
-                <>
-                  {!waiting && <MachineNoticeCard notice={machineNotice} />}
-                  <StageWorkNotice
-                    stage={stageWork}
-                    send={composer.isDisabled ? null : composer.sendMessage}
-                    onContinue={stageContinue.proceed}
-                    isContinuing={stageContinue.isContinuing}
-                    onSelect={onSelect}
-                  />
-                  <TaskListNotice tasks={workingTodo} />
-                  {!composer.isDisabled && <GithubReconnectBanner teammateName={cast.teammate.name} />}
-                  <BrowserNoticesOffer isWorking={controls.isReplying} teammateName={cast.teammate.name} />
-                  <TicketChoiceCard choice={composer.ticketChoice} />
-                  {questions.isPlanning && <PlanningMarker />}
-                </>
-              }
-            />
+            <StageBoxContext.Provider value={stageLines}>
+              <ChatSurface
+                items={items}
+                isLoading={isLoading}
+                older={older}
+                cast={cast}
+                currentUserId={currentUserId}
+                prUrl={prUrl}
+                waiting={waiting}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                outbox={composer.outbox}
+                onResend={composer.isDisabled ? null : composer.send}
+                header={header}
+                footer={<ReviewingLine projectId={projectId} work={work} isCard />}
+                empty={empty}
+                composer={input}
+                aboveComposer={
+                  <>
+                    {!waiting && <MachineNoticeCard notice={machineNotice} />}
+                    {waiting && stageWork?.isQueued ? (
+                      <WaitingCard waiting={waiting} />
+                    ) : (
+                      <StageWorkNotice
+                        stage={stageWork}
+                        send={composer.isDisabled ? null : composer.sendMessage}
+                        onContinue={stageContinue.proceed}
+                        isContinuing={stageContinue.isContinuing}
+                        onSelect={onSelect}
+                      />
+                    )}
+                    <TaskListNotice tasks={workingTodo} />
+                    {!composer.isDisabled && <GithubReconnectBanner teammateName={cast.teammate.name} />}
+                    <BrowserNoticesOffer isWorking={controls.isReplying} teammateName={cast.teammate.name} />
+                    <TicketChoiceCard choice={composer.ticketChoice} />
+                    {questions.isPlanning && <PlanningMarker />}
+                  </>
+                }
+              />
+            </StageBoxContext.Provider>
           </PreviewStepsProvider>
         </AgentProposalsContext.Provider>
       </ServerCommandsContext.Provider>

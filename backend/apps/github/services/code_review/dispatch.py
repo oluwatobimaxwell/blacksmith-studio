@@ -34,7 +34,7 @@ class ReviewDispatch:
         from apps.github.services.code_review.runners import ReviewRunners
 
         ReviewPlan.require(task)
-        ReviewRunners.current().review(task, on_commit=on_commit)
+        ReviewRunners.current(task).review(task, on_commit=on_commit)
 
     @staticmethod
     def reply(task: Task) -> None:

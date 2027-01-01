@@ -97,7 +97,7 @@ export function MachineDetail({ machine, rebuild }: Props) {
                 </Flex>
               ) : (
                 <Text fontSize="12.5px" color="ink.muted" py="6px">
-                  Not recorded for this machine.
+                  Not recorded for this agent computer.
                 </Text>
               )}
             </PanelSection>

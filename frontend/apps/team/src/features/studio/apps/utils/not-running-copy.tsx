@@ -15,8 +15,8 @@ export function notRunningCopy({ developer, ranIn, canRunHere, isOwnChat }: Inpu
   if (canRunHere) return 'Start it in dev in this chat to open it here. It keeps running while the chat works.'
   if (ranIn === 'chat')
     return isOwnChat
-      ? 'This app runs in one of your chats, and its machine is asleep. It starts again when the chat next works.'
-      : `This app runs in one of ${developer}'s chats, and its machine is asleep. It starts again when that chat next works.`
+      ? 'This app runs in one of your chats, and its agent computer is asleep. It starts again when the chat next works.'
+      : `This app runs in one of ${developer}'s chats, and its agent computer is asleep. It starts again when that chat next works.`
   return (
     <>
       This app runs from {developer}'s machine. Run{' '}

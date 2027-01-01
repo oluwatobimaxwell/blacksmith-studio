@@ -6,5 +6,5 @@ export function flowLimitHelper(limit: FlowLimit | null | undefined): string {
   if (!limit) return 'Auto follows the size of the team.'
   const team = `Auto is ${limit.people * limit.per_person}: ${teamShare(limit)}.`
   if (limit.sandboxes === null) return team
-  return `${team} Never more than ${limit.sandboxes}, the sandboxes the workspace may run at once.`
+  return `${team} Never more than ${limit.sandboxes}, the agent computers the workspace may run at once.`
 }

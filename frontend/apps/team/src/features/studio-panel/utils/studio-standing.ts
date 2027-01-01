@@ -10,7 +10,7 @@ export function studioStanding(sessions: readonly Pick<ProjectSession, 'latest_r
   const working = tones.filter((tone) => tone === 'working').length
   if (working) return { tone: 'working', text: `${pluralize('chat', working, true)} working` }
   const waiting = tones.filter((tone) => tone === 'waiting').length
-  if (waiting) return { tone: 'waiting', text: `${pluralize('chat', waiting, true)} waiting for a machine` }
+  if (waiting) return { tone: 'waiting', text: `${pluralize('chat', waiting, true)} waiting for an agent computer` }
   const ready = tones.filter((tone) => tone === 'ready').length
   if (ready) return { tone: 'ready', text: `${pluralize('chat', ready, true)} ready` }
   return { tone: 'idle', text: '' }

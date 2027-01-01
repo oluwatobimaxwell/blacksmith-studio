@@ -3,7 +3,7 @@ import type { PanelDelete } from '../hooks/use-panel-delete'
 
 /** What deleting a studio chat does. */
 const STUDIO_CHAT_GOES =
-  'It leaves your history, and its session and sandbox end. Anything it pushed stays on its branch.'
+  'It leaves your history, and its session and agent computer end. Anything it pushed stays on its branch.'
 
 interface Props {
   chats: PanelDelete

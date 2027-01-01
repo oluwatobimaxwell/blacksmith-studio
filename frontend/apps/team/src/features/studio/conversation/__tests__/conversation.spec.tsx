@@ -43,7 +43,7 @@ async function openFolds() {
   for (const fold of screen.queryAllByRole('button', { expanded: false })) await userEvent.click(fold)
 }
 
-/** A turn waiting for a machine since half past ten. */
+/** A turn waiting for an agent computer since half past ten. */
 const WAITING = { reason: '', since: '2026-12-30T10:30:00Z', projectId: 'p1', isTryingAgain: false }
 
 describe('Conversation', () => {
@@ -183,7 +183,7 @@ describe('Conversation', () => {
       { waiting: { ...WAITING, reason: 'Maya is finishing TFNFIO-002 first.' } },
     )
 
-    expect(screen.getByText('Waiting for a machine')).toBeInTheDocument()
+    expect(screen.getByText('Waiting for an agent computer')).toBeInTheDocument()
     expect(screen.getByText('Maya is finishing TFNFIO-002 first.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'See sandboxes' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()

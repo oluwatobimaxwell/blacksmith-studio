@@ -23,7 +23,7 @@ class RunReviewAgent(StageAgentAction):
     def applies(self, step: FlowStep) -> bool:
         from apps.github.services.code_review.runners import ReviewRunners
 
-        return ReviewRunners.in_chat()
+        return ReviewRunners.in_chat(step.task)
 
     def run(self, step: FlowStep) -> ActionResult:
         if (ended := ReviewEntry.without_review(step, claim=not step.resumes)) is not None:

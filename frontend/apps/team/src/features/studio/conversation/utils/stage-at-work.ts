@@ -12,6 +12,8 @@ import { todoOverComposer } from './working-todo'
 export interface StageAtWork {
   /** Its part, with its answers to the person since folded in. */
   item: SubAgentItem
+  /** The move that asked it, its own id; '' when the chat has not shown it. */
+  moveId: string
   /** The ticket it works, its id and its code, "BACKLOG-010"; '' when the chat has not shown its move. */
   taskId: string
   taskCode: string
@@ -24,6 +26,9 @@ export interface StageAtWork {
   now: string
   /** Its task list while some of it is left. */
   todo: TodoTask[] | null
+  /** Its latest turn, folded into its part, was asked for and has not started: the chat's waiting card has no line of
+   *  its own to sit on. */
+  isQueued: boolean
 }
 
 /** The stage agent to keep over the composer: the chat's latest stage part, while its turn works or its stage is still
@@ -53,6 +58,7 @@ export function stageAtWork(items: readonly TimelineItem[]): StageAtWork | null 
   const steps = item.turns.flatMap((turn) => turn.blocks.flatMap((block) => (block.type === 'work' ? block.steps : [])))
   return {
     item,
+    moveId: move?.id ?? '',
     taskId: move?.task_id ?? '',
     taskCode: move?.task_code ?? '',
     state,
@@ -63,6 +69,7 @@ export function stageAtWork(items: readonly TimelineItem[]): StageAtWork | null 
       stopped: () => move?.stopped ?? '',
     }[state](),
     todo: todoOverComposer(item.turns),
+    isQueued: folded && item.turns[item.turns.length - 1]?.status === 'queued',
   }
 }
 

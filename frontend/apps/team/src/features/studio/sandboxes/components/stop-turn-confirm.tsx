@@ -19,7 +19,7 @@ export function StopTurnConfirm({ entry, isStopping, onStop, onKeep }: Props) {
       onConfirm={onStop}
       isLoading={isStopping}
       intent="danger"
-      title={`Stop ${who}'s turn to free this sandbox?`}
+      title={`Stop ${who}'s turn to free this agent computer?`}
       confirmLabel="Stop and free"
       cancelLabel="Keep it working"
       description={
@@ -31,8 +31,8 @@ export function StopTurnConfirm({ entry, isStopping, onStop, onKeep }: Props) {
           <Text variant="muted">
             • The reply ends where it is; anything it was about to do is not done.
             <br />• What it changed so far is pushed to its branch, so no work is lost.
-            <br />• Its machine then goes to the turn that has waited longest.
-            <br />• The chat carries on with its next message, on a fresh sandbox if it needs one.
+            <br />• The computer then goes to the turn that has waited longest.
+            <br />• The chat carries on with its next message, on a fresh agent computer if it needs one.
           </Text>
         </VStack>
       }

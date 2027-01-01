@@ -47,7 +47,7 @@ describe('branchSyncCopy', () => {
 
   it('should leave two histories that both moved to the teammate', () => {
     expect(branchSyncCopy(read({ ahead: 1, behind: 1 }))).toEqual({
-      text: 'The machine and GitHub have both moved on',
+      text: 'The agent computer and GitHub have both moved on',
       tone: 'warning',
       canSync: false,
     })

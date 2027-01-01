@@ -15,7 +15,7 @@ export function EndSessionConfirm({ controls, teammateName }: Props) {
       onConfirm={controls.endSession}
       isLoading={controls.isEnding}
       title={`End the session with ${teammateName}?`}
-      description="Any changes not yet pushed are saved to the ticket's branch, and the sandbox is freed. Your next message starts a new session."
+      description="Any changes not yet pushed are saved to the ticket's branch, and the agent computer is freed. Your next message starts a new session."
       confirmLabel="End session"
     />
   )

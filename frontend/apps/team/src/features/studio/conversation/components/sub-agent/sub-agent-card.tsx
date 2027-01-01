@@ -4,6 +4,8 @@ import { ChatStep, ChatStepAction, Text } from '@blacksmith/ui-kit'
 import type { PanelSelection } from '../../../side-panel/hooks/use-side-panel'
 import { subAgentLastWords, subAgentStatus, subAgentTitle } from '../../utils/sub-agent-state'
 import { SUB_AGENT_STATUS_BADGE } from '../../utils/sub-agent-status-badge'
+import { standingBesideBox } from '../../utils/standing-beside-box'
+import { useStageBox } from '../stage-box-context'
 import type { SubAgentItem } from '../../utils/timeline-types'
 
 interface Props {
@@ -16,6 +18,7 @@ interface Props {
  *  it last said. Its whole transcript opens in the panel. */
 export const SubAgentCard = memo(function SubAgentCard({ item, isSelected, onSelect }: Props) {
   const lastWords = subAgentLastWords(item)
+  const box = useStageBox()
   return (
     <ChatStep
       icon={Bot}
@@ -24,7 +27,7 @@ export const SubAgentCard = memo(function SubAgentCard({ item, isSelected, onSel
           {subAgentTitle(item)}
         </Text>
       }
-      standing={SUB_AGENT_STATUS_BADGE[subAgentStatus(item)]}
+      standing={standingBesideBox(SUB_AGENT_STATUS_BADGE[subAgentStatus(item)], box?.itemId === item.id)}
       actions={
         <ChatStepAction onClick={() => onSelect({ type: 'sub-agent', id: item.id, item })}>Transcript</ChatStepAction>
       }

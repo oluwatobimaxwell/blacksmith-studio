@@ -17,14 +17,16 @@ describe('sandbox words', () => {
   })
 
   it('should count the workspace’s machines against its limit', () => {
-    expect(machinesInUse(3, 4)).toBe('3 of 4 machines in use across this workspace')
-    expect(machinesInUse(1, null)).toBe('1 machine in use across this workspace')
+    expect(machinesInUse(3, 4)).toBe('3 of 4 agent computers in use across this workspace')
+    expect(machinesInUse(1, null)).toBe('1 agent computer in use across this workspace')
   })
 
   it('should say why there is none to free', () => {
-    expect(noSandboxWords('project', 2).description).toMatch(/^The 2 machines in use belong to projects you can't open/)
-    expect(noSandboxWords('project', 0).description).toMatch(/not waiting for room/)
-    expect(noSandboxWords('others', 3).title).toBe('No other project has a sandbox running')
+    expect(noSandboxWords('project', 2, true).description).toMatch(
+      /^The 2 agent computers in use belong to projects you can't open/,
+    )
+    expect(noSandboxWords('project', 0, true).description).toMatch(/not waiting for room/)
+    expect(noSandboxWords('others', 3, true).title).toBe('No other project has an agent computer running')
   })
 
   it('should name the project when the list spans several', () => {

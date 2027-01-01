@@ -31,9 +31,9 @@ describe('searchPlace', () => {
     expect(searchPlace('branch', 'feat/a')).toEqual({ branch: 'feat/a', text: '' })
     expect(searchPlace('machine', 'feat/a')).toEqual({
       branch: 'feat/a',
-      text: ' on the machine, with what is not pushed',
+      text: ' on the agent computer, with what is not pushed',
     })
-    expect(searchPlace('machine', '')).toEqual({ branch: '', text: 'the machine, with what is not pushed' })
+    expect(searchPlace('machine', '')).toEqual({ branch: '', text: 'the agent computer, with what is not pushed' })
     expect(searchPlace('default_branch', 'feat/a').text).toBe('the default branch, until this ticket has one')
   })
 })

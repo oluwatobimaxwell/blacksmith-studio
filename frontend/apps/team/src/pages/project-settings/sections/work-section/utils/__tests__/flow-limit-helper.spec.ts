@@ -10,7 +10,7 @@ describe('flowLimitHelper', () => {
 
   it("should say Build is held to the workspace's sandboxes", () => {
     expect(flowLimitHelper({ ...limit, sandboxes: 3 })).toBe(
-      'Auto is 4: 2 people, 2 each. Never more than 3, the sandboxes the workspace may run at once.',
+      'Auto is 4: 2 people, 2 each. Never more than 3, the agent computers the workspace may run at once.',
     )
   })
 

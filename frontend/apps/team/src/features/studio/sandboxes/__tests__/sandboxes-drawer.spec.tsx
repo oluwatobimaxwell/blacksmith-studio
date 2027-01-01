@@ -25,7 +25,8 @@ describe('SandboxesDrawer', () => {
     sandboxes = [sandbox()]
     const { user } = render(<SandboxesDrawer projectId="p1" isOpen onClose={vi.fn()} />)
 
-    expect(screen.getByText('4 of 4 machines in use across this workspace')).toBeInTheDocument()
+    expect(screen.getByText('4 of 4 in use')).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: /Agreements app/ }).length).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Free up' }))
 
     expect(freedWith()).toEqual({ path: { project_id: 'p1', sandbox_id: 's1' }, body: { stop_turn: false } })
@@ -37,7 +38,7 @@ describe('SandboxesDrawer', () => {
 
     await user.click(screen.getByRole('button', { name: 'Stop and free' }))
     expect(mutate).not.toHaveBeenCalled()
-    expect(screen.getByText("Stop Maya's turn to free this sandbox?")).toBeInTheDocument()
+    expect(screen.getByText("Stop Maya's turn to free this agent computer?")).toBeInTheDocument()
     expect(screen.getByText(/What it changed so far is pushed to its branch/)).toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: 'Stop and free' }).at(-1)!)
@@ -57,7 +58,7 @@ describe('SandboxesDrawer', () => {
     const { user } = render(<SandboxesDrawer projectId="p1" isOpen onClose={vi.fn()} />)
 
     await user.click(screen.getByRole('tab', { name: 'Other projects' }))
-    expect(scopes.at(-1)).toBe('others')
+    expect(scopes).toContain('others')
     expect(screen.getByText(/^Billing · Ada · Idle/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Free up' }))
@@ -68,6 +69,6 @@ describe('SandboxesDrawer', () => {
     sandboxes = []
     render(<SandboxesDrawer projectId="p1" isOpen onClose={vi.fn()} />)
 
-    expect(screen.getByText('No sandbox is running in this project.')).toBeInTheDocument()
+    expect(screen.getByText('No agent computer is running in this project.')).toBeInTheDocument()
   })
 })

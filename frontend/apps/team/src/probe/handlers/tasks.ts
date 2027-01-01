@@ -4,6 +4,7 @@ import { LEDGER } from '../ledger/ids'
 import { LEDGER_TICKETS } from '../ledger/tickets'
 import { ticketPullRequest } from '../ledger/ticket-pull-request'
 import { onePage } from './page'
+import { LEDGER_SANDBOXES } from '../ledger/sandboxes'
 
 const api = (path: string) => `${LEDGER.apiUrl}${path}`
 
@@ -14,6 +15,8 @@ export const ledgerTaskHandlers = [
     const sprintId = new URL(request.url).searchParams.get('sprint_id')
     return HttpResponse.json(onePage(sprintId === LEDGER.backlogId ? LEDGER_BACKLOG_TICKETS : LEDGER_TICKETS))
   }),
+  // The workspace's agent computers, as the sidebar's foot and their drawer read them.
+  http.get(api('/api/tasks/projects/:projectId/sandboxes'), () => HttpResponse.json(LEDGER_SANDBOXES)),
   http.get(api('/api/tasks/:id/'), ({ params }) => {
     const ticket = [...LEDGER_TICKETS, ...LEDGER_BACKLOG_TICKETS].find((one) => one.id === params.id)
     return ticket ? HttpResponse.json(ticket) : HttpResponse.json({ detail: 'Not found.' }, { status: 404 })

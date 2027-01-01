@@ -5,9 +5,9 @@ describe('sessionStopCopy', () => {
   it('should name the teammate whose sandbox stopped and say the next message starts fresh', () => {
     const copy = sessionStopCopy('unresponsive', 'Maya')
 
-    expect(copy).toContain("Maya's sandbox stopped responding")
+    expect(copy).toContain("Maya's computer stopped responding")
     expect(copy).toContain('saved on the branch')
-    expect(copy).toContain('fresh sandbox')
+    expect(copy).toContain('fresh agent computer')
   })
 
   it('should say a session that lost its worker was stopped for you', () => {

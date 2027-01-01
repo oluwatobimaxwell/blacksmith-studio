@@ -15,10 +15,10 @@ describe('machineNotice', () => {
   })
 
   it('should say what became of the sandbox, and what the next message does', () => {
-    expect(machineNotice(false, machine('archived'), 'Ada')?.title).toBe("Ada's sandbox is paused")
+    expect(machineNotice(false, machine('archived'), 'Ada')?.title).toBe("Ada's computer is paused")
     expect(machineNotice(false, machine('failed', 'The image could not be pulled.'), 'Ada')?.text).toBe(
       'The image could not be pulled. Your next message tries again.',
     )
-    expect(machineNotice(false, machine('lost'), 'Ada')?.title).toBe("Ada's sandbox stopped")
+    expect(machineNotice(false, machine('lost'), 'Ada')?.title).toBe("Ada's computer stopped")
   })
 })

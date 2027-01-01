@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { useLocalStorage } from '@blacksmith/ui-kit'
 import { useWorkspaceSandboxes } from '@/api/hooks/project-sandboxes'
 import { machineItems, sandboxEntries, sandboxNote, useSandboxFreeing } from '@/features/studio/sandboxes'
-import { fullWords, MACHINE_VIEW_KEY, sandboxCounts, sandboxHeadline, type MachineView } from '../utils'
+import { sandboxHeadline } from '@/features/studio/sandboxes'
+import { fullWords, MACHINE_VIEW_KEY, sandboxCounts, type MachineView } from '../utils'
 
 /** The workspace's sandboxes for its settings: how full they are, whether a new turn would wait, and each one, freed
  *  through its own project, as a grid or a list. */

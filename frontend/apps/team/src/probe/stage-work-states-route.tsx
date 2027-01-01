@@ -2,6 +2,9 @@ import { Box, VStack } from '@chakra-ui/react'
 import { useSearchParams } from 'react-router-dom'
 import { Text } from '@blacksmith/ui-kit'
 import { StageWorkNotice } from '@/features/studio/composer/components/stage-work-notice'
+import { WaitingCard } from '@/features/studio/conversation/components/waiting-card'
+import type { RunWaiting } from '@/features/studio/conversation/utils/run-waiting'
+import { StageWorkLines } from './stage-work-lines'
 import type { StageAtWork } from '@/features/studio/conversation/utils/stage-at-work'
 import type { SubAgentItem } from '@/features/studio/conversation/utils/timeline-types'
 
@@ -17,6 +20,7 @@ const ITEM: SubAgentItem = {
 
 const WORKING: StageAtWork = {
   item: ITEM,
+  moveId: 'probe-move',
   taskId: 'probe-ticket',
   taskCode: 'BACKLOG-010',
   state: 'working',
@@ -42,6 +46,7 @@ const WORKING: StageAtWork = {
       status: 'pending',
     },
   ],
+  isQueued: false,
 }
 
 const WAITING: StageAtWork = {
@@ -69,7 +74,17 @@ const BUILDING: StageAtWork = {
   now: 'Editing src/components/drawer/Drawer.tsx',
 }
 
-const STATES: Record<string, StageAtWork> = { waiting: WAITING, stopped: STOPPED, build: BUILDING }
+const QUEUED: StageAtWork = { ...WORKING, summary: '', todo: null, isQueued: true }
+
+const NO_ROOM: RunWaiting = {
+  reason: 'Every sandbox of the workspace is in use. The tester starts as soon as one is free.',
+  since: '2027-01-01T07:14:00Z',
+  projectId: 'probe-project',
+  onTryAgain: () => undefined,
+  isTryingAgain: false,
+}
+
+const STATES: Record<string, StageAtWork> = { waiting: WAITING, stopped: STOPPED, build: BUILDING, queued: QUEUED }
 
 /** The Flow stage box over a chat's composer, for checking its design: at work (no state), stopped to wait for the
  *  person (`?state=waiting`), or stopped before it finished (`?state=stopped`); Build's teammate at work (`?state=build`). */
@@ -79,7 +94,17 @@ export function StageWorkStatesRoute() {
   return (
     <Box minH="100vh" bg="surface.canvas" display="flex" alignItems="flex-end" justifyContent="center" pb="xl">
       <VStack w="full" maxW="720px" spacing="sm" align="center">
-        <StageWorkNotice stage={stage} send={() => undefined} onContinue={() => undefined} onSelect={() => undefined} />
+        <StageWorkLines item={stage.item} />
+        {stage.isQueued ? (
+          <WaitingCard waiting={NO_ROOM} />
+        ) : (
+          <StageWorkNotice
+            stage={stage}
+            send={() => undefined}
+            onContinue={() => undefined}
+            onSelect={() => undefined}
+          />
+        )}
         <Box w="full" borderWidth="1px" borderColor="border.subtle" borderRadius="xl" px="md" py="md" minH="96px">
           <Text fontSize="sm" color="ink.faint">
             Message Tester

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectSandboxes } from '@blacksmith/api'
 import { sandbox } from '@/features/studio/sandboxes/__tests__/sandbox-fixture'
-import { fullWords, sandboxCounts, sandboxHeadline } from '../utils'
+import { sandboxHeadline } from '@/features/studio/sandboxes'
+import { fullWords, sandboxCounts } from '../utils'
 
 const usage = (over: Partial<ProjectSandboxes> = {}): ProjectSandboxes => ({
   in_use: 3,
@@ -30,9 +31,11 @@ describe('sandbox usage', () => {
   })
 
   it('should say a new turn waits while every one is in use', () => {
-    expect(fullWords(usage({ in_use: 4, is_full: true })).description).toMatch(/^All 4 of this workspace's sandboxes/)
+    expect(fullWords(usage({ in_use: 4, is_full: true })).description).toMatch(
+      /^All 4 of this workspace's agent computers/,
+    )
     expect(fullWords(usage({ limit: 1, in_use: 1, is_full: true, allowance: 1 })).description).toMatch(
-      /one sandbox is running/,
+      /one agent computer is running/,
     )
     expect(fullWords(usage({ limit: 2, in_use: 2, is_full: true })).description).toMatch(
       /^This server runs 2 at once and all are running/,

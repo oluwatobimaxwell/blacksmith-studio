@@ -20,7 +20,7 @@ export function FileConflict({ path, draft, conflict, editing }: Props) {
     <Flex direction="column" h="full" minH={0} bg="surface.canvas">
       <FilePanelHeader path={path} status={<FileEditStatus isDirty isSaving={editing.isSaving} />}>
         <Button variant="ghost" size="xs" onClick={editing.takeTheirs} isDisabled={editing.isSaving || theirs === null}>
-          Use the machine's
+          Use the agent computer's
         </Button>
         <Button
           variant="primary"
@@ -34,17 +34,17 @@ export function FileConflict({ path, draft, conflict, editing }: Props) {
       </FilePanelHeader>
       <Box px="md" pt="sm">
         <Alert intent="warning">
-          This file changed on the machine while you were editing it. Choose which version to keep.
+          This file changed on the agent computer while you were editing it. Choose which version to keep.
         </Alert>
       </Box>
       <SimpleGrid columns={2} px="md" pt="sm" pb="xs" flexShrink={0}>
-        <Text variant="eyebrow">On the machine</Text>
+        <Text variant="eyebrow">On the agent computer</Text>
         <Text variant="eyebrow">Yours</Text>
       </SimpleGrid>
       {theirs === null ? (
         <Center flex={1} flexDirection="column" gap="sm">
           <Spinner size="sm" />
-          <Text variant="muted">Reading the machine's copy. Your changes are kept.</Text>
+          <Text variant="muted">Reading the agent computer's copy. Your changes are kept.</Text>
           <Flex gap="sm">
             <Button variant="secondary" size="xs" onClick={conflict.readAgain}>
               Read again
