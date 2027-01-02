@@ -24,6 +24,9 @@ class StageQueueEntry(BaseModel):
     agent_slug = models.CharField(max_length=64, blank=True, default='')
     #: Flow's own move (`force`): sent back by a review or a failed test case, or carried on by a check passing.
     forced = models.BooleanField(default=False)
+    #: The draft part (`FlowDraftPart`) whose approval asked for the move, or '': it waits only while the project still
+    #: moves a ticket on once that part is approved, and the part is still approved.
+    approved_part = models.CharField(max_length=16, blank=True, default='')
     state = models.CharField(max_length=10, choices=StageQueueState.choices, default=StageQueueState.WAITING)
     dropped_because = models.CharField(max_length=10, choices=StageQueueDrop.choices, blank=True, default='')
     #: Why a rule refused it when its turn came, in a sentence for the person.

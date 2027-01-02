@@ -69,6 +69,9 @@ class StageQueue:
             if entry is not None and entry.stage != self.stage:
                 self._drop(entry, WaitEnds(StageQueueDrop.REPLACED))  # Published with the new wait below.
                 entry = None
+            if entry is not None and entry.approved_part:
+                entry.approved_part = ''  # Asked again, so no longer only the approval's move.
+                entry.save(update_fields=['approved_part', 'updated_at'])
             if entry is None:
                 StageQueueEntry.objects.create(
                     task=task,
@@ -80,6 +83,11 @@ class StageQueue:
                 )
                 self._changed(self.project)
             return self.place_of(task)
+
+    @staticmethod
+    def asked_by_approval(task: Task, part: str) -> None:
+        """The wait `task` was just held for is the move approving `part` asks (`BaseDraft.move_on`)."""
+        StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING).update(approved_part=part)
 
     def place_of(self, task: Task) -> int:
         """Where `task` stands in line, counted from 1; 0 when it is not waiting here."""

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from apps.notifications.enums import NotificationEvent
+from apps.organizations.enums import ManagerRole, ManagerStatus, OrganizationKind
+from apps.organizations.models import Organization, OrganizationManager
+from apps.projects.models import Project
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.flow.services import FlowAutoPull
@@ -15,8 +19,18 @@ from apps.sprints.flow.services.flow_board import FlowBoard
 from apps.sprints.flow.services.owner_share_full import OwnerShareFull
 from apps.sprints.flow.services.stage_full import StageFull
 from apps.sprints.flow.services.stage_queue import StageQueue
-from apps.sprints.models import FlowSettings, StageQueueDrop, StageQueueEntry, StageQueueState, Task, TaskStatus
-from apps.sprints.services.__tests__._factories import actor_for
+from apps.sprints.flow.services.stage_queue_backfill import StageQueueBackfill
+from apps.sprints.models import (
+    FlowDraftPart,
+    FlowSettings,
+    StageQueueDrop,
+    StageQueueEntry,
+    StageQueueState,
+    Task,
+    TaskStatus,
+    TaskStatusChange,
+)
+from apps.sprints.services.__tests__._factories import actor_for, seed_user
 from apps.sprints.services.exceptions import TaskMutationError
 from apps.sprints.services.tasks.task_service import TaskService
 
@@ -276,3 +290,70 @@ class FlowStageQueueTests(FlowCase):
         ended = self.entry(task)
         self.assertEqual(ended.dropped_because, StageQueueDrop.REFUSED)
         self.assertIn('no longer on the project', ended.said)
+
+    def test_should_let_in_a_move_a_workspace_admin_asked_for_without_being_on_the_project(self) -> None:
+        admin = seed_user('admin@example.com')
+        org = Organization.objects.create(
+            name='Forge Team', slug='forge-team', kind=OrganizationKind.TEAM, created_by=self.owner,
+            billing_email='billing@forge.dev',
+        )
+        OrganizationManager.objects.create(
+            organization=org, user=admin, role=ManagerRole.ADMIN, status=ManagerStatus.ACTIVE,
+        )
+        Project.objects.filter(pk=self.project.pk).update(organization=org)
+        task = self.ticket(TaskStatus.BACKLOG)
+        with self.assertRaises(StageFull):
+            TaskService().set_task_status(actor=actor_for(admin), task=task, status=TaskStatus.PLAN, holds=True)
+
+        self.free(self.planning)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.PLAN)
+
+    def test_should_end_an_approvals_wait_once_moving_on_when_approved_is_switched_off(self) -> None:
+        task = self.ticket(TaskStatus.SPECS, description='Build it.')
+        StageQueueEntry.objects.create(
+            task=task, stage=TaskStatus.BUILD, from_status=TaskStatus.SPECS, asked_by=self.owner,
+            approved_part=FlowDraftPart.SPEC,
+        )
+        FlowSettings.objects.filter(project=self.project).update(advance_on_approval=False)
+
+        StageQueue(self.project, TaskStatus.BUILD).admit()
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.SPECS)
+        ended = self.entry(task)
+        self.assertEqual(ended.dropped_because, StageQueueDrop.REFUSED)
+        self.assertIn('switched off', ended.said)
+
+    def test_should_mark_a_wait_an_approval_asked_for_and_unmark_it_when_a_person_asks_the_move(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+        StageQueue.asked_by_approval(task, FlowDraftPart.INTENT)
+        self.assertEqual(self.entry(task).approved_part, FlowDraftPart.INTENT)
+
+        self.held(task)
+
+        self.assertEqual(self.entry(task).approved_part, '')
+
+    def test_should_backfill_once_the_waits_the_old_retries_owed(self) -> None:
+        approved = timezone.now()
+        task = self.ticket(TaskStatus.SPECS, description='Build it.')
+        Task.objects.filter(pk=task.pk).update(spec_approved_at=approved, spec_approved_by=self.owner)
+        TaskStatusChange.objects.create(
+            task=task,
+            from_status=TaskStatus.PLAN,
+            to_status=TaskStatus.SPECS,
+            changed_at=approved - timedelta(minutes=5),
+        )
+        not_owed = self.ticket(TaskStatus.SPECS, approved=False, description='Not yet.')
+
+        self.assertEqual(StageQueueBackfill().run(), 1)
+        self.assertEqual(StageQueueBackfill().run(), 0)
+
+        waiting = self.entry(task)
+        self.assertEqual(
+            (waiting.stage, waiting.from_status, waiting.approved_part, waiting.asked_by),
+            (TaskStatus.BUILD, TaskStatus.SPECS, FlowDraftPart.SPEC, self.owner),
+        )
+        self.assertFalse(StageQueueEntry.objects.filter(task=not_owed).exists())

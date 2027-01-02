@@ -91,7 +91,10 @@ without the move, when:
 
 - the entry was cancelled or replaced since the queue was read;
 - the ticket is no longer where the move was asked from;
-- whoever asked is no longer on the project. The move is made as them, never as somebody else;
+- whoever asked can no longer reach the project: not a member, nor an owner or admin of its team workspace. The
+  move is made as them, never as somebody else;
+- an approval asked for the move, and that part is no longer approved, or the project no longer moves a ticket on
+  once it is approved;
 - the move was forced past the checks (the work moving on by itself) and those checks no longer pass on the ticket
   as it is now: a new commit or failing CI while it waited.
 
@@ -137,3 +140,15 @@ An entry is dropped when:
 - **One queue every move goes through.** It removes room checks from the stages, but changes how every move is made.
 - **A queue only for moves a full stage turns away, outside the stages.** It keeps a separate place that has to know
   about every stage's room, as the pulls do today.
+
+## Upgrading
+
+Migration `0129_stage_queue_backfill` runs once (`StageQueueBackfill`). It puts in a queue the tickets the retries
+the queues replaced would still have moved:
+
+- a ticket approved since it entered Plan or Specs, on a project that moves tickets on once approved, waits for the
+  next stage as its approver's move;
+- a ticket whose review and CI passed in Review, or whose test cases passed in Test, waits as the check's move.
+
+A ticket a person dragged into a full stage before the upgrade was never owed a retry, so it needs asking again.
+
