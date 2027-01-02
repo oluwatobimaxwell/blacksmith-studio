@@ -7,7 +7,7 @@ describe('reviewRequestWords', () => {
     const words = reviewRequestWords({ github_pr_number: 11, latest_review_result: null }, 'Lars')
 
     expect(words.title).toBe('Request a review?')
-    expect(words.description).toBe('Lars will review PR #11. A ticket not yet in review moves to In review.')
+    expect(words.description).toBe('Lars will review PR #11. A ticket not yet in review is moved there first.')
   })
 
   it('should ask for another once a review has posted', () => {

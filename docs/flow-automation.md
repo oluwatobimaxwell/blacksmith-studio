@@ -17,7 +17,8 @@ The stage limits cap the work in flight. Only an urgent ticket, and work Flow it
 asks for, a failed test case, a push after the review, a reopened ticket), go in over a limit; a person dragging a
 card back waits for room like any other move. A move a full stage held up (a check passed, or an intent or spec
 approved with "move on when approved" or an automatic stage) is made once that stage has room, on every Flow project.
-A credit cap comes later.
+A credit cap comes later. [flow-stage-queue.md](flow-stage-queue.md) plans a queue in each stage, so a move a full
+stage turns away, a card dragged back included, waits its turn.
 
 ## Who is asked
 
