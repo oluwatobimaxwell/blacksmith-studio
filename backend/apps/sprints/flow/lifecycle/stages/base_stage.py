@@ -3,7 +3,7 @@ One class per stage, in its own folder with its rules and actions, registered wi
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from apps.sprints.flow.lifecycle.actions.base_action import BaseAction
 from apps.sprints.flow.lifecycle.actions.flow_action_runner import FlowActionRunner
@@ -12,6 +12,9 @@ from apps.sprints.flow.lifecycle.rules.base_rule import BaseRule
 from apps.sprints.flow.lifecycle.work.ticket_owner import TicketOwner
 from apps.sprints.models import FlowMoment
 from apps.sprints.services.exceptions import TaskMutationError
+
+if TYPE_CHECKING:
+    from apps.sprints.flow.services.stage_queue import StageQueue
 
 
 class BaseStage:
@@ -46,6 +49,12 @@ class BaseStage:
 
     def left(self, step: FlowStep) -> None:
         FlowActionRunner().queue(self.leaving, step, moment=FlowMoment.LEFT)
+
+    def queue(self, project) -> 'StageQueue':
+        """The stage's queue on `project`'s board: the tickets waiting for room in it."""
+        from apps.sprints.flow.services.stage_queue import StageQueue
+
+        return StageQueue(project, self.status)
 
     def action_named(self, moment: str, name: str) -> BaseAction | None:
         """The action a run names, for the moment it ran at, as the worker finds it again."""

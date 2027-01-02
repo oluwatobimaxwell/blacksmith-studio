@@ -240,6 +240,7 @@ class TaskViewSet(
                 task=task,
                 status=inp.validated_data['status'],
                 completion_note=inp.validated_data.get('completion_note', ''),
+                holds=True,
             ),
         )
         return Response(

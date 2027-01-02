@@ -9,7 +9,7 @@ export function reviewRequestWords(
   const pr = task.github_pr_number ? `PR #${task.github_pr_number}` : "this ticket's pull request"
   return {
     title: isAgain ? 'Request a new review?' : 'Request a review?',
-    description: `${reviewerName} will review ${pr}${isAgain ? ' again' : ''}. A ticket not yet in review moves to In review.`,
+    description: `${reviewerName} will review ${pr}${isAgain ? ' again' : ''}. A ticket not yet in review is moved there first.`,
     queued: isAgain ? `${reviewerName} will take another look shortly.` : `${reviewerName} will read it shortly.`,
   }
 }

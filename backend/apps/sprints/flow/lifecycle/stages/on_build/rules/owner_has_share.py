@@ -9,7 +9,7 @@ from apps.sprints.flow.lifecycle.moves.flow_step import FlowStep
 from apps.sprints.flow.lifecycle.rules.base_rule import BaseRule
 from apps.sprints.flow.lifecycle.rules.over_limit import OverLimit
 from apps.sprints.models import Task, TaskStatus
-from apps.sprints.services.exceptions import TaskMutationError
+from apps.sprints.flow.services.owner_share_full import OwnerShareFull
 
 
 class OwnerHasShare(BaseRule):
@@ -21,8 +21,10 @@ class OwnerHasShare(BaseRule):
             return
         waiting = self.waiting(step.task)
         if waiting >= self.SHARE:
-            raise TaskMutationError(
+            raise OwnerShareFull(
                 f'Its owner has {waiting} tickets waiting in Deploy. Accept one of those before starting another.',
+                stage=step.target,
+                source=step.source,
             )
 
     @classmethod

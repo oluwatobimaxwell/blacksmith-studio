@@ -26,14 +26,16 @@ export function FlowListView({ columns, onTaskClick }: FlowListViewProps) {
     )
   return (
     <Flex direction="column" gap="lg">
-      {shown.map(({ stage, tasks }) => (
+      {shown.map(({ stage, tasks, waiting }) => (
         <TaskListGroup
           key={stage.stage}
           status={stage.stage}
           label={TASK_STATUS_META[stage.stage].label}
           tasks={tasks}
           count={
-            stage.limit ? <FlowStageLimit count={stage.count} limit={stage.limit} isFull={stage.full} /> : undefined
+            stage.limit ? (
+              <FlowStageLimit count={stage.count} limit={stage.limit} isFull={stage.full} waiting={waiting} />
+            ) : undefined
           }
           onTaskClick={onTaskClick}
         />

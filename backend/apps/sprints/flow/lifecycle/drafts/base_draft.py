@@ -71,11 +71,14 @@ class BaseDraft:
         return settings.advance_on_approval or settings.is_automatic(self.stage)
 
     def move_on(self, actor, task: Task) -> None:
-        """The ticket moved to `next_stage`, as approving the part asks. Raises `StageFull` when it has no room."""
+        """The ticket moved to `next_stage`, as approving the part asks. Raises `NoRoom` when it has none: the ticket
+        waits in its queue, marked as the approval's move."""
         # Lazy: the task services load Flow's.
         from apps.sprints.services.tasks.task_service import TaskService
 
-        TaskService().set_task_status(actor=actor, task=task, status=self.next_stage)
+        TaskService().set_task_status(
+            actor=actor, task=task, status=self.next_stage, holds=True, approved_part=self.part,
+        )
 
     def approved_at(self, task: Task):
         return getattr(task, self.approved_at_field)

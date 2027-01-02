@@ -15,5 +15,5 @@ from apps.sprints.models import TaskStatus
 class ReviewStage(BaseStage):
     status = TaskStatus.REVIEW
     needs_owner = True
-    rules = [StageHasRoom, HasSomethingToReview]
+    rules = [HasSomethingToReview, StageHasRoom]
     entering = [QueueReview, RunReviewAgent]

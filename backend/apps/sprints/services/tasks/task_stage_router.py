@@ -15,7 +15,8 @@ from typing import Callable
 from django.db import transaction
 
 from apps.sprints.models import Task
-from apps.sprints.flow.services import FlowBoardLive, FlowEntry, StageFull
+from apps.sprints.flow.services import FlowEntry
+from apps.sprints.flow.services.no_room import NoRoom
 from apps.sprints.services.tasks.stage_routes.stage_routes import StageRoutes
 
 __all__ = ['TaskStageRouter']
@@ -97,15 +98,14 @@ class TaskStageRouter:
 
     @classmethod
     def move(cls, task: Task, status: str | None) -> None:
-        """The work moving on by itself (`carry`). A stage with no room leaves the ticket where it is, shown on the
-        board as waiting, and its next pull moves it once there is (`PullPastCheck`)."""
+        """The work moving on by itself (`carry`). A stage with no room holds the ticket in its queue, and lets it in
+        once there is room (`StageQueue`)."""
         if status is None or status == task.status:
             return
         try:
             cls.carry(task, status)
-        except StageFull as full:
+        except NoRoom as full:
             logger.info('stages: ticket %s waits for room in %s: %s', task.pk, full.stage, full.said)
-            transaction.on_commit(lambda: FlowBoardLive().publish(task.sprint.project))
             return
         logger.info('stages: ticket %s moved to %s', task.pk, status)
 
@@ -113,7 +113,7 @@ class TaskStageRouter:
     def carry(task: Task, status: str) -> None:
         """The work moving on by itself, as the staff agent: through a check passing, or its pull request merging on
         GitHub. With `force`, as it is not somebody shuffling cards: past the checks a person's move waits on, on a
-        sprint that has ended too, and back into a full stage. Raises `StageFull` when a stage ahead has no room."""
+        sprint that has ended too, and back into a full stage. Raises `NoRoom` when the stage ahead has none."""
         from apps.ai.team_duties import TeamDuties
         from apps.sprints.services.actor import ActorContext
         from apps.sprints.services.tasks.task_service import TaskService
@@ -123,4 +123,5 @@ class TaskStageRouter:
             task=task,
             status=status,
             force=True,
+            holds=True,
         )

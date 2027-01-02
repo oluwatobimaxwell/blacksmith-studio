@@ -8,6 +8,7 @@ from .flow_drafts_view import FlowDraftsView
 from .flow_lifecycle_view import FlowLifecycleView
 from .flow_settings_view import FlowSettingsView
 from .flow_ticket_moves_view import FlowTicketMovesView
+from .flow_queue_view import FlowQueueView
 from .flow_urgent_view import FlowUrgentView
 
 __all__ = [
@@ -21,5 +22,6 @@ __all__ = [
     'FlowLifecycleView',
     'FlowSettingsView',
     'FlowTicketMovesView',
+    'FlowQueueView',
     'FlowUrgentView',
 ]

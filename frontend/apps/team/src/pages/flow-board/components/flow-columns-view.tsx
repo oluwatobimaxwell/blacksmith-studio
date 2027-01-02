@@ -28,7 +28,7 @@ export function FlowColumnsView({ projectId, columns, tasks, currentUserId, onTa
       onDragCancel={dnd.onDragCancel}
     >
       <LaneScroller laneLabels={columns.map(({ stage }) => TASK_STATUS_META[stage.stage].label)}>
-        {columns.map(({ stage, tasks: shown, itemIds, isLive }) => (
+        {columns.map(({ stage, tasks: shown, itemIds, isLive, waiting }) => (
           <Flex
             key={stage.stage}
             flex={{ base: '0 0 85vw', md: `1 0 ${BOARD_LANE_MIN_WIDTH}` }}
@@ -46,7 +46,9 @@ export function FlowColumnsView({ projectId, columns, tasks, currentUserId, onTa
               currentUserId={currentUserId}
               onTaskClick={onTaskClick}
               count={
-                stage.limit ? <FlowStageLimit count={stage.count} limit={stage.limit} isFull={stage.full} /> : undefined
+                stage.limit ? (
+                  <FlowStageLimit count={stage.count} limit={stage.limit} isFull={stage.full} waiting={waiting} />
+                ) : undefined
               }
             />
           </Flex>

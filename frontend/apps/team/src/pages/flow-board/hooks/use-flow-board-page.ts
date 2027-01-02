@@ -27,7 +27,6 @@ export function useFlowBoardPage() {
     () => (board.data ? waitsOn(board.data, tasks, currentUserId) : []),
     [board.data, tasks, currentUserId],
   )
-  const waitingForRoom = useMemo(() => new Set(board.data?.waiting_for_room ?? []), [board.data])
 
   const openTask = useStableCallback((task: Task) => drawer.open(task.id))
   // A new ticket starts in Backlog. Only for somebody who plans the project's work.
@@ -45,7 +44,6 @@ export function useFlowBoardPage() {
     tasks,
     currentUserId,
     waitingOnYou,
-    waitingForRoom,
     openTask,
     /** Undefined for someone who cannot add one. */
     addTask,

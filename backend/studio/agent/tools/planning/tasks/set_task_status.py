@@ -72,6 +72,7 @@ class SetTaskStatusTool(StudioTool):
                 task=task,
                 status=args.status,
                 completion_note=args.completion_note,
+                holds=True,
             )
         except TaskMutationError as exc:
             return ToolResult.refused('invalid_operation', str(exc))

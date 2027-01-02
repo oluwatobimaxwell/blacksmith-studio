@@ -1,6 +1,6 @@
-"""`FlowAutoPull` — a Flow board's stages filled on their own (`PULLS`): the moves a full stage held up, once it has
-room, on every Flow project; Build from Specs on a project that pulls into Build; and Plan from Backlog on one whose
-Plan is automatic."""
+"""`FlowAutoPull` — a Flow board's stages filled on their own: each stage's queue let in once it has room
+(`StageQueue`), on every Flow project; then Build from Specs on a project that pulls into Build, and Plan from Backlog
+on one whose Plan is automatic (`PULLS`)."""
 
 from __future__ import annotations
 
@@ -62,13 +62,25 @@ class FlowAutoPull:
         if not FlowMode.applies(project):
             return 0
         settings = FlowSettingsService.of(project)
-        return sum(self._fill(project, pull) for pull in PULLS if pull.applies(settings))
+        return self._admit_waiting(project) + sum(self._fill(project, pull) for pull in PULLS if pull.applies(settings))
+
+    @staticmethod
+    def _admit_waiting(project: Project) -> int:
+        """Each stage lets in the tickets waiting in its queue while it has room, work further on first, so room opened
+        is taken by work owed it before more is started behind it."""
+        from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
+        from apps.sprints.flow.services.flow_stages import FlowStages
+        from apps.sprints.flow.services.stage_queue import StageQueue
+
+        waiting = StageQueue.stages_waiting(project)
+        stages = (StageRegistry.of(status) for status in reversed(FlowStages.ORDER) if status in waiting)
+        return sum(stage.queue(project).admit() for stage in stages if stage is not None)
 
     def _fill(self, project: Project, pull: BasePull) -> int:
         """Pull until the stage is full, nothing is ready, or `MOST` tries. A ticket refused for itself (its owner out
         of credit, say) is passed over for the rest of the run, so it never holds up the tickets after it."""
         from apps.sprints.flow.services.flow_limits import FlowLimits
-        from apps.sprints.flow.services.stage_full import StageFull
+        from apps.sprints.flow.services.no_room import NoRoom
         from apps.sprints.services.exceptions import TaskMutationError
 
         # A full stage is read once, not found ticket by ticket under the board's lock.
@@ -80,8 +92,11 @@ class FlowAutoPull:
                 break
             try:
                 pulled += self._pull(project, pull, task)
-            except StageFull:
-                break
+            except NoRoom as refused:
+                if refused.FILLS_STAGE:
+                    break
+                logger.info('flow: auto pull passed over %s: %s', task.code, refused)
+                passed_over.add(task.pk)
             except TaskMutationError as exc:
                 logger.info('flow: auto pull passed over %s: %s', task.code, exc)
                 passed_over.add(task.pk)

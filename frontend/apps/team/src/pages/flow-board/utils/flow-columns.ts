@@ -1,11 +1,15 @@
 import type { FlowBoard, FlowStageCount, Task } from '@blacksmith/api'
 
+import { boardQueued } from '@/features/flow'
+
 export interface FlowColumn {
   stage: FlowStageCount
   tasks: Task[]
   itemIds: string[]
   /** Code is being written in it now: Build, with a ticket. */
   isLive: boolean
+  /** Tickets waiting in its queue to come in. */
+  waiting: number
 }
 
 /** The board's tickets under its columns, in the server's order: urgent first, then as the list gives them. Done holds
@@ -24,6 +28,7 @@ export function flowColumns(board: FlowBoard, tasks: readonly Task[]): FlowColum
       tasks: shown,
       itemIds: shown.map((task) => task.id),
       isLive: stage.stage === 'build' && stage.count > 0,
+      waiting: boardQueued(board).filter((entry) => entry.stage === stage.stage).length,
     }
   })
 }

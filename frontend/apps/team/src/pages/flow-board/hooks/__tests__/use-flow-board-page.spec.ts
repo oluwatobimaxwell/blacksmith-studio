@@ -14,7 +14,7 @@ vi.mock('@/shared/hooks/use-build-path', () => ({
   useBuildPath: () => ({ build: (path: string, params: Record<string, string>) => `${path}:${params.sprintId}` }),
 }))
 vi.mock('@/api/hooks/flow', () => ({
-  useFlowBoard: () => ({ data: { board_id: 'board-1', stages: [], waiting_for_room: [], waiting_on: [] } }),
+  useFlowBoard: () => ({ data: { board_id: 'board-1', stages: [], waiting_for_room: [], waiting_on: [], queued: [] } }),
 }))
 vi.mock('@/pages/sprint', () => ({
   useSprintBoardData: () => ({ tasks: [], currentUserId: 1, isLoading: false, errorMessage: null }),

@@ -22,4 +22,4 @@ class StageHasRoom(BaseRule):
         count = holding.count()
         if count >= limit.limit:
             tickets = list(holding.order_by('updated_at').values_list('code', flat=True))
-            raise StageFull(stage=step.target, count=count, limit=limit.limit, tickets=tickets)
+            raise StageFull(stage=step.target, count=count, limit=limit.limit, tickets=tickets, source=step.source)

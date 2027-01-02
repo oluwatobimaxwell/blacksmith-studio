@@ -16,7 +16,7 @@ class NeedsYouNotification(FlowTicketNotification):
     cta_label = 'Open the ticket'
 
     @staticmethod
-    def _words(task) -> dict[str, str]:
-        words = FlowTicketNotification._words(task)
+    def _words(task, context) -> dict[str, str]:
+        words = FlowTicketNotification._words(task, context)
         reason = (task.blocked_reason if task is not None else '').strip()
         return {**words, 'reason': reason or 'Its agent handed it back to you.'}

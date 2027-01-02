@@ -28,12 +28,14 @@ class NotificationEvent(str, Enum):
     PROJECT_DELIVERY_SWITCHED = 'project_delivery_switched'
     # A Flow ticket reached a point someone hears about: its owner, its intent or spec drafted to approve, ready to
     # merge in Deploy, raised into Maintain to triage, or handed back by an agent; everyone on the project, shipped.
+    # Whoever asked for a move, when its wait in a stage's queue ended with the move refused.
     FLOW_INTENT_READY = 'flow_intent_ready'
     FLOW_SPEC_READY = 'flow_spec_ready'
     FLOW_READY_TO_MERGE = 'flow_ready_to_merge'
     FLOW_TICKET_SHIPPED = 'flow_ticket_shipped'
     FLOW_TICKET_IN_MAINTAIN = 'flow_ticket_in_maintain'
     FLOW_NEEDS_YOU = 'flow_needs_you'
+    FLOW_WAIT_ENDED = 'flow_wait_ended'
 
     # Meetings
     MEETING_SCHEDULED = 'meeting_scheduled'

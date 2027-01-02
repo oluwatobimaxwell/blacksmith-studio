@@ -11,6 +11,7 @@ from apps.sprints.flow.services.flow_limits import FlowLimits
 from apps.sprints.flow.services.flow_stage_count import FlowStageCount
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.flow.services.flow_ticket_reading import FlowTicketReading
+from apps.sprints.flow.services.stage_queue import StageQueue
 from apps.sprints.flow.services.stage_entry import StageEntry
 from apps.sprints.models import Task, TaskStatus
 
@@ -63,6 +64,7 @@ class FlowBoard:
             waiting_on=sorted(
                 (standing.wait for _, standing in standings if standing.wait is not None), key=lambda w: w.since
             ),
+            queued=StageQueue.on_board(project),
         )
 
     def _stages(self, board, limits, done_since) -> list[FlowStageCount]:

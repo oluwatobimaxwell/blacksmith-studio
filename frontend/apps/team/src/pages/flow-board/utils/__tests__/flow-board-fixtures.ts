@@ -22,5 +22,6 @@ export const board = (extra: Partial<FlowBoard> = {}): FlowBoard => ({
   ],
   waiting_for_room: [],
   waiting_on: [],
+  queued: [],
   ...extra,
 })

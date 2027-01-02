@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { Task } from '@blacksmith/api'
+import type { ReactNode } from 'react'
+import { FlowRoomContext } from '../../context/flow-room-context'
+import type { FlowRoom } from '../../utils'
 import { useFlowTicketMenu } from '../use-flow-ticket-menu'
 
 const project = { is_flow: true, can_manage_sprints: true }
@@ -11,11 +14,13 @@ vi.mock('@blacksmith/common/hooks', async (original) => ({
   useCurrentProject: () => ({ project }),
   useFailureToast: () => () => () => undefined,
 }))
+vi.mock('@blacksmith/common/org', () => ({ useCurrentUserId: () => 7 }))
 vi.mock('@/api/hooks/flow', () => ({
   useFlowBlock: () => mutation,
   useFlowUnblock: () => mutation,
   useFlowUrgent: () => mutation,
   useFlowNotUrgent: () => mutation,
+  useFlowStopWaiting: () => mutation,
 }))
 
 const ticket = (extra: Partial<Task> = {}) =>
@@ -40,6 +45,29 @@ describe('useFlowTicketMenu', () => {
 
   it('should offer nothing on a closed ticket', () => {
     expect(labels(ticket({ status: 'done' }))).toEqual([])
+  })
+
+  const waitingLabels = (askedBy: number) => {
+    const waiting = { task_id: 't1', stage: 'deploy', place: 2, blocked: false, asked_by_id: askedBy } as const
+    const room: FlowRoom = { queued: new Map([['t1', waiting]]), hinted: new Set() }
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <FlowRoomContext.Provider value={room}>{children}</FlowRoomContext.Provider>
+    )
+    const { result } = renderHook(() => useFlowTicketMenu(ticket()), { wrapper })
+    return result.current.items.map((item) => 'label' in item && item.label)
+  }
+
+  it('should offer to stop a ticket waiting to whoever asked the move', () => {
+    project.can_manage_sprints = false
+    expect(waitingLabels(7)).toContain('Stop waiting for Deploy')
+    project.can_manage_sprints = true
+  })
+
+  it("should offer to stop somebody else's wait only to whoever plans the work", () => {
+    expect(waitingLabels(9)).toContain('Stop waiting for Deploy')
+    project.can_manage_sprints = false
+    expect(waitingLabels(9)).not.toContain('Stop waiting for Deploy')
+    project.can_manage_sprints = true
   })
 
   it('should offer nothing off Flow', () => {
