@@ -18,9 +18,11 @@ class NoRoom(TaskMutationError):
     #: own, such as its owner's share, where the next ticket in the queue may still go in.
     FILLS_STAGE: ClassVar[bool] = True
 
-    def __init__(self, said: str, *, stage: str) -> None:
+    def __init__(self, said: str, *, stage: str, source: str = '') -> None:
         super().__init__(said)
         self.stage = stage
+        #: The status the refused move was made from: the ticket is held only while it is still there.
+        self.source = source
 
     def waits(self, place: int) -> None:
         """The refusal once the stage holds the ticket: where it waits."""

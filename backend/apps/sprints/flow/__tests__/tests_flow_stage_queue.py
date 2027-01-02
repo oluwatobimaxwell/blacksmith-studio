@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
+from apps.notifications.enums import NotificationEvent
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.flow.services import FlowAutoPull
@@ -190,3 +193,86 @@ class FlowStageQueueTests(FlowCase):
             StageQueue.cancel(task, actor=actor_for(other))
 
         self.assertEqual(self.entry(task).state, StageQueueState.WAITING)
+
+    def test_should_end_a_forced_wait_whose_checks_no_longer_pass_and_tell_whoever_asked(self) -> None:
+        # The work moved on by itself once its checks passed, so the move was forced past them. While it waited for
+        # room the checks stopped passing (a new commit, failing CI): it may not come in on the old result.
+        task = self.ticket(TaskStatus.REVIEW)
+        StageQueueEntry.objects.create(
+            task=task, stage=TaskStatus.TEST, from_status=TaskStatus.REVIEW, asked_by=self.owner, forced=True,
+        )
+
+        with patch('apps.notifications.services.NotificationService.notify') as notify:
+            with self.captureOnCommitCallbacks(execute=True):
+                StageQueue(self.project, TaskStatus.TEST).admit()
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.REVIEW)
+        ended = self.entry(task)
+        self.assertEqual(ended.dropped_because, StageQueueDrop.REFUSED)
+        self.assertTrue(ended.said)
+        notify.assert_called_once()
+        self.assertEqual(notify.call_args.kwargs['user'], self.owner)
+        self.assertEqual(notify.call_args.kwargs['event'], NotificationEvent.FLOW_WAIT_ENDED)
+        self.assertEqual(notify.call_args.kwargs['context']['reason'], ended.said)
+
+    def test_should_not_let_in_a_wait_stopped_after_the_queue_was_read(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        read = list(queue.waiting())
+        StageQueue.cancel(task, actor=self.actor)
+        Task.objects.filter(pk=self.planning.pk).update(status=TaskStatus.CANCELLED)
+
+        self.assertFalse(queue._admit(read[0]))
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.BACKLOG)
+
+    def test_should_not_let_in_a_ticket_moved_after_the_queue_was_read(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        read = list(queue.waiting())
+        Task.objects.filter(pk=task.pk).update(status=TaskStatus.CANCELLED)
+        Task.objects.filter(pk=self.planning.pk).update(status=TaskStatus.CANCELLED)
+
+        self.assertFalse(queue._admit(read[0]))
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.CANCELLED)
+        self.assertEqual(self.entry(task).dropped_because, StageQueueDrop.MOVED)
+
+    def test_should_hold_nothing_when_the_ticket_moved_before_the_hold(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+
+        place = StageQueue(self.project, TaskStatus.PLAN).hold(
+            task, actor=self.actor, forced=False, source=TaskStatus.SPECS,
+        )
+
+        self.assertEqual(place, 0)
+        self.assertFalse(StageQueueEntry.objects.filter(task=task).exists())
+
+    def test_should_keep_one_wait_when_the_move_is_held_twice(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+
+        queue.hold(task, actor=self.actor, forced=False, source=TaskStatus.BACKLOG)
+        queue.hold(task, actor=self.actor, forced=False, source=TaskStatus.BACKLOG)
+
+        self.assertEqual(StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING).count(), 1)
+
+    def test_should_end_the_wait_when_whoever_asked_left_the_project(self) -> None:
+        other = self.people(2)[1]
+        task = self.ticket(TaskStatus.BACKLOG)
+        with self.assertRaises(StageFull):
+            TaskService().set_task_status(actor=actor_for(other), task=task, status=TaskStatus.PLAN, holds=True)
+        self.project.memberships.filter(user=other).update(removed_at=timezone.now())
+
+        self.free(self.planning)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.BACKLOG)
+        ended = self.entry(task)
+        self.assertEqual(ended.dropped_because, StageQueueDrop.REFUSED)
+        self.assertIn('no longer on the project', ended.said)

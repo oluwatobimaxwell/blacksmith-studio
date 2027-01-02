@@ -9,10 +9,10 @@ class StageFull(NoRoom):
 
     CODE = 'stage_full'
 
-    def __init__(self, *, stage: str, count: int, limit: int, tickets: list[str]) -> None:
+    def __init__(self, *, stage: str, count: int, limit: int, tickets: list[str], source: str = '') -> None:
         label = TaskStatus(stage).label
         finish = f' Finish one of these first: {", ".join(tickets)}.' if tickets else ''
-        super().__init__(f'{label} is full, with {count} of {limit}.{finish}', stage=stage)
+        super().__init__(f'{label} is full, with {count} of {limit}.{finish}', stage=stage, source=source)
         self.count = count
         self.limit = limit
         self.tickets = tickets

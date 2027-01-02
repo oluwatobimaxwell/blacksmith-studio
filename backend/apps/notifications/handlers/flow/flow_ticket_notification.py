@@ -35,7 +35,7 @@ class FlowTicketNotification(BaseNotification):
     @classmethod
     def prerender(cls, *, user, context: dict[str, Any]) -> dict[str, str]:
         task = fetch_task(context.get('task_id'))
-        words = cls._words(task)
+        words = cls._words(task, context)
         return {
             'title': cls.headline.format(**words),
             'body': cls.body.format(**words),
@@ -64,7 +64,7 @@ class FlowTicketNotification(BaseNotification):
         )
 
     @staticmethod
-    def _words(task) -> dict[str, str]:
+    def _words(task, context: dict[str, Any]) -> dict[str, str]:
         if task is None:
             return {'ticket': 'A ticket', 'project': 'your project'}
         return {'ticket': f'{task.code} {task.title}'.strip(), 'project': task.sprint.project.name}

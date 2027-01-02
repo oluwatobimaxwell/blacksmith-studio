@@ -41,10 +41,10 @@ class TaskStatusChanges:
             )
         except NoRoom as refused:
             if holds:
-                task.refresh_from_db(fields=['status'])
-                refused.waits(StageRegistry.of(refused.stage).queue(task.sprint.project).hold(
-                    task, actor=actor, forced=force,
-                ))
+                queue = StageRegistry.of(refused.stage).queue(task.sprint.project)
+                place = queue.hold(task, actor=actor, forced=force, source=refused.source)
+                if place:
+                    refused.waits(place)
             raise
 
     @transaction.atomic

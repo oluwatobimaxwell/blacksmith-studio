@@ -24,6 +24,7 @@ class OwnerHasShare(BaseRule):
             raise OwnerShareFull(
                 f'Its owner has {waiting} tickets waiting in Deploy. Accept one of those before starting another.',
                 stage=step.target,
+                source=step.source,
             )
 
     @classmethod

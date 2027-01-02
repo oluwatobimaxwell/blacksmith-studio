@@ -82,8 +82,21 @@ When a ticket leaves a stage, that stage admits the next ticket from its queue o
 ordinary `FlowMover.move` with the move that was asked, under the board's lock, so all the stage's rules run again:
 
 - still no room: the ticket stays waiting;
-- refused for another reason now: its entry is dropped, and whoever asked is told why;
+- refused for another reason now: its entry is dropped, and whoever asked is told why, with a notification
+  (`flow_wait_ended`);
 - let in: the entry is marked admitted, and the stage's entering actions run as for any move.
+
+Before the move, the entry and the ticket are read again under the lock (`StageQueueAdmission`). The wait ends,
+without the move, when:
+
+- the entry was cancelled or replaced since the queue was read;
+- the ticket is no longer where the move was asked from;
+- whoever asked is no longer on the project. The move is made as them, never as somebody else;
+- the move was forced past the checks (the work moving on by itself) and those checks no longer pass on the ticket
+  as it is now: a new commit or failing CI while it waited.
+
+Holding and cancelling take the same lock, and a ticket is held only while it is still where the refused move was
+made from.
 
 Room can also open without a ticket leaving the stage itself. A ticket leaving Deploy frees an owner's share, so it
 also wakes Build's queue. A raised limit frees room too. The 5-minute job (`sprints-flow-auto-pull`) wakes every

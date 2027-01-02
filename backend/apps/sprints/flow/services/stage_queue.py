@@ -11,6 +11,7 @@ from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
 
 from apps.projects.models import Project
 from apps.sprints.flow.services.flow_queued import FlowQueued
+from apps.sprints.flow.services.wait_ends import WaitEnds
 from apps.sprints.models import StageQueueDrop, StageQueueEntry, StageQueueState, Task
 from apps.sprints.services.actor import ActorContext
 
@@ -54,24 +55,31 @@ class StageQueue:
             .order_by('blocked', '-task__expedite', 'created_at')
         )
 
-    def hold(self, task: Task, *, actor: ActorContext | None, forced: bool) -> int:
-        """`task` waits for room here, with the move that was asked: answers its place in line. Asked again, it keeps
-        its place; a move into another stage asked before is let go."""
-        entry = StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING).first()
-        if entry is not None and entry.stage != self.stage:
-            self._drop(entry, StageQueueDrop.REPLACED)  # Published with the new wait below.
-            entry = None
-        if entry is None:
-            StageQueueEntry.objects.create(
-                task=task,
-                stage=self.stage,
-                from_status=task.status,
-                asked_by=actor.user if actor is not None else None,
-                agent_slug=actor.agent_slug if actor is not None else '',
-                forced=forced,
-            )
-            self._changed(self.project)
-        return self.place_of(task)
+    def hold(self, task: Task, *, actor: ActorContext | None, forced: bool, source: str = '') -> int:
+        """`task` waits for room here, with the move that was asked: answers its place in line, or 0 when it is no longer
+        where the move was asked from (`source`), so nothing is held. Asked again, it keeps its place; a move into
+        another stage asked before is let go. Under the board's lock, as every change to a queue is."""
+        from apps.sprints.flow.services.flow_entry import FlowEntry
+
+        with transaction.atomic():
+            FlowEntry.lock(task)
+            if source and task.status != source:
+                return 0
+            entry = StageQueueEntry.objects.select_for_update().filter(task=task, state=StageQueueState.WAITING).first()
+            if entry is not None and entry.stage != self.stage:
+                self._drop(entry, WaitEnds(StageQueueDrop.REPLACED))  # Published with the new wait below.
+                entry = None
+            if entry is None:
+                StageQueueEntry.objects.create(
+                    task=task,
+                    stage=self.stage,
+                    from_status=task.status,
+                    asked_by=actor.user if actor is not None else None,
+                    agent_slug=actor.agent_slug if actor is not None else '',
+                    forced=forced,
+                )
+                self._changed(self.project)
+            return self.place_of(task)
 
     def place_of(self, task: Task) -> int:
         """Where `task` stands in line, counted from 1; 0 when it is not waiting here."""
@@ -79,45 +87,73 @@ class StageQueue:
         return ids.index(task.pk) + 1 if task.pk in ids else 0
 
     def admit(self) -> int:
-        """Let waiting tickets in, in order, while there is room: returns how many went in. A ticket refused for
-        another reason now stops waiting, and says why."""
+        """Let waiting tickets in, in order, while there is room: returns how many went in. Each is read again under the
+        board's lock first (`StageQueueAdmission`); one that may no longer come in, or that another rule now refuses,
+        stops waiting, and whoever asked is told why."""
         from apps.sprints.flow.services.no_room import NoRoom
-        from apps.sprints.services.exceptions import TaskMutationError
-        from apps.sprints.services.tasks.task_service import TaskService
 
         admitted, dropped = 0, False
-        for entry in list(self.waiting()):
-            task = entry.task
-            if task.blocked_at is not None:
+        for waiting in list(self.waiting()):
+            if waiting.blocked:
                 break  # Blocked tickets are at the bottom: none after this one may go in.
-            if task.status != entry.from_status:
-                dropped = self._drop(entry, StageQueueDrop.MOVED)
-                continue
             try:
-                TaskService().set_task_status(actor=self._asker(entry), task=task, status=self.stage, force=entry.forced)
+                moved = self._admit(waiting)
             except NoRoom as refused:
                 if refused.FILLS_STAGE:
                     break
                 continue
-            except TaskMutationError as refused:
-                dropped = self._drop(entry, StageQueueDrop.REFUSED, said=refused.said)
-                continue
-            admitted += 1  # Its move publishes the board.
+            admitted += moved  # Its move publishes the board.
+            dropped = dropped or not moved
         if dropped:
             self._changed(self.project)
         return admitted
+
+    @transaction.atomic
+    def _admit(self, waiting: StageQueueEntry) -> bool:
+        """One waiting ticket let in, or its wait ended: whether it went in. A stage with no room raises `NoRoom`, and
+        the ticket keeps its place."""
+        from apps.sprints.flow.services.flow_entry import FlowEntry
+        from apps.sprints.flow.services.stage_queue_admission import StageQueueAdmission
+        from apps.sprints.services.exceptions import TaskMutationError
+        from apps.sprints.services.tasks.task_service import TaskService
+        from apps.sprints.flow.services.no_room import NoRoom
+
+        task = waiting.task
+        FlowEntry.lock(task)
+        entry = StageQueueEntry.objects.select_for_update().filter(pk=waiting.pk, state=StageQueueState.WAITING).first()
+        if entry is None:
+            return False  # Stopped or replaced since it was read.
+        ends = StageQueueAdmission.refusal(entry, task)
+        if ends is None:
+            try:
+                TaskService().set_task_status(
+                    actor=ActorContext(user=entry.asked_by, agent_slug=entry.agent_slug),
+                    task=task,
+                    status=self.stage,
+                    force=entry.forced,
+                )
+                return True
+            except NoRoom:
+                raise
+            except TaskMutationError as refused:
+                ends = WaitEnds(StageQueueDrop.REFUSED, refused.said)
+        self._drop(entry, ends, task=task)
+        return False
 
     @staticmethod
     def cancel(task: Task, *, actor: ActorContext) -> None:
         """`actor` stops `task` waiting: whoever asked for the move, or somebody who manages the project's sprints."""
         from apps.projects.access import ProjectAccess
+        from apps.sprints.flow.services.flow_entry import FlowEntry
 
-        project = task.sprint.project
-        for entry in StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING):
-            if entry.asked_by_id != actor.user.pk:
-                ProjectAccess.require_can_manage_sprints(actor.user, project)
-            StageQueue._drop(entry, StageQueueDrop.CANCELLED)
-            StageQueue._changed(project)
+        with transaction.atomic():
+            FlowEntry.lock(task)
+            project = task.sprint.project
+            for entry in StageQueueEntry.objects.select_for_update().filter(task=task, state=StageQueueState.WAITING):
+                if entry.asked_by_id != actor.user.pk:
+                    ProjectAccess.require_can_manage_sprints(actor.user, project)
+                StageQueue._drop(entry, WaitEnds(StageQueueDrop.CANCELLED))
+                StageQueue._changed(project)
 
     @staticmethod
     def settle(task: Task) -> None:
@@ -128,19 +164,19 @@ class StageQueue:
                 entry.state = StageQueueState.ADMITTED
                 entry.save(update_fields=['state', 'updated_at'])
             else:
-                StageQueue._drop(entry, StageQueueDrop.MOVED)
-
-    def _asker(self, entry: StageQueueEntry) -> ActorContext:
-        """The move is made as whoever asked it, or the project's owner when they are gone."""
-        return ActorContext(user=entry.asked_by or self.project.user, agent_slug=entry.agent_slug)
+                StageQueue._drop(entry, WaitEnds(StageQueueDrop.MOVED))
 
     @staticmethod
-    def _drop(entry: StageQueueEntry, because: str, *, said: str = '') -> bool:
-        """The wait ends without the ticket let in. The caller publishes the board."""
+    def _drop(entry: StageQueueEntry, ends: WaitEnds, *, task: Task | None = None) -> bool:
+        """The wait ends without the ticket let in; a refusal tells whoever asked why. The caller publishes the board."""
         entry.state = StageQueueState.DROPPED
-        entry.dropped_because = because
-        entry.said = said
+        entry.dropped_because = ends.because
+        entry.said = ends.said
         entry.save(update_fields=['state', 'dropped_because', 'said', 'updated_at'])
+        if ends.because == StageQueueDrop.REFUSED and entry.asked_by_id is not None and task is not None:
+            from apps.sprints.flow.services.wait_ended_notice import WaitEndedNotice
+
+            transaction.on_commit(lambda: WaitEndedNotice.tell(entry, task))
         return True
 
     @staticmethod
