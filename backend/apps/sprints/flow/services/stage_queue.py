@@ -74,6 +74,8 @@ class StageQueue:
         `publish=False`: the caller publishes the board once for many holds."""
         from apps.sprints.flow.services.flow_entry import FlowEntry
 
+        asked_by = actor.user if actor is not None else None
+        agent_slug = actor.agent_slug if actor is not None else ''
         with transaction.atomic():
             FlowEntry.lock(task)
             if source and task.status != source:
@@ -83,15 +85,19 @@ class StageQueue:
                 self._drop(entry, WaitEnds(StageQueueDrop.REPLACED))  # Published with the new wait below.
                 entry = None
             if entry is not None and entry.approved_part and not approved_part:
-                entry.approved_part = ''  # A person asked it too, so no longer only the approval's move.
-                entry.save(update_fields=['approved_part', 'updated_at'])
+                # A person asked it too: the wait becomes theirs, in the approval's place in line.
+                entry.approved_part = ''
+                entry.asked_by = asked_by
+                entry.agent_slug = agent_slug
+                entry.forced = forced
+                entry.save(update_fields=['approved_part', 'asked_by', 'agent_slug', 'forced', 'updated_at'])
             if entry is None:
                 StageQueueEntry.objects.create(
                     task=task,
                     stage=self.stage,
                     from_status=task.status,
-                    asked_by=actor.user if actor is not None else None,
-                    agent_slug=actor.agent_slug if actor is not None else '',
+                    asked_by=asked_by,
+                    agent_slug=agent_slug,
                     forced=forced,
                     approved_part=approved_part,
                 )

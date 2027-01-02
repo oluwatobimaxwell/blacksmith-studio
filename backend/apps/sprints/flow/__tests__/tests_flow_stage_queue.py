@@ -336,6 +336,35 @@ class FlowStageQueueTests(FlowCase):
 
         self.assertEqual(self.entry(task).approved_part, '')
 
+    def test_should_make_an_approvals_wait_a_persons_own_when_they_ask_the_same_move(self) -> None:
+        approver, person = self.people(3)[1:]
+        task = self.ticket(TaskStatus.BACKLOG)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        queue.hold(
+            task, actor=actor_for(approver), forced=False, source=TaskStatus.BACKLOG, approved_part=FlowDraftPart.INTENT,
+        )
+        queue.hold(task, actor=actor_for(person), forced=False, source=TaskStatus.BACKLOG)
+        self.project.memberships.filter(user=approver).update(removed_at=timezone.now())
+
+        self.free(self.planning)
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.PLAN)
+        self.assertEqual(self.entry(task).asked_by, person)
+
+    def test_should_let_the_person_who_took_over_an_approvals_wait_stop_it(self) -> None:
+        approver, person = self.people(3)[1:]
+        task = self.ticket(TaskStatus.BACKLOG)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        queue.hold(
+            task, actor=actor_for(approver), forced=False, source=TaskStatus.BACKLOG, approved_part=FlowDraftPart.INTENT,
+        )
+        queue.hold(task, actor=actor_for(person), forced=False, source=TaskStatus.BACKLOG)
+
+        StageQueue.cancel(task, actor=actor_for(person))
+
+        self.assertEqual(self.entry(task).dropped_because, StageQueueDrop.CANCELLED)
+
     def test_should_keep_a_persons_wait_theirs_when_an_approval_asks_the_same_move_after(self) -> None:
         task = self.ticket(TaskStatus.BACKLOG)
         self.held(task)
