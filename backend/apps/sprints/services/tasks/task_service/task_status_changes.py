@@ -31,10 +31,12 @@ class TaskStatusChanges:
         completion_note: str = '',
         merging: bool = False,
         holds: bool = False,
+        approved_part: str = '',
     ) -> Task:
         """Move a task to `status` (`_move`). `holds`: the move is asked for (by a person, an agent, or the work moving
         on), so a Flow stage with no room holds the ticket in its queue, written once the refused move has rolled back,
-        and its refusal says where the ticket waits. A caller whose own transaction undoes a refusal leaves it off."""
+        and its refusal says where the ticket waits. A caller whose own transaction undoes a refusal leaves it off.
+        `approved_part`: the move is the one approving that draft part asks (`StageQueue.hold`)."""
         try:
             return self._move(
                 actor=actor, task=task, status=status, force=force, completion_note=completion_note, merging=merging,
@@ -42,7 +44,9 @@ class TaskStatusChanges:
         except NoRoom as refused:
             if holds:
                 queue = StageRegistry.of(refused.stage).queue(task.sprint.project)
-                place = queue.hold(task, actor=actor, forced=force, source=refused.source)
+                place = queue.hold(
+                    task, actor=actor, forced=force, source=refused.source, approved_part=approved_part,
+                )
                 if place:
                     refused.waits(place)
             raise

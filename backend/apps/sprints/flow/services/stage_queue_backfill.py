@@ -22,7 +22,13 @@ class StageQueueBackfill:
         return sum(self._project(project) for project in Project.objects.filter(FlowMode.projects()))
 
     def _project(self, project: Project) -> int:
-        return self._approved(project) + self._past_checks(project)
+        """The board is published once for the project, not once a ticket."""
+        from apps.sprints.flow.services.stage_queue import StageQueue
+
+        held = self._approved(project) + self._past_checks(project)
+        if held:
+            StageQueue.publish(project)
+        return held
 
     def _approved(self, project: Project) -> int:
         from apps.sprints.flow.lifecycle.drafts import DraftRegistry
@@ -73,7 +79,7 @@ class StageQueueBackfill:
         if StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING).exists():
             return 0
         actor = ActorContext(user=asked_by, agent_slug=agent_slug)
-        StageQueue(task.sprint.project, stage).hold(task, actor=actor, forced=forced, source=task.status)
-        if approved_part:
-            StageQueue.asked_by_approval(task, approved_part)
+        StageQueue(task.sprint.project, stage).hold(
+            task, actor=actor, forced=forced, source=task.status, approved_part=approved_part, publish=False,
+        )
         return 1

@@ -328,13 +328,48 @@ class FlowStageQueueTests(FlowCase):
 
     def test_should_mark_a_wait_an_approval_asked_for_and_unmark_it_when_a_person_asks_the_move(self) -> None:
         task = self.ticket(TaskStatus.BACKLOG)
-        self.held(task)
-        StageQueue.asked_by_approval(task, FlowDraftPart.INTENT)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        queue.hold(task, actor=self.actor, forced=False, source=TaskStatus.BACKLOG, approved_part=FlowDraftPart.INTENT)
         self.assertEqual(self.entry(task).approved_part, FlowDraftPart.INTENT)
 
         self.held(task)
 
         self.assertEqual(self.entry(task).approved_part, '')
+
+    def test_should_keep_a_persons_wait_theirs_when_an_approval_asks_the_same_move_after(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+
+        StageQueue(self.project, TaskStatus.PLAN).hold(
+            task, actor=self.actor, forced=False, source=TaskStatus.BACKLOG, approved_part=FlowDraftPart.INTENT,
+        )
+
+        self.assertEqual(self.entry(task).approved_part, '')
+
+    def test_should_not_mark_another_wait_when_an_approvals_move_holds_nothing(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+
+        place = StageQueue(self.project, TaskStatus.SPECS).hold(
+            task, actor=self.actor, forced=False, source=TaskStatus.PLAN, approved_part=FlowDraftPart.INTENT,
+        )
+
+        self.assertEqual(place, 0)
+        self.assertEqual((self.entry(task).stage, self.entry(task).approved_part), (TaskStatus.PLAN, ''))
+
+    def test_should_leave_a_ticket_blocked_after_the_queue_was_read_waiting_in_its_place(self) -> None:
+        task = self.ticket(TaskStatus.BACKLOG)
+        self.held(task)
+        queue = StageQueue(self.project, TaskStatus.PLAN)
+        read = list(queue.waiting())
+        Task.objects.filter(pk=task.pk).update(blocked_at=timezone.now())
+        Task.objects.filter(pk=self.planning.pk).update(status=TaskStatus.CANCELLED)
+
+        self.assertIsNone(queue._admit(read[0]))
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TaskStatus.BACKLOG)
+        self.assertEqual(self.entry(task).state, StageQueueState.WAITING)
 
     def test_should_backfill_once_the_waits_the_old_retries_owed(self) -> None:
         approved = timezone.now()
@@ -357,3 +392,21 @@ class FlowStageQueueTests(FlowCase):
             (TaskStatus.BUILD, TaskStatus.SPECS, FlowDraftPart.SPEC, self.owner),
         )
         self.assertFalse(StageQueueEntry.objects.filter(task=not_owed).exists())
+
+    def test_should_publish_the_board_once_for_a_project_however_many_tickets_are_backfilled(self) -> None:
+        approved = timezone.now()
+        for _ in range(3):
+            task = self.ticket(TaskStatus.SPECS, description='Build it.')
+            Task.objects.filter(pk=task.pk).update(spec_approved_at=approved, spec_approved_by=self.owner)
+            TaskStatusChange.objects.create(
+                task=task,
+                from_status=TaskStatus.PLAN,
+                to_status=TaskStatus.SPECS,
+                changed_at=approved - timedelta(minutes=5),
+            )
+
+        with patch('apps.sprints.flow.services.flow_board_live.FlowBoardLive.publish') as publish:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(StageQueueBackfill().run(), 3)
+
+        publish.assert_called_once_with(self.project)

@@ -55,10 +55,23 @@ class StageQueue:
             .order_by('blocked', '-task__expedite', 'created_at')
         )
 
-    def hold(self, task: Task, *, actor: ActorContext | None, forced: bool, source: str = '') -> int:
+    def hold(
+        self,
+        task: Task,
+        *,
+        actor: ActorContext | None,
+        forced: bool,
+        source: str = '',
+        approved_part: str = '',
+        publish: bool = True,
+    ) -> int:
         """`task` waits for room here, with the move that was asked: answers its place in line, or 0 when it is no longer
         where the move was asked from (`source`), so nothing is held. Asked again, it keeps its place; a move into
-        another stage asked before is let go. Under the board's lock, as every change to a queue is."""
+        another stage asked before is let go. Under the board's lock, as every change to a queue is.
+
+        `approved_part`: the move is the one approving that draft part asks, so it waits only while the project still
+        asks it. A person asking the same move makes the wait theirs; an approval never takes over a person's.
+        `publish=False`: the caller publishes the board once for many holds."""
         from apps.sprints.flow.services.flow_entry import FlowEntry
 
         with transaction.atomic():
@@ -69,8 +82,8 @@ class StageQueue:
             if entry is not None and entry.stage != self.stage:
                 self._drop(entry, WaitEnds(StageQueueDrop.REPLACED))  # Published with the new wait below.
                 entry = None
-            if entry is not None and entry.approved_part:
-                entry.approved_part = ''  # Asked again, so no longer only the approval's move.
+            if entry is not None and entry.approved_part and not approved_part:
+                entry.approved_part = ''  # A person asked it too, so no longer only the approval's move.
                 entry.save(update_fields=['approved_part', 'updated_at'])
             if entry is None:
                 StageQueueEntry.objects.create(
@@ -80,14 +93,11 @@ class StageQueue:
                     asked_by=actor.user if actor is not None else None,
                     agent_slug=actor.agent_slug if actor is not None else '',
                     forced=forced,
+                    approved_part=approved_part,
                 )
-                self._changed(self.project)
+                if publish:
+                    self.publish(self.project)
             return self.place_of(task)
-
-    @staticmethod
-    def asked_by_approval(task: Task, part: str) -> None:
-        """The wait `task` was just held for is the move approving `part` asks (`BaseDraft.move_on`)."""
-        StageQueueEntry.objects.filter(task=task, state=StageQueueState.WAITING).update(approved_part=part)
 
     def place_of(self, task: Task) -> int:
         """Where `task` stands in line, counted from 1; 0 when it is not waiting here."""
@@ -110,16 +120,18 @@ class StageQueue:
                 if refused.FILLS_STAGE:
                     break
                 continue
+            if moved is None:
+                continue  # Blocked since the queue was read: it keeps its place.
             admitted += moved  # Its move publishes the board.
             dropped = dropped or not moved
         if dropped:
-            self._changed(self.project)
+            self.publish(self.project)
         return admitted
 
     @transaction.atomic
-    def _admit(self, waiting: StageQueueEntry) -> bool:
-        """One waiting ticket let in, or its wait ended: whether it went in. A stage with no room raises `NoRoom`, and
-        the ticket keeps its place."""
+    def _admit(self, waiting: StageQueueEntry) -> bool | None:
+        """One waiting ticket let in, or its wait ended: whether it went in; None when it is blocked now, so it keeps its
+        place. A stage with no room raises `NoRoom`, and the ticket keeps its place."""
         from apps.sprints.flow.services.flow_entry import FlowEntry
         from apps.sprints.flow.services.stage_queue_admission import StageQueueAdmission
         from apps.sprints.services.exceptions import TaskMutationError
@@ -131,6 +143,8 @@ class StageQueue:
         entry = StageQueueEntry.objects.select_for_update().filter(pk=waiting.pk, state=StageQueueState.WAITING).first()
         if entry is None:
             return False  # Stopped or replaced since it was read.
+        if task.blocked_at is not None:
+            return None
         ends = StageQueueAdmission.refusal(entry, task)
         if ends is None:
             try:
@@ -161,7 +175,7 @@ class StageQueue:
                 if entry.asked_by_id != actor.user.pk:
                     ProjectAccess.require_can_manage_sprints(actor.user, project)
                 StageQueue._drop(entry, WaitEnds(StageQueueDrop.CANCELLED))
-                StageQueue._changed(project)
+                StageQueue.publish(project)
 
     @staticmethod
     def settle(task: Task) -> None:
@@ -188,8 +202,8 @@ class StageQueue:
         return True
 
     @staticmethod
-    def _changed(project: Project) -> None:
-        """The board shows its queues live."""
+    def publish(project: Project) -> None:
+        """The board shows its queues live, once the change commits."""
         from apps.sprints.flow.services.flow_board_live import FlowBoardLive
 
         transaction.on_commit(lambda: FlowBoardLive().publish(project))
