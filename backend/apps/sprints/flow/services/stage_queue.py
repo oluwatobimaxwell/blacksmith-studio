@@ -42,8 +42,10 @@ class StageQueue:
         """Every ticket waiting on `project`'s board, stage by stage, in the order each stage lets them in."""
         entries = StageQueue._in_line(project).order_by('stage', 'blocked', '-task__expedite', 'created_at')
         return [
-            FlowQueued(task_id=str(entry.task_id), stage=stage, place=place, blocked=entry.blocked)
-            for stage, line in groupby(entries.only('task_id', 'stage'), key=lambda entry: entry.stage)
+            FlowQueued(
+                task_id=str(entry.task_id), stage=stage, place=place, blocked=entry.blocked, asked_by_id=entry.asked_by_id,
+            )
+            for stage, line in groupby(entries.only('task_id', 'stage', 'asked_by_id'), key=lambda entry: entry.stage)
             for place, entry in enumerate(line, start=1)
         ]
 

@@ -14,5 +14,5 @@ from apps.sprints.models import TaskStatus
 class TestStage(BaseStage):
     status = TaskStatus.TEST
     needs_owner = True
-    rules = [StageHasRoom, ChecksPassed]
+    rules = [ChecksPassed, StageHasRoom]
     entering = [RunTestAgent]

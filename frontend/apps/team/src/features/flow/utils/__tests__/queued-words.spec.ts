@@ -8,6 +8,7 @@ const waiting = (extra: Partial<FlowQueued> = {}): FlowQueued => ({
   stage: 'build',
   place: 2,
   blocked: false,
+  asked_by_id: null,
   ...extra,
 })
 

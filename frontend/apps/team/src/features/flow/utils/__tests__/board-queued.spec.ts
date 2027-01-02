@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { boardQueued } from '../board-queued'
 import { flowRoom } from '../flow-room'
 
-const entry = { task_id: 't1', stage: 'build', place: 1, blocked: false } as const
+const entry = { task_id: 't1', stage: 'build', place: 1, blocked: false, asked_by_id: null } as const
 
 describe('boardQueued', () => {
   it('reads the board’s queues', () => {

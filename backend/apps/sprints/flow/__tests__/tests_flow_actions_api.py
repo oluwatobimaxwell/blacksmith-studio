@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from rest_framework.test import APIClient
 
-from apps.sprints.models import Task, TaskStatus
+from apps.sprints.models import FlowSettings, Task, TaskStatus
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.services import TaskService
 from apps.sprints.services.__tests__._factories import seed_user
@@ -18,13 +18,14 @@ class FlowActionsApiTests(FlowCase):
         self.client.force_authenticate(self.owner)
 
     def test_should_answer_409_with_the_tickets_to_finish_when_a_move_meets_a_full_stage(self) -> None:
-        full = self.fill(TaskStatus.TEST, 4)
-        ticket = self.ticket(TaskStatus.BUILD)
+        FlowSettings.objects.update_or_create(project=self.project, defaults={'plan_limit': 2})
+        full = self.fill(TaskStatus.PLAN, 2)
+        ticket = self.ticket(TaskStatus.BACKLOG)
 
-        response = self.client.post(f'/api/tasks/{ticket.pk}/transition/', {'status': TaskStatus.TEST}, format='json')
+        response = self.client.post(f'/api/tasks/{ticket.pk}/transition/', {'status': TaskStatus.PLAN}, format='json')
 
         self.assertEqual(response.status_code, 409)
-        self.assertEqual((response.data['code'], response.data['count'], response.data['limit']), ('stage_full', 4, 4))
+        self.assertEqual((response.data['code'], response.data['count'], response.data['limit']), ('stage_full', 2, 2))
         self.assertEqual(sorted(response.data['tickets']), sorted(t.code for t in full))
 
     def test_should_answer_409_when_a_ticket_handed_to_a_chat_meets_a_full_build(self) -> None:

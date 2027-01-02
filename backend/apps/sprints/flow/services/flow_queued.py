@@ -12,3 +12,5 @@ class FlowQueued:
     stage: str
     place: int
     blocked: bool
+    #: Who asked for the move: they, or somebody who manages the project's sprints, may stop it waiting.
+    asked_by_id: int | None

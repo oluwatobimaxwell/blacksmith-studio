@@ -20352,6 +20352,10 @@ export type FlowQueued = {
      * Passed over until it is unblocked.
      */
     blocked: boolean;
+    /**
+     * Who asked for the move.
+     */
+    asked_by_id: number | null;
 };
 
 /**

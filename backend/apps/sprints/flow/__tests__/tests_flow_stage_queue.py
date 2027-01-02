@@ -439,3 +439,16 @@ class FlowStageQueueTests(FlowCase):
                 self.assertEqual(StageQueueBackfill().run(), 3)
 
         publish.assert_called_once_with(self.project)
+
+    def test_should_refuse_at_once_and_hold_nothing_when_a_full_stage_would_refuse_the_move_anyway(self) -> None:
+        # Deploy is full, but the ticket's checks have not passed either: that refusal comes first, so nothing waits.
+        FlowSettings.objects.filter(project=self.project).update(deploy_limit=1)
+        self.ticket(TaskStatus.DEPLOY)
+        task = self.ticket(TaskStatus.TEST)
+
+        with self.assertRaises(TaskMutationError) as refused:
+            self.ask(task, TaskStatus.DEPLOY)
+
+        self.assertNotIsInstance(refused.exception, StageFull)
+        self.assertNotIn('waits for room', refused.exception.said)
+        self.assertFalse(StageQueueEntry.objects.filter(task=task).exists())

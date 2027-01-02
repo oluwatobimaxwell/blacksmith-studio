@@ -14,5 +14,5 @@ from apps.sprints.models import TaskStatus
 class DeployStage(BaseStage):
     status = TaskStatus.DEPLOY
     needs_owner = True
-    rules = [StageHasRoom, ChecksPassed]
+    rules = [ChecksPassed, StageHasRoom]
     entering = [AskMergeApproval, ReleaseTicket]

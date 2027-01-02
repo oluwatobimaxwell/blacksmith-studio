@@ -2,7 +2,6 @@ import { HStack } from '@chakra-ui/react'
 import { Button, PageWidthToggle } from '@blacksmith/ui-kit'
 import { ShellPage } from '@blacksmith/common/shell-page'
 import { WorkHead } from '@/shared/components/work-head'
-import { FlowRoomContext } from '@/features/flow'
 import { BoardLayoutSwitch, BoardSkeleton } from '@/pages/sprint'
 import type { FlowBoardPageModel } from '../hooks/use-flow-board-page'
 import { FLOW_LAYOUTS } from '../utils'
@@ -36,16 +35,14 @@ export function FlowBoardScreen({ page }: { page: FlowBoardPageModel }) {
       loadingState={<BoardSkeleton view={page.layoutPage.skeleton} />}
     >
       <WaitingOnYou waits={page.waitingOnYou} onOpen={page.openTask} />
-      <FlowRoomContext.Provider value={page.room}>
-        <FlowBoardLayout
-          layout={page.layout}
-          projectId={page.projectId}
-          columns={page.columns}
-          tasks={page.tasks}
-          currentUserId={page.currentUserId}
-          onTaskClick={page.openTask}
-        />
-      </FlowRoomContext.Provider>
+      <FlowBoardLayout
+        layout={page.layout}
+        projectId={page.projectId}
+        columns={page.columns}
+        tasks={page.tasks}
+        currentUserId={page.currentUserId}
+        onTaskClick={page.openTask}
+      />
     </ShellPage>
   )
 }
