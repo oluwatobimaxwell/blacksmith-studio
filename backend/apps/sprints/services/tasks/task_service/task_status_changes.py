@@ -7,7 +7,9 @@ from django.db import transaction
 from apps.sprints.flow.lifecycle.machine.flow_mover import FlowMover
 from apps.sprints.flow.lifecycle.moves.flow_move import FlowMove
 from apps.sprints.flow.lifecycle.status_change import DoneGates, ReviewEntryGate, TaskStatusWrite
+from apps.sprints.flow.lifecycle.stages.stage_registry import StageRegistry
 from apps.sprints.flow.services import FlowEntry, FlowMode
+from apps.sprints.flow.services.no_room import NoRoom
 from apps.sprints.flow.services.flow_stages import FlowStages
 from apps.sprints.models import REVIEWING_STATUSES, Task, TaskStatus
 from apps.sprints.services.actor import ActorContext
@@ -19,7 +21,6 @@ __all__ = ['TaskStatusChanges']
 class TaskStatusChanges:
     """Part of `TaskService`: moving a ticket through its statuses, the gates in front of each, and the reviews a move asks for."""
 
-    @transaction.atomic
     def set_task_status(
         self,
         *,
@@ -29,6 +30,33 @@ class TaskStatusChanges:
         force: bool = False,
         completion_note: str = '',
         merging: bool = False,
+        holds: bool = False,
+    ) -> Task:
+        """Move a task to `status` (`_move`). `holds`: the move is asked for (by a person, an agent, or the work moving
+        on), so a Flow stage with no room holds the ticket in its queue, written once the refused move has rolled back,
+        and its refusal says where the ticket waits. A caller whose own transaction undoes a refusal leaves it off."""
+        try:
+            return self._move(
+                actor=actor, task=task, status=status, force=force, completion_note=completion_note, merging=merging,
+            )
+        except NoRoom as refused:
+            if holds:
+                task.refresh_from_db(fields=['status'])
+                refused.waits(StageRegistry.of(refused.stage).queue(task.sprint.project).hold(
+                    task, actor=actor, forced=force,
+                ))
+            raise
+
+    @transaction.atomic
+    def _move(
+        self,
+        *,
+        actor: ActorContext,
+        task: Task,
+        status: str,
+        force: bool,
+        completion_note: str,
+        merging: bool,
     ) -> Task:
         """Move a task to `status`: on Flow through its state machine (`FlowMover`), on sprints through the gates
         below. By policy
@@ -152,7 +180,7 @@ class TaskStatusChanges:
 
         route = StageRoutes.of(task)
         if task.status in route.BEFORE_REVIEW:
-            self.set_task_status(actor=actor, task=task, status=route.REVIEWING)
+            self.set_task_status(actor=actor, task=task, status=route.REVIEWING, holds=True)
             if route.REVIEWS_ON_ENTRY:
                 return
         else:

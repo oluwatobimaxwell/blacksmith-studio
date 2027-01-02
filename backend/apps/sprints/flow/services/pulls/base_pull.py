@@ -1,5 +1,5 @@
-"""`BasePull` — one stage a Flow board fills on its own, from the stage before it: new work its settings ask for, or
-work already owed the move that had to wait for room."""
+"""`BasePull` — one stage a Flow board fills on its own, from the stage before it: new work its settings ask for.
+Work already owed a move waits in the stage's queue (`StageQueue`)."""
 
 from __future__ import annotations
 

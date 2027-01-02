@@ -40,6 +40,8 @@ export const LEDGER_FLOW_BOARD: FlowBoard = {
     stage('maintain', null),
   ],
   waiting_for_room: [byNumber(104)],
+  // Its spec approved while Build was full: first in Build's queue.
+  queued: [{ task_id: byNumber(104), stage: 'build', place: 1, blocked: false }],
   waiting_on: [
     { task_id: byNumber(113), user_id: personId('amara'), reason: 'accept', since: '2026-12-01T16:10:00Z' },
     { task_id: byNumber(106), user_id: personId('sofia'), reason: 'accept', since: '2026-12-02T08:40:00Z' },

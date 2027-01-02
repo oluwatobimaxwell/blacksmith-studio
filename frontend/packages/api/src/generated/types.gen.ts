@@ -20332,6 +20332,26 @@ export type FlowBoard = {
      * Oldest first.
      */
     waiting_on: Array<FlowWait>;
+    /**
+     * Each stage's queue, in the order it lets tickets in.
+     */
+    queued: Array<FlowQueued>;
+};
+
+export type FlowQueued = {
+    task_id: string;
+    /**
+     * The stage it waits to enter.
+     */
+    stage: TaskStatusEnum;
+    /**
+     * Its place in line, counted from 1.
+     */
+    place: number;
+    /**
+     * Passed over until it is unblocked.
+     */
+    blocked: boolean;
 };
 
 /**
@@ -20542,6 +20562,24 @@ export type FlowTicketNotUrgentResponses = {
 };
 
 export type FlowTicketNotUrgentResponse = FlowTicketNotUrgentResponses[keyof FlowTicketNotUrgentResponses];
+
+export type FlowTicketStopWaitingData = {
+    body?: never;
+    path: {
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/flow/tickets/{task_id}/queue/';
+};
+
+export type FlowTicketStopWaitingResponses = {
+    /**
+     * No response body
+     */
+    204: void;
+};
+
+export type FlowTicketStopWaitingResponse = FlowTicketStopWaitingResponses[keyof FlowTicketStopWaitingResponses];
 
 export type FlowTicketUrgentData = {
     body?: never;

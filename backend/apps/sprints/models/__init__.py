@@ -17,6 +17,8 @@ from .enums import (
     FlowWaitReason,
     GoalState,
     RaisedFrom,
+    StageQueueDrop,
+    StageQueueState,
     TestLeft,
 )
 from .flow_action_run import FlowActionRun
@@ -33,6 +35,7 @@ from .session_ticket import SessionTicket
 from .sprint import Sprint, SprintStatus
 from .sprint_event import SprintEvent, SprintEventAction
 from .sprint_member import SprintMember, SprintMemberRole
+from .stage_queue_entry import StageQueueEntry
 from .task import (
     BOARD_STATUSES,
     BUILDING_STATUSES,
@@ -65,6 +68,9 @@ __all__ = [
     'FlowDraftReview',
     'FlowSettings',
     'FlowWaitReason',
+    'StageQueueDrop',
+    'StageQueueEntry',
+    'StageQueueState',
     'FlowActionKind',
     'FlowActionRun',
     'FlowActionRunStatus',

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { Task } from '@blacksmith/api'
+import type { ReactNode } from 'react'
+import { FlowRoomContext } from '../../context/flow-room-context'
+import type { FlowRoom } from '../../utils'
 import { useFlowTicketMenu } from '../use-flow-ticket-menu'
 
 const project = { is_flow: true, can_manage_sprints: true }
@@ -16,6 +19,7 @@ vi.mock('@/api/hooks/flow', () => ({
   useFlowUnblock: () => mutation,
   useFlowUrgent: () => mutation,
   useFlowNotUrgent: () => mutation,
+  useFlowStopWaiting: () => mutation,
 }))
 
 const ticket = (extra: Partial<Task> = {}) =>
@@ -40,6 +44,16 @@ describe('useFlowTicketMenu', () => {
 
   it('should offer nothing on a closed ticket', () => {
     expect(labels(ticket({ status: 'done' }))).toEqual([])
+  })
+
+  it('should offer to stop a ticket waiting in a stage it is queued for', () => {
+    const waiting = { task_id: 't1', stage: 'deploy', place: 2, blocked: false } as const
+    const room: FlowRoom = { queued: new Map([['t1', waiting]]), hinted: new Set() }
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <FlowRoomContext.Provider value={room}>{children}</FlowRoomContext.Provider>
+    )
+    const { result } = renderHook(() => useFlowTicketMenu(ticket()), { wrapper })
+    expect(result.current.items.map((item) => 'label' in item && item.label)).toContain('Stop waiting for Deploy')
   })
 
   it('should offer nothing off Flow', () => {

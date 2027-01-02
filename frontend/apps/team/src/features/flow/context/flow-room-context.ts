@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import { NO_FLOW_ROOM, type FlowRoom } from '../utils/flow-room'
 
-/** The tickets on the open Flow board done with their stage while the next one is full. Empty off a Flow board. */
-export const FlowRoomContext = createContext<ReadonlySet<string>>(new Set())
+/** Where the open Flow board's tickets wait for room. Nothing off a Flow board. */
+export const FlowRoomContext = createContext<FlowRoom>(NO_FLOW_ROOM)

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from django.utils import timezone
 
+from apps.sprints.flow.services.stage_queue import StageQueue
 from apps.sprints.models import CLOSED_STATUSES, SprintEventAction, Task, TaskStatus
 from apps.sprints.services.actor import ActorContext
 from apps.sprints.services.audit import record_event
@@ -42,6 +43,8 @@ class TaskStatusWrite:
             updates.append('completed_at')
 
         task.save(update_fields=[*updates, 'updated_at'])
+        # A wait for the stage it is in now is over; a wait for any other is let go.
+        StageQueue.settle(task)
         TaskStatusLog().record(task, from_status=previous)
         record_event(
             sprint=task.sprint,

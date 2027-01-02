@@ -7,10 +7,11 @@ from unittest import mock
 from apps.ai.agent_registry import agent_registry
 from apps.sprints.flow.__tests__._flow_case import FlowCase
 from apps.sprints.flow.services import FlowAutoPull, FlowSettingsService
+from apps.sprints.flow.services.drafts.flow_draft_approval import FlowDraftApproval
 from apps.sprints.flow.services.pulls import PullIntoBuild
 from django.utils import timezone
 
-from apps.sprints.models import FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus, TaskStatusChange
+from apps.sprints.models import FlowDraftPart, FlowRole, FlowSettings, SessionTicket, Task, TaskRun, TaskStatus, TaskStatusChange
 from apps.sprints.services.chats.task_message_service import TaskMessageService
 from apps.sprints.services.runs.task_run_service import TaskRunService
 
@@ -92,9 +93,16 @@ class FlowAutoPullTests(FlowCase):
 
     def test_should_move_a_ticket_approved_while_build_was_full_once_build_has_room(self) -> None:
         building = self.ticket(TaskStatus.BUILD)
-        approved = self.approved_while_in_specs()
+        FlowSettings.objects.filter(project=self.project).update(auto_pull=False, advance_on_approval=True)
+        approved = self.ticket(assignee_agent_slug=self.teammate, approved=False)
+        Task.objects.filter(pk=approved.pk).update(intent_approved_at=timezone.now())
+        approved.refresh_from_db()
+        approved.description = 'Build it.'
+        approved.save(update_fields=['description'])
+        FlowDraftApproval().approve(actor=self.actor, task=approved, part=FlowDraftPart.SPEC)
 
-        self.assertEqual(self.pull(), 0)
+        approved.refresh_from_db()
+        self.assertEqual(approved.status, TaskStatus.SPECS)
         Task.objects.filter(pk=building.pk).update(status=TaskStatus.DONE)
         self.assertEqual(self.pull(), 1)
 

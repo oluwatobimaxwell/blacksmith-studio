@@ -11,6 +11,8 @@ from .goal_state import GoalState
 from .raised_from import RaisedFrom
 from .review_ask_outcome import ReviewAskOutcome
 from .sandbox_scope import SandboxScope
+from .stage_queue_drop import StageQueueDrop
+from .stage_queue_state import StageQueueState
 from .test_left import TestLeft
 
 __all__ = [
@@ -25,5 +27,7 @@ __all__ = [
     'RaisedFrom',
     'ReviewAskOutcome',
     'SandboxScope',
+    'StageQueueDrop',
+    'StageQueueState',
     'TestLeft',
 ]

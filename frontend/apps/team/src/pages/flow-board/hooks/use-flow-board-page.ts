@@ -8,6 +8,7 @@ import { useBuildPath } from '@/shared/hooks/use-build-path'
 import { useCurrentProject } from '@/shared/hooks'
 import { useBoardLayout, useSprintBoardData } from '@/pages/sprint'
 import { useTicketDrawer } from '@/shared/ticket-link'
+import { flowRoom } from '@/features/flow'
 import { FLOW_LAYOUT_PAGE, FLOW_LAYOUTS, flowColumns, waitsOn } from '../utils'
 
 /** A Flow board: its columns with their tickets and limits, drawn as the board, a list or the flow, what waits for room, what
@@ -27,7 +28,7 @@ export function useFlowBoardPage() {
     () => (board.data ? waitsOn(board.data, tasks, currentUserId) : []),
     [board.data, tasks, currentUserId],
   )
-  const waitingForRoom = useMemo(() => new Set(board.data?.waiting_for_room ?? []), [board.data])
+  const room = useMemo(() => flowRoom(board.data), [board.data])
 
   const openTask = useStableCallback((task: Task) => drawer.open(task.id))
   // A new ticket starts in Backlog. Only for somebody who plans the project's work.
@@ -45,7 +46,7 @@ export function useFlowBoardPage() {
     tasks,
     currentUserId,
     waitingOnYou,
-    waitingForRoom,
+    room,
     openTask,
     /** Undefined for someone who cannot add one. */
     addTask,

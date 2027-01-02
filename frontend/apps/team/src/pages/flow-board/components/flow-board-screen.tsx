@@ -36,7 +36,7 @@ export function FlowBoardScreen({ page }: { page: FlowBoardPageModel }) {
       loadingState={<BoardSkeleton view={page.layoutPage.skeleton} />}
     >
       <WaitingOnYou waits={page.waitingOnYou} onOpen={page.openTask} />
-      <FlowRoomContext.Provider value={page.waitingForRoom}>
+      <FlowRoomContext.Provider value={page.room}>
         <FlowBoardLayout
           layout={page.layout}
           projectId={page.projectId}

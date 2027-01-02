@@ -1,6 +1,7 @@
 # Each Flow stage's queue
 
-Status: planned, not built yet. The architecture is drawn on the whiteboard
+Status: built. The code is `StageQueue` (`apps/sprints/flow/services/stage_queue.py`) and `StageQueueEntry`. The
+architecture is drawn on the whiteboard
 [Flow stage queue architecture](https://claude.ai/artifact/WD18a87cnFU6Ysg7D9rAdt).
 
 Every Flow stage keeps a queue of the tickets waiting to come in. When a stage is full, it holds the ticket in its
@@ -9,10 +10,10 @@ doesn't change: the stage handles its own waiting line.
 
 ## Why
 
-Today a move a full stage refuses is forgotten, unless it is one of the forward moves a pull retries (`PullPastReview`,
+Before the queue, a move a full stage refused was forgotten, unless it was one of the forward moves a pull retried (`PullPastReview`,
 `PullPastTest`, `PullApproved`). So:
 
-- a person dragging a card back into a full stage is refused, and nothing makes the move later, though
+- a person dragging a card back into a full stage was refused, and nothing made the move later, though
   [flow-automation.md](flow-automation.md) says it "waits for room";
 - an agent's own move into a full stage is refused too. The tester that found a defect on BACKLOG-008 could not send
   it back to Build while its owner had tickets waiting in Deploy, so it handed the ticket back;
@@ -33,13 +34,14 @@ before they start another. `OverLimit` still lets urgent work, and moves Flow it
 The queue lives in `BaseStage`, so every stage has one. A stage with no limit (Backlog, Done, Maintain, Draft,
 Cancelled) is never full, so its queue stays empty. If one of them gets a limit, it queues the same way.
 
-`BaseStage` gains:
+`BaseStage.queue(project)` gives the stage's queue, a `StageQueue`:
 
-- `hold(step)`: puts the ticket in the stage's queue, with the move that was asked;
-- `admit_next()`: lets the next waiting ticket in, if there is room;
-- `place_of(ticket)`: where a ticket stands in the queue.
+- `hold(task)`: puts the ticket in the stage's queue, with the move that was asked;
+- `admit()`: lets waiting tickets in, in order, while there is room;
+- `place_of(task)`: where a ticket stands in the queue.
 
-The work behind them is one service, `StageQueue`.
+Only a move somebody asked for is held (`set_task_status(holds=True)`): a person's, an agent's, or the work moving
+on by itself. The stage letting a ticket in, and Flow's own pulls, hold nothing.
 
 ## A queue entry
 
